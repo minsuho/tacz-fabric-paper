@@ -10,18 +10,25 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.slf4j.Logger;
@@ -42,6 +49,8 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
     private static final Identifier TEXTURE = Identifier.parse("taczport:local_glock_albedo");
     private static final String IDLE = "static_idle";
     private static final long MAX_SNAPSHOT_AGE = 1_500_000_000;
+    private static final float MODEL_UNIT = 1f / 16f;
+    private static final float ARM_LENGTH = 12f;
     private static final GlockPackRender INSTANCE = new GlockPackRender();
     private static final Map<Integer, View> VIEWS = new HashMap<>();
     private static GunPackModel model;
@@ -104,8 +113,23 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         }
     }
 
-    public static float aimFovMultiplier() {
-        return model == null ? .88f : 1f / model.ironZoom();
+    public static float worldFov(LocalPlayer player, float original, boolean fallbackAim) {
+        View view = firstPersonView(player);
+        if (view == null) {
+            return model == null && fallbackAim ? original * .88f : original;
+        }
+        float zoom = Mth.lerp(aimProgress(view, System.nanoTime()), 1f, model.ironZoom());
+        return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
+    }
+
+    public static float modelFov(LocalPlayer player, float original) {
+        View view = firstPersonView(player);
+        return view == null ? original : Mth.lerp(aimProgress(view, System.nanoTime()), model.modelFov(), model.aimModelFov());
+    }
+
+    private static View firstPersonView(LocalPlayer player) {
+        return model != null && player != null && MODEL.equals(player.getMainHandItem().get(DataComponents.ITEM_MODEL))
+                ? VIEWS.get(player.getId()) : null;
     }
 
     public static boolean observerHolding(int id, ItemStack held) {
@@ -133,7 +157,7 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         long now = System.nanoTime();
         View previous = VIEWS.get(snapshot.entityId());
         if (previous == null || previous.snapshot.equipment() != snapshot.equipment()) {
-            previous = new View(snapshot, "draw", now, snapshot.aiming() ? now : 0, false, now);
+            previous = new View(snapshot, "draw", now, new Aim(0f, now), false, now);
         }
         String clip = previous.clip;
         long started = previous.started;
@@ -151,15 +175,15 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
             clip = IDLE;
             started = now;
         }
-        long aimChanged = previous.snapshot.aiming() == snapshot.aiming() ? previous.aimChanged : now;
-        VIEWS.put(snapshot.entityId(), new View(snapshot, clip, started, aimChanged, fed, now));
+        Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
+        VIEWS.put(snapshot.entityId(), new View(snapshot, clip, started, aim, fed, now));
     }
 
     public static boolean replace(ItemStackRenderState state, ItemStack stack, ItemDisplayContext display, ItemOwner owner) {
         GunPackModel active = model;
         if (active == null || owner == null || !MODEL.equals(stack.get(DataComponents.ITEM_MODEL))
                 || !(owner.asLivingEntity() instanceof AbstractClientPlayer player)
-                || !(display.firstPerson() || display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                || !(display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                 || display == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
             return false;
         }
@@ -168,7 +192,15 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
             return false;
         }
 
-        long now = System.nanoTime();
+        state.setAnimated();
+        var layer = state.newLayer();
+        layer.setUsesBlockLight(true);
+        layer.setupSpecialModel(INSTANCE, sample(view, System.nanoTime(), display.leftHand()));
+        return true;
+    }
+
+    private static Pose sample(View view, long now, boolean leftHanded) {
+        GunPackModel active = model;
         float progress = elapsed(now, view.started);
         PackAnimation idle = active.clips().get(IDLE);
         PackAnimation clip = active.clips().get(view.clip);
@@ -176,17 +208,66 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
             clip = idle;
             progress = 0;
         }
-        float aim = Math.clamp(elapsed(now, view.aimChanged) / active.aimSeconds(), 0f, 1f);
-        aim = aim * aim * (3 - 2 * aim);
-        if (!view.snapshot.aiming()) {
-            aim = 1 - aim;
+        return new Pose(active, clip, idle, progress, aimProgress(view, now), leftHanded);
+    }
+
+    private static float aimProgress(View view, long now) {
+        float target = view.snapshot.aiming() ? 1f : 0f;
+        float remaining = Math.abs(target - view.aim.from);
+        if (remaining == 0f) {
+            return target;
         }
-        Identifier skin = display.firstPerson() ? player.getSkin().body().texturePath() : null;
-        state.setAnimated();
-        var layer = state.newLayer();
-        layer.setUsesBlockLight(true);
-        layer.setupSpecialModel(INSTANCE, new Pose(active, clip, idle, progress, aim, display, skin));
+        float t = Math.clamp(elapsed(now, view.aim.started) / (model.aimSeconds() * remaining), 0f, 1f);
+        return Mth.lerp(t * t * (3 - 2 * t), view.aim.from, target);
+    }
+
+    public static boolean submitFirstPerson(LocalPlayer player, ItemStack renderedStack, PoseStack poses,
+                                            SubmitNodeCollector collector, int light) {
+        View view = firstPersonView(player);
+        if (view == null || !MODEL.equals(renderedStack.get(DataComponents.ITEM_MODEL))
+                || !(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof AvatarRenderer<?> avatar)) {
+            return false;
+        }
+
+        Pose frame = sample(view, System.nanoTime(), player.getMainArm() == HumanoidArm.LEFT);
+        Matrix4f[] transforms = transforms(frame);
+        poses.pushPose();
+        placeFirstPerson(frame, poses);
+        submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded);
+        if (!player.isInvisible()) {
+            submitArm(frame, transforms, poses, collector, player, avatar, HumanoidArm.LEFT, frame.model.leftArm(), light);
+            submitArm(frame, transforms, poses, collector, player, avatar, HumanoidArm.RIGHT, frame.model.rightArm(), light);
+            // Both submissions share the avatar's model until the hand pass consumes them.
+            var arms = avatar.getModel();
+            arms.leftSleeve.visible = player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
+            arms.rightSleeve.visible = player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
+            arms.leftArm.zRot = arms.leftArm.getInitialPose().zRot();
+            arms.rightArm.zRot = arms.rightArm.getInitialPose().zRot();
+        }
+        poses.popPose();
         return true;
+    }
+
+    private static void submitArm(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
+                                  LocalPlayer player, AvatarRenderer<?> avatar, HumanoidArm authoredArm, int index, int light) {
+        HumanoidArm actualArm = frame.leftHanded ? authoredArm.getOpposite() : authoredArm;
+        Matrix4f bone = transforms[index];
+        Quaternionf rotation = bone.getUnnormalizedRotation(new Quaternionf()).normalize();
+        // The pack can stretch its arm to reach the grip. Keep the hand end fixed while using the native length.
+        Vector3f end = bone.transformPosition(new Vector3f(frame.model.bones().get(index).pivot()).add(0, ARM_LENGTH, 0));
+        Vector3f origin = end.sub(rotation.transform(new Vector3f(0, ARM_LENGTH, 0)));
+        poses.pushPose();
+        poses.translate(origin.x, origin.y, origin.z);
+        poses.mulPose(new Matrix4f().rotation(rotation));
+        // Avatar meshes are already in block units. Pair the reflected rig with the opposite native arm.
+        poses.scale((frame.leftHanded ? 1f : -1f) / MODEL_UNIT, 1f / MODEL_UNIT, 1f / MODEL_UNIT);
+        Identifier skin = player.getSkin().body().texturePath();
+        if (actualArm == HumanoidArm.LEFT) {
+            avatar.submitLeftHand(poses, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+        } else {
+            avatar.submitRightHand(poses, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+        }
+        poses.popPose();
     }
 
     private static float elapsed(long now, long start) {
@@ -199,36 +280,32 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         poses.pushPose();
         // The vanilla item layer centers block-model coordinates. Pack bones already use an explicit anchor.
         poses.translate(.5f, .5f, .5f);
-        place(frame, poses);
-        Matrix4f[] transforms = transforms(frame);
-        collector.submitCustomGeometry(poses, RenderTypes.entityCutout(TEXTURE),
-                (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, false));
-        if (frame.skin != null) {
-            collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.skin),
-                    (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, true));
-        }
+        // The held-item layer already rotates the model into the avatar's hand space.
+        poses.translate(0, .06f, -.24f);
+        poses.rotateDegrees(Axis.XP, frame.aim * 6f);
+        float size = frame.model.thirdScale() * MODEL_UNIT;
+        poses.scale(frame.leftHanded ? -size : size, size, size);
+        Vector3f hand = frame.model.thirdHand();
+        poses.translate(-hand.x, -hand.y, -hand.z);
+        submitGun(frame, transforms(frame), poses, collector, light, overlay, frame.leftHanded);
         poses.popPose();
     }
 
-    private static void place(Pose frame, PoseStack poses) {
-        float side = frame.display.leftHand() ? -1 : 1;
-        if (frame.display.firstPerson()) {
-            poses.translate(side * (-.37f - .19f * frame.aim), .49f + .03f * frame.aim, .55f);
-            float verticalModelFov = frame.model.modelFov() + (frame.model.aimModelFov() - frame.model.modelFov()) * frame.aim;
-            float size = (float) (Math.tan(Math.toRadians(30)) / Math.tan(Math.toRadians(verticalModelFov / 2))) / 16f;
-            poses.scale(side * size, size, size);
-            Vector3f view = new Vector3f(frame.model.idleView()).lerp(frame.model.ironView(), frame.aim);
-            poses.translate(-view.x, -view.y, -view.z);
-        } else {
-            // The held-item layer already rotates the model into the hand's coordinate space.
-            // In the two-handed avatar pose, the pack's grip sits above and ahead of the vanilla anchor.
-            poses.translate(0, .06f, -.24f);
-            poses.rotateDegrees(Axis.XP, frame.aim * 6f);
-            float size = frame.model.thirdScale() / 16f;
-            poses.scale(side * size, size, size);
-            Vector3f hand = frame.model.thirdHand();
-            poses.translate(-hand.x, -hand.y, -hand.z);
-        }
+    private static void placeFirstPerson(Pose frame, PoseStack poses) {
+        var idle = frame.model.idleView();
+        var iron = frame.model.ironView();
+        Vector3f origin = new Vector3f(idle.position()).lerp(iron.position(), frame.aim);
+        // Leave room to see the target over the sights without resizing the gun or the attached arms.
+        origin.add(0, .22f * frame.aim, 3.5f * frame.aim);
+        Quaternionf orientation = new Quaternionf(idle.rotation()).slerp(iron.rotation(), frame.aim);
+        poses.scale(frame.leftHanded ? MODEL_UNIT : -MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
+        poses.mulPose(new Matrix4f().rotation(orientation.conjugate()).translate(-origin.x, -origin.y, -origin.z));
+    }
+
+    private static void submitGun(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
+                                  int light, int overlay, boolean mirrored) {
+        collector.submitCustomGeometry(poses, RenderTypes.entityCutout(TEXTURE),
+                (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, mirrored));
     }
 
     private static Matrix4f[] transforms(Pose frame) {
@@ -249,13 +326,13 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
     }
 
     private static void mesh(Pose frame, Matrix4f[] transforms, PoseStack.Pose root, VertexConsumer vertices,
-                             int light, int overlay, boolean arms) {
+                             int light, int overlay, boolean mirrored) {
         var bones = frame.model.bones();
-        float width = arms ? 64 : frame.model.textureWidth();
-        float height = arms ? 64 : frame.model.textureHeight();
+        float width = frame.model.textureWidth();
+        float height = frame.model.textureHeight();
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
-            if (bone.arm() != arms || bone.quads().isEmpty()) {
+            if (bone.quads().isEmpty()) {
                 continue;
             }
             PoseStack.Pose pose = root.copy();
@@ -266,9 +343,17 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
                 float v0 = quad.v() / height;
                 float v1 = quad.v2() / height;
                 emit(vertices, pose, quad.a(), quad.normal(), u0, v1, light, overlay);
-                emit(vertices, pose, quad.b(), quad.normal(), u0, v0, light, overlay);
+                if (mirrored) {
+                    emit(vertices, pose, quad.d(), quad.normal(), u1, v1, light, overlay);
+                } else {
+                    emit(vertices, pose, quad.b(), quad.normal(), u0, v0, light, overlay);
+                }
                 emit(vertices, pose, quad.c(), quad.normal(), u1, v0, light, overlay);
-                emit(vertices, pose, quad.d(), quad.normal(), u1, v1, light, overlay);
+                if (mirrored) {
+                    emit(vertices, pose, quad.b(), quad.normal(), u0, v0, light, overlay);
+                } else {
+                    emit(vertices, pose, quad.d(), quad.normal(), u1, v1, light, overlay);
+                }
             }
         }
     }
@@ -290,10 +375,12 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         return null;
     }
 
-    record Pose(GunPackModel model, PackAnimation clip, PackAnimation idle, float seconds, float aim,
-                ItemDisplayContext display, Identifier skin) {
+    record Pose(GunPackModel model, PackAnimation clip, PackAnimation idle, float seconds, float aim, boolean leftHanded) {
     }
 
-    private record View(Snapshot snapshot, String clip, long started, long aimChanged, boolean fed, long received) {
+    private record Aim(float from, long started) {
+    }
+
+    private record View(Snapshot snapshot, String clip, long started, Aim aim, boolean fed, long received) {
     }
 }

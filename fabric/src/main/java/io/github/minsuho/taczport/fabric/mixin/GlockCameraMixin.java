@@ -13,8 +13,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class GlockCameraMixin {
     @Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
     private void taczport$aimFov(float partialTick, CallbackInfoReturnable<Float> result) {
-        if (GlockClient.aiming() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            result.setReturnValue(result.getReturnValueF() * GlockPackRender.aimFovMultiplier());
+        Minecraft client = Minecraft.getInstance();
+        if (client.getCameraEntity() == client.player && client.options.getCameraType().isFirstPerson()) {
+            result.setReturnValue(GlockPackRender.worldFov(client.player, result.getReturnValueF(), GlockClient.aiming()));
+        }
+    }
+
+    @Inject(method = "calculateHudFov", at = @At("RETURN"), cancellable = true)
+    private void taczport$handFov(float partialTick, CallbackInfoReturnable<Float> result) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.getCameraEntity() == client.player && client.options.getCameraType().isFirstPerson()) {
+            result.setReturnValue(GlockPackRender.modelFov(client.player, result.getReturnValueF()));
         }
     }
 }
