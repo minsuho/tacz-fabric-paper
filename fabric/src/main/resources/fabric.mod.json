@@ -3,9 +3,10 @@
   "id": "taczport",
   "version": "${version}",
   "name": "TaCZ for Fabric & Paper",
-  "description": "Client for the development preview of the unofficial TaCZ port",
+  "description": "Fabric client and singleplayer support for the unofficial TaCZ port",
   "environment": "client",
   "entrypoints": {
+    "main": ["io.github.minsuho.taczport.fabric.PortNetworking"],
     "client": ["io.github.minsuho.taczport.fabric.PortClient"]
   },
   "mixins": ["taczport.client.mixins.json"],

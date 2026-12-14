@@ -20,6 +20,8 @@ Java 25를 사용합니다. Windows에서는 `gradlew.bat build`, Unix 계열에
 
 Paper에서는 `/taczport status`로 프로토콜과 서버를, `/taczport verify`로 아이템을 직렬화한 뒤 PDC의 값이 복원되는지 확인할 수 있습니다. 두 명령은 콘솔 또는 운영자 권한으로 실행합니다. Fabric의 응답 결과는 클라이언트 로그에 남습니다.
 
+Fabric 싱글플레이에서는 월드 소유자가 빈 인벤토리 슬롯을 두 개 확보한 뒤 `/taczport give`로 Glock 17과 예비탄을 받을 수 있습니다. 주 손에 장착하고 `/taczport glock-status`를 실행하면 총 ID와 탄약을 확인할 수 있습니다. 장비는 마인크래프트 월드와 함께 저장됩니다.
+
 ## Glock 17 건팩 선택 설치
 
 사용할 권한이 있는 TaCZ 1.2.0 hotfix 기본 건팩의 원본 사본을 각 Fabric 인스턴스의 `config/taczport/gunpack`에 둡니다. 클라이언트는 시작할 때 해당 폴더의 `data/tacz`와 `assets/tacz`를 읽습니다. 사수와 관전자 모두 자신의 인스턴스에 건팩이 있어야 원작 모델을 볼 수 있습니다. 필요한 리소스가 없으면 개발용 모델이 표시됩니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)

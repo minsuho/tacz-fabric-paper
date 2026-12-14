@@ -15,7 +15,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -46,18 +45,10 @@ public final class GlockClient {
 
     void register() {
         GlockPackRender.register();
-        PayloadTypeRegistry.serverboundPlay().register(PortPayloads.GlockActionPayload.TYPE,
-                PortPayloads.GlockActionPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockStatePayload.TYPE,
-                PortPayloads.GlockStatePayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockEmptyReloadPayload.TYPE,
-                PortPayloads.GlockEmptyReloadPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
                 (payload, context) -> onState(context.client(), payload.snapshot(), false, null));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
                 (payload, context) -> onState(context.client(), payload.snapshot(), true, null));
-        PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockAudioPayload.TYPE,
-                PortPayloads.GlockAudioPayload.CODEC);
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             if (GlockPackAudio.isReady()) {
                 ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockAudioPayload.TYPE, (payload, context) -> {

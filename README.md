@@ -20,6 +20,8 @@ Build with Java 25. Run `gradlew.bat build` on Windows or `sh ./gradlew build` o
 
 On Paper, run `/taczport status` to inspect the protocol and server or `/taczport verify` to verify that item persistent data (PDC) survives serialization. Both commands require console or operator access. Fabric records handshake results in the client log.
 
+In a Fabric single-player world, the owner can run `/taczport give` with two free inventory slots to receive a Glock 17 and reserve ammo. Equip it in your main hand and use `/taczport glock-status` to check its ID and ammo. Minecraft saves the equipment with the world.
+
 ## Optional Glock 17 gun pack
 
 For the Glock 17 preview, place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The client reads `data/tacz` and `assets/tacz` from that folder at startup. Both the player and the observer need a local copy to see the upstream model. If a required resource is missing, the client displays the development model. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)

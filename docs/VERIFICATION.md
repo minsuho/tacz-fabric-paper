@@ -146,3 +146,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Cross-server tests used a QA adapter that serialized and restored full ItemStacks. Reconnects on the same backend used its normal player inventory persistence. External inventory plugins and real key input remain unverified.
 - Client logs showed that aim, render, and reload audio tracking were cleared on the first tick without the previous Fabric PLAY listener. Audible output was not measured. Standalone Paper 26.4 and Paper 1.21.4 build 232 on Java 21 passed PDC round trips, and all eight shared tests passed.
 - Tested Fabric JAR SHA-256: `fa9bc37db733ffb5675946c77e0d6c93fe67b77adb18c3e469489bab5b99144f`. Tested Paper JAR SHA-256: `67832f8efac491b6eeda1b1ba4e70b74a657621c279593ee757f5f5d90c3d345`.
+
+## Glock 17 in Fabric 26.4 single-player
+
+2026-12-15 · Baseline commit `84511079ce0b25b9282b24ef4fe467cc315c3446`
+
+- The Fabric 26.4 integrated server was used to verify the owner grant command, equipping, single shots and duplicate requests, cancellation before feeding, and empty and tactical reloads. Reopening the world preserved the same gun ID, 16 rounds in the magazine, one chambered round, and 15 reserve rounds. The saved player file contained the same values.
+- Leaving single-player during a reload and joining Paper cleared the previous session and transient state. The same Java 21 plugin passed PDC round trips on Paper 26.4 and 1.21.4. Standalone Paper shots, Velocity transfers after a shot and after feeding, and all eight shared tests passed.
+- A test mod sent requests through the actual client's PLAY channel. Physical click and key input, visual comparisons, and audible output remain unverified. The single-player path applies to the integrated server's world owner.
+- Tested Fabric JAR SHA-256: `3c5eca98f998862f5f6bf777e2fbdf4f9eadb043ebc40fec0a6261d778fc63aa`. Tested Paper JAR SHA-256: `67832f8efac491b6eeda1b1ba4e70b74a657621c279593ee757f5f5d90c3d345`.
