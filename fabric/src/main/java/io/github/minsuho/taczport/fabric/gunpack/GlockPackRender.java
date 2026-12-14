@@ -9,13 +9,11 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureResources;
@@ -23,9 +21,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -41,9 +37,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Consumer;
 
-public final class GlockPackRender implements SpecialModelRenderer<GlockPackRender.Pose> {
+public final class GlockPackRender {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
     private static final Identifier MODEL = Identifier.parse(GlockProtocol.MODEL);
     private static final Identifier TEXTURE = Identifier.parse("taczport:local_glock_albedo");
@@ -52,7 +47,6 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
     private static final long MAX_SNAPSHOT_AGE = 1_500_000_000;
     private static final float MODEL_UNIT = 1f / 16f;
     private static final float ARM_LENGTH = 12f;
-    private static final GlockPackRender INSTANCE = new GlockPackRender();
     private static final Map<Integer, View> VIEWS = new HashMap<>();
     private static GunPackModel model;
     private static TextureResources texture;
@@ -133,9 +127,25 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
                 ? VIEWS.get(player.getId()) : null;
     }
 
-    public static boolean observerHolding(int id, ItemStack held) {
-        View view = VIEWS.get(id);
-        return model != null && view != null && MODEL.equals(held.get(DataComponents.ITEM_MODEL));
+    public static void extractObserverPose(AvatarRenderState state, boolean offHandEmpty) {
+        View view = VIEWS.get(state.id);
+        GlockObserverPose pose = null;
+        if (model != null && view != null && offHandEmpty && !state.isSpectator && !state.isFallFlying
+                && state.swimAmount == 0f && !state.hasPose(net.minecraft.world.entity.Pose.SLEEPING)
+                && MODEL.equals(state.getMainHandItemStack().get(DataComponents.ITEM_MODEL))) {
+            Pose frame = sample(view, System.nanoTime(), state.mainArm == HumanoidArm.LEFT);
+            pose = new GlockObserverPose(frame, transforms(frame), state);
+        }
+        GlockObserverPose.set(state, pose);
+    }
+
+    public static void submitObserver(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector, int light) {
+        Pose frame = observer.frame();
+        poses.pushPose();
+        poses.scale(MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
+        poses.mulPose(observer.gun());
+        submitGun(frame, observer.bones(), poses, collector, light, OverlayTexture.NO_OVERLAY, frame.leftHanded);
+        poses.popPose();
     }
 
     public static void clear() {
@@ -178,26 +188,6 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         VIEWS.put(snapshot.entityId(), new View(snapshot, clip, started, aim, fed, now));
-    }
-
-    public static boolean replace(ItemStackRenderState state, ItemStack stack, ItemDisplayContext display, ItemOwner owner) {
-        GunPackModel active = model;
-        if (active == null || owner == null || !MODEL.equals(stack.get(DataComponents.ITEM_MODEL))
-                || !(owner.asLivingEntity() instanceof AbstractClientPlayer player)
-                || !(display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
-                || display == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
-            return false;
-        }
-        View view = VIEWS.get(player.getId());
-        if (view == null) {
-            return false;
-        }
-
-        state.setAnimated();
-        var layer = state.newLayer();
-        layer.setUsesBlockLight(true);
-        layer.setupSpecialModel(INSTANCE, sample(view, System.nanoTime(), display.leftHand()));
-        return true;
     }
 
     private static Pose sample(View view, long now, boolean leftHanded) {
@@ -308,23 +298,6 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         return (now - start) / 1_000_000_000f;
     }
 
-    @Override
-    public void submit(Pose frame, PoseStack poses, SubmitNodeCollector collector, int light, int overlay,
-                       boolean foil, int outlineColor) {
-        poses.pushPose();
-        // The vanilla item layer centers block-model coordinates. Pack bones already use an explicit anchor.
-        poses.translate(.5f, .5f, .5f);
-        // The held-item layer already rotates the model into the avatar's hand space.
-        poses.translate(0, .06f, -.24f);
-        poses.rotateDegrees(Axis.XP, frame.aim * 6f);
-        float size = frame.model.thirdScale() * MODEL_UNIT;
-        poses.scale(frame.leftHanded ? -size : size, size, size);
-        Vector3f hand = frame.model.thirdHand();
-        poses.translate(-hand.x, -hand.y, -hand.z);
-        submitGun(frame, transforms(frame), poses, collector, light, overlay, frame.leftHanded);
-        poses.popPose();
-    }
-
     private static void placeFirstPerson(Pose frame, PoseStack poses) {
         var idle = frame.model.idleView();
         var iron = frame.model.ironView();
@@ -396,17 +369,6 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
                              float u, float v, int light, int overlay) {
         out.addVertex(pose, vertex).setColor(0xFFFFFFFF).setUv(u, v).setOverlay(overlay).setLight(light)
                 .setNormal(pose, normal);
-    }
-
-    @Override
-    public void getExtents(Consumer<Vector3fc> consumer) {
-        consumer.accept(new Vector3f(-1));
-        consumer.accept(new Vector3f(1));
-    }
-
-    @Override
-    public Pose extractArgument(ItemStack stack) {
-        return null;
     }
 
     record Pose(GunPackModel model, PackAnimation clip, PackAnimation idle, float seconds, float aim, boolean leftHanded) {

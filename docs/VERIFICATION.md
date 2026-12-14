@@ -110,3 +110,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Paper 26.4 #67 and two Fabric 26.4 clients ran standing single shots, walking only, and walking single shots before and after the change with both dominant hands and both aim states. The console fixture requested 0.14 blocks per tick for both walking cases. Server samples varied by tick. In the final left-handed ADS pair, both runs moved 1.400 blocks by tick 10 and 3.361 blocks by tick 24. Four accepted shots per client reduced the magazine from 16 to 12 while the chamber stayed loaded. The separate observer received the shot events and displayed the existing third-person gun and muzzle flash.
 - The missing-texture test used the existing development model. The same Java 21 Paper JAR passed both PDC checks on Paper 26.4 #67 and Paper 1.21.4 #232. Fabric 26.4's official input bridge was unavailable, so the tests used server console requests. Physical input and equivalent live firing in the reference builds remain unverified.
 - The tested Fabric JAR SHA-256 is `6eadd977e01b9abc7537c80613dce919e4d9723f50e91cdf844b21cb8e05bf9d`. The Paper JAR SHA-256 is `5d4c1a1311bf36d7f650afd980dd93a16da86a55909f16a2e4d4d9f4c7b9d4e0`.
+
+## Glock 17 observer grip and aiming
+
+2026-12-15 · Baseline commit `e113c5da486ec233d3c6e42d831fe53f86ae2ca7`
+
+- Two Fabric 26.4 clients and Paper 26.4 build 67 were used to verify grip and aim for both main hands on the standard and slim player models. The standard right-handed and slim left-handed runs also covered entering and leaving ADS, single shots while walking from hip and ADS, reloading, and swapping to a stick. The gun and native arms moved together, and the slide profile was visible in side-on ADS.
+- An absent pack directory and a missing required texture both showed the development model and vanilla arms. Observers received reload start and feed events for both empty and tactical reloads. The observer presentation uses the tactical clip for both reload types.
+- All six shared tests passed. The same Java 21 plugin passed PDC and Glock state round trips on Paper 26.4 build 67 and 1.21.4 build 232. The test console sent the requests. Physical input and matching in-game scenes in upstream TaCZ and Refabricated remain unverified.
+- Tested Fabric JAR SHA-256: `b5957767669a11332a83c33a4ae802d15ce76027df9118979549ff64a8c5a228`. Tested Paper JAR SHA-256: `5d4c1a1311bf36d7f650afd980dd93a16da86a55909f16a2e4d4d9f4c7b9d4e0`.
