@@ -67,6 +67,19 @@ final class PortPayloads {
         }
     }
 
+    record GlockEmptyReloadPayload(GlockProtocol.Snapshot snapshot) implements CustomPacketPayload {
+        static final Type<GlockEmptyReloadPayload> TYPE = new Type<>(Identifier.parse(GlockProtocol.EMPTY_RELOAD_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, GlockEmptyReloadPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(GlockProtocol.encode(payload.snapshot())),
+                buffer -> new GlockEmptyReloadPayload(GlockProtocol.emptyObserverReload(readBytes(buffer, GlockProtocol.STATE_BYTES)))
+        );
+
+        @Override
+        public Type<GlockEmptyReloadPayload> type() {
+            return TYPE;
+        }
+    }
+
     private static byte[] readBytes(RegistryFriendlyByteBuf buffer, int maximum) {
         int length = buffer.readableBytes();
         if (length > maximum) {

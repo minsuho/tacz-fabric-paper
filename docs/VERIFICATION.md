@@ -119,3 +119,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - An absent pack directory and a missing required texture both showed the development model and vanilla arms. Observers received reload start and feed events for both empty and tactical reloads. The observer presentation uses the tactical clip for both reload types.
 - All six shared tests passed. The same Java 21 plugin passed PDC and Glock state round trips on Paper 26.4 build 67 and 1.21.4 build 232. The test console sent the requests. Physical input and matching in-game scenes in upstream TaCZ and Refabricated remain unverified.
 - Tested Fabric JAR SHA-256: `b5957767669a11332a83c33a4ae802d15ce76027df9118979549ff64a8c5a228`. Tested Paper JAR SHA-256: `5d4c1a1311bf36d7f650afd980dd93a16da86a55909f16a2e4d4d9f4c7b9d4e0`.
+
+## Glock 17 empty and tactical reloads for observers
+
+2026-12-15 · Baseline commit `0ec43c42f18c4639a09da8cade80d60ac3490650`
+
+- Paper 26.4 build 67 and two Fabric 26.4 clients were used to record both viewpoints under matching camera conditions. With both sides updated, the observer plays distinct empty and tactical reload clips. Observer packets continue to redact magazine, chamber, and reserve fields.
+- Both mixed-version combinations delivered reload start and completion. Observers in mixed sessions played the existing tactical clip. The runs also covered canceling before and after feeding, changing slots, first-person shots while walking, observer aiming, and missing-texture fallback.
+- All seven shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 build 67 and Paper 1.21.4 build 232. Requests came from the test console. Physical input and comparable in-game runs of upstream TaCZ and Refabricated remain unverified.
+- Tested Fabric JAR SHA-256: `f48baac0fb9b1d706345991ba13a2eb79ce2ea9264e794fc58bdccbc768a2a00`. Tested Paper JAR SHA-256: `a2d48983cc86721520f62220c5cae2afff3c46c4ed9a7724d58b749aa6bf8f0b`.

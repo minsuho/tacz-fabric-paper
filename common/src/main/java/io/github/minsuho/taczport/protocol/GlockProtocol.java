@@ -6,6 +6,7 @@ import java.util.UUID;
 public final class GlockProtocol {
     public static final String ACTION_CHANNEL = PortProtocol.NAMESPACE + ":glock_action";
     public static final String STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_state";
+    public static final String EMPTY_RELOAD_CHANNEL = PortProtocol.NAMESPACE + ":glock_reload_empty";
     public static final String MODEL = PortProtocol.NAMESPACE + ":glock17_preview";
     public static final int ACTION_BYTES = 33;
     public static final int STATE_BYTES = 35;
@@ -71,6 +72,15 @@ public final class GlockProtocol {
         }
         return new Snapshot(session, equipment, entity, magazine, reserve, (flags & 1) != 0,
                 (flags & 2) != 0, (flags & 4) != 0, Effect.values()[effect]);
+    }
+
+    public static Snapshot emptyObserverReload(byte[] bytes) {
+        Snapshot state = snapshot(bytes);
+        if (state == null || !state.equipped() || !state.reloading() || state.effect() != Effect.RELOAD
+                || state.magazine() != 0 || state.reserve() != 0 || state.chambered()) {
+            return null;
+        }
+        return state;
     }
 
     private static ByteBuffer putSession(int length, UUID session) {

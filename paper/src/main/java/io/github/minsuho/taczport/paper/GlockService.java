@@ -50,6 +50,7 @@ final class GlockService implements Listener {
         messenger.registerIncomingPluginChannel(plugin, GlockProtocol.ACTION_CHANNEL,
                 (channel, player, data) -> handle(player, GlockProtocol.request(data)));
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
@@ -208,12 +209,16 @@ final class GlockService implements Listener {
         Snapshot own = new Snapshot(serverSession, state.equipment, player.getEntityId(),
                 equipped ? gun.magazine() : 0, equipped ? items.reserve(player.getInventory()) : 0,
                 equipped && gun.chambered(), aiming, reloading, effect);
-        send(player, GlockProtocol.encode(own));
+        send(player, GlockProtocol.STATE_CHANNEL, GlockProtocol.encode(own));
+        boolean emptyReload = effect == Effect.RELOAD && reloading && gun.total() == 0;
         byte[] observer = GlockProtocol.encode(new Snapshot(serverSession, state.equipment, player.getEntityId(),
                 0, 0, false, aiming, reloading, effect == Effect.DRY ? Effect.NONE : effect));
         for (Player viewer : player.getTrackedBy()) {
             if (!viewer.equals(player) && viewer.canSee(player) && players.containsKey(viewer.getUniqueId())) {
-                send(viewer, observer);
+                // A compatible observer receives the same redacted snapshot once, with the clip kind in its channel.
+                String channel = emptyReload && viewer.getListeningPluginChannels().contains(GlockProtocol.EMPTY_RELOAD_CHANNEL)
+                        ? GlockProtocol.EMPTY_RELOAD_CHANNEL : GlockProtocol.STATE_CHANNEL;
+                send(viewer, channel, observer);
             }
         }
     }
@@ -222,9 +227,9 @@ final class GlockService implements Listener {
         return player.getListeningPluginChannels().contains(GlockProtocol.STATE_CHANNEL);
     }
 
-    private void send(Player player, byte[] bytes) {
-        if (listens(player)) {
-            player.sendPluginMessage(plugin, GlockProtocol.STATE_CHANNEL, bytes);
+    private void send(Player player, String channel, byte[] bytes) {
+        if (player.getListeningPluginChannels().contains(channel)) {
+            player.sendPluginMessage(plugin, channel, bytes);
         }
     }
 

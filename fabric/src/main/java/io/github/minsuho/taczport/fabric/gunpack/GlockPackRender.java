@@ -157,7 +157,7 @@ public final class GlockPackRender {
         VIEWS.values().removeIf(view -> now - view.received > MAX_SNAPSHOT_AGE);
     }
 
-    public static void accept(Snapshot snapshot, boolean own) {
+    public static void accept(Snapshot snapshot, boolean own, boolean emptyObserverReload) {
         if (model == null) {
             return;
         }
@@ -177,7 +177,8 @@ public final class GlockPackRender {
             clip = SHOOT;
             started = now;
         } else if (snapshot.effect() == Effect.RELOAD) {
-            clip = own && snapshot.magazine() == 0 && !snapshot.chambered() ? "reload_empty" : "reload_tactical";
+            boolean empty = own ? snapshot.magazine() == 0 && !snapshot.chambered() : emptyObserverReload;
+            clip = empty ? "reload_empty" : "reload_tactical";
             started = now;
             fed = false;
         } else if (snapshot.effect() == Effect.FED) {

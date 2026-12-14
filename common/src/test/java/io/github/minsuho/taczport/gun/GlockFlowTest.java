@@ -91,6 +91,26 @@ class GlockFlowTest {
     }
 
     @Test
+    void emptyObserverReloadSharesTheLegacyWireFormatWithNoAmmoData() {
+        var observer = new GlockProtocol.Snapshot(id, 41, 7, 0, 0, false, false, true, Effect.RELOAD);
+        byte[] bytes = GlockProtocol.encode(observer);
+        assertEquals(35, bytes.length);
+        assertEquals(3, bytes[bytes.length - 1]); // Legacy RELOAD ordinal.
+        assertEquals(observer, GlockProtocol.snapshot(bytes));
+        assertEquals(observer, GlockProtocol.emptyObserverReload(bytes));
+        assertNull(GlockProtocol.emptyObserverReload(Arrays.copyOf(bytes, bytes.length + 1)));
+        for (var other : new GlockProtocol.Snapshot[]{
+                new GlockProtocol.Snapshot(id, 41, 7, 1, 0, false, false, true, Effect.RELOAD),
+                new GlockProtocol.Snapshot(id, 41, 7, 0, 1, false, false, true, Effect.RELOAD),
+                new GlockProtocol.Snapshot(id, 41, 7, 0, 0, true, false, true, Effect.RELOAD),
+                new GlockProtocol.Snapshot(id, 41, 7, 0, 0, false, false, false, Effect.RELOAD),
+                new GlockProtocol.Snapshot(id, 41, 7, 0, 0, false, false, true, Effect.FED),
+                new GlockProtocol.Snapshot(id, 0, 7, 0, 0, false, false, true, Effect.RELOAD)}) {
+            assertNull(GlockProtocol.emptyObserverReload(GlockProtocol.encode(other)));
+        }
+    }
+
+    @Test
     void legacyHelloAndWelcomeStillRoundTrip() {
         var hello = new PortProtocol.Hello(1, 17);
         var welcome = new PortProtocol.Welcome(1, 17, id, "26.4", false);

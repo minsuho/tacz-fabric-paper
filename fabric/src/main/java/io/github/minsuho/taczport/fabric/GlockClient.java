@@ -47,8 +47,12 @@ public final class GlockClient {
                 PortPayloads.GlockActionPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockStatePayload.TYPE,
                 PortPayloads.GlockStatePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockEmptyReloadPayload.TYPE,
+                PortPayloads.GlockEmptyReloadPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
-                (payload, context) -> onState(context.client(), payload.snapshot()));
+                (payload, context) -> onState(context.client(), payload.snapshot(), false));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
+                (payload, context) -> onState(context.client(), payload.snapshot(), true));
         reload = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.reload",
                 InputConstants.KEY_R, KeyMapping.Category.MISC));
         ClientPreAttackCallback.EVENT.register((client, player, presses) -> {
@@ -105,12 +109,15 @@ public final class GlockClient {
         }
     }
 
-    private void onState(Minecraft client, Snapshot value) {
+    private void onState(Minecraft client, Snapshot value, boolean emptyObserverReload) {
         if (value == null || !value.session().equals(session) || client.player == null) {
             return;
         }
         boolean ownPlayer = client.player.getId() == value.entityId();
-        GlockPackRender.accept(value, ownPlayer);
+        if (ownPlayer && emptyObserverReload) {
+            return;
+        }
+        GlockPackRender.accept(value, ownPlayer, emptyObserverReload);
         if (ownPlayer) {
             if (own == null || own.equipment() != value.equipment()) {
                 sequence = 0;
@@ -126,7 +133,7 @@ public final class GlockClient {
             int shot = value.effect() == Effect.SHOT ? ticks + 5 : previous == null ? ticks : previous.shotUntil();
             observers.put(value.entityId(), new Observed(value, ticks, shot));
             if (value.effect() != Effect.NONE) {
-                LOGGER.info("Glock 17 observer {} entity={}", value.effect(), value.entityId());
+                LOGGER.info("Glock 17 observer {} entity={}", emptyObserverReload ? "RELOAD_EMPTY" : value.effect(), value.entityId());
             }
         } else {
             observers.remove(value.entityId());
