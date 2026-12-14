@@ -61,7 +61,12 @@ public final class PortClient implements ClientModInitializer {
     }
 
     private void onTick(Minecraft client) {
-        if (connection == null || connection != client.getConnection()) {
+        if (connection == null) {
+            return;
+        }
+        if (connection != client.getConnection()) {
+            // A proxy can return to configuration without a Fabric PLAY disconnect event.
+            reset(null);
             return;
         }
         tick++;

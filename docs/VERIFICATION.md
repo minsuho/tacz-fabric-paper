@@ -137,3 +137,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Missing packs, missing sounds, and both mixed-version directions used fallback shot sounds. The updated Paper plugin plays a fallback reload start cue. The old plugin is silent during reloads. Neither product JAR contains original sound files.
 - All eight shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 build 67 and Paper 1.21.4 build 232. Real button input, matching in-game runs of upstream TaCZ and Refabricated, and absolute audiovisual latency in the edited captures remain unverified.
 - Tested Fabric JAR SHA-256: `e4223c7bb780f3a7750a6b01265a67526d692dac110e139d44defdc9cf4c0e13`. Tested Paper JAR SHA-256: `67832f8efac491b6eeda1b1ba4e70b74a657621c279593ee757f5f5d90c3d345`.
+
+## Glock 17 across Velocity transfers and reconnects
+
+2026-12-15 · Baseline commit `8460a778c626b89eff76ab0adafa513bb0c192b8`
+
+- Velocity 4.4.0 build 1, two Paper 26.4 build 67 servers, and Fabric 26.4 covered a normal transfer, transfer just after a shot, transfers before and after feeding, and reconnects before and after feeding. The gun ID, magazine, chamber, and reserve matched the departure state on restore and again 50 ticks later. A duplicate shot request counted once.
+- Cross-server tests used a QA adapter that serialized and restored full ItemStacks. Reconnects on the same backend used its normal player inventory persistence. External inventory plugins and real key input remain unverified.
+- Client logs showed that aim, render, and reload audio tracking were cleared on the first tick without the previous Fabric PLAY listener. Audible output was not measured. Standalone Paper 26.4 and Paper 1.21.4 build 232 on Java 21 passed PDC round trips, and all eight shared tests passed.
+- Tested Fabric JAR SHA-256: `fa9bc37db733ffb5675946c77e0d6c93fe67b77adb18c3e469489bab5b99144f`. Tested Paper JAR SHA-256: `67832f8efac491b6eeda1b1ba4e70b74a657621c279593ee757f5f5d90c3d345`.
