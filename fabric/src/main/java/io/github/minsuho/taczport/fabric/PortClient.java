@@ -1,0 +1,99 @@
+package io.github.minsuho.taczport.fabric;
+
+import io.github.minsuho.taczport.fabric.PortPayloads.HelloPayload;
+import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
+import io.github.minsuho.taczport.protocol.PortProtocol;
+import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
+import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class PortClient implements ClientModInitializer {
+    private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
+    private static final int RETRY_TICKS = 20;
+    private static final int REFRESH_TICKS = 100;
+    private static final int EXPIRY_TICKS = 140;
+
+    private ClientPacketListener connection;
+    private long pendingNonce;
+    private int tick;
+    private int nextHello;
+    private int lastWelcome;
+    private Welcome server;
+
+    @Override
+    public void onInitializeClient() {
+        PayloadTypeRegistry.serverboundPlay().register(HelloPayload.TYPE, HelloPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(WelcomePayload.TYPE, WelcomePayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(WelcomePayload.TYPE,
+                (payload, context) -> onWelcome(context.client().getConnection(), payload.welcome()));
+        ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> reset(listener));
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
+            if (listener == connection) {
+                reset(null);
+            }
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+    }
+
+    private void reset(ClientPacketListener listener) {
+        connection = listener;
+        pendingNonce = 0;
+        tick = 0;
+        nextHello = 0;
+        lastWelcome = 0;
+        server = null;
+    }
+
+    private void onTick(Minecraft client) {
+        if (connection == null || connection != client.getConnection()) {
+            return;
+        }
+        tick++;
+        if (!ClientPlayNetworking.canSend(HelloPayload.TYPE)) {
+            server = null;
+            pendingNonce = 0;
+            nextHello = tick;
+            return;
+        }
+        if (server != null && tick - lastWelcome >= EXPIRY_TICKS) {
+            LOGGER.info("TaCZ port server confirmation expired.");
+            server = null;
+        }
+        if (tick - nextHello < 0) {
+            return;
+        }
+
+        pendingNonce = ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);
+        ClientPlayNetworking.send(new HelloPayload(new Hello(PortProtocol.VERSION, pendingNonce)));
+        nextHello = tick + RETRY_TICKS;
+    }
+
+    private void onWelcome(ClientPacketListener listener, Welcome reply) {
+        if (connection == null || listener != connection || reply == null
+                || pendingNonce == 0 || reply.nonce() != pendingNonce) {
+            return;
+        }
+        pendingNonce = 0;
+        lastWelcome = tick;
+        nextHello = tick + REFRESH_TICKS;
+
+        if (server == null || !server.serverSession().equals(reply.serverSession())
+                || server.protocol() != reply.protocol() || !server.gameVersion().equals(reply.gameVersion())
+                || server.packsSupported() != reply.packsSupported()) {
+            LOGGER.info("TaCZ port welcome nonce={} protocol={} game={} session={} packs={} compatible={}",
+                    reply.nonce(), reply.protocol(), reply.gameVersion(), reply.serverSession(),
+                    reply.packsSupported(), reply.protocol() == PortProtocol.VERSION);
+        }
+        server = reply;
+    }
+}

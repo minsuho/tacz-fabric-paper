@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "taczport",
+  "version": "${version}",
+  "name": "TaCZ for Fabric & Paper",
+  "description": "Client for the development preview of the unofficial TaCZ port",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.minsuho.taczport.fabric.PortClient"]
+  },
+  "contact": {
+    "sources": "https://github.com/minsuho/tacz-fabric-paper",
+    "issues": "https://github.com/minsuho/tacz-fabric-paper/issues"
+  },
+  "license": "GPL-3.0-only",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "minecraft": "26.4",
+    "java": ">=25"
+  }
+}

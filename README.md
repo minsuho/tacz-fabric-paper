@@ -1,0 +1,25 @@
+# TaCZ for Fabric & Paper
+
+> 이 프로젝트는 AI의 도움을 받아 개발한 TaCZ 비공식 포팅입니다. 테스트 범위가 제한적이므로 오류나 호환성 문제가 있을 수 있습니다. 이 포팅에서 발견한 문제는 원작 저장소에 등록하지 말고, 이 저장소의 Issues에 제보해 주세요. [이슈 제보](https://github.com/minsuho/tacz-fabric-paper/issues)
+
+현재 개발 빌드는 접속 중 서버 기능 확인과 Paper 아이템 저장 경로를 검증합니다. 총기 플레이, 렌더링, 건팩은 개발 대상입니다. [검증 기록](docs/VERIFICATION.md)
+
+| 모듈 | 확인 대상 |
+| --- | --- |
+| Fabric 클라이언트 | Minecraft 26.4, Java 25, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4 |
+| Paper 플러그인 | Paper 26.4와 Paper 1.21.4, Java 21 바이트코드 |
+
+## 빌드와 설치
+
+Java 25를 사용합니다. Windows에서는 `gradlew.bat build`, Unix 계열에서는 `sh ./gradlew build`로 빌드합니다. [공개 저장소](https://github.com/minsuho/tacz-fabric-paper)
+
+- Fabric 클라이언트의 `mods/`에 `fabric/build/libs/tacz-fabric-paper-client-<버전>.jar`와 위 표의 Fabric API를 넣습니다. 모드 표시명은 **TaCZ for Fabric & Paper**입니다.
+- Paper 서버의 `plugins/`에 `paper/build/libs/tacz-fabric-paper-plugin-<버전>.jar`를 넣습니다. Paper의 플러그인 이름은 `TaCZFabricPaper`입니다. 초기 검증 빌드에서 바꿀 때는 해당 인스턴스의 이전 포팅 JAR을 새 JAR로 교체합니다.
+
+Paper에서는 `/taczport status`로 프로토콜과 서버를, `/taczport verify`로 아이템을 직렬화한 뒤 PDC의 값이 복원되는지 확인할 수 있습니다. 두 명령은 콘솔 또는 운영자 권한으로 실행합니다. Fabric의 응답 결과는 클라이언트 로그에 남습니다.
+
+## 원작과 라이선스
+
+기준판은 MCModderAnchor와 TaCZ 기여자의 `1.2.0-hotfix-forge-mc1.20.1` 커밋 `4a038593b980b901941f54c397afc7854f8b017a`입니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
+
+포팅 코드에는 [GNU GPL v3.0](LICENSE)을 적용합니다. 원작 기본팩 에셋은 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)이며 현재 빌드에 들어가지 않습니다. [TaCZ 라이선스 공지](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/readme.md#license)

@@ -1,0 +1,123 @@
+package io.github.minsuho.taczport.paper;
+
+import io.github.minsuho.taczport.protocol.PortProtocol;
+import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
+import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+public final class PortPlugin extends JavaPlugin implements Listener {
+    private static final long HELLO_INTERVAL = TimeUnit.MILLISECONDS.toNanos(250);
+    private final Map<UUID, Long> lastHello = new HashMap<>();
+    private UUID serverSession;
+    private ProbeItems items;
+
+    @Override
+    public void onEnable() {
+        serverSession = UUID.randomUUID();
+        items = new ProbeItems();
+        getServer().getMessenger().registerIncomingPluginChannel(this, PortProtocol.HELLO_CHANNEL,
+                (channel, player, data) -> onHello(player, data));
+        getServer().getMessenger().registerOutgoingPluginChannel(this, PortProtocol.WELCOME_CHANNEL);
+        getServer().getPluginManager().registerEvents(this, this);
+        getLogger().info(status());
+    }
+
+    private void onHello(Player player, byte[] data) {
+        Hello hello = PortProtocol.decodeHello(data).orElse(null);
+        if (hello == null || !player.getListeningPluginChannels().contains(PortProtocol.WELCOME_CHANNEL)) {
+            return;
+        }
+
+        long now = System.nanoTime();
+        Long previous = lastHello.get(player.getUniqueId());
+        if (previous != null && now - previous < HELLO_INTERVAL) {
+            return;
+        }
+
+        Welcome welcome = new Welcome(PortProtocol.VERSION, hello.nonce(), serverSession,
+                getServer().getMinecraftVersion(), false);
+        player.sendPluginMessage(this, PortProtocol.WELCOME_CHANNEL, PortProtocol.encodeWelcome(welcome));
+        lastHello.put(player.getUniqueId(), now);
+        if (previous == null) {
+            getLogger().info(() -> "Hello " + player.getName() + " nonce=" + hello.nonce()
+                    + " clientProtocol=" + hello.protocol() + " " + status());
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        lastHello.remove(event.getPlayer().getUniqueId());
+    }
+
+    @Override
+    public void onDisable() {
+        lastHello.clear();
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length != 1) {
+            return false;
+        }
+
+        switch (args[0]) {
+            case "status" -> sender.sendMessage(status());
+            case "verify" -> verifyItem(sender);
+            case "probe" -> giveProbe(sender);
+            case "inspect" -> inspectProbe(sender);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String status() {
+        return "protocol=" + PortProtocol.VERSION + " game=" + getServer().getMinecraftVersion()
+                + " session=" + serverSession + " packs=false";
+    }
+
+    private void verifyItem(CommandSender sender) {
+        ProbeItems.Probe expected = items.newProbe();
+        byte[] bytes = items.create(expected).serializeAsBytes();
+        boolean verified = items.read(ItemStack.deserializeBytes(bytes)).filter(expected::equals).isPresent();
+        sender.sendMessage("PDC item round trip " + (verified ? "PASS " + expected : "FAIL"));
+    }
+
+    private void giveProbe(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command requires a player.");
+            return;
+        }
+
+        ProbeItems.Probe probe = items.newProbe();
+        if (player.getInventory().addItem(items.create(probe)).isEmpty()) {
+            sender.sendMessage("PDC probe created " + probe);
+        } else {
+            sender.sendMessage("Make room in your inventory for the PDC probe.");
+        }
+    }
+
+    private void inspectProbe(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command requires a player.");
+            return;
+        }
+
+        items.read(player.getInventory().getItemInMainHand()).ifPresentOrElse(
+                probe -> sender.sendMessage("PDC probe " + probe),
+                () -> sender.sendMessage("No readable PDC probe in main hand."));
+    }
+}

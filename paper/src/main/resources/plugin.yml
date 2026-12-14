@@ -1,0 +1,14 @@
+name: TaCZFabricPaper
+version: '${version}'
+main: io.github.minsuho.taczport.paper.PortPlugin
+api-version: '1.21.4'
+description: 'TaCZ for Fabric & Paper, an unofficial TaCZ port in development'
+website: https://github.com/minsuho/tacz-fabric-paper
+commands:
+  taczport:
+    description: Checks the port and its item storage on this server
+    usage: /taczport <status|verify|probe|inspect>
+    permission: taczport.verify
+permissions:
+  taczport.verify:
+    default: op

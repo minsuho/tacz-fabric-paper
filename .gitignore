@@ -1,0 +1,12 @@
+/.gradle/
+/.idea/
+**/build/
+**/run/
+**/.gradle/
+*.iml
+
+# Internal planning
+/docs/PRD.md
+/docs/ANALYSIS.md
+/docs/결정.md
+/docs/기획-TaCZ-포팅.md
