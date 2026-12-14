@@ -24,9 +24,11 @@ Fabric 싱글플레이에서는 월드 소유자가 빈 인벤토리 슬롯을 �
 
 Desert Eagle은 기본팩의 `tacz:deagle`이며 기본 탄창은 7발이고 .50 AE 예비탄을 따로 사용합니다. 싱글플레이에서는 `/taczport give-deagle`, Paper 운영자는 `/taczport give-deagle <플레이어>`로 지급합니다. Paper에서 Desert Eagle을 쓰려면 서버와 Fabric 클라이언트를 모두 업데이트해야 합니다.
 
-## 권총 건팩 선택 설치
+M4A1은 기본팩의 `tacz:m4a1`이며 기본 탄창은 30발이고 `tacz:556x45` 예비탄을 따로 사용합니다. 싱글플레이에서는 `/taczport give-m4a1`, Paper 운영자는 `/taczport give-m4a1 <플레이어>`로 지급합니다. Paper에서 M4A1을 쓰려면 Fabric 클라이언트와 서버 플러그인을 업데이트해야 합니다. 이 개발판은 단발·조준·탄창 장전을 지원합니다.
 
-사용할 권한이 있는 TaCZ 1.2.0 hotfix 기본 건팩의 원본 사본을 각 Fabric 인스턴스의 `config/taczport/gunpack`에 둡니다. 클라이언트는 시작할 때 `data/tacz`와 `assets/tacz`에서 Glock 17과 Desert Eagle을 읽습니다. 원작 모델은 각 인스턴스에 건팩이 있어야 표시됩니다. 모델이 없으면 개발용 표시를, 음원 경로를 읽을 수 없으면 서버 기본음을 사용합니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
+## 건팩 선택 설치
+
+사용할 권한이 있는 TaCZ 1.2.0 hotfix 기본 건팩의 원본 사본을 각 Fabric 인스턴스의 `config/taczport/gunpack`에 둡니다. 클라이언트는 시작할 때 `data/tacz`와 `assets/tacz`에서 Glock 17, Desert Eagle, M4A1을 읽습니다. 원작 모델은 각 인스턴스에 건팩이 있어야 표시됩니다. 모델이 없으면 개발용 표시를, 음원 경로를 읽을 수 없으면 서버 기본음을 사용합니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
 
 ## 원작과 라이선스
 

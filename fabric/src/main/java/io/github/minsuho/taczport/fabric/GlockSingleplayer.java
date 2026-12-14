@@ -1,15 +1,15 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockActionPayload;
-import io.github.minsuho.taczport.fabric.PortPayloads.DeaglePayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockAudioPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockCancelReloadPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockStatePayload;
+import io.github.minsuho.taczport.fabric.PortPayloads.GunPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.HelloPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
@@ -101,8 +101,9 @@ final class GlockSingleplayer {
                         .requires(PermissionPredicates.custom(context ->
                                 context.get(PermissionContext.ENTITY) instanceof ServerPlayer player
                                         && player.level().getServer().isSingleplayerOwner(player.nameAndId()), true))
-                        .then(Commands.literal("give").executes(context -> give(context.getSource(), Pistol.GLOCK_17)))
-                        .then(Commands.literal("give-deagle").executes(context -> give(context.getSource(), Pistol.DEAGLE)))
+                        .then(Commands.literal("give").executes(context -> give(context.getSource(), GunType.GLOCK_17)))
+                        .then(Commands.literal("give-deagle").executes(context -> give(context.getSource(), GunType.DEAGLE)))
+                        .then(Commands.literal("give-m4a1").executes(context -> give(context.getSource(), GunType.M4A1)))
                         .then(Commands.literal("glock-status").executes(context -> inspect(context.getSource()))));
             }
         });
@@ -131,7 +132,7 @@ final class GlockSingleplayer {
             return;
         }
         if (equipped.window().takeFeed(tick)) {
-            int used = GlockSingleplayerItems.consume(player.getInventory(), gun.pistol(), gun.pistol().capacity - gun.magazine());
+            int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType(), gun.gunType().capacity - gun.magazine());
             if (used > 0) {
                 GlockState loaded = gun.load(used);
                 writeHeld(player, loaded);
@@ -149,7 +150,8 @@ final class GlockSingleplayer {
         ItemStack held = player.getMainHandItem();
         boolean canEquip = player.isAlive() && !player.isSpectator();
         GlockState gun = canEquip ? GlockSingleplayerItems.read(held) : null;
-        if (gun != null && gun.pistol() == Pistol.DEAGLE && !ServerPlayNetworking.canSend(player, DeaglePayload.STATE)) {
+        var channels = gun == null ? null : GunPayload.CHANNELS.get(gun.gunType());
+        if (channels != null && !ServerPlayNetworking.canSend(player, channels.state())) {
             gun = null;
         }
         if (gun == null) {
@@ -167,9 +169,9 @@ final class GlockSingleplayer {
         invalidItem = false;
         int slot = player.getInventory().getSelectedSlot();
         if (equipped == null || equipped.player() != player || equipped.level() != player.level()
-                || equipped.slot() != slot || !equipped.item().equals(gun.id()) || equipped.pistol() != gun.pistol()) {
-            equipped = new Equipped(player, player.level(), slot, gun.id(), gun.pistol(), ++lastEquipment,
-                    new GlockActionWindow(tick, gun.pistol()));
+                || equipped.slot() != slot || !equipped.item().equals(gun.id()) || equipped.gunType() != gun.gunType()) {
+            equipped = new Equipped(player, player.level(), slot, gun.id(), gun.gunType(), ++lastEquipment,
+                    new GlockActionWindow(tick, gun.gunType()));
             publish(player, gun, Effect.NONE, null);
         }
         return gun;
@@ -202,8 +204,8 @@ final class GlockSingleplayer {
                 publish(player, gun, Effect.NONE, null);
             }
             case RELOAD -> {
-                if (window.ready(tick) && gun.magazine() < gun.pistol().capacity
-                        && GlockSingleplayerItems.reserve(player.getInventory(), gun.pistol()) > 0) {
+                if (window.ready(tick) && gun.magazine() < gun.gunType().capacity
+                        && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType()) > 0) {
                     boolean empty = gun.total() == 0;
                     window.beginReload(tick, empty);
                     publish(player, gun, Effect.RELOAD, empty ? AudioCue.EMPTY_RELOAD : AudioCue.START);
@@ -258,19 +260,20 @@ final class GlockSingleplayer {
         boolean hasGun = gun != null;
         reloading = hasGun && equipped.window().reloading(tick);
         Snapshot snapshot = new Snapshot(session, hasGun ? equipped.number() : 0, player.getId(),
-                hasGun ? gun.magazine() : 0, hasGun ? GlockSingleplayerItems.reserve(player.getInventory(), gun.pistol()) : 0,
+                hasGun ? gun.magazine() : 0, hasGun ? GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType()) : 0,
                 hasGun && gun.chambered(), hasGun && equipped.window().aiming(), reloading, effect);
-        if (hasGun && gun.pistol() == Pistol.DEAGLE) {
-            if (!ServerPlayNetworking.canSend(player, DeaglePayload.STATE)) {
+        var channels = hasGun ? GunPayload.CHANNELS.get(gun.gunType()) : null;
+        if (channels != null) {
+            if (!ServerPlayNetworking.canSend(player, channels.state())) {
                 return;
             }
-            boolean audio = cue != null && ServerPlayNetworking.canSend(player, DeaglePayload.AUDIO);
-            ServerPlayNetworking.send(player, new DeaglePayload(audio ? DeaglePayload.AUDIO : DeaglePayload.STATE,
+            boolean audio = cue != null && ServerPlayNetworking.canSend(player, channels.audio());
+            ServerPlayNetworking.send(player, new GunPayload(audio ? channels.audio() : channels.state(),
                     new AudioState(snapshot, cue)));
             if (audio) {
                 return;
             }
-        } else if (cue != null && ServerPlayNetworking.canSend(player, GlockAudioPayload.TYPE)) {
+        } else if (hasGun && cue != null && ServerPlayNetworking.canSend(player, GlockAudioPayload.TYPE)) {
             ServerPlayNetworking.send(player, new GlockAudioPayload(new AudioState(snapshot, cue)));
             return;
         } else if (hasGun && cue == AudioCue.CANCEL_RELOAD
@@ -288,15 +291,15 @@ final class GlockSingleplayer {
         }
     }
 
-    private static int give(CommandSourceStack source, Pistol pistol) {
+    private static int give(CommandSourceStack source, GunType gunType) {
         var inventory = source.getPlayer().getInventory();
         if (inventory.getNonEquipmentItems().stream().filter(ItemStack::isEmpty).limit(2).count() < 2) {
             source.sendFailure(Component.translatable("message.taczport.glock_no_space"));
             return 0;
         }
-        inventory.add(GlockSingleplayerItems.create(pistol));
-        inventory.add(GlockSingleplayerItems.ammo(pistol));
-        source.sendSuccess(() -> Component.translatable("message.taczport.pistol_given", pistol.displayName), false);
+        inventory.add(GlockSingleplayerItems.create(gunType));
+        inventory.add(GlockSingleplayerItems.ammo(gunType));
+        source.sendSuccess(() -> Component.translatable("message.taczport.pistol_given", gunType.displayName), false);
         return 1;
     }
 
@@ -307,13 +310,13 @@ final class GlockSingleplayer {
             source.sendFailure(Component.translatable("message.taczport.glock_not_held"));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal((gun.pistol() == Pistol.GLOCK_17 ? "glock17" : "deagle") + " id=" + gun.id() + " magazine=" + gun.magazine()
-                + " chamber=" + gun.chambered() + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.pistol())),
+        source.sendSuccess(() -> Component.literal(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
+                + " chamber=" + gun.chambered() + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType())),
                 false);
         return 1;
     }
 
-    private record Equipped(ServerPlayer player, ServerLevel level, int slot, UUID item, Pistol pistol, long number,
+    private record Equipped(ServerPlayer player, ServerLevel level, int slot, UUID item, GunType gunType, long number,
                             GlockActionWindow window) {
     }
 }

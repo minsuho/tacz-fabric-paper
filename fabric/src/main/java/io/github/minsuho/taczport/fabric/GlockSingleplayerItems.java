@@ -1,7 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.GlockState;
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -19,20 +19,20 @@ final class GlockSingleplayerItems {
     private GlockSingleplayerItems() {
     }
 
-    static ItemStack create(Pistol pistol) {
+    static ItemStack create(GunType gunType) {
         ItemStack item = new ItemStack(Items.PAPER);
-        item.set(DataComponents.ITEM_MODEL, PistolModels.id(pistol));
+        item.set(DataComponents.ITEM_MODEL, GunModels.id(gunType));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
-        item.set(DataComponents.CUSTOM_NAME, Component.literal(pistol.displayName));
-        write(item, pistol.newItem());
+        item.set(DataComponents.CUSTOM_NAME, Component.literal(gunType.displayName));
+        write(item, gunType.newItem());
         return item;
     }
 
-    static ItemStack ammo(Pistol pistol) {
-        ItemStack item = new ItemStack(Items.IRON_NUGGET, pistol.capacity * 2);
-        item.set(DataComponents.CUSTOM_NAME, pistol == Pistol.GLOCK_17 ? Component.translatable("item.taczport.glock_reserve")
-                : Component.literal(pistol.displayName + " (" + pistol.ammoId + ")"));
-        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putInt(AMMO, pistol.storageTag));
+    static ItemStack ammo(GunType gunType) {
+        ItemStack item = new ItemStack(Items.IRON_NUGGET, gunType.capacity * 2);
+        item.set(DataComponents.CUSTOM_NAME, gunType == GunType.GLOCK_17 ? Component.translatable("item.taczport.glock_reserve")
+                : Component.literal(gunType.displayName + " (" + gunType.ammoId + ")"));
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putInt(AMMO, gunType.storageTag));
         return item;
     }
 
@@ -50,24 +50,24 @@ final class GlockSingleplayerItems {
             return null;
         }
         CompoundTag tag = data.copyTag().getCompoundOrEmpty(STATE);
-        Pistol pistol = Pistol.fromStorageTag(tag.getIntOr("version", 0));
-        if (pistol == null || !PistolModels.matches(item, pistol)) {
+        GunType gunType = GunType.fromStorageTag(tag.getIntOr("version", 0));
+        if (gunType == null || !GunModels.matches(item, gunType)) {
             return null;
         }
         int magazine = tag.getIntOr("magazine", -1);
         int chamber = tag.getByte("chamber").orElse((byte) -1);
         var most = tag.getLong("id_most");
         var least = tag.getLong("id_least");
-        if (most.isEmpty() || least.isEmpty() || magazine < 0 || magazine > pistol.capacity
+        if (most.isEmpty() || least.isEmpty() || magazine < 0 || magazine > gunType.capacity
                 || (chamber != 0 && chamber != 1)) {
             return null;
         }
-        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, pistol);
+        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType);
     }
 
     static void write(ItemStack item, GlockState state) {
         var tag = new CompoundTag();
-        tag.putInt("version", state.pistol().storageTag);
+        tag.putInt("version", state.gunType().storageTag);
         tag.putLong("id_most", state.id().getMostSignificantBits());
         tag.putLong("id_least", state.id().getLeastSignificantBits());
         tag.putInt("magazine", state.magazine());
@@ -75,22 +75,22 @@ final class GlockSingleplayerItems {
         CustomData.update(DataComponents.CUSTOM_DATA, item, data -> data.put(STATE, tag));
     }
 
-    static int reserve(Inventory inventory, Pistol pistol) {
+    static int reserve(Inventory inventory, GunType gunType) {
         int total = 0;
         for (ItemStack item : inventory.getNonEquipmentItems()) {
-            if (isAmmo(item, pistol)) {
+            if (isAmmo(item, gunType)) {
                 total += item.getCount();
             }
         }
         return total;
     }
 
-    static int consume(Inventory inventory, Pistol pistol, int limit) {
+    static int consume(Inventory inventory, GunType gunType, int limit) {
         int used = 0;
         var items = inventory.getNonEquipmentItems();
         for (int slot = 0; slot < items.size() && used < limit; slot++) {
             ItemStack item = items.get(slot);
-            if (isAmmo(item, pistol)) {
+            if (isAmmo(item, gunType)) {
                 int taken = Math.min(item.getCount(), limit - used);
                 inventory.removeItem(slot, taken);
                 used += taken;
@@ -99,8 +99,8 @@ final class GlockSingleplayerItems {
         return used;
     }
 
-    private static boolean isAmmo(ItemStack item, Pistol pistol) {
+    private static boolean isAmmo(ItemStack item, GunType gunType) {
         return item.is(Items.IRON_NUGGET) && item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                .copyTag().getIntOr(AMMO, 0) == pistol.storageTag;
+                .copyTag().getIntOr(AMMO, 0) == gunType.storageTag;
     }
 }

@@ -1,8 +1,9 @@
 package io.github.minsuho.taczport.protocol;
 
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.gun.GunType;
 
 import java.nio.ByteBuffer;
+import java.util.Map;
 import java.util.UUID;
 
 public final class GlockProtocol {
@@ -13,6 +14,9 @@ public final class GlockProtocol {
     public static final String AUDIO_STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_audio_state";
     public static final String DEAGLE_STATE_CHANNEL = PortProtocol.NAMESPACE + ":deagle_state";
     public static final String DEAGLE_AUDIO_CHANNEL = PortProtocol.NAMESPACE + ":deagle_audio_state";
+    public static final Map<GunType, GunChannels> GUN_CHANNELS = Map.of(
+            GunType.DEAGLE, new GunChannels(DEAGLE_STATE_CHANNEL, DEAGLE_AUDIO_CHANNEL),
+            GunType.M4A1, new GunChannels(PortProtocol.NAMESPACE + ":m4a1_state", PortProtocol.NAMESPACE + ":m4a1_audio_state"));
     public static final int ACTION_BYTES = 33;
     public static final int STATE_BYTES = 35;
     public static final int AUDIO_STATE_BYTES = STATE_BYTES + 1;
@@ -26,6 +30,9 @@ public final class GlockProtocol {
     public enum AudioCue { START, EMPTY_RELOAD, CANCEL_RELOAD }
 
     public record AudioState(Snapshot snapshot, AudioCue cue) {
+    }
+
+    public record GunChannels(String state, String audio) {
     }
 
     public record Request(UUID session, long equipment, long sequence, Action action) {
@@ -66,6 +73,10 @@ public final class GlockProtocol {
     }
 
     public static Snapshot snapshot(byte[] bytes) {
+        return snapshot(bytes, GunType.GLOCK_17);
+    }
+
+    private static Snapshot snapshot(byte[] bytes, GunType gunType) {
         if (bytes.length != STATE_BYTES) {
             return null;
         }
@@ -77,7 +88,7 @@ public final class GlockProtocol {
         int reserve = buffer.getInt();
         int flags = Byte.toUnsignedInt(buffer.get());
         int effect = Byte.toUnsignedInt(buffer.get());
-        if (equipment < 0 || magazine > 17 || reserve < 0 || flags > 7 || effect >= Effect.values().length) {
+        if (equipment < 0 || magazine > gunType.capacity || reserve < 0 || flags > 7 || effect >= Effect.values().length) {
             return null;
         }
         return new Snapshot(session, equipment, entity, magazine, reserve, (flags & 1) != 0,
@@ -104,10 +115,14 @@ public final class GlockProtocol {
     }
 
     public static AudioState audioState(byte[] bytes) {
+        return audioState(bytes, GunType.GLOCK_17);
+    }
+
+    private static AudioState audioState(byte[] bytes, GunType gunType) {
         if (bytes.length != AUDIO_STATE_BYTES) {
             return null;
         }
-        Snapshot state = snapshot(java.util.Arrays.copyOf(bytes, STATE_BYTES));
+        Snapshot state = snapshot(java.util.Arrays.copyOf(bytes, STATE_BYTES), gunType);
         int index = Byte.toUnsignedInt(bytes[STATE_BYTES]);
         if (state == null || !state.equipped() || index >= AudioCue.values().length) {
             return null;
@@ -122,15 +137,17 @@ public final class GlockProtocol {
         return valid ? new AudioState(state, cue) : null;
     }
 
-    public static byte[] encodeDeagle(Snapshot state, AudioCue cue) {
+    public static byte[] encodeGunState(Snapshot state, AudioCue cue) {
         byte[] snapshot = encode(state);
         return cue == null ? snapshot : encodeAudio(snapshot, cue);
     }
 
-    public static AudioState deagleState(byte[] bytes) {
-        AudioState state = bytes.length == STATE_BYTES ? new AudioState(snapshot(bytes), null) : audioState(bytes);
-        return state != null && state.snapshot() != null && state.snapshot().magazine() <= Pistol.DEAGLE.capacity
-                ? state : null;
+    public static AudioState gunState(byte[] bytes, GunType gunType) {
+        if (bytes.length != STATE_BYTES) {
+            return audioState(bytes, gunType);
+        }
+        Snapshot state = snapshot(bytes, gunType);
+        return state == null ? null : new AudioState(state, null);
     }
 
     private static ByteBuffer putSession(int length, UUID session) {

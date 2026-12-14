@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
+import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
@@ -8,6 +9,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
@@ -107,16 +111,25 @@ final class PortPayloads {
         }
     }
 
-    record DeaglePayload(Type<DeaglePayload> type, GlockProtocol.AudioState state) implements CustomPacketPayload {
-        static final Type<DeaglePayload> STATE = new Type<>(Identifier.parse(GlockProtocol.DEAGLE_STATE_CHANNEL));
-        static final Type<DeaglePayload> AUDIO = new Type<>(Identifier.parse(GlockProtocol.DEAGLE_AUDIO_CHANNEL));
+    record GunPayload(Type<GunPayload> type, GlockProtocol.AudioState state) implements CustomPacketPayload {
+        static final Map<GunType, Channels> CHANNELS;
 
-        static StreamCodec<RegistryFriendlyByteBuf, DeaglePayload> codec(Type<DeaglePayload> type) {
+        static {
+            var channels = new EnumMap<GunType, Channels>(GunType.class);
+            GlockProtocol.GUN_CHANNELS.forEach((gunType, ids) -> channels.put(gunType, new Channels(
+                    new Type<>(Identifier.parse(ids.state())), new Type<>(Identifier.parse(ids.audio())))));
+            CHANNELS = Map.copyOf(channels);
+        }
+
+        record Channels(Type<GunPayload> state, Type<GunPayload> audio) {
+        }
+
+        static StreamCodec<RegistryFriendlyByteBuf, GunPayload> codec(Type<GunPayload> type, GunType gunType) {
             return StreamCodec.of(
-                    (buffer, payload) -> buffer.writeBytes(GlockProtocol.encodeDeagle(
+                    (buffer, payload) -> buffer.writeBytes(GlockProtocol.encodeGunState(
                             payload.state().snapshot(), payload.state().cue())),
-                    buffer -> new DeaglePayload(type, GlockProtocol.deagleState(
-                            readBytes(buffer, GlockProtocol.AUDIO_STATE_BYTES))));
+                    buffer -> new GunPayload(type, GlockProtocol.gunState(
+                            readBytes(buffer, GlockProtocol.AUDIO_STATE_BYTES), gunType)));
         }
     }
 

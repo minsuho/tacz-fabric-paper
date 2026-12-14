@@ -16,12 +16,12 @@ class GlockFlowTest {
 
     @Test
     void deagleKeepsItsOwnCapacityAndReloadWindow() {
-        GlockState initial = new GlockState(id, 6, true, Pistol.DEAGLE);
-        assertEquals(new GlockState(id, 7, true, Pistol.DEAGLE), initial.fire().load(2));
+        GlockState initial = new GlockState(id, 6, true, GunType.DEAGLE);
+        assertEquals(new GlockState(id, 7, true, GunType.DEAGLE), initial.fire().load(2));
         assertThrows(IllegalArgumentException.class, () -> initial.load(2));
-        assertEquals(new GlockState(id, 6, true, Pistol.DEAGLE),
-                new GlockState(id, 0, false, Pistol.DEAGLE).load(7));
-        var window = new GlockActionWindow(0, Pistol.DEAGLE);
+        assertEquals(new GlockState(id, 6, true, GunType.DEAGLE),
+                new GlockState(id, 0, false, GunType.DEAGLE).load(7));
+        var window = new GlockActionWindow(0, GunType.DEAGLE);
         window.beginReload(10, false);
         assertFalse(window.takeFeed(33));
         assertTrue(window.takeFeed(34));
@@ -35,12 +35,45 @@ class GlockFlowTest {
         var reload = new GlockProtocol.Snapshot(id, 5, 7, 0, 14, false, false, true, Effect.RELOAD);
         var cue = GlockProtocol.AudioCue.EMPTY_RELOAD;
         assertEquals(new GlockProtocol.AudioState(reload, cue),
-                GlockProtocol.deagleState(GlockProtocol.encodeDeagle(reload, cue)));
+                GlockProtocol.gunState(GlockProtocol.encodeGunState(reload, cue), GunType.DEAGLE));
         var glock = new GlockProtocol.Snapshot(id, 4, 7, 16, 34, true, false, false, Effect.NONE);
         assertEquals(glock, GlockProtocol.snapshot(GlockProtocol.encode(glock)));
-        assertNull(GlockProtocol.deagleState(GlockProtocol.encode(glock)));
+        assertNull(GlockProtocol.gunState(GlockProtocol.encode(glock), GunType.DEAGLE));
         assertEquals(new GlockProtocol.AudioState(reload, null),
-                GlockProtocol.deagleState(GlockProtocol.encodeDeagle(reload, null)));
+                GlockProtocol.gunState(GlockProtocol.encodeGunState(reload, null), GunType.DEAGLE));
+    }
+
+    @Test
+    void m4a1UsesItsOwnMagazineAndReloadTiming() {
+        GunType rifle = GunType.M4A1;
+        assertSame(rifle, GunType.fromStorageTag(3));
+        assertEquals("tacz:556x45", rifle.ammoId);
+        var loaded = new GlockState(id, 29, true, rifle);
+        assertEquals(new GlockState(id, 28, true, rifle), loaded.fire());
+        assertEquals(new GlockState(id, 30, true, rifle), loaded.fire().load(2));
+        assertEquals(loaded, new GlockState(id, 0, false, rifle).load(30));
+        var window = new GlockActionWindow(0, rifle);
+        assertFalse(window.ready(5));
+        assertTrue(window.ready(6));
+        window.beginReload(20, true);
+        assertFalse(window.takeFeed(57));
+        assertTrue(window.takeFeed(58));
+        assertFalse(window.takeFeed(59));
+        assertFalse(window.ready(63));
+        assertTrue(window.ready(64));
+    }
+
+    @Test
+    void m4a1MagazineDecodesOnlyOnItsStateChannels() {
+        var shot = new GlockProtocol.Snapshot(id, 5, 7, 28, 60, true, false, false, Effect.SHOT);
+        var cue = GlockProtocol.AudioCue.START;
+        byte[] wire = GlockProtocol.encodeGunState(shot, cue);
+        assertEquals(new GlockProtocol.AudioState(shot, cue), GlockProtocol.gunState(wire, GunType.M4A1));
+        assertNull(GlockProtocol.audioState(wire));
+        assertNull(GlockProtocol.gunState(wire, GunType.DEAGLE));
+        assertEquals(new GlockProtocol.AudioState(shot, null),
+                GlockProtocol.gunState(GlockProtocol.encodeGunState(shot, null), GunType.M4A1));
+        assertNull(GlockProtocol.snapshot(GlockProtocol.encode(shot)));
     }
 
     @Test

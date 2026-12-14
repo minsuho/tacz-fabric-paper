@@ -1,8 +1,8 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.google.gson.JsonObject;
-import io.github.minsuho.taczport.fabric.PistolModels;
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.fabric.GunModels;
+import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
@@ -42,15 +42,15 @@ public final class GlockPackAudio {
     private static final int RELOAD_RANGE = 16;
     private static final int MAX_CLIP_SECONDS = 8;
     private static final Map<Integer, Timeline> ACTIVE = new HashMap<>();
-    private static final Map<Pistol, Bank> BANKS = new EnumMap<>(Pistol.class);
+    private static final Map<GunType, Bank> BANKS = new EnumMap<>(GunType.class);
 
     private GlockPackAudio() {
     }
 
-    static void load(Path directory, Pistol pistol) {
+    static void load(Path directory, GunType gunType) {
         try {
             Path root = directory.toRealPath();
-            JsonObject index = GunPackModel.json(GunPackModel.resource(root, "data", pistol.packId,
+            JsonObject index = GunPackModel.json(GunPackModel.resource(root, "data", gunType.packId,
                     "index/guns/", ".json"));
             JsonObject display = GunPackModel.json(GunPackModel.resource(root, "assets",
                     index.get("display").getAsString(), "display/guns/", ".json"));
@@ -63,28 +63,28 @@ public final class GlockPackAudio {
                     clip(root, clips, sounds.get("shoot_3p").getAsString()),
                     cues(root, clips, animations.getAsJsonObject("reload_tactical")),
                     cues(root, clips, animations.getAsJsonObject("reload_empty")));
-            BANKS.put(pistol, bank);
-            LOGGER.info("Loaded {} local {} sound clips", clips.size(), pistol.displayName);
+            BANKS.put(gunType, bank);
+            LOGGER.info("Loaded {} local {} sound clips", clips.size(), gunType.displayName);
         } catch (IOException | RuntimeException error) {
-            LOGGER.info("External {} audio unavailable. Using server effects: {}", pistol.displayName, error.toString());
+            LOGGER.info("External {} audio unavailable. Using server effects: {}", gunType.displayName, error.toString());
         }
     }
 
-    public static boolean isReady(Pistol pistol) {
-        return BANKS.containsKey(pistol);
+    public static boolean isReady(GunType gunType) {
+        return BANKS.containsKey(gunType);
     }
 
     private static List<Cue> cues(Path root, Map<String, Clip> clips, JsonObject animation) throws IOException {
         JsonObject effects = animation.getAsJsonObject("sound_effects");
         float duration = GunPackModel.number(animation.get("animation_length"));
         if (effects == null || effects.isEmpty() || effects.size() > 32) {
-            throw new IllegalArgumentException("Invalid pistol reload sound cues");
+            throw new IllegalArgumentException("Invalid gunType reload sound cues");
         }
         var cues = new ArrayList<Cue>();
         for (var entry : effects.entrySet()) {
             float time = Float.parseFloat(entry.getKey());
             if (!Float.isFinite(time) || time < 0f || time > duration) {
-                throw new IllegalArgumentException("Invalid pistol reload sound cue time");
+                throw new IllegalArgumentException("Invalid gunType reload sound cue time");
             }
             String name = entry.getValue().getAsJsonObject().get("effect").getAsString();
             cues.add(new Cue(time, clip(root, clips, name)));
@@ -106,12 +106,12 @@ public final class GlockPackAudio {
             float rate = format.getSampleRate();
             if (!Float.isFinite(rate) || rate < 1 || rate > 192_000 || channels < 1 || channels > 2
                     || format.getSampleSizeInBits() != 16) {
-                throw new IOException("Invalid pistol sound format: " + name);
+                throw new IOException("Invalid gunType sound format: " + name);
             }
             int limit = (int) rate * MAX_CLIP_SECONDS * format.getFrameSize();
             ByteBuffer pcm = stream.read(limit).order(format.isBigEndian() ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
             if (!pcm.hasRemaining() || pcm.remaining() >= limit || pcm.remaining() % format.getFrameSize() != 0) {
-                throw new IOException("Invalid pistol sound length: " + name);
+                throw new IOException("Invalid gunType sound length: " + name);
             }
             Samples original = new Samples(format, pcm);
             Identifier id = Identifier.parse("taczport:glock_audio/" + Identifier.parse(name).getPath());
@@ -131,7 +131,7 @@ public final class GlockPackAudio {
         return new Samples(format, mono.flip());
     }
 
-    public static void accept(Minecraft client, Pistol pistol, Snapshot state, boolean own, AudioCue audio, long now) {
+    public static void accept(Minecraft client, GunType gunType, Snapshot state, boolean own, AudioCue audio, long now) {
         if (client.level == null) {
             return;
         }
@@ -139,7 +139,7 @@ public final class GlockPackAudio {
         var manager = client.getSoundManager();
         Timeline current = ACTIVE.get(entityId);
         if (current != null) {
-            if (current.equipment != state.equipment() || current.pistol != pistol || audio == AudioCue.CANCEL_RELOAD
+            if (current.equipment != state.equipment() || current.gunType != gunType || audio == AudioCue.CANCEL_RELOAD
                     || (!state.reloading() && !current.fed && state.effect() != Effect.FED)) {
                 current.stop(manager);
                 ACTIVE.remove(entityId);
@@ -147,7 +147,7 @@ public final class GlockPackAudio {
                 current.fed = true;
             }
         }
-        Bank bank = BANKS.get(pistol);
+        Bank bank = BANKS.get(gunType);
         if (bank == null || audio == null || audio == AudioCue.CANCEL_RELOAD
                 || !(client.level.getEntity(entityId) instanceof LivingEntity source)) {
             return;
@@ -156,7 +156,7 @@ public final class GlockPackAudio {
             play(manager, source, own ? bank.shot : bank.observerShot, own, true);
         } else if (state.effect() == Effect.RELOAD) {
             List<Cue> cues = audio == AudioCue.EMPTY_RELOAD ? bank.empty : bank.tactical;
-            Timeline next = new Timeline(pistol, state.equipment(), now, own, cues);
+            Timeline next = new Timeline(gunType, state.equipment(), now, own, cues);
             Timeline previous = ACTIVE.put(entityId, next);
             if (previous != null) {
                 previous.stop(manager);
@@ -178,7 +178,7 @@ public final class GlockPackAudio {
         ACTIVE.entrySet().removeIf(entry -> {
             Timeline track = entry.getValue();
             if (!(client.level.getEntity(entry.getKey()) instanceof LivingEntity entity)
-                    || !PistolModels.matches(entity.getMainHandItem(), track.pistol)) {
+                    || !GunModels.matches(entity.getMainHandItem(), track.gunType)) {
                 track.stop(manager);
                 return true;
             }
@@ -196,7 +196,7 @@ public final class GlockPackAudio {
         int range = shot ? SHOT_RANGE : RELOAD_RANGE;
         var instance = new PackSound(clip, source, own, range, shot ? .8f : 1f);
         var result = manager.play(instance);
-        LOGGER.debug("Pistol local pack audio {} {} entity={} result={}",
+        LOGGER.debug("Local gun pack audio {} {} entity={} result={}",
                 own ? "owner" : "observer", clip.id.getPath(), source.getId(), result);
         return instance;
     }
@@ -214,7 +214,7 @@ public final class GlockPackAudio {
     }
 
     private static final class Timeline {
-        private final Pistol pistol;
+        private final GunType gunType;
         private final long equipment;
         private final long started;
         private final boolean own;
@@ -223,8 +223,8 @@ public final class GlockPackAudio {
         private int next;
         private boolean fed;
 
-        private Timeline(Pistol pistol, long equipment, long started, boolean own, List<Cue> cues) {
-            this.pistol = pistol;
+        private Timeline(GunType gunType, long equipment, long started, boolean own, List<Cue> cues) {
+            this.gunType = gunType;
             this.equipment = equipment;
             this.started = started;
             this.own = own;

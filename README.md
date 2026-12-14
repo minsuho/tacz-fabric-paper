@@ -24,9 +24,11 @@ In a Fabric single-player world, the owner can run `/taczport give` with two fre
 
 The Desert Eagle preview uses the default pack's `tacz:deagle` with a seven-round base magazine and separate .50 AE reserve ammo. Use `/taczport give-deagle` in single-player or `/taczport give-deagle <player>` with Paper operator permissions. The Desert Eagle needs the updated client and server when playing on Paper.
 
-## Optional pistol gun pack
+The M4A1 preview uses `tacz:m4a1`, a 30-round base magazine and separate `tacz:556x45` reserve ammo. Use `/taczport give-m4a1` in single-player or `/taczport give-m4a1 <player>` as a Paper operator. Paper play requires the updated client and plugin. This preview supports single shots, aiming and magazine reloads.
 
-Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The client reads the Glock 17 and Desert Eagle resources from `data/tacz` and `assets/tacz` at startup. Each viewer needs a local copy to see the upstream models. A missing model uses its development preview and unavailable audio uses server effects. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
+## Optional gun pack
+
+Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The client reads the Glock 17, Desert Eagle and M4A1 resources from `data/tacz` and `assets/tacz` at startup. Each viewer needs a local copy to see the upstream models. A missing model uses its development preview and unavailable audio uses server effects. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
 
 ## Upstream and licensing
 

@@ -4,7 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.gun.GunType;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -26,14 +26,15 @@ import java.util.Set;
 record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path texture, int textureWidth,
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
-                    Vector3f thirdHand, float thirdScale, int thirdGrip) {
+                    Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
+    private static final Set<String> M4A1_OPTIONAL = Set.of("handguard_tactical", "oem_side_cover", "oem_grip_cover");
 
-    static GunPackModel read(Path directory, Pistol pistol) throws IOException {
+    static GunPackModel read(Path directory, GunType gunType) throws IOException {
         Path root = directory.toRealPath();
-        JsonObject index = json(resource(root, "data", pistol.packId, "index/guns/", ".json"));
+        JsonObject index = json(resource(root, "data", gunType.packId, "index/guns/", ".json"));
         JsonObject definition = json(resource(root, "data", index.get("data").getAsString(), "data/guns/", ".json"));
         JsonObject display = json(resource(root, "assets", index.get("display").getAsString(), "display/guns/", ".json"));
         JsonObject geo = json(resource(root, "assets", display.get("model").getAsString(), "geo_models/", ".json"))
@@ -44,7 +45,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (width < 1 || width > 4096 || height < 1 || height > 4096) {
             throw new IllegalArgumentException("Unsupported gun texture dimensions");
         }
-        List<Bone> bones = bones(geo.getAsJsonArray("bones"));
+        List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of());
         JsonObject animations = json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
                 .getAsJsonObject("animations");
         Map<String, PackAnimation> clips = new LinkedHashMap<>();
@@ -61,12 +62,18 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             throw new IllegalArgumentException("Invalid gun display settings");
         }
         // Reload can turn the lower receiver independently of the positioning locator.
-        int thirdGrip = boneIndex(bones, pistol == Pistol.GLOCK_17 ? "g17" : "Deagle");
+        int thirdGrip = boneIndex(bones, switch (gunType) {
+            case GLOCK_17 -> "g17";
+            case DEAGLE -> "Deagle";
+            case M4A1 -> "m4";
+        });
+        int foregrip = gunType == GunType.M4A1 ? boneIndex(bones, "grip_pos") : -1;
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, locator(bones, boneIndex(bones, "idle_view")),
                 locator(bones, boneIndex(bones, "iron_view")), boneIndex(bones, "lefthand_pos"),
-                boneIndex(bones, "righthand_pos"), bones.get(boneIndex(bones, "thirdperson_hand")).pivot, scale, thirdGrip);
+                boneIndex(bones, "righthand_pos"), bones.get(boneIndex(bones, "thirdperson_hand")).pivot, scale, thirdGrip,
+                foregrip);
     }
 
     InputStream openTexture() throws IOException {
@@ -118,7 +125,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     record Locator(Vector3f position, Quaternionf rotation) {
     }
 
-    private static List<Bone> bones(JsonArray array) {
+    private static List<Bone> bones(JsonArray array, Set<String> hiddenParts) {
         Map<String, JsonObject> byName = new LinkedHashMap<>();
         Map<String, Integer> indices = new LinkedHashMap<>();
         List<Bone> result = new ArrayList<>();
@@ -141,7 +148,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
                 String name = entry.getKey();
                 boolean arm = name.equals("lefthand_pos") || name.equals("righthand_pos");
-                boolean hidden = HIDDEN.contains(name) || (parent >= 0 && result.get(parent).hidden);
+                boolean hidden = HIDDEN.contains(name) || hiddenParts.contains(name)
+                        || (parent >= 0 && result.get(parent).hidden);
                 List<Quad> quads = new ArrayList<>();
                 if (!arm && !hidden && object.has("cubes")) {
                     var cubes = object.getAsJsonArray("cubes");

@@ -26,12 +26,15 @@ public final class GlockObserverPose {
         float pitch = Math.clamp(state.xRot, -50f, 60f) * Mth.DEG_TO_RAD;
         float scale = frame.model().thirdScale();
         Vector3f locator = frame.model().thirdHand();
+        boolean longGun = frame.model().foregrip() >= 0;
         // Minecraft model pixels have Y down. The rig has Y up and uses its right-handed gun as the source.
         gun = new Matrix4f().translation(side * Mth.lerp(aim, .7f, .25f), state.isCrouching ? 3.2f : 0f, 0f)
                 .rotateY(yaw * Mth.lerp(aim, .36f, .66f))
                 .rotateX(pitch * Mth.lerp(aim, .4f, .7f))
-                .translate(0, Mth.lerp(aim, 6f, -1.5f), -Mth.lerp(aim, 7.65f, 9.1f))
+                .translate(0, Mth.lerp(aim, longGun ? 7.2f : 6f, -1.5f),
+                        -Mth.lerp(aim, longGun ? 6f : 7.65f, longGun ? 7.2f : 9.1f))
                 .rotateX(Mth.lerp(aim, .30f, 0f))
+                .rotateY(longGun ? side * Mth.lerp(aim, .38f, .16f) : 0f)
                 .scale(side * scale, -scale, scale)
                 .translate(-locator.x, -locator.y, -locator.z);
         grip = new Matrix4f(gun).mul(bones[frame.model().thirdGrip()]);
@@ -66,8 +69,16 @@ public final class GlockObserverPose {
         Vector3f locator = frame.model().thirdHand();
         // Both native arm meshes have their inside face one pixel from their shoulder pivot.
         float innerX = side == HumanoidArm.RIGHT ? 1f : -1f;
-        Vector3f palm = grip.transformPosition(new Vector3f(locator)
-                .add(primary ? .65f : -.65f, primary ? -1.45f : -2.15f, 2.65f));
+        int foregrip = frame.model().foregrip();
+        Vector3f palm;
+        if (!primary && foregrip >= 0) {
+            // The support hand wraps the handguard ahead of the magazine.
+            Vector3f contact = new Vector3f(frame.model().bones().get(foregrip).pivot()).add(-1.05f, .8f, 2.9f);
+            palm = gun.transformPosition(bones[foregrip].transformPosition(contact));
+        } else {
+            palm = grip.transformPosition(new Vector3f(locator)
+                    .add(primary ? .65f : -.65f, primary ? -1.45f : -2.15f, 2.65f));
+        }
         palm.sub(arm.x, arm.y, arm.z);
 
         // Point the inside face at the upper grip, leaving the sleeve and hand on its own side.

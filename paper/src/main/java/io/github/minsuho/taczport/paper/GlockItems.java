@@ -1,7 +1,7 @@
 package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.GlockState;
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.gun.GunType;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -22,8 +22,8 @@ final class GlockItems {
     ItemStack create(GlockState state) {
         ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(state.pistol().displayName + " (개발용 임시 모델)"));
-        meta.setItemModel(NamespacedKey.fromString(state.pistol().modelId));
+        meta.displayName(Component.text(state.gunType().displayName + " (개발용 임시 모델)"));
+        meta.setItemModel(NamespacedKey.fromString(state.gunType().modelId));
         meta.setMaxStackSize(1);
         item.setItemMeta(meta);
         write(item, state);
@@ -44,50 +44,50 @@ final class GlockItems {
             return null;
         }
         ByteBuffer data = ByteBuffer.wrap(raw);
-        Pistol pistol = Pistol.fromStorageTag(data.get());
+        GunType gunType = GunType.fromStorageTag(data.get());
         UUID id = new UUID(data.getLong(), data.getLong());
         int magazine = Byte.toUnsignedInt(data.get());
         byte chamber = data.get();
-        if (pistol == null || magazine > pistol.capacity || (chamber != 0 && chamber != 1)) {
+        if (gunType == null || magazine > gunType.capacity || (chamber != 0 && chamber != 1)) {
             return null;
         }
-        return new GlockState(id, magazine, chamber == 1, pistol);
+        return new GlockState(id, magazine, chamber == 1, gunType);
     }
 
     void write(ItemStack item, GlockState state) {
         ItemMeta meta = item.getItemMeta();
         UUID id = state.id();
         meta.getPersistentDataContainer().set(STATE, PersistentDataType.BYTE_ARRAY, ByteBuffer.allocate(STATE_BYTES)
-                .put((byte) state.pistol().storageTag).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits())
+                .put((byte) state.gunType().storageTag).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits())
                 .put((byte) state.magazine()).put((byte) (state.chambered() ? 1 : 0)).array());
         item.setItemMeta(meta);
     }
 
-    ItemStack ammo(Pistol pistol, int amount) {
+    ItemStack ammo(GunType gunType, int amount) {
         ItemStack item = new ItemStack(Material.IRON_NUGGET, amount);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(pistol == Pistol.GLOCK_17 ? "Glock 17 예비탄 (개발용)"
-                : pistol.displayName + " 예비탄 (" + pistol.ammoId + ")"));
-        meta.getPersistentDataContainer().set(AMMO, PersistentDataType.BYTE, (byte) pistol.storageTag);
+        meta.displayName(Component.text(gunType == GunType.GLOCK_17 ? "Glock 17 예비탄 (개발용)"
+                : gunType.displayName + " 예비탄 (" + gunType.ammoId + ")"));
+        meta.getPersistentDataContainer().set(AMMO, PersistentDataType.BYTE, (byte) gunType.storageTag);
         item.setItemMeta(meta);
         return item;
     }
 
-    int reserve(PlayerInventory inventory, Pistol pistol) {
+    int reserve(PlayerInventory inventory, GunType gunType) {
         int total = 0;
         for (ItemStack item : inventory.getStorageContents()) {
-            if (isAmmo(item, pistol)) {
+            if (isAmmo(item, gunType)) {
                 total += item.getAmount();
             }
         }
         return total;
     }
 
-    int consume(ItemStack[] storage, Pistol pistol, int limit) {
+    int consume(ItemStack[] storage, GunType gunType, int limit) {
         int used = 0;
         for (int slot = 0; slot < storage.length && used < limit; slot++) {
             ItemStack item = storage[slot];
-            if (isAmmo(item, pistol)) {
+            if (isAmmo(item, gunType)) {
                 int taken = Math.min(item.getAmount(), limit - used);
                 used += taken;
                 if (taken == item.getAmount()) {
@@ -100,10 +100,10 @@ final class GlockItems {
         return used;
     }
 
-    private boolean isAmmo(ItemStack item, Pistol pistol) {
+    private boolean isAmmo(ItemStack item, GunType gunType) {
         return item != null && item.getType() == Material.IRON_NUGGET
                 && item.getPersistentDataContainer().has(AMMO, PersistentDataType.BYTE)
-                && item.getPersistentDataContainer().getOrDefault(AMMO, PersistentDataType.BYTE, (byte) 0) == pistol.storageTag;
+                && item.getPersistentDataContainer().getOrDefault(AMMO, PersistentDataType.BYTE, (byte) 0) == gunType.storageTag;
     }
 
     private static NamespacedKey key(String path) {

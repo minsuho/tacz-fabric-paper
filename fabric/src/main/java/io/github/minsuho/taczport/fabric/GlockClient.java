@@ -1,6 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.gun.GunType;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
@@ -31,7 +31,7 @@ import java.util.UUID;
 
 public final class GlockClient {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
-    private static Pistol ownPistol;
+    private static GunType ownGunType;
     private static boolean controlsActive;
     private static boolean aiming;
 
@@ -47,25 +47,24 @@ public final class GlockClient {
     void register() {
         GlockPackRender.register();
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
-                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), null, false));
+                (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
-                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), AudioCue.EMPTY_RELOAD, false));
+                (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), AudioCue.EMPTY_RELOAD, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockCancelReloadPayload.TYPE,
-                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), AudioCue.CANCEL_RELOAD, false));
-        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.DeaglePayload.STATE,
-                (payload, context) -> onDeagleState(context.client(), payload.state(), false));
+                (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), AudioCue.CANCEL_RELOAD, false));
+        PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) ->
+                ClientPlayNetworking.registerGlobalReceiver(channels.state(),
+                        (payload, context) -> onGunState(context.client(), gunType, payload.state(), false)));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
-            if (GlockPackAudio.isReady(Pistol.DEAGLE)) {
-                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.DeaglePayload.AUDIO,
-                        (payload, context) -> onDeagleState(context.client(), payload.state(), true));
-            }
-            if (GlockPackAudio.isReady(Pistol.GLOCK_17)) {
-                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockAudioPayload.TYPE, (payload, context) -> {
-                    var audio = payload.state();
-                    if (audio != null) {
-                        onState(context.client(), Pistol.GLOCK_17, audio.snapshot(), audio.cue(), true);
-                    }
-                });
+            PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) -> {
+                if (GlockPackAudio.isReady(gunType)) {
+                    ClientPlayNetworking.registerGlobalReceiver(channels.audio(),
+                            (payload, context) -> onGunState(context.client(), gunType, payload.state(), true));
+                }
+            });
+            if (GlockPackAudio.isReady(GunType.GLOCK_17)) {
+                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockAudioPayload.TYPE,
+                        (payload, context) -> onGunState(context.client(), GunType.GLOCK_17, payload.state(), true));
             }
         });
         reload = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.reload",
@@ -92,7 +91,7 @@ public final class GlockClient {
         GlockPackRender.clear();
         GlockPackAudio.clear(Minecraft.getInstance());
         own = null;
-        ownPistol = null;
+        ownGunType = null;
         sequence = 0;
         controlsActive = false;
         aiming = false;
@@ -127,41 +126,41 @@ public final class GlockClient {
         }
     }
 
-    private void onDeagleState(Minecraft client, AudioState audio, boolean playSound) {
+    private void onGunState(Minecraft client, GunType gunType, AudioState audio, boolean playSound) {
         if (audio != null) {
-            onState(client, Pistol.DEAGLE, audio.snapshot(), audio.cue(), playSound);
+            onState(client, gunType, audio.snapshot(), audio.cue(), playSound);
         }
     }
 
-    private void onState(Minecraft client, Pistol pistol, Snapshot value, AudioCue cue, boolean playSound) {
+    private void onState(Minecraft client, GunType gunType, Snapshot value, AudioCue cue, boolean playSound) {
         if (value == null || !value.session().equals(session) || client.player == null) {
             return;
         }
         boolean ownPlayer = client.player.getId() == value.entityId();
         boolean emptyReload = cue == AudioCue.EMPTY_RELOAD;
-        if (pistol == Pistol.GLOCK_17 && ownPlayer && emptyReload && !playSound) {
+        if (gunType == GunType.GLOCK_17 && ownPlayer && emptyReload && !playSound) {
             return;
         }
         long now = System.nanoTime();
-        GlockPackRender.accept(pistol, value, ownPlayer, cue, now);
-        GlockPackAudio.accept(client, pistol, value, ownPlayer, playSound ? cue : null, now);
+        GlockPackRender.accept(gunType, value, ownPlayer, cue, now);
+        GlockPackAudio.accept(client, gunType, value, ownPlayer, playSound ? cue : null, now);
         if (ownPlayer) {
             if (own == null || own.equipment() != value.equipment()) {
                 sequence = 0;
                 desiredAim = false;
             }
             own = value;
-            ownPistol = value.equipped() ? pistol : null;
+            ownGunType = value.equipped() ? gunType : null;
             if (value.effect() != Effect.NONE) {
                 LOGGER.info("{} local {} magazine={} chamber={} reserve={}",
-                        pistol.displayName, value.effect(), value.magazine(), value.chambered(), value.reserve());
+                        gunType.displayName, value.effect(), value.magazine(), value.chambered(), value.reserve());
             }
         } else if (value.equipped()) {
             Observed previous = observers.get(value.entityId());
             int shot = value.effect() == Effect.SHOT ? ticks + 5 : previous == null ? ticks : previous.shotUntil();
-            observers.put(value.entityId(), new Observed(pistol, value, ticks, shot));
+            observers.put(value.entityId(), new Observed(gunType, value, ticks, shot));
             if (value.effect() != Effect.NONE) {
-                LOGGER.info("{} observer {} entity={}", pistol.displayName, emptyReload ? "RELOAD_EMPTY" : value.effect(), value.entityId());
+                LOGGER.info("{} observer {} entity={}", gunType.displayName, emptyReload ? "RELOAD_EMPTY" : value.effect(), value.entityId());
             }
         } else {
             observers.remove(value.entityId());
@@ -179,7 +178,7 @@ public final class GlockClient {
         Minecraft client = Minecraft.getInstance();
         if (controlsActive && own != null && hasModel(client)) {
             String status = own.reloading() ? "장전 중" : own.aiming() ? "조준" : "단발";
-            String label = ownPistol.displayName + "  " + own.magazine() + " + " + (own.chambered() ? 1 : 0)
+            String label = ownGunType.displayName + "  " + own.magazine() + " + " + (own.chambered() ? 1 : 0)
                     + "  |  예비 " + own.reserve() + "  |  " + status;
             graphics.text(client.font, label, 8, graphics.guiHeight() - 56, 0xFFFFFFFF);
         }
@@ -188,7 +187,7 @@ public final class GlockClient {
             if (observed != null) {
                 String status = ticks - observed.shotUntil() < 0 ? "사격" : observed.state().reloading() ? "장전"
                         : observed.state().aiming() ? "조준" : "장착";
-                String label = observed.pistol().displayName + "  " + status;
+                String label = observed.gunType().displayName + "  " + status;
                 graphics.text(client.font, label, (graphics.guiWidth() - client.font.width(label)) / 2,
                         graphics.guiHeight() / 2 + 13, 0xFFF0FAFF);
             }
@@ -204,9 +203,9 @@ public final class GlockClient {
     }
 
     private static boolean hasModel(Minecraft client) {
-        return client.player != null && PistolModels.matches(client.player.getMainHandItem(), ownPistol);
+        return client.player != null && GunModels.matches(client.player.getMainHandItem(), ownGunType);
     }
 
-    private record Observed(Pistol pistol, Snapshot state, int updated, int shotUntil) {
+    private record Observed(GunType gunType, Snapshot state, int updated, int shotUntil) {
     }
 }

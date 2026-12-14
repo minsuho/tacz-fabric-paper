@@ -2,7 +2,7 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
-import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
@@ -57,8 +57,10 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.CANCEL_RELOAD_CHANNEL);
-        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.DEAGLE_STATE_CHANNEL);
-        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.DEAGLE_AUDIO_CHANNEL);
+        for (var channels : GlockProtocol.GUN_CHANNELS.values()) {
+            messenger.registerOutgoingPluginChannel(plugin, channels.state());
+            messenger.registerOutgoingPluginChannel(plugin, channels.audio());
+        }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
@@ -96,29 +98,30 @@ final class GlockService implements Listener {
         ItemStack held = player.getInventory().getItemInMainHand();
         GlockState current = player.isDead() || player.getGameMode() == GameMode.SPECTATOR ? null : items.read(held);
         int slot = player.getInventory().getHeldItemSlot();
-        boolean unsupportedClient = current != null && current.pistol() == Pistol.DEAGLE
-                && !player.getListeningPluginChannels().contains(GlockProtocol.DEAGLE_STATE_CHANNEL);
-        if (unsupportedClient && !state.unsupportedClient) {
-            player.sendMessage("Desert Eagle을 사용하려면 새 TaCZ Fabric 클라이언트가 필요합니다.");
+        var channels = current == null ? null : GlockProtocol.GUN_CHANNELS.get(current.gunType());
+        GunType unsupported = channels != null && !player.getListeningPluginChannels().contains(channels.state())
+                ? current.gunType() : null;
+        if (unsupported != null && unsupported != state.unsupported) {
+            player.sendMessage(unsupported.displayName + "을 사용하려면 새 TaCZ Fabric 클라이언트가 필요합니다.");
         }
-        state.unsupportedClient = unsupportedClient;
-        if (unsupportedClient) {
+        state.unsupported = unsupported;
+        if (unsupported != null) {
             clear(player, state);
             return null;
         }
         if (current == null) {
             clear(player, state);
             if (!state.invalidItem && items.marked(held)) {
-                player.sendMessage("호환되지 않는 Glock 17 아이템 데이터입니다.");
+                player.sendMessage("호환되지 않는 TaCZ 장비 데이터입니다.");
             }
             state.invalidItem = items.marked(held);
-        } else if (!current.id().equals(state.itemId) || state.slot != slot || state.pistol != current.pistol()) {
+        } else if (!current.id().equals(state.itemId) || state.slot != slot || state.gunType != current.gunType()) {
             state.invalidItem = false;
             state.equipment = ++equipmentNumber;
             state.itemId = current.id();
             state.slot = slot;
-            state.pistol = current.pistol();
-            state.window = new GlockActionWindow(tick, current.pistol());
+            state.gunType = current.gunType();
+            state.window = new GlockActionWindow(tick, current.gunType());
             publish(player, state, current, Effect.NONE);
         }
         return current;
@@ -147,8 +150,8 @@ final class GlockService implements Listener {
                 publish(player, state, gun, Effect.NONE);
             }
             case RELOAD -> {
-                if (window.ready(tick) && gun.magazine() < gun.pistol().capacity
-                        && items.reserve(player.getInventory(), gun.pistol()) > 0) {
+                if (window.ready(tick) && gun.magazine() < gun.gunType().capacity
+                        && items.reserve(player.getInventory(), gun.gunType()) > 0) {
                     window.beginReload(tick, gun.total() == 0);
                     publish(player, state, gun, Effect.RELOAD);
                 }
@@ -205,7 +208,7 @@ final class GlockService implements Listener {
     private void feed(Player player, PlayerState state, GlockState gun) {
         PlayerInventory inventory = player.getInventory();
         ItemStack[] storage = inventory.getStorageContents();
-        int used = items.consume(storage, gun.pistol(), gun.pistol().capacity - gun.magazine());
+        int used = items.consume(storage, gun.gunType(), gun.gunType().capacity - gun.magazine());
         if (used == 0) {
             publish(player, state, gun, Effect.NONE);
             return;
@@ -234,17 +237,17 @@ final class GlockService implements Listener {
         boolean reloading = equipped && state.window.reloading(tick);
         state.wasReloading = reloading;
         Snapshot own = new Snapshot(serverSession, state.equipment, player.getEntityId(),
-                equipped ? gun.magazine() : 0, equipped ? items.reserve(player.getInventory(), gun.pistol()) : 0,
+                equipped ? gun.magazine() : 0, equipped ? items.reserve(player.getInventory(), gun.gunType()) : 0,
                 equipped && gun.chambered(), aiming, reloading, effect);
         boolean audibleStart = effect == Effect.SHOT || effect == Effect.RELOAD;
         Set<Player> localAudio = audibleStart ? new HashSet<>() : null;
-        Pistol pistol = equipped ? gun.pistol() : Pistol.GLOCK_17;
-        sendState(player, own, pistol, false, cue, localAudio);
+        GunType gunType = equipped ? gun.gunType() : GunType.GLOCK_17;
+        sendState(player, own, gunType, false, cue, localAudio);
         Snapshot observer = new Snapshot(serverSession, state.equipment, player.getEntityId(),
                 0, 0, false, aiming, reloading, effect == Effect.DRY ? Effect.NONE : effect);
         for (Player viewer : player.getTrackedBy()) {
             if (!viewer.equals(player) && viewer.canSee(player) && players.containsKey(viewer.getUniqueId())) {
-                sendState(viewer, observer, pistol, cue == AudioCue.EMPTY_RELOAD, cue, localAudio);
+                sendState(viewer, observer, gunType, cue == AudioCue.EMPTY_RELOAD, cue, localAudio);
             }
         }
         if (audibleStart) {
@@ -270,17 +273,18 @@ final class GlockService implements Listener {
         return player.getListeningPluginChannels().contains(GlockProtocol.STATE_CHANNEL);
     }
 
-    private void sendState(Player player, Snapshot snapshot, Pistol pistol, boolean emptyObserverReload, AudioCue cue,
+    private void sendState(Player player, Snapshot snapshot, GunType gunType, boolean emptyObserverReload, AudioCue cue,
                            Set<Player> localAudio) {
         var channels = player.getListeningPluginChannels();
         if (!channels.contains(GlockProtocol.STATE_CHANNEL)) {
             return;
         }
-        if (pistol == Pistol.DEAGLE) {
-            if (channels.contains(GlockProtocol.DEAGLE_STATE_CHANNEL)) {
-                boolean audio = cue != null && channels.contains(GlockProtocol.DEAGLE_AUDIO_CHANNEL);
-                player.sendPluginMessage(plugin, audio ? GlockProtocol.DEAGLE_AUDIO_CHANNEL : GlockProtocol.DEAGLE_STATE_CHANNEL,
-                        GlockProtocol.encodeDeagle(snapshot, cue));
+        var gunChannels = GlockProtocol.GUN_CHANNELS.get(gunType);
+        if (gunChannels != null) {
+            if (channels.contains(gunChannels.state())) {
+                boolean audio = cue != null && channels.contains(gunChannels.audio());
+                player.sendPluginMessage(plugin, audio ? gunChannels.audio() : gunChannels.state(),
+                        GlockProtocol.encodeGunState(snapshot, cue));
                 if (audio && localAudio != null) {
                     localAudio.add(player);
                 }
@@ -362,7 +366,7 @@ final class GlockService implements Listener {
         }
     }
 
-    void give(CommandSender sender, Player target, Pistol pistol) {
+    void give(CommandSender sender, Player target, GunType gunType) {
         PlayerInventory inventory = target.getInventory();
         int free = 0;
         for (ItemStack item : inventory.getStorageContents()) {
@@ -374,27 +378,27 @@ final class GlockService implements Listener {
             sender.sendMessage("장비와 예비탄을 지급하려면 빈 슬롯이 두 개 필요합니다.");
             return;
         }
-        inventory.addItem(items.create(pistol.newItem()), items.ammo(pistol, pistol.capacity * 2));
-        sender.sendMessage(pistol.displayName + "과 개발용 예비탄을 지급했습니다.");
+        inventory.addItem(items.create(gunType.newItem()), items.ammo(gunType, gunType.capacity * 2));
+        sender.sendMessage(gunType.displayName + "과 개발용 예비탄을 지급했습니다.");
     }
 
     void inspect(CommandSender sender, Player target) {
         GlockState gun = items.read(target.getInventory().getItemInMainHand());
         if (gun == null) {
-            sender.sendMessage("주 손에 확인할 수 있는 권총이 없습니다.");
+            sender.sendMessage("주 손에 확인할 수 있는 TaCZ 장비가 없습니다.");
             return;
         }
-        sender.sendMessage((gun.pistol() == Pistol.GLOCK_17 ? "glock17" : "deagle") + " id=" + gun.id() + " magazine=" + gun.magazine()
-                + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.pistol()));
+        sender.sendMessage(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
+                + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.gunType()));
     }
 
     void verify(CommandSender sender) {
-        GlockState expected = new GlockState(UUID.randomUUID(), 9, true);
-        ItemStack item = ItemStack.deserializeBytes(items.create(expected).serializeAsBytes());
-        sender.sendMessage("Glock 17 item round trip " + (expected.equals(items.read(item)) ? "PASS " + expected : "FAIL"));
-        GlockState deagle = Pistol.DEAGLE.newItem().fire();
-        ItemStack second = ItemStack.deserializeBytes(items.create(deagle).serializeAsBytes());
-        sender.sendMessage("Desert Eagle item round trip " + (deagle.equals(items.read(second)) ? "PASS " + deagle : "FAIL"));
+        for (GunType gunType : GunType.values()) {
+            GlockState expected = gunType.newItem().fire();
+            ItemStack restored = ItemStack.deserializeBytes(items.create(expected).serializeAsBytes());
+            sender.sendMessage(gunType.displayName + " item round trip "
+                    + (expected.equals(items.read(restored)) ? "PASS " + expected : "FAIL"));
+        }
     }
 
     private static final class PlayerState {
@@ -403,8 +407,8 @@ final class GlockService implements Listener {
         private int slot;
         private GlockActionWindow window;
         private boolean invalidItem;
-        private boolean unsupportedClient;
-        private Pistol pistol;
+        private GunType unsupported;
+        private GunType gunType;
         private boolean wasReloading;
     }
 }
