@@ -1,0 +1,59 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Temurin 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build and test Fabric and Paper
+        run: sh ./gradlew --no-daemon build
+
+      - name: Verify Paper Java 21 and API compatibility
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          jars = sorted(Path("paper/build/libs").glob("tacz-fabric-paper-plugin-*.jar"))
+          if len(jars) != 1:
+              raise SystemExit(f"Expected one Paper plugin JAR, found {jars}")
+
+          with ZipFile(jars[0]) as jar:
+              plugin = jar.read("plugin.yml").decode("utf-8")
+              versions = re.findall(r"^api-version:[ \t]*(.+)$", plugin, re.MULTILINE)
+              if len(versions) != 1 or versions[0].strip() not in {"1.21.4", "'1.21.4'", '"1.21.4"'}:
+                  raise SystemExit(f"Expected api-version 1.21.4, found {versions}")
+
+              classes = [name for name in jar.namelist() if name.endswith(".class")]
+              if not classes:
+                  raise SystemExit("The Paper JAR contains no class files")
+              for name in classes:
+                  with jar.open(name) as bytecode:
+                      header = bytecode.read(8)
+                  if header != bytes.fromhex("cafebabe00000041"):
+                      raise SystemExit(f"Expected Java 21 bytecode in {name}, got {header.hex()}")
+
+          print(f"Verified {jars[0]}: {len(classes)} Java 21 classes, API 1.21.4")
+          PY
