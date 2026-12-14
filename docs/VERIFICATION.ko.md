@@ -103,3 +103,12 @@ Fabric은 각 클라이언트의 게임 폴더에 있는 `config/taczport/gunpac
 - 같은 조준 진행도가 장비 위치, 손 모델 FOV `60° → 45°`, 월드 확대에 반영된다. 두 기본 FOV에서 가늠점이 조준선과 수평으로 맞고 중심점 아래에 간격이 남는 것을 확인했다. 고정 Forge 원작은 동일 구도의 비조준 화면과 소스 동작으로 대조했다. 원작의 실제 조준 진입은 확인하지 못했다.
 - Paper 26.4 #67과 Fabric 두 대에서 콘솔로 장착·조준 진입/해제·단발·전술 장전을 시험했다. 양쪽 장전 후 탄창 17발·약실 1발·예비탄 32발이었다. 별도 관전자에게 장비가 표시됐고 필수 텍스처 누락 시 개발용 모델로 복귀했다. 공식 Fabric 26.4 입력 도구가 없어 실제 공격·사용·R 입력은 미검증이다.
 - Fabric JAR SHA-256은 `a3d5be74a71515b772140c499fac4cea2fa18c265f58d2db6f6d4e40591f11c0`다. Paper 26.4 #67과 1.21.4 #232에서 같은 Java 21 JAR로 공용 및 Glock PDC 왕복에 성공했다. 비교판 배포 JAR과 공개 소스의 팔·시점·FOV 흐름을 참고했으며, 구현은 Minecraft API와 클라이언트 자체 팩 경로를 사용한다. [고정 TaCZ 소스](https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a) · [Refabricated 비교판](https://modrinth.com/mod/tacz-refabricated-unofficial-port/version/aPiOQiFX)
+
+## Glock 17 보행과 단발 사격
+
+2026-12-15 · 기준 커밋 `3a8ceede89dcc851fb264d26e99fc2ec0806e817`
+
+- 1인칭 손 패스의 기본 보행 위상은 이어지고 반동 중에는 보행 흔들림 폭이 작아진다. 서버가 승인한 발사가 건팩의 `shoot` 클립을 재생하고, 총과 실제 양팔에 짧은 공통 반동을 더한다. 월드 카메라, 팔 비례와 기존 조준 FOV를 유지했다. 고정 원작, 비교판 배포 JAR 디컴파일 및 두 공개 소스의 이동·사격 레이어를 참고했다. [고정 TaCZ 소스](https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a) · [Modrinth 비교판](https://modrinth.com/mod/tacz-refabricated-unofficial-port/version/aPiOQiFX) · [Sh1roCu 1.21.1](https://github.com/Sh1roCu/TACZ-Refabricated/tree/4b8dc175fe152fd552f587e2fe5c3e45d7bebb4d) · [q144 26.4](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial/tree/89d243ea8774e2bac92713cf3e5f3c703cd98f4b)
+- Paper 26.4 #67과 Fabric 26.4 두 대에서 양쪽 주 손·비조준/ADS의 정지 단발, 걷기만, 보행 단발을 변경 전후로 시험했다. 두 보행 조건의 콘솔 설정은 틱당 0.14블록이며 틱별 서버 실측에는 편차가 있었다. 최종 왼손 ADS에서 두 보행 조건은 10틱까지 1.400블록, 24틱까지 3.361블록으로 같았다. 양쪽에서 승인된 단발 4회로 탄창 `16 → 12`, 약실 1발을 확인했다. 별도 관전자에게 기존 사격 이벤트와 총기·섬광이 표시됐다.
+- 텍스처 누락에서는 기존 개발용 모델로 표시됐다. Paper 26.4 #67과 Paper 1.21.4 #232에서 같은 Java 21 JAR로 두 PDC 확인 명령을 통과했다. 공식 Fabric 26.4 입력 도구가 없어 시험 콘솔로 확인했다. 실제 버튼 입력과 기준판의 대응 실게임 발사는 미검증이다.
+- 시험한 Fabric JAR SHA-256은 `6eadd977e01b9abc7537c80613dce919e4d9723f50e91cdf844b21cb8e05bf9d`, Paper JAR SHA-256은 `5d4c1a1311bf36d7f650afd980dd93a16da86a55909f16a2e4d4d9f4c7b9d4e0`이다.

@@ -48,6 +48,7 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
     private static final Identifier MODEL = Identifier.parse(GlockProtocol.MODEL);
     private static final Identifier TEXTURE = Identifier.parse("taczport:local_glock_albedo");
     private static final String IDLE = "static_idle";
+    private static final String SHOOT = "shoot";
     private static final long MAX_SNAPSHOT_AGE = 1_500_000_000;
     private static final float MODEL_UNIT = 1f / 16f;
     private static final float ARM_LENGTH = 12f;
@@ -163,7 +164,7 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         long started = previous.started;
         boolean fed = previous.fed;
         if (snapshot.effect() == Effect.SHOT) {
-            clip = "shoot";
+            clip = SHOOT;
             started = now;
         } else if (snapshot.effect() == Effect.RELOAD) {
             clip = own && snapshot.magazine() == 0 && !snapshot.chambered() ? "reload_empty" : "reload_tactical";
@@ -221,6 +222,27 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         return Mth.lerp(t * t * (3 - 2 * t), view.aim.from, target);
     }
 
+    public static float handBobWeight(LocalPlayer player, ItemStack renderedStack) {
+        View view = firstPersonView(player);
+        if (view == null || !MODEL.equals(renderedStack.get(DataComponents.ITEM_MODEL))) {
+            return 1f;
+        }
+        long now = System.nanoTime();
+        float aim = aimProgress(view, now);
+        return Mth.lerp(aim, .72f, .28f) * (1f - .55f * shotKick(view, now));
+    }
+
+    private static float shotKick(View view, long now) {
+        if (!SHOOT.equals(view.clip)) {
+            return 0f;
+        }
+        // The pack's first kick key is at 17 ms. Give the shared arm and gun pose a readable recovery.
+        float age = elapsed(now, view.started);
+        float rise = Math.clamp(age / .028f, 0f, 1f);
+        float recovery = Math.clamp((.23f - age) / .202f, 0f, 1f);
+        return rise * rise * (3f - 2f * rise) * recovery * recovery * (3f - 2f * recovery);
+    }
+
     public static boolean submitFirstPerson(LocalPlayer player, ItemStack renderedStack, PoseStack poses,
                                             SubmitNodeCollector collector, int light) {
         View view = firstPersonView(player);
@@ -229,9 +251,11 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
             return false;
         }
 
-        Pose frame = sample(view, System.nanoTime(), player.getMainArm() == HumanoidArm.LEFT);
+        long now = System.nanoTime();
+        Pose frame = sample(view, now, player.getMainArm() == HumanoidArm.LEFT);
         Matrix4f[] transforms = transforms(frame);
         poses.pushPose();
+        applyFirstPersonKick(poses, shotKick(view, now) * Mth.lerp(frame.aim, 1f, .56f));
         placeFirstPerson(frame, poses);
         submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded);
         if (!player.isInvisible()) {
@@ -246,6 +270,16 @@ public final class GlockPackRender implements SpecialModelRenderer<GlockPackRend
         }
         poses.popPose();
         return true;
+    }
+
+    private static void applyFirstPersonKick(PoseStack poses, float strength) {
+        if (strength == 0f) {
+            return;
+        }
+        // Recoil pivots near the grip in camera space. Both arms and all gun bones inherit it.
+        poses.translate(0, .01f * strength, -.70f + .042f * strength);
+        poses.rotateDegrees(Axis.XP, 4.6f * strength);
+        poses.translate(0, 0, .70f);
     }
 
     private static void submitArm(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
