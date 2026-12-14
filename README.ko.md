@@ -4,7 +4,7 @@
 
 > 이 프로젝트는 TaCZ 비공식 포팅입니다. 여유 시간에 AI의 도움을 받아 혼자 개발하는 취미 프로젝트입니다. 업데이트나 이슈 답변이 늦을 수 있고, 일부 제보는 확인하지 못할 수도 있습니다. 테스트 범위가 제한적이므로 오류나 호환성 문제가 있을 수 있습니다. 이 포팅판에서 발견한 문제는 이 저장소의 Issues에만 제보해 주세요. [이슈 제보](https://github.com/minsuho/tacz-fabric-paper/issues)
 
-현재 개발 빌드에서는 접속 시 서버 기능 확인, Paper 아이템 저장, Glock 17의 초기 동작을 검증했습니다. 총기는 임시 모델로 표시합니다. 사격과 장전의 서버 처리는 콘솔을 통해 시험했고, 실제 마우스·키 입력에서 시작하는 검증과 원작 렌더링·건팩 지원이 남아 있습니다. [검증 기록](docs/VERIFICATION.ko.md)
+현재 개발 빌드에서는 접속 시 서버 기능 확인, Paper 아이템 저장, Glock 17의 초기 동작을 검증했습니다. Fabric은 별도로 설치한 TaCZ 1.2.0 hotfix 건팩에서 Glock 17 모델을 불러올 수 있습니다. 사격과 장전의 서버 처리는 콘솔을 통해 시험했으며, 실제 마우스·키 입력부터 시작하는 검증은 남아 있습니다. [검증 기록](docs/VERIFICATION.ko.md)
 
 | 모듈 | 확인 대상 |
 | --- | --- |
@@ -19,6 +19,10 @@ Java 25를 사용합니다. Windows에서는 `gradlew.bat build`, Unix 계열에
 - Paper 서버의 `plugins/`에 `paper/build/libs/tacz-fabric-paper-plugin-<버전>.jar`를 넣습니다. Paper의 플러그인 이름은 `TaCZFabricPaper`입니다. 초기 검증 빌드에서 바꿀 때는 해당 인스턴스의 이전 포팅 JAR을 새 JAR로 교체합니다.
 
 Paper에서는 `/taczport status`로 프로토콜과 서버를, `/taczport verify`로 아이템을 직렬화한 뒤 PDC의 값이 복원되는지 확인할 수 있습니다. 두 명령은 콘솔 또는 운영자 권한으로 실행합니다. Fabric의 응답 결과는 클라이언트 로그에 남습니다.
+
+## Glock 17 건팩 선택 설치
+
+사용할 권한이 있는 TaCZ 1.2.0 hotfix 기본 건팩의 원본 사본을 각 Fabric 인스턴스의 `config/taczport/gunpack`에 둡니다. 클라이언트는 시작할 때 해당 폴더의 `data/tacz`와 `assets/tacz`를 읽습니다. 사수와 관전자 모두 자신의 인스턴스에 건팩이 있어야 원작 모델을 볼 수 있습니다. 필요한 리소스가 없으면 개발용 모델이 표시됩니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
 
 ## 원작과 라이선스
 

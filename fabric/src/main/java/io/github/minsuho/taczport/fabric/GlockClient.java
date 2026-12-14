@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
@@ -41,6 +42,7 @@ public final class GlockClient {
     private boolean desiredAim;
 
     void register() {
+        GlockPackRender.register();
         PayloadTypeRegistry.serverboundPlay().register(PortPayloads.GlockActionPayload.TYPE,
                 PortPayloads.GlockActionPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockStatePayload.TYPE,
@@ -68,6 +70,7 @@ public final class GlockClient {
         }
         session = value;
         observers.clear();
+        GlockPackRender.clear();
         own = null;
         sequence = 0;
         controlsActive = false;
@@ -78,6 +81,7 @@ public final class GlockClient {
 
     void tick(Minecraft client) {
         ticks++;
+        GlockPackRender.expire();
         observers.values().removeIf(value -> ticks - value.updated() > 24);
         controlsActive = session != null && own != null && own.equipped() && hasModel(client)
                 && ClientPlayNetworking.canSend(PortPayloads.GlockActionPayload.TYPE);
@@ -105,7 +109,9 @@ public final class GlockClient {
         if (value == null || !value.session().equals(session) || client.player == null) {
             return;
         }
-        if (client.player.getId() == value.entityId()) {
+        boolean ownPlayer = client.player.getId() == value.entityId();
+        GlockPackRender.accept(value, ownPlayer);
+        if (ownPlayer) {
             if (own == null || own.equipment() != value.equipment()) {
                 sequence = 0;
                 desiredAim = false;

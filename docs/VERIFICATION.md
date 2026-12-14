@@ -81,3 +81,14 @@ The implementation follows the TaCZ 1.2.0 hotfix data and reload timing for the 
 | `fabric/build/libs/tacz-fabric-paper-client-0.1.0-dev.jar` | `a54d3074233f7ede18f69d3443f2b80855e3095ebc4bd1550b3863fddf92798c` |
 
 The Paper JAR hash matched both installations. The final Fabric build was reconnected in both clients to verify the HUD and observer display.
+
+## External Glock 17 gun pack prototype
+
+2026-12-15 · Base commit `a42a7718981fd1af3bc2cf34753db22621f611a6`
+
+Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `assets/tacz` trees under `config/taczport/gunpack` in each client's game directory. The test used a separate, unmodified local copy of the official definitions, geometry, animation and texture. Each client loads its own assets on startup. [TaCZ asset license](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/readme.md#license)
+
+- The reference pack loaded 57 bones, five animation clips and a 1024 × 1024 texture. The external model appears in first person and on the equipped player as seen by a separate Fabric client. With the required texture missing, the client uses the cyan development model.
+- On Paper 26.4 #67 with two Fabric 26.4 clients, the server console test drove equip, aim, single shots while stationary and moving, and a tactical reload. The player moved 0.90 blocks during the second shot. Reconnecting with the fallback model preserved the same item ID, 17 magazine rounds, one chambered round and 31 reserve rounds. The same Java 21 Paper JAR ran the PDC checks on Paper 1.21.4 #232.
+- The official Forge reference and the Fabric clients used a base FOV of 70. The reference footage confirms equip and movement. Equivalent reference aim, firing, reload and an independent reference observer remain unverified. Fabric 26.4 had no compatible official input bridge, so physical attack, use and R input remains unverified. The observer uses Minecraft's two-handed pose and a tactical reload visual for both reload variants. Pack scripts, audio, other guns and other render backends remain outside this verification.
+- The development JARs contain no upstream asset files. The Paper JAR keeps `api-version: 1.21.4` and SHA-256 `5d4c1a1311bf36d7f650afd980dd93a16da86a55909f16a2e4d4d9f4c7b9d4e0`. The tested Fabric JAR SHA-256 is `24975b0731d3803c7bca4cdf2dc4f7c779a458b6e1a9cd75c358891bfe70d54d`.

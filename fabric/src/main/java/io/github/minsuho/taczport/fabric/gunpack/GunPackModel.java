@@ -1,0 +1,227 @@
+package io.github.minsuho.taczport.fabric.gunpack;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path texture, int textureWidth,
+                    int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
+                    Vector3f idleView, Vector3f ironView, Vector3f thirdHand, float thirdScale) {
+    private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
+    private static final String GLOCK = "tacz:glock_17";
+    private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
+            "bullet", "bullet_in_barrel", "bullet_in_mag");
+
+    static GunPackModel read(Path directory) throws IOException {
+        Path root = directory.toRealPath();
+        JsonObject index = json(resource(root, "data", GLOCK, "index/guns/", ".json"));
+        JsonObject definition = json(resource(root, "data", index.get("data").getAsString(), "data/guns/", ".json"));
+        JsonObject display = json(resource(root, "assets", index.get("display").getAsString(), "display/guns/", ".json"));
+        JsonObject geo = json(resource(root, "assets", display.get("model").getAsString(), "geo_models/", ".json"))
+                .getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+        JsonObject info = geo.getAsJsonObject("description");
+        int width = info.get("texture_width").getAsInt();
+        int height = info.get("texture_height").getAsInt();
+        if (width < 1 || width > 4096 || height < 1 || height > 4096) {
+            throw new IllegalArgumentException("Unsupported gun texture dimensions");
+        }
+        List<Bone> bones = bones(geo.getAsJsonArray("bones"));
+        JsonObject animations = json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
+                .getAsJsonObject("animations");
+        Map<String, PackAnimation> clips = new LinkedHashMap<>();
+        for (String id : List.of("static_idle", "draw", "shoot", "reload_tactical", "reload_empty")) {
+            clips.put(id, PackAnimation.read(animations.getAsJsonObject(id)));
+        }
+        float aim = number(definition.get("aim_time"));
+        float zoom = number(display.get("iron_zoom"));
+        float modelFov = number(display.get("model_fov"));
+        float aimFov = number(display.get("zoom_model_fov"));
+        float scale = vector(display.getAsJsonObject("transform").getAsJsonObject("scale").get("thirdperson")).x;
+        if (aim <= 0 || zoom <= 0 || modelFov <= 0 || modelFov >= 180 || aimFov <= 0 || aimFov >= 180
+                || scale <= 0) {
+            throw new IllegalArgumentException("Invalid gun display settings");
+        }
+        return new GunPackModel(bones, Map.copyOf(clips),
+                resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
+                width, height, aim, zoom, modelFov, aimFov, pivot(bones, "idle_view"), pivot(bones, "iron_view"),
+                pivot(bones, "thirdperson_hand"), scale);
+    }
+
+    InputStream openTexture() throws IOException {
+        return Files.newInputStream(texture, LinkOption.NOFOLLOW_LINKS);
+    }
+
+    private static Path resource(Path root, String folder, String id, String prefix, String extension) throws IOException {
+        String[] parts = id.split(":", -1);
+        if (parts.length != 2 || !parts[0].matches("[a-z0-9_.-]+")
+                || !parts[1].matches("[a-z0-9_/.-]+") || parts[1].startsWith("/")
+                || List.of(parts[1].split("/")).contains("..")) {
+            throw new IllegalArgumentException("Invalid gun pack resource ID: " + id);
+        }
+        Path asset = root.resolve(folder).resolve(parts[0]).resolve(prefix + parts[1] + extension).toRealPath();
+        if (!asset.startsWith(root) || !Files.isRegularFile(asset) || Files.size(asset) > MAX_RESOURCE_BYTES) {
+            throw new IOException("Invalid gun pack resource: " + id);
+        }
+        return asset;
+    }
+
+    private static JsonObject json(Path path) throws IOException {
+        try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        }
+    }
+
+    private static Vector3f pivot(List<Bone> bones, String name) {
+        return bones.stream().filter(bone -> bone.name.equals(name)).findFirst().orElseThrow(
+                () -> new IllegalArgumentException("Missing geometry locator " + name)).pivot;
+    }
+
+    private static List<Bone> bones(JsonArray array) {
+        Map<String, JsonObject> byName = new LinkedHashMap<>();
+        Map<String, Integer> indices = new LinkedHashMap<>();
+        List<Bone> result = new ArrayList<>();
+        if (array.isEmpty() || array.size() > 512) {
+            throw new IllegalArgumentException("Invalid gun bone count");
+        }
+        for (JsonElement value : array) {
+            JsonObject bone = value.getAsJsonObject();
+            if (byName.putIfAbsent(bone.get("name").getAsString(), bone) != null) {
+                throw new IllegalArgumentException("Duplicate gun bone");
+            }
+        }
+        while (result.size() < byName.size()) {
+            int size = result.size();
+            for (var entry : byName.entrySet()) {
+                JsonObject object = entry.getValue();
+                Integer parent = object.has("parent") ? indices.get(object.get("parent").getAsString()) : Integer.valueOf(-1);
+                if (parent == null || indices.containsKey(entry.getKey())) {
+                    continue;
+                }
+                String name = entry.getKey();
+                boolean arm = name.equals("lefthand_pos") || name.equals("righthand_pos");
+                boolean hidden = HIDDEN.contains(name) || (parent >= 0 && result.get(parent).hidden);
+                List<Quad> quads = new ArrayList<>();
+                if (!hidden && object.has("cubes")) {
+                    var cubes = object.getAsJsonArray("cubes");
+                    if (cubes.size() > 2048) {
+                        throw new IllegalArgumentException("Too many gun cuboids in " + name);
+                    }
+                    for (JsonElement value : cubes) {
+                        cube(value.getAsJsonObject(), quads);
+                    }
+                }
+                indices.put(name, result.size());
+                result.add(new Bone(name, parent, optionalVector(object, "pivot"), optionalVector(object, "rotation"),
+                        arm, hidden, List.copyOf(quads)));
+            }
+            if (size == result.size()) {
+                throw new IllegalArgumentException("Gun geometry has a missing or cyclic parent");
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private static void cube(JsonObject cube, List<Quad> quads) {
+        float inflate = cube.has("inflate") ? number(cube.get("inflate")) : 0;
+        Vector3f from = vector(cube.get("origin"));
+        Vector3f to = new Vector3f(from).add(vector(cube.get("size"))).add(inflate, inflate, inflate);
+        from.sub(inflate, inflate, inflate);
+        Vector3f[] vertices = {
+                new Vector3f(from.x, from.y, from.z), new Vector3f(to.x, from.y, from.z),
+                new Vector3f(to.x, to.y, from.z), new Vector3f(from.x, to.y, from.z),
+                new Vector3f(from.x, from.y, to.z), new Vector3f(to.x, from.y, to.z),
+                new Vector3f(to.x, to.y, to.z), new Vector3f(from.x, to.y, to.z)
+        };
+        Vector3f pivot = optionalVector(cube, "pivot");
+        Matrix4f matrix = new Matrix4f().translate(pivot);
+        rotate(matrix, optionalVector(cube, "rotation"));
+        matrix.translate(-pivot.x, -pivot.y, -pivot.z);
+        for (Vector3f vertex : vertices) {
+            matrix.transformPosition(vertex);
+        }
+        for (var face : cube.getAsJsonObject("uv").entrySet()) {
+            Side side = switch (face.getKey()) {
+                case "east" -> Side.WEST;
+                case "west" -> Side.EAST;
+                default -> Side.valueOf(face.getKey().toUpperCase(Locale.ROOT));
+            };
+            var coordinates = face.getValue().getAsJsonObject();
+            JsonArray uv = coordinates.getAsJsonArray("uv");
+            JsonArray uvSize = coordinates.getAsJsonArray("uv_size");
+            float u = number(uv.get(0));
+            float v = number(uv.get(1));
+            float u2 = u + number(uvSize.get(0));
+            float v2 = v + number(uvSize.get(1));
+            int[] c = side.corners;
+            Vector3f normal = matrix.transformDirection(new Vector3f(side.normal));
+            quads.add(new Quad(vertices[c[0]], vertices[c[1]], vertices[c[2]], vertices[c[3]], normal, u, v, u2, v2));
+        }
+    }
+
+    static void rotate(Matrix4f matrix, Vector3f euler) {
+        float radians = (float) (Math.PI / 180);
+        // TaCZ's renderer interprets Euler angles in a coordinate system with Y pointing down.
+        matrix.rotateZYX(-euler.z * radians, euler.y * radians, -euler.x * radians);
+    }
+
+    static Vector3f vector(JsonElement value) {
+        JsonArray elements = value.getAsJsonArray();
+        if (elements.size() != 3) {
+            throw new IllegalArgumentException("Expected a three-dimensional vector");
+        }
+        return new Vector3f(number(elements.get(0)), number(elements.get(1)), number(elements.get(2)));
+    }
+
+    private static Vector3f optionalVector(JsonObject object, String name) {
+        return object.has(name) ? vector(object.get(name)) : new Vector3f();
+    }
+
+    static float number(JsonElement value) {
+        float number = value.getAsFloat();
+        if (!Float.isFinite(number) || Math.abs(number) > 100_000f) {
+            throw new IllegalArgumentException("Invalid numeric value in gun pack");
+        }
+        return number;
+    }
+
+    record Bone(String name, int parent, Vector3f pivot, Vector3f rotation, boolean arm, boolean hidden,
+                List<Quad> quads) {
+    }
+
+    record Quad(Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f normal, float u, float v, float u2, float v2) {
+    }
+
+    private enum Side {
+        NORTH(0, 0, -1, 0, 3, 2, 1),
+        SOUTH(0, 0, 1, 5, 6, 7, 4),
+        WEST(-1, 0, 0, 4, 7, 3, 0),
+        EAST(1, 0, 0, 1, 2, 6, 5),
+        UP(0, 1, 0, 3, 7, 6, 2),
+        DOWN(0, -1, 0, 4, 0, 1, 5);
+
+        private final Vector3f normal;
+        private final int[] corners;
+
+        Side(int x, int y, int z, int... corners) {
+            normal = new Vector3f(x, y, z);
+            this.corners = corners;
+        }
+    }
+}
