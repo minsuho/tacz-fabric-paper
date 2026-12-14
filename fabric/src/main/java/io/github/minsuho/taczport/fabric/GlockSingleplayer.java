@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockActionPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.DeaglePayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockAudioPayload;
+import io.github.minsuho.taczport.fabric.PortPayloads.GlockCancelReloadPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockStatePayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.HelloPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
@@ -272,6 +273,9 @@ final class GlockSingleplayer {
         } else if (cue != null && ServerPlayNetworking.canSend(player, GlockAudioPayload.TYPE)) {
             ServerPlayNetworking.send(player, new GlockAudioPayload(new AudioState(snapshot, cue)));
             return;
+        } else if (hasGun && cue == AudioCue.CANCEL_RELOAD
+                && ServerPlayNetworking.canSend(player, GlockCancelReloadPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new GlockCancelReloadPayload(snapshot));
         } else if (ServerPlayNetworking.canSend(player, GlockStatePayload.TYPE)) {
             ServerPlayNetworking.send(player, new GlockStatePayload(snapshot));
         }

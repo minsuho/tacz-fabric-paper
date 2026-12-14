@@ -173,3 +173,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Canceling immediately after feeding stopped the reload animation for both viewers and preserved the ammunition already transferred. An observer missing a sound still displayed the cancellation. Missing packs, missing sounds, and the older observer used server fallback sound.
 - Reopening the Fabric single-player world after an empty reload preserved the Desert Eagle ID, six rounds in the magazine, one chambered round, five spare rounds, and the existing Glock. All ten shared tests and both pistol PDC round trips on Paper 26.4 and 1.21.4 passed. Physical input and subjective listening were not evaluated.
 - Tested Fabric JAR SHA-256: `cc0e9e32c325f950cb3a944dccb053a4f834759285ce4cf9bab7d0740bfe8e2c`. Tested Paper JAR SHA-256: `3c27a95e4cd779fea28e420f3f6bd3b5135986042b801a71f778208c7c9ab776`.
+
+## Glock 17 cancellation after feeding with a missing pack sound
+
+2026-12-15 · Baseline commit `0adffe15cf1347f8b5362f38aed2174503868687`
+
+- With the Glock model installed and a reload sound missing, Paper 26.4 and two Fabric 26.4 clients showed the idle pose for the shooter and observer after canceling immediately after feeding. The same gun ID, 16 rounds in the magazine, one chambered round, and 17 spare rounds were preserved. A normal empty reload finished its animation, and canceling before feeding consumed no ammunition.
+- Older Fabric with newer Paper and newer Fabric with older Paper both passed connection and ammunition accounting checks. Cancellation paths involving an older version retain the previous animation behavior. Reopening the single-player world preserved the Glock ID, 12 rounds in the magazine, one chambered round, and no spare rounds.
+- The same Java 21 plugin passed both pistol PDC round trips on Paper 26.4 and 1.21.4, and all eleven shared tests passed. Game footage and process audio were recorded. Requests came from a test console or injected test packets. Physical input and subjective listening were not evaluated.
+- Tested Fabric JAR SHA-256: `35bd77086504ee50b3c3f71c4ec6c6adbdc08d94bf1b692369f5b67fece04d31`. Tested Paper JAR SHA-256: `5580824ce8acc23675063a44552c51c516e095bfa4ae060507a78b137b4b1937`.

@@ -13,6 +13,7 @@ public final class PortNetworking implements ModInitializer {
         outbound.register(PortPayloads.WelcomePayload.TYPE, PortPayloads.WelcomePayload.CODEC);
         outbound.register(PortPayloads.GlockStatePayload.TYPE, PortPayloads.GlockStatePayload.CODEC);
         outbound.register(PortPayloads.GlockEmptyReloadPayload.TYPE, PortPayloads.GlockEmptyReloadPayload.CODEC);
+        outbound.register(PortPayloads.GlockCancelReloadPayload.TYPE, PortPayloads.GlockCancelReloadPayload.CODEC);
         outbound.register(PortPayloads.GlockAudioPayload.TYPE, PortPayloads.GlockAudioPayload.CODEC);
         outbound.register(PortPayloads.DeaglePayload.STATE, PortPayloads.DeaglePayload.codec(PortPayloads.DeaglePayload.STATE));
         outbound.register(PortPayloads.DeaglePayload.AUDIO, PortPayloads.DeaglePayload.codec(PortPayloads.DeaglePayload.AUDIO));

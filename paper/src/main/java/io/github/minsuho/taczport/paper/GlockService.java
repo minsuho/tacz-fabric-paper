@@ -56,6 +56,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.CANCEL_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.DEAGLE_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.DEAGLE_AUDIO_CHANNEL);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -292,6 +293,8 @@ final class GlockService implements Listener {
             if (localAudio != null) {
                 localAudio.add(player);
             }
+        } else if (cue == AudioCue.CANCEL_RELOAD && channels.contains(GlockProtocol.CANCEL_RELOAD_CHANNEL)) {
+            player.sendPluginMessage(plugin, GlockProtocol.CANCEL_RELOAD_CHANNEL, bytes);
         } else {
             String channel = emptyObserverReload && channels.contains(GlockProtocol.EMPTY_RELOAD_CHANNEL)
                     ? GlockProtocol.EMPTY_RELOAD_CHANNEL : GlockProtocol.STATE_CHANNEL;

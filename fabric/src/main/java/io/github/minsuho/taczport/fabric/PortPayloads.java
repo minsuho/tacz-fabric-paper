@@ -80,6 +80,19 @@ final class PortPayloads {
         }
     }
 
+    record GlockCancelReloadPayload(GlockProtocol.Snapshot snapshot) implements CustomPacketPayload {
+        static final Type<GlockCancelReloadPayload> TYPE = new Type<>(Identifier.parse(GlockProtocol.CANCEL_RELOAD_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, GlockCancelReloadPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(GlockProtocol.encode(payload.snapshot())),
+                buffer -> new GlockCancelReloadPayload(GlockProtocol.cancelledReload(readBytes(buffer, GlockProtocol.STATE_BYTES)))
+        );
+
+        @Override
+        public Type<GlockCancelReloadPayload> type() {
+            return TYPE;
+        }
+    }
+
     record GlockAudioPayload(GlockProtocol.AudioState state) implements CustomPacketPayload {
         static final Type<GlockAudioPayload> TYPE = new Type<>(Identifier.parse(GlockProtocol.AUDIO_STATE_CHANNEL));
         static final StreamCodec<RegistryFriendlyByteBuf, GlockAudioPayload> CODEC = StreamCodec.of(

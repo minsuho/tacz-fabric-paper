@@ -9,6 +9,7 @@ public final class GlockProtocol {
     public static final String ACTION_CHANNEL = PortProtocol.NAMESPACE + ":glock_action";
     public static final String STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_state";
     public static final String EMPTY_RELOAD_CHANNEL = PortProtocol.NAMESPACE + ":glock_reload_empty";
+    public static final String CANCEL_RELOAD_CHANNEL = PortProtocol.NAMESPACE + ":glock_reload_cancel";
     public static final String AUDIO_STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_audio_state";
     public static final String DEAGLE_STATE_CHANNEL = PortProtocol.NAMESPACE + ":deagle_state";
     public static final String DEAGLE_AUDIO_CHANNEL = PortProtocol.NAMESPACE + ":deagle_audio_state";
@@ -90,6 +91,12 @@ public final class GlockProtocol {
             return null;
         }
         return state;
+    }
+
+    public static Snapshot cancelledReload(byte[] bytes) {
+        Snapshot state = snapshot(bytes);
+        return state != null && state.equipped() && !state.reloading() && state.effect() == Effect.NONE
+                ? state : null;
     }
 
     public static byte[] encodeAudio(byte[] state, AudioCue cue) {

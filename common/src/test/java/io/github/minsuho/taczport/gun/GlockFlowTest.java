@@ -164,6 +164,25 @@ class GlockFlowTest {
     }
 
     @Test
+    void reloadCancellationChannelReusesTheLegacyStateWithoutChangingItsCodec() {
+        var owner = new GlockProtocol.Snapshot(id, 41, 7, 16, 17, true, false, false, Effect.NONE);
+        var observer = new GlockProtocol.Snapshot(id, 41, 7, 0, 0, false, false, false, Effect.NONE);
+        for (var state : new GlockProtocol.Snapshot[]{owner, observer}) {
+            byte[] wire = GlockProtocol.encode(state);
+            assertEquals(35, wire.length);
+            assertEquals(state, GlockProtocol.snapshot(wire));
+            assertEquals(state, GlockProtocol.cancelledReload(wire));
+            assertNull(GlockProtocol.cancelledReload(Arrays.copyOf(wire, wire.length - 1)));
+        }
+        for (var other : new GlockProtocol.Snapshot[]{
+                new GlockProtocol.Snapshot(id, 0, 7, 0, 0, false, false, false, Effect.NONE),
+                new GlockProtocol.Snapshot(id, 41, 7, 16, 17, true, false, true, Effect.NONE),
+                new GlockProtocol.Snapshot(id, 41, 7, 16, 17, true, false, true, Effect.FED)}) {
+            assertNull(GlockProtocol.cancelledReload(GlockProtocol.encode(other)));
+        }
+    }
+
+    @Test
     void legacyHelloAndWelcomeStillRoundTrip() {
         var hello = new PortProtocol.Hello(1, 17);
         var welcome = new PortProtocol.Welcome(1, 17, id, "26.4", false);

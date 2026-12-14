@@ -50,6 +50,8 @@ public final class GlockClient {
                 (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
                 (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), AudioCue.EMPTY_RELOAD, false));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockCancelReloadPayload.TYPE,
+                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), AudioCue.CANCEL_RELOAD, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.DeaglePayload.STATE,
                 (payload, context) -> onDeagleState(context.client(), payload.state(), false));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
