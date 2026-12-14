@@ -111,6 +111,30 @@ class GlockFlowTest {
     }
 
     @Test
+    void audioChannelCarriesOnlyApprovedAudioEdgesAndPreservesState() {
+        var shot = new GlockProtocol.Snapshot(id, 41, 7, 0, 0, false, false, false, Effect.SHOT);
+        var empty = new GlockProtocol.Snapshot(id, 41, 7, 0, 0, false, false, true, Effect.RELOAD);
+        var cancel = new GlockProtocol.Snapshot(id, 41, 7, 0, 0, false, false, false, Effect.NONE);
+        for (var packet : new GlockProtocol.AudioState[]{
+                new GlockProtocol.AudioState(shot, GlockProtocol.AudioCue.START),
+                new GlockProtocol.AudioState(empty, GlockProtocol.AudioCue.EMPTY_RELOAD),
+                new GlockProtocol.AudioState(cancel, GlockProtocol.AudioCue.CANCEL_RELOAD)}) {
+            byte[] legacy = GlockProtocol.encode(packet.snapshot());
+            byte[] wire = GlockProtocol.encodeAudio(legacy, packet.cue());
+            assertEquals(36, wire.length);
+            assertArrayEquals(legacy, Arrays.copyOf(wire, GlockProtocol.STATE_BYTES));
+            assertEquals(packet, GlockProtocol.audioState(wire));
+            assertNull(GlockProtocol.snapshot(wire));
+            wire[wire.length - 1] = (byte) 255;
+            assertNull(GlockProtocol.audioState(wire));
+        }
+        assertNull(GlockProtocol.audioState(GlockProtocol.encodeAudio(GlockProtocol.encode(shot),
+                GlockProtocol.AudioCue.EMPTY_RELOAD)));
+        assertNull(GlockProtocol.audioState(GlockProtocol.encodeAudio(GlockProtocol.encode(empty),
+                GlockProtocol.AudioCue.CANCEL_RELOAD)));
+    }
+
+    @Test
     void legacyHelloAndWelcomeStillRoundTrip() {
         var hello = new PortProtocol.Hello(1, 17);
         var welcome = new PortProtocol.Welcome(1, 17, id, "26.4", false);

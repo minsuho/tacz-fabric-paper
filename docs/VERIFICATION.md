@@ -128,3 +128,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Both mixed-version combinations delivered reload start and completion. Observers in mixed sessions played the existing tactical clip. The runs also covered canceling before and after feeding, changing slots, first-person shots while walking, observer aiming, and missing-texture fallback.
 - All seven shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 build 67 and Paper 1.21.4 build 232. Requests came from the test console. Physical input and comparable in-game runs of upstream TaCZ and Refabricated remain unverified.
 - Tested Fabric JAR SHA-256: `f48baac0fb9b1d706345991ba13a2eb79ce2ea9264e794fc58bdccbc768a2a00`. Tested Paper JAR SHA-256: `a2d48983cc86721520f62220c5cae2afff3c46c4ed9a7724d58b749aa6bf8f0b`.
+
+## Glock 17 pack audio for shots and reloads
+
+2026-12-15 · Baseline commit `84446e62a672832031e7be1ac940f2c7c760324c`
+
+- Paper 26.4 build 67 and two Fabric 26.4 clients were used to capture Windows process audio for the shooter and observer. Each heard one cue per stationary or walking shot, and four cues for each empty or tactical reload. Canceling before feeding or switching slots stopped pending cues.
+- Missing packs, missing sounds, and both mixed-version directions used fallback shot sounds. The updated Paper plugin plays a fallback reload start cue. The old plugin is silent during reloads. Neither product JAR contains original sound files.
+- All eight shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 build 67 and Paper 1.21.4 build 232. Real button input, matching in-game runs of upstream TaCZ and Refabricated, and absolute audiovisual latency in the edited captures remain unverified.
+- Tested Fabric JAR SHA-256: `e4223c7bb780f3a7750a6b01265a67526d692dac110e139d44defdc9cf4c0e13`. Tested Paper JAR SHA-256: `67832f8efac491b6eeda1b1ba4e70b74a657621c279593ee757f5f5d90c3d345`.

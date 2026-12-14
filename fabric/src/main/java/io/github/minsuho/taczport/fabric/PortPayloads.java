@@ -80,6 +80,20 @@ final class PortPayloads {
         }
     }
 
+    record GlockAudioPayload(GlockProtocol.AudioState state) implements CustomPacketPayload {
+        static final Type<GlockAudioPayload> TYPE = new Type<>(Identifier.parse(GlockProtocol.AUDIO_STATE_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, GlockAudioPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(GlockProtocol.encodeAudio(
+                        GlockProtocol.encode(payload.state().snapshot()), payload.state().cue())),
+                buffer -> new GlockAudioPayload(GlockProtocol.audioState(readBytes(buffer, GlockProtocol.AUDIO_STATE_BYTES)))
+        );
+
+        @Override
+        public Type<GlockAudioPayload> type() {
+            return TYPE;
+        }
+    }
+
     private static byte[] readBytes(RegistryFriendlyByteBuf buffer, int maximum) {
         int length = buffer.readableBytes();
         if (length > maximum) {

@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.paper;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
+import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
@@ -31,7 +32,9 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 final class GlockService implements Listener {
@@ -51,6 +54,7 @@ final class GlockService implements Listener {
                 (channel, player, data) -> handle(player, GlockProtocol.request(data)));
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
@@ -137,7 +141,7 @@ final class GlockService implements Listener {
             case CANCEL -> {
                 if (window.reloading(tick)) {
                     window.cancelReload();
-                    publish(player, state, gun, Effect.NONE);
+                    publish(player, state, gun, Effect.NONE, AudioCue.CANCEL_RELOAD);
                 }
             }
         }
@@ -179,7 +183,6 @@ final class GlockService implements Listener {
         }
         Location flash = eye.clone().add(direction.clone().multiply(.65)).subtract(0, .22, 0);
         world.spawnParticle(Particle.FLAME, flash, 3, .04, .04, .04, .01);
-        world.playSound(flash, Sound.ENTITY_FIREWORK_ROCKET_BLAST, .55f, 1.45f);
         player.swingMainHand();
         publish(player, state, next, Effect.SHOT);
     }
@@ -202,6 +205,15 @@ final class GlockService implements Listener {
     }
 
     private void publish(Player player, PlayerState state, GlockState gun, Effect effect) {
+        AudioCue cue = switch (effect) {
+            case SHOT -> AudioCue.START;
+            case RELOAD -> gun.total() == 0 ? AudioCue.EMPTY_RELOAD : AudioCue.START;
+            default -> null;
+        };
+        publish(player, state, gun, effect, cue);
+    }
+
+    private void publish(Player player, PlayerState state, GlockState gun, Effect effect, AudioCue cue) {
         boolean equipped = gun != null;
         boolean aiming = equipped && state.window.aiming();
         boolean reloading = equipped && state.window.reloading(tick);
@@ -209,16 +221,31 @@ final class GlockService implements Listener {
         Snapshot own = new Snapshot(serverSession, state.equipment, player.getEntityId(),
                 equipped ? gun.magazine() : 0, equipped ? items.reserve(player.getInventory()) : 0,
                 equipped && gun.chambered(), aiming, reloading, effect);
-        send(player, GlockProtocol.STATE_CHANNEL, GlockProtocol.encode(own));
-        boolean emptyReload = effect == Effect.RELOAD && reloading && gun.total() == 0;
+        boolean audibleStart = effect == Effect.SHOT || effect == Effect.RELOAD;
+        Set<Player> localAudio = audibleStart ? new HashSet<>() : null;
+        sendState(player, GlockProtocol.encode(own), false, cue, localAudio);
         byte[] observer = GlockProtocol.encode(new Snapshot(serverSession, state.equipment, player.getEntityId(),
                 0, 0, false, aiming, reloading, effect == Effect.DRY ? Effect.NONE : effect));
         for (Player viewer : player.getTrackedBy()) {
             if (!viewer.equals(player) && viewer.canSee(player) && players.containsKey(viewer.getUniqueId())) {
-                // A compatible observer receives the same redacted snapshot once, with the clip kind in its channel.
-                String channel = emptyReload && viewer.getListeningPluginChannels().contains(GlockProtocol.EMPTY_RELOAD_CHANNEL)
-                        ? GlockProtocol.EMPTY_RELOAD_CHANNEL : GlockProtocol.STATE_CHANNEL;
-                send(viewer, channel, observer);
+                sendState(viewer, observer, cue == AudioCue.EMPTY_RELOAD, cue, localAudio);
+            }
+        }
+        if (audibleStart) {
+            playFallback(player, effect, localAudio);
+        }
+    }
+
+    private static void playFallback(Player source, Effect effect, Set<Player> localAudio) {
+        boolean shot = effect == Effect.SHOT;
+        Location position = source.getEyeLocation();
+        if (shot) {
+            position.add(position.getDirection().multiply(.65)).subtract(0, .22, 0);
+        }
+        Sound sound = shot ? Sound.ENTITY_FIREWORK_ROCKET_BLAST : Sound.ITEM_CROSSBOW_LOADING_START;
+        for (Player viewer : source.getWorld().getNearbyPlayers(position, 16)) {
+            if (!localAudio.contains(viewer) && viewer.getLocation().distanceSquared(position) <= 256) {
+                viewer.playSound(position, sound, .55f, shot ? 1.45f : 1f);
             }
         }
     }
@@ -227,8 +254,20 @@ final class GlockService implements Listener {
         return player.getListeningPluginChannels().contains(GlockProtocol.STATE_CHANNEL);
     }
 
-    private void send(Player player, String channel, byte[] bytes) {
-        if (player.getListeningPluginChannels().contains(channel)) {
+    private void sendState(Player player, byte[] bytes, boolean emptyObserverReload, AudioCue cue,
+                           Set<Player> localAudio) {
+        var channels = player.getListeningPluginChannels();
+        if (!channels.contains(GlockProtocol.STATE_CHANNEL)) {
+            return;
+        }
+        if (cue != null && channels.contains(GlockProtocol.AUDIO_STATE_CHANNEL)) {
+            player.sendPluginMessage(plugin, GlockProtocol.AUDIO_STATE_CHANNEL, GlockProtocol.encodeAudio(bytes, cue));
+            if (localAudio != null) {
+                localAudio.add(player);
+            }
+        } else {
+            String channel = emptyObserverReload && channels.contains(GlockProtocol.EMPTY_RELOAD_CHANNEL)
+                    ? GlockProtocol.EMPTY_RELOAD_CHANNEL : GlockProtocol.STATE_CHANNEL;
             player.sendPluginMessage(plugin, channel, bytes);
         }
     }

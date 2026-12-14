@@ -1,14 +1,17 @@
 package io.github.minsuho.taczport.fabric;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
+import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
@@ -50,9 +53,21 @@ public final class GlockClient {
         PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockEmptyReloadPayload.TYPE,
                 PortPayloads.GlockEmptyReloadPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
-                (payload, context) -> onState(context.client(), payload.snapshot(), false));
+                (payload, context) -> onState(context.client(), payload.snapshot(), false, null));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
-                (payload, context) -> onState(context.client(), payload.snapshot(), true));
+                (payload, context) -> onState(context.client(), payload.snapshot(), true, null));
+        PayloadTypeRegistry.clientboundPlay().register(PortPayloads.GlockAudioPayload.TYPE,
+                PortPayloads.GlockAudioPayload.CODEC);
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            if (GlockPackAudio.isReady()) {
+                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockAudioPayload.TYPE, (payload, context) -> {
+                    var audio = payload.state();
+                    if (audio != null) {
+                        onState(context.client(), audio.snapshot(), audio.cue() == AudioCue.EMPTY_RELOAD, audio.cue());
+                    }
+                });
+            }
+        });
         reload = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.reload",
                 InputConstants.KEY_R, KeyMapping.Category.MISC));
         ClientPreAttackCallback.EVENT.register((client, player, presses) -> {
@@ -75,6 +90,7 @@ public final class GlockClient {
         session = value;
         observers.clear();
         GlockPackRender.clear();
+        GlockPackAudio.clear(Minecraft.getInstance());
         own = null;
         sequence = 0;
         controlsActive = false;
@@ -86,6 +102,7 @@ public final class GlockClient {
     void tick(Minecraft client) {
         ticks++;
         GlockPackRender.expire();
+        GlockPackAudio.tick(client);
         observers.values().removeIf(value -> ticks - value.updated() > 24);
         controlsActive = session != null && own != null && own.equipped() && hasModel(client)
                 && ClientPlayNetworking.canSend(PortPayloads.GlockActionPayload.TYPE);
@@ -109,15 +126,17 @@ public final class GlockClient {
         }
     }
 
-    private void onState(Minecraft client, Snapshot value, boolean emptyObserverReload) {
+    private void onState(Minecraft client, Snapshot value, boolean emptyReload, AudioCue audio) {
         if (value == null || !value.session().equals(session) || client.player == null) {
             return;
         }
         boolean ownPlayer = client.player.getId() == value.entityId();
-        if (ownPlayer && emptyObserverReload) {
+        if (ownPlayer && emptyReload && audio == null) {
             return;
         }
-        GlockPackRender.accept(value, ownPlayer, emptyObserverReload);
+        long now = System.nanoTime();
+        GlockPackRender.accept(value, ownPlayer, emptyReload, now);
+        GlockPackAudio.accept(client, value, ownPlayer, audio, now);
         if (ownPlayer) {
             if (own == null || own.equipment() != value.equipment()) {
                 sequence = 0;
@@ -133,7 +152,7 @@ public final class GlockClient {
             int shot = value.effect() == Effect.SHOT ? ticks + 5 : previous == null ? ticks : previous.shotUntil();
             observers.put(value.entityId(), new Observed(value, ticks, shot));
             if (value.effect() != Effect.NONE) {
-                LOGGER.info("Glock 17 observer {} entity={}", emptyObserverReload ? "RELOAD_EMPTY" : value.effect(), value.entityId());
+                LOGGER.info("Glock 17 observer {} entity={}", emptyReload ? "RELOAD_EMPTY" : value.effect(), value.entityId());
             }
         } else {
             observers.remove(value.entityId());

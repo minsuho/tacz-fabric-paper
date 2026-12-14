@@ -7,9 +7,11 @@ public final class GlockProtocol {
     public static final String ACTION_CHANNEL = PortProtocol.NAMESPACE + ":glock_action";
     public static final String STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_state";
     public static final String EMPTY_RELOAD_CHANNEL = PortProtocol.NAMESPACE + ":glock_reload_empty";
+    public static final String AUDIO_STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_audio_state";
     public static final String MODEL = PortProtocol.NAMESPACE + ":glock17_preview";
     public static final int ACTION_BYTES = 33;
     public static final int STATE_BYTES = 35;
+    public static final int AUDIO_STATE_BYTES = STATE_BYTES + 1;
 
     private GlockProtocol() {
     }
@@ -17,6 +19,10 @@ public final class GlockProtocol {
     public enum Action { FIRE, AIM, LOWER, RELOAD, CANCEL }
 
     public enum Effect { NONE, SHOT, DRY, RELOAD, FED }
+    public enum AudioCue { START, EMPTY_RELOAD, CANCEL_RELOAD }
+
+    public record AudioState(Snapshot snapshot, AudioCue cue) {
+    }
 
     public record Request(UUID session, long equipment, long sequence, Action action) {
     }
@@ -81,6 +87,29 @@ public final class GlockProtocol {
             return null;
         }
         return state;
+    }
+
+    public static byte[] encodeAudio(byte[] state, AudioCue cue) {
+        return ByteBuffer.allocate(AUDIO_STATE_BYTES).put(state).put((byte) cue.ordinal()).array();
+    }
+
+    public static AudioState audioState(byte[] bytes) {
+        if (bytes.length != AUDIO_STATE_BYTES) {
+            return null;
+        }
+        Snapshot state = snapshot(java.util.Arrays.copyOf(bytes, STATE_BYTES));
+        int index = Byte.toUnsignedInt(bytes[STATE_BYTES]);
+        if (state == null || !state.equipped() || index >= AudioCue.values().length) {
+            return null;
+        }
+        AudioCue cue = AudioCue.values()[index];
+        boolean valid = switch (cue) {
+            case START -> state.effect() == Effect.SHOT || (state.effect() == Effect.RELOAD && state.reloading());
+            case EMPTY_RELOAD -> state.effect() == Effect.RELOAD && state.reloading()
+                    && state.magazine() == 0 && !state.chambered();
+            case CANCEL_RELOAD -> state.effect() == Effect.NONE && !state.reloading();
+        };
+        return valid ? new AudioState(state, cue) : null;
     }
 
     private static ByteBuffer putSession(int length, UUID session) {

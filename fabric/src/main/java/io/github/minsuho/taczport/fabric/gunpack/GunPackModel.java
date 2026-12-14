@@ -27,7 +27,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
-    private static final String GLOCK = "tacz:glock_17";
+    static final String GLOCK = "tacz:glock_17";
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
 
@@ -79,7 +79,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         return Files.newInputStream(texture, LinkOption.NOFOLLOW_LINKS);
     }
 
-    private static Path resource(Path root, String folder, String id, String prefix, String extension) throws IOException {
+    static Path resource(Path root, String folder, String id, String prefix, String extension) throws IOException {
         String[] parts = id.split(":", -1);
         if (parts.length != 2 || !parts[0].matches("[a-z0-9_.-]+")
                 || !parts[1].matches("[a-z0-9_/.-]+") || parts[1].startsWith("/")
@@ -93,7 +93,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         return asset;
     }
 
-    private static JsonObject json(Path path) throws IOException {
+    static JsonObject json(Path path) throws IOException {
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         }

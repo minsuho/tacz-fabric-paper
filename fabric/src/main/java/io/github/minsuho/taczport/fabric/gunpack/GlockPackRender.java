@@ -63,6 +63,7 @@ public final class GlockPackRender {
                 texture.close();
                 texture = null;
             }
+            GlockPackAudio.clear(client);
             model = null;
         });
     }
@@ -83,6 +84,7 @@ public final class GlockPackRender {
             }
             client.getTextureManager().registerProvider(TEXTURE, new ExternalTextureProvider(texture));
             model = loaded;
+            GlockPackAudio.load(directory);
             LOGGER.info("Loaded external TaCZ Glock 17: {} bones, {} clips, {}x{} texture",
                     loaded.bones().size(), loaded.clips().size(), loaded.textureWidth(), loaded.textureHeight());
         } catch (IOException | RuntimeException error) {
@@ -157,7 +159,7 @@ public final class GlockPackRender {
         VIEWS.values().removeIf(view -> now - view.received > MAX_SNAPSHOT_AGE);
     }
 
-    public static void accept(Snapshot snapshot, boolean own, boolean emptyObserverReload) {
+    public static void accept(Snapshot snapshot, boolean own, boolean emptyObserverReload, long now) {
         if (model == null) {
             return;
         }
@@ -165,7 +167,6 @@ public final class GlockPackRender {
             VIEWS.remove(snapshot.entityId());
             return;
         }
-        long now = System.nanoTime();
         View previous = VIEWS.get(snapshot.entityId());
         if (previous == null || previous.snapshot.equipment() != snapshot.equipment()) {
             previous = new View(snapshot, "draw", now, new Aim(0f, now), false, now);
