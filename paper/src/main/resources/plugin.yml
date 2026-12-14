@@ -7,7 +7,7 @@ website: https://github.com/minsuho/tacz-fabric-paper
 commands:
   taczport:
     description: Checks the port and its item storage on this server
-    usage: /taczport <status|verify|probe|inspect>
+    usage: "/taczport <status|verify|probe|inspect|verify-glock|give <player>|glock-status <player>>"
     permission: taczport.verify
 permissions:
   taczport.verify:

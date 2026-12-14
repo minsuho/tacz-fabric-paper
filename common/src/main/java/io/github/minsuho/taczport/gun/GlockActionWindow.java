@@ -1,0 +1,61 @@
+package io.github.minsuho.taczport.gun;
+
+public final class GlockActionWindow {
+    private final long equippedAt;
+    private long lastSequence;
+    private long nextShot;
+    private long feedAt;
+    private long readyAt;
+    private boolean aiming;
+
+    public GlockActionWindow(long equippedAt) {
+        this.equippedAt = equippedAt;
+    }
+
+    public boolean accept(long sequence) {
+        if (sequence <= lastSequence) {
+            return false;
+        }
+        lastSequence = sequence;
+        return true;
+    }
+
+    public boolean ready(long tick) {
+        return tick >= equippedAt + 7 && tick >= nextShot && tick >= readyAt;
+    }
+
+    public void shot(long tick) {
+        nextShot = tick + 3;
+    }
+
+    public void beginReload(long tick, boolean empty) {
+        aiming = false;
+        feedAt = tick + (empty ? 33 : 21);
+        readyAt = tick + (empty ? 38 : 30);
+    }
+
+    public boolean takeFeed(long tick) {
+        if (feedAt == 0 || tick < feedAt) {
+            return false;
+        }
+        feedAt = 0;
+        return true;
+    }
+
+    public void cancelReload() {
+        feedAt = 0;
+        readyAt = 0;
+    }
+
+    public boolean reloading(long tick) {
+        return tick < readyAt;
+    }
+
+    public boolean aiming() {
+        return aiming;
+    }
+
+    public void aim(boolean aim) {
+        aiming = aim;
+    }
+}

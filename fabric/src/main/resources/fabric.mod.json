@@ -8,6 +8,7 @@
   "entrypoints": {
     "client": ["io.github.minsuho.taczport.fabric.PortClient"]
   },
+  "mixins": ["taczport.client.mixins.json"],
   "contact": {
     "sources": "https://github.com/minsuho/tacz-fabric-paper",
     "issues": "https://github.com/minsuho/tacz-fabric-paper/issues"

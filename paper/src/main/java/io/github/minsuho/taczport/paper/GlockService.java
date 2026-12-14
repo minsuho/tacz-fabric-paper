@@ -1,0 +1,331 @@
+package io.github.minsuho.taczport.paper;
+
+import io.github.minsuho.taczport.gun.GlockActionWindow;
+import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.protocol.GlockProtocol;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+final class GlockService implements Listener {
+    private final JavaPlugin plugin;
+    private final UUID serverSession;
+    private final GlockItems items = new GlockItems();
+    private final Map<UUID, PlayerState> players = new HashMap<>();
+    private long tick;
+    private long equipmentNumber;
+    private Player shotSource;
+
+    GlockService(JavaPlugin plugin, UUID serverSession) {
+        this.plugin = plugin;
+        this.serverSession = serverSession;
+        var messenger = plugin.getServer().getMessenger();
+        messenger.registerIncomingPluginChannel(plugin, GlockProtocol.ACTION_CHANNEL,
+                (channel, player, data) -> handle(player, GlockProtocol.request(data)));
+        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
+    }
+
+    void ready(Player player) {
+        if (listens(player)) {
+            players.computeIfAbsent(player.getUniqueId(), ignored -> new PlayerState());
+        }
+    }
+
+    private void tick() {
+        tick++;
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            PlayerState state = players.get(player.getUniqueId());
+            if (state == null) {
+                continue;
+            }
+            if (!listens(player)) {
+                players.remove(player.getUniqueId());
+                continue;
+            }
+            GlockState gun = refresh(player, state);
+            if (gun == null) {
+                continue;
+            }
+            if (state.window.takeFeed(tick)) {
+                feed(player, state, gun);
+            } else if (state.wasReloading != state.window.reloading(tick) || tick % 10 == 0) {
+                publish(player, state, gun, Effect.NONE);
+            }
+        }
+    }
+
+    private GlockState refresh(Player player, PlayerState state) {
+        ItemStack held = player.getInventory().getItemInMainHand();
+        GlockState current = player.isDead() || player.getGameMode() == GameMode.SPECTATOR ? null : items.read(held);
+        int slot = player.getInventory().getHeldItemSlot();
+        if (current == null) {
+            clear(player, state);
+            if (!state.invalidItem && items.marked(held)) {
+                player.sendMessage("호환되지 않는 Glock 17 아이템 데이터입니다.");
+            }
+            state.invalidItem = items.marked(held);
+        } else if (!current.id().equals(state.itemId) || state.slot != slot) {
+            state.invalidItem = false;
+            state.equipment = ++equipmentNumber;
+            state.itemId = current.id();
+            state.slot = slot;
+            state.window = new GlockActionWindow(tick);
+            publish(player, state, current, Effect.NONE);
+        }
+        return current;
+    }
+
+    private void handle(Player player, Request request) {
+        PlayerState state = players.get(player.getUniqueId());
+        if (state == null || request == null || !serverSession.equals(request.session())) {
+            return;
+        }
+        GlockState gun = refresh(player, state);
+        if (gun == null || state.equipment != request.equipment() || !state.window.accept(request.sequence())) {
+            return;
+        }
+        GlockActionWindow window = state.window;
+        switch (request.action()) {
+            case FIRE -> fire(player, state, gun);
+            case AIM -> {
+                if (window.ready(tick)) {
+                    window.aim(true);
+                }
+                publish(player, state, gun, Effect.NONE);
+            }
+            case LOWER -> {
+                window.aim(false);
+                publish(player, state, gun, Effect.NONE);
+            }
+            case RELOAD -> {
+                if (window.ready(tick) && gun.magazine() < GlockState.CAPACITY
+                        && items.reserve(player.getInventory()) > 0) {
+                    window.beginReload(tick, gun.total() == 0);
+                    publish(player, state, gun, Effect.RELOAD);
+                }
+            }
+            case CANCEL -> {
+                if (window.reloading(tick)) {
+                    window.cancelReload();
+                    publish(player, state, gun, Effect.NONE);
+                }
+            }
+        }
+    }
+
+    private void fire(Player player, PlayerState state, GlockState gun) {
+        if (!state.window.ready(tick)) {
+            return;
+        }
+        state.window.shot(tick);
+        if (gun.total() == 0) {
+            publish(player, state, gun, Effect.DRY);
+            return;
+        }
+
+        GlockState next = gun.fire();
+        PlayerInventory inventory = player.getInventory();
+        ItemStack item = inventory.getItemInMainHand();
+        items.write(item, next);
+        inventory.setItemInMainHand(item);
+
+        Location eye = player.getEyeLocation();
+        Vector direction = eye.getDirection();
+        var world = player.getWorld();
+        RayTraceResult hit = world.rayTrace(eye, direction, 32, FluidCollisionMode.NEVER, true, 0,
+                entity -> entity instanceof LivingEntity && !entity.equals(player)
+                        && (!(entity instanceof Player other) || (world.getPVP() && player.canSee(other))));
+        if (hit != null && hit.getHitEntity() instanceof LivingEntity target) {
+            Player previous = shotSource;
+            shotSource = player;
+            try {
+                target.damage(4.0, player);
+            } finally {
+                shotSource = previous;
+            }
+        }
+        if (hit != null) {
+            world.spawnParticle(Particle.CRIT, hit.getHitPosition().toLocation(world), 6, .12, .12, .12, .08);
+        }
+        Location flash = eye.clone().add(direction.clone().multiply(.65)).subtract(0, .22, 0);
+        world.spawnParticle(Particle.FLAME, flash, 3, .04, .04, .04, .01);
+        world.playSound(flash, Sound.ENTITY_FIREWORK_ROCKET_BLAST, .55f, 1.45f);
+        player.swingMainHand();
+        publish(player, state, next, Effect.SHOT);
+    }
+
+    private void feed(Player player, PlayerState state, GlockState gun) {
+        PlayerInventory inventory = player.getInventory();
+        ItemStack[] storage = inventory.getStorageContents();
+        int used = items.consume(storage, GlockState.CAPACITY - gun.magazine());
+        if (used == 0) {
+            publish(player, state, gun, Effect.NONE);
+            return;
+        }
+
+        GlockState loaded = gun.load(used);
+        ItemStack held = storage[state.slot].clone();
+        items.write(held, loaded);
+        storage[state.slot] = held;
+        inventory.setStorageContents(storage);
+        publish(player, state, loaded, Effect.FED);
+    }
+
+    private void publish(Player player, PlayerState state, GlockState gun, Effect effect) {
+        boolean equipped = gun != null;
+        boolean aiming = equipped && state.window.aiming();
+        boolean reloading = equipped && state.window.reloading(tick);
+        state.wasReloading = reloading;
+        Snapshot own = new Snapshot(serverSession, state.equipment, player.getEntityId(),
+                equipped ? gun.magazine() : 0, equipped ? items.reserve(player.getInventory()) : 0,
+                equipped && gun.chambered(), aiming, reloading, effect);
+        send(player, GlockProtocol.encode(own));
+        byte[] observer = GlockProtocol.encode(new Snapshot(serverSession, state.equipment, player.getEntityId(),
+                0, 0, false, aiming, reloading, effect == Effect.DRY ? Effect.NONE : effect));
+        for (Player viewer : player.getTrackedBy()) {
+            if (!viewer.equals(player) && viewer.canSee(player) && players.containsKey(viewer.getUniqueId())) {
+                send(viewer, observer);
+            }
+        }
+    }
+
+    private boolean listens(Player player) {
+        return player.getListeningPluginChannels().contains(GlockProtocol.STATE_CHANNEL);
+    }
+
+    private void send(Player player, byte[] bytes) {
+        if (listens(player)) {
+            player.sendPluginMessage(plugin, GlockProtocol.STATE_CHANNEL, bytes);
+        }
+    }
+
+    private void clear(Player player, PlayerState state) {
+        if (state.equipment != 0) {
+            state.equipment = 0;
+            state.itemId = null;
+            state.window = null;
+            publish(player, state, null, Effect.NONE);
+        }
+    }
+
+    private void invalidate(Player player) {
+        PlayerState state = players.get(player.getUniqueId());
+        if (state != null) {
+            clear(player, state);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void switchSlot(PlayerItemHeldEvent event) {
+        invalidate(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void swapHands(PlayerSwapHandItemsEvent event) {
+        invalidate(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void drop(PlayerDropItemEvent event) {
+        if (items.marked(event.getItemDrop().getItemStack())) {
+            invalidate(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void changeWorld(PlayerChangedWorldEvent event) {
+        invalidate(event.getPlayer());
+    }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent event) {
+        invalidate(event.getPlayer());
+        players.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void preventMining(BlockBreakEvent event) {
+        if (items.marked(event.getPlayer().getInventory().getItemInMainHand())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void preventVanillaMelee(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Player player && player != shotSource && event.getCause()
+                == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                && items.marked(player.getInventory().getItemInMainHand())) {
+            event.setCancelled(true);
+        }
+    }
+
+    void give(CommandSender sender, Player target) {
+        PlayerInventory inventory = target.getInventory();
+        int free = 0;
+        for (ItemStack item : inventory.getStorageContents()) {
+            if (item == null || item.isEmpty()) {
+                free++;
+            }
+        }
+        if (free < 2) {
+            sender.sendMessage("장비와 예비탄을 지급하려면 빈 슬롯이 두 개 필요합니다.");
+            return;
+        }
+        inventory.addItem(items.create(new GlockState(UUID.randomUUID(), 16, true)), items.ammo(34));
+        sender.sendMessage("Glock 17과 개발용 예비탄을 지급했습니다.");
+    }
+
+    void inspect(CommandSender sender, Player target) {
+        GlockState gun = items.read(target.getInventory().getItemInMainHand());
+        if (gun == null) {
+            sender.sendMessage("주 손에 확인할 수 있는 Glock 17이 없습니다.");
+            return;
+        }
+        sender.sendMessage("glock17 id=" + gun.id() + " magazine=" + gun.magazine()
+                + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory()));
+    }
+
+    void verify(CommandSender sender) {
+        GlockState expected = new GlockState(UUID.randomUUID(), 9, true);
+        ItemStack item = ItemStack.deserializeBytes(items.create(expected).serializeAsBytes());
+        sender.sendMessage("Glock 17 item round trip " + (expected.equals(items.read(item)) ? "PASS " + expected : "FAIL"));
+    }
+
+    private static final class PlayerState {
+        private long equipment;
+        private UUID itemId;
+        private int slot;
+        private GlockActionWindow window;
+        private boolean invalidItem;
+        private boolean wasReloading;
+    }
+}

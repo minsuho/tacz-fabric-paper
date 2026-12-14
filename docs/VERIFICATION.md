@@ -52,3 +52,32 @@ The Paper JAR was built against `paper-api:1.21.4-R0.1-SNAPSHOT` with `api-versi
 | --- | --- |
 | `tacz-fabric-paper-plugin-0.1.0-dev.jar` | `b27c4a279e9cb44a0e4fe1dbcb43a62ca930c663554119e9ee7f5c96a0f2adf7` |
 | `tacz-fabric-paper-client-0.1.0-dev.jar` | `aa7b8c5bb0457b48068dfa7a787e9a923f3fa63676cdbebfd51540dc8f02cf3e` |
+
+## Glock 17 gameplay prototype
+
+2026-12-15 · Base commit `07927ac0668ed24709168d3334b5168953c6be31`
+
+The implementation follows the TaCZ 1.2.0 hotfix data and reload timing for the Glock 17. It distinguishes the magazine from the chamber and handles empty and tactical reloads. [Upstream gun definition](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/data/guns/glock_17_data.json) · [Upstream reload script](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/scripts/xmag_reload_logic.lua)
+
+| Test | Result |
+| --- | --- |
+| Common module | All 6 JUnit tests passed, covering firing, the last chambered round, empty and tactical reloads, duplicate sequence numbers, cancellation around ammo transfer, packet length and existing HELLO/WELCOME behavior. |
+| Paper 26.4 #67, Java 25.0.5.1+2, two Fabric 26.4 clients | Both clients connected simultaneously and completed HELLO/WELCOME. Item grant, equip, local HUD and a separate observer's shot and reload responses were verified. |
+| Server authority | Submitting one shot sequence twice consumed one round, from `16+1` to `15+1`. In a separate hit test, the target's health went from `10` to `6`. |
+| Reload | Cancelling before ammo transfer and replaying a shot request from before a slot switch left `15+1 / 34 reserve`. Completing the reload yielded `17+1 / 32 reserve`. |
+| Movement and reconnect | The server moved the player about 0.90 blocks horizontally during a shot. A separate observer recording showed movement and muzzle flash. Reconnect and server restart preserved the item ID and `17+1 / 30 reserve`. |
+| Paper 1.21.4 #232, Java 21.0.9+10 | The same Paper JAR passed the PDC and Glock item checks. An item saved in a chest kept its ID, 7 magazine rounds and 1 chambered round after server restart. |
+
+### Implementation and test limits
+
+- The Paper server validates the session, equipment generation, and request sequence. It deducts reserve ammo at the reload transfer point and stores the magazine, chamber and item ID in ItemStack PDC schema 1.
+- Fabric binds attack, hold-to-aim, and R for reload or cancel. The tested Fabric 26.4 instance lacked an input bridge, so a test-only plugin sent requests through the server console to Paper's Messenger. Both clients received results and displayed the HUD and effects. End-to-end physical mouse and keyboard input remains untested.
+- The cyan marker belongs to a developer-made placeholder. The JARs contain zero upstream models, textures or audio. The upstream model and gun pack loaders, precise sight alignment, hand and reload animation, and the Fabric integrated server remain pending. OpenGL comparison and Velocity transfer were outside this test.
+- Paper 1.21.4 verification covers the same plugin on Java 21 and world save recovery. No Fabric 1.21.4 client took part. The server console test plugin is separate from the product JAR.
+
+| File | SHA-256 |
+| --- | --- |
+| `paper/build/libs/tacz-fabric-paper-plugin-0.1.0-dev.jar` | `5d4c1a1311bf36d7f650afd980dd93a16da86a55909f16a2e4d4d9f4c7b9d4e0` |
+| `fabric/build/libs/tacz-fabric-paper-client-0.1.0-dev.jar` | `a54d3074233f7ede18f69d3443f2b80855e3095ebc4bd1550b3863fddf92798c` |
+
+The Paper JAR hash matched both installations. The final Fabric build was reconnected in both clients to verify the HUD and observer display.

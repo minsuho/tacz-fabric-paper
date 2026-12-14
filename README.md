@@ -4,7 +4,7 @@
 
 > This is an unofficial TaCZ port. This is a solo hobby project that I work on in my spare time with help from AI. Updates and issue responses may be slow, and I may miss some reports. Testing is limited, so bugs and compatibility issues are possible. Please report bugs specific to this port only in this repository. [Report an issue](https://github.com/minsuho/tacz-fabric-paper/issues)
 
-The current development build verifies the client–server handshake and Paper item persistence. Gun gameplay, rendering, and gun pack support are in development. [Verification results](docs/VERIFICATION.md)
+The current development build verifies the client–server handshake, Paper item persistence, and a Glock 17 gameplay prototype. The prototype uses a placeholder model. Server-side shooting and reloading were tested through console-driven requests, with full mouse and keyboard input still pending. Upstream rendering and gun pack support are in development. [Verification results](docs/VERIFICATION.md)
 
 | Module | Verified environment |
 | --- | --- |

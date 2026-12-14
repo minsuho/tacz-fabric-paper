@@ -1,0 +1,101 @@
+package io.github.minsuho.taczport.gun;
+
+import io.github.minsuho.taczport.protocol.GlockProtocol;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
+import io.github.minsuho.taczport.protocol.PortProtocol;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class GlockFlowTest {
+    private final UUID id = UUID.randomUUID();
+
+    @Test
+    void singleShotDrainsExactlyOneRoundIncludingTheLastChamberedRound() {
+        GlockState state = new GlockState(id, 16, true);
+        for (int count = 17; count > 0; count--) {
+            assertEquals(count, state.total());
+            assertTrue(state.chambered());
+            state = state.fire();
+            assertEquals(id, state.id());
+        }
+        assertEquals(new GlockState(id, 0, false), state);
+        assertSame(state, state.fire());
+        assertEquals(new GlockState(id, 0, true), new GlockState(id, 2, false).fire());
+    }
+
+    @Test
+    void reloadPreservesAChamberedRoundOrFeedsFromTheFreshMagazine() {
+        GlockState tactical = new GlockState(id, 15, true);
+        assertEquals(new GlockState(id, 17, true), tactical.load(2));
+        GlockState empty = new GlockState(id, 0, false);
+        assertEquals(new GlockState(id, 16, true), empty.load(17));
+        assertEquals(new GlockState(id, 0, true), empty.load(1));
+        assertEquals(empty, empty.load(0));
+        assertThrows(IllegalArgumentException.class, () -> tactical.load(3));
+    }
+
+    @Test
+    void equipmentWindowRejectsDuplicatesAndAppliesDrawAndShotCooldowns() {
+        GlockActionWindow actions = new GlockActionWindow(100);
+        assertTrue(actions.accept(1));
+        assertFalse(actions.accept(1));
+        assertTrue(actions.accept(3));
+        assertFalse(actions.accept(2));
+        assertFalse(actions.ready(106));
+        assertTrue(actions.ready(107));
+        actions.shot(107);
+        assertFalse(actions.ready(109));
+        assertTrue(actions.ready(110));
+    }
+
+    @Test
+    void reloadFeedIsSingleUseAndCanBeCancelledBeforeOrAfterSettlement() {
+        GlockActionWindow actions = new GlockActionWindow(0);
+        actions.beginReload(10, false);
+        assertFalse(actions.takeFeed(30));
+        actions.cancelReload();
+        assertFalse(actions.takeFeed(31));
+        assertTrue(actions.ready(31));
+
+        actions.beginReload(40, false);
+        assertTrue(actions.takeFeed(61));
+        assertFalse(actions.takeFeed(62));
+        assertFalse(actions.ready(69));
+        actions.cancelReload();
+        assertFalse(actions.takeFeed(70));
+        assertTrue(actions.ready(70));
+
+        actions.beginReload(80, true);
+        assertFalse(actions.takeFeed(112));
+        assertTrue(actions.takeFeed(113));
+        assertFalse(actions.ready(117));
+        assertTrue(actions.ready(118));
+    }
+
+    @Test
+    void wireCodecPreservesSessionEquipmentAndRejectsPartialOrUnknownActions() {
+        var request = new GlockProtocol.Request(id, 41, 5, Action.FIRE);
+        byte[] bytes = GlockProtocol.encode(request);
+        assertEquals(request, GlockProtocol.request(bytes));
+        assertNull(GlockProtocol.request(Arrays.copyOf(bytes, bytes.length - 1)));
+        bytes[bytes.length - 1] = (byte) 255;
+        assertNull(GlockProtocol.request(bytes));
+        var state = new GlockProtocol.Snapshot(id, 41, 7, 15, 34, true, false, true, Effect.FED);
+        assertEquals(state, GlockProtocol.snapshot(GlockProtocol.encode(state)));
+        assertNull(GlockProtocol.snapshot(new byte[GlockProtocol.STATE_BYTES - 1]));
+    }
+
+    @Test
+    void legacyHelloAndWelcomeStillRoundTrip() {
+        var hello = new PortProtocol.Hello(1, 17);
+        var welcome = new PortProtocol.Welcome(1, 17, id, "26.4", false);
+        assertEquals(12, PortProtocol.encodeHello(hello).length);
+        assertEquals(hello, PortProtocol.decodeHello(PortProtocol.encodeHello(hello)).orElseThrow());
+        assertEquals(welcome, PortProtocol.decodeWelcome(PortProtocol.encodeWelcome(welcome)).orElseThrow());
+    }
+}

@@ -22,11 +22,13 @@ public final class PortPlugin extends JavaPlugin implements Listener {
     private final Map<UUID, Long> lastHello = new HashMap<>();
     private UUID serverSession;
     private ProbeItems items;
+    private GlockService glock;
 
     @Override
     public void onEnable() {
         serverSession = UUID.randomUUID();
         items = new ProbeItems();
+        glock = new GlockService(this, serverSession);
         getServer().getMessenger().registerIncomingPluginChannel(this, PortProtocol.HELLO_CHANNEL,
                 (channel, player, data) -> onHello(player, data));
         getServer().getMessenger().registerOutgoingPluginChannel(this, PortProtocol.WELCOME_CHANNEL);
@@ -50,6 +52,9 @@ public final class PortPlugin extends JavaPlugin implements Listener {
                 getServer().getMinecraftVersion(), false);
         player.sendPluginMessage(this, PortProtocol.WELCOME_CHANNEL, PortProtocol.encodeWelcome(welcome));
         lastHello.put(player.getUniqueId(), now);
+        if (hello.protocol() == PortProtocol.VERSION) {
+            glock.ready(player);
+        }
         if (previous == null) {
             getLogger().info(() -> "Hello " + player.getName() + " nonce=" + hello.nonce()
                     + " clientProtocol=" + hello.protocol() + " " + status());
@@ -68,6 +73,17 @@ public final class PortPlugin extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 2 && (args[0].equals("give") || args[0].equals("glock-status"))) {
+            Player target = getServer().getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage("접속 중인 플레이어를 찾을 수 없습니다.");
+            } else if (args[0].equals("give")) {
+                glock.give(sender, target);
+            } else {
+                glock.inspect(sender, target);
+            }
+            return true;
+        }
         if (args.length != 1) {
             return false;
         }
@@ -75,6 +91,7 @@ public final class PortPlugin extends JavaPlugin implements Listener {
         switch (args[0]) {
             case "status" -> sender.sendMessage(status());
             case "verify" -> verifyItem(sender);
+            case "verify-glock" -> glock.verify(sender);
             case "probe" -> giveProbe(sender);
             case "inspect" -> inspectProbe(sender);
             default -> {

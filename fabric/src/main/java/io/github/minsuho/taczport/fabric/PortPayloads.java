@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
+import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
@@ -36,6 +37,32 @@ final class PortPayloads {
 
         @Override
         public Type<WelcomePayload> type() {
+            return TYPE;
+        }
+    }
+
+    record GlockActionPayload(GlockProtocol.Request request) implements CustomPacketPayload {
+        static final Type<GlockActionPayload> TYPE = new Type<>(Identifier.parse(GlockProtocol.ACTION_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, GlockActionPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(GlockProtocol.encode(payload.request())),
+                buffer -> new GlockActionPayload(GlockProtocol.request(readBytes(buffer, GlockProtocol.ACTION_BYTES)))
+        );
+
+        @Override
+        public Type<GlockActionPayload> type() {
+            return TYPE;
+        }
+    }
+
+    record GlockStatePayload(GlockProtocol.Snapshot snapshot) implements CustomPacketPayload {
+        static final Type<GlockStatePayload> TYPE = new Type<>(Identifier.parse(GlockProtocol.STATE_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, GlockStatePayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(GlockProtocol.encode(payload.snapshot())),
+                buffer -> new GlockStatePayload(GlockProtocol.snapshot(readBytes(buffer, GlockProtocol.STATE_BYTES)))
+        );
+
+        @Override
+        public Type<GlockStatePayload> type() {
             return TYPE;
         }
     }

@@ -1,0 +1,83 @@
+package io.github.minsuho.taczport.protocol;
+
+import java.nio.ByteBuffer;
+import java.util.UUID;
+
+public final class GlockProtocol {
+    public static final String ACTION_CHANNEL = PortProtocol.NAMESPACE + ":glock_action";
+    public static final String STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_state";
+    public static final String MODEL = PortProtocol.NAMESPACE + ":glock17_preview";
+    public static final int ACTION_BYTES = 33;
+    public static final int STATE_BYTES = 35;
+
+    private GlockProtocol() {
+    }
+
+    public enum Action { FIRE, AIM, LOWER, RELOAD, CANCEL }
+
+    public enum Effect { NONE, SHOT, DRY, RELOAD, FED }
+
+    public record Request(UUID session, long equipment, long sequence, Action action) {
+    }
+
+    public record Snapshot(UUID session, long equipment, int entityId, int magazine, int reserve,
+                           boolean chambered, boolean aiming, boolean reloading, Effect effect) {
+        public boolean equipped() {
+            return equipment != 0;
+        }
+    }
+
+    public static byte[] encode(Request value) {
+        return putSession(ACTION_BYTES, value.session()).putLong(value.equipment()).putLong(value.sequence())
+                .put((byte) value.action().ordinal()).array();
+    }
+
+    public static Request request(byte[] bytes) {
+        if (bytes.length != ACTION_BYTES) {
+            return null;
+        }
+        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+        UUID session = session(buffer);
+        long equipment = buffer.getLong();
+        long sequence = buffer.getLong();
+        int action = Byte.toUnsignedInt(buffer.get());
+        if (equipment <= 0 || sequence <= 0 || action >= Action.values().length) {
+            return null;
+        }
+        return new Request(session, equipment, sequence, Action.values()[action]);
+    }
+
+    public static byte[] encode(Snapshot value) {
+        int flags = (value.chambered() ? 1 : 0) | (value.aiming() ? 2 : 0) | (value.reloading() ? 4 : 0);
+        return putSession(STATE_BYTES, value.session()).putLong(value.equipment()).putInt(value.entityId())
+                .put((byte) value.magazine()).putInt(value.reserve()).put((byte) flags)
+                .put((byte) value.effect().ordinal()).array();
+    }
+
+    public static Snapshot snapshot(byte[] bytes) {
+        if (bytes.length != STATE_BYTES) {
+            return null;
+        }
+        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+        UUID session = session(buffer);
+        long equipment = buffer.getLong();
+        int entity = buffer.getInt();
+        int magazine = Byte.toUnsignedInt(buffer.get());
+        int reserve = buffer.getInt();
+        int flags = Byte.toUnsignedInt(buffer.get());
+        int effect = Byte.toUnsignedInt(buffer.get());
+        if (equipment < 0 || magazine > 17 || reserve < 0 || flags > 7 || effect >= Effect.values().length) {
+            return null;
+        }
+        return new Snapshot(session, equipment, entity, magazine, reserve, (flags & 1) != 0,
+                (flags & 2) != 0, (flags & 4) != 0, Effect.values()[effect]);
+    }
+
+    private static ByteBuffer putSession(int length, UUID session) {
+        return ByteBuffer.allocate(length).putLong(session.getMostSignificantBits()).putLong(session.getLeastSignificantBits());
+    }
+
+    private static UUID session(ByteBuffer buffer) {
+        return new UUID(buffer.getLong(), buffer.getLong());
+    }
+}

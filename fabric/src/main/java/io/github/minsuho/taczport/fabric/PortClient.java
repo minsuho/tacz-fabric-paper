@@ -23,6 +23,7 @@ public final class PortClient implements ClientModInitializer {
     private static final int REFRESH_TICKS = 100;
     private static final int EXPIRY_TICKS = 140;
 
+    private final GlockClient glock = new GlockClient();
     private ClientPacketListener connection;
     private long pendingNonce;
     private int tick;
@@ -42,11 +43,16 @@ public final class PortClient implements ClientModInitializer {
                 reset(null);
             }
         });
-        ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+        glock.register();
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            onTick(client);
+            glock.tick(client);
+        });
     }
 
     private void reset(ClientPacketListener listener) {
         connection = listener;
+        glock.updateSession(null);
         pendingNonce = 0;
         tick = 0;
         nextHello = 0;
@@ -61,12 +67,14 @@ public final class PortClient implements ClientModInitializer {
         tick++;
         if (!ClientPlayNetworking.canSend(HelloPayload.TYPE)) {
             server = null;
+            glock.updateSession(null);
             pendingNonce = 0;
             nextHello = tick;
             return;
         }
         if (server != null && tick - lastWelcome >= EXPIRY_TICKS) {
             LOGGER.info("TaCZ port server confirmation expired.");
+            glock.updateSession(null);
             server = null;
         }
         if (tick - nextHello < 0) {
@@ -95,5 +103,6 @@ public final class PortClient implements ClientModInitializer {
                     reply.packsSupported(), reply.protocol() == PortProtocol.VERSION);
         }
         server = reply;
+        glock.updateSession(reply.protocol() == PortProtocol.VERSION ? reply.serverSession() : null);
     }
 }

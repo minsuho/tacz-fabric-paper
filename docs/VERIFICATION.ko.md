@@ -52,3 +52,34 @@ Paper JAR은 `paper-api:1.21.4-R0.1-SNAPSHOT`으로 빌드했다. `api-version`�
 | --- | --- |
 | `tacz-fabric-paper-plugin-0.1.0-dev.jar` | `b27c4a279e9cb44a0e4fe1dbcb43a62ca930c663554119e9ee7f5c96a0f2adf7` |
 | `tacz-fabric-paper-client-0.1.0-dev.jar` | `aa7b8c5bb0457b48068dfa7a787e9a923f3fa63676cdbebfd51540dc8f02cf3e` |
+
+## Glock 17 첫 장비 개발 검증
+
+2026-12-15 · 기준 커밋 `07927ac0668ed24709168d3334b5168953c6be31`
+
+TaCZ 1.2.0 hotfix의 Glock 17 게임 데이터와 장착·조준·발사 처리, 탄창 장전 스크립트를 대조했다. 게임 기준의 단발, 탄창과 약실의 분리, 빈 상태와 약실에 탄이 남은 상태의 장전 시점을 구현했다. [기준 장비 정의](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/data/guns/glock_17_data.json) · [기준 장전 스크립트](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/scripts/xmag_reload_logic.lua)
+
+| 시험 | 결과 |
+| --- | --- |
+| 공용 모듈 | 단발 및 마지막 약실 탄, 빈 상태·전술 장전, 중복 순번, 공급 전후 취소, 패킷 길이 및 기존 HELLO/WELCOME을 포함한 JUnit 6개 통과 |
+| Paper 26.4 #67, Java 25.0.5.1+2, Fabric 26.4 클라이언트 두 대 | 실제 동시 접속과 HELLO/WELCOME, 지급·장착, 본인 HUD와 별도 관전자 사격·장전 수신 확인 |
+| 서버 판정 | 같은 순번의 발사를 두 번 전달했을 때 `16+1 → 15+1`로 한 발 차감. 별도 적중에서는 시험 대상의 체력 `10 → 6` |
+| 장전 정산 | 공급 전 취소와 슬롯 이동 전의 사격 요청 재전달에서 `15+1 / 예비 34` 유지. 장전 완료 뒤 `17+1 / 예비 32` |
+| 이동과 재접속 | 서버가 플레이어를 이동시킨 동안 사격 시 수평으로 약 0.90블록 이동. 관전자 영상에서 이동·섬광을 확인. 재접속 및 추가 서버 재시작 후 같은 아이템 ID와 `17+1 / 예비 30` 복원 |
+| Paper 1.21.4 #232, Java 21.0.9+10 | 같은 Paper JAR로 기존 PDC 검증과 Glock 17 아이템 검증 통과. 시험 상자에 저장한 아이템을 서버 재시작 뒤 같은 ID·탄창 7·약실 1로 복원 |
+
+### 구현과 검증 범위
+
+- Paper는 서버 세션·장착 세대·요청 순번을 확인한다. 장전 공급 시점에만 인벤토리의 예비탄을 차감하고 완성된 탄창·약실·아이템 ID를 ItemStack PDC 스키마 1에 저장한다. 기존 HELLO/WELCOME, PDC 확인 명령과 이슈 안내는 기존 경로를 유지한다.
+- Fabric에는 공격, 사용 키를 누르는 동안의 조준, R 장전·취소가 연결되어 있다. Fabric 26.4의 조작 도구 빌드가 없어 이번 실게임에는 격리 서버의 콘솔 시험 플러그인이 Paper Messenger 수신기로 요청을 전달했다. 두 클라이언트의 수신·카메라·HUD·표시를 실제 게임으로 확인했다. 물리 키 입력부터의 전체 왕복은 미검증이다.
+- 청록색 표식은 새로 만든 개발용 임시 모델이다. 원작 모델·텍스처·음원은 제품 JAR에 포함되지 않는다. 원작 모델·건팩 로더, 정밀한 가늠쇠 정렬과 손·장전 모션, Fabric 내장 서버 경로는 구현되지 않았다. OpenGL 대조와 Velocity 서버 이동은 미검증이다.
+- Paper 1.21.4 검증은 동일 플러그인의 Java 21 로드와 월드 저장 복원을 대상으로 한다. 해당 버전의 Fabric 클라이언트 연결 시험은 하지 않았다. 제품 JAR에 콘솔 시험 플러그인은 포함되지 않는다.
+
+### 검증 산출물
+
+| 파일 | SHA-256 |
+| --- | --- |
+| `paper/build/libs/tacz-fabric-paper-plugin-0.1.0-dev.jar` | `5d4c1a1311bf36d7f650afd980dd93a16da86a55909f16a2e4d4d9f4c7b9d4e0` |
+| `fabric/build/libs/tacz-fabric-paper-client-0.1.0-dev.jar` | `a54d3074233f7ede18f69d3443f2b80855e3095ebc4bd1550b3863fddf92798c` |
+
+동일 Paper 해시를 두 설치에서 확인했다. 최종 Fabric 빌드로 두 클라이언트를 다시 연결해 HUD와 별도 관전자 영상을 확인했다. 이 시험은 공개 설치용 릴리스와 별도로 진행했다.
