@@ -164,3 +164,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - First-person tests with the official local pack showed the Desert Eagle model, single shots, and tactical reload. A missing pack showed the development model. Older Fabric clients could still use the Glock on the new server, and the newer client could use the Glock on the old server. The Desert Eagle is disabled on older Fabric clients.
 - All ten shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 build 67 and Paper 1.21.4 build 232. Requests were injected for testing. Physical input, in-game empty reloads and separate observer views for the Desert Eagle, audible output, and matching runs of upstream TaCZ remain unverified.
 - Tested Fabric JAR SHA-256: `791d88575d092f03ef2f0678cc1f2609a39354a19c16b080c40b7cbe4602aea3`. Tested Paper JAR SHA-256: `3c27a95e4cd779fea28e420f3f6bd3b5135986042b801a71f778208c7c9ab776`.
+
+## Desert Eagle empty reload and cancellation after feeding
+
+2026-12-15 · Baseline commit `c72a6db6f862e19eb41d1e85c82e19d9f71697ca`
+
+- Paper 26.4 and two Fabric clients captured empty and tactical reloads from the shooter and observer viewpoints. The first cue in each process recording was matched to the corresponding local pack waveform. Both pistols were also tested with aimed single shots while walking.
+- Canceling immediately after feeding stopped the reload animation for both viewers and preserved the ammunition already transferred. An observer missing a sound still displayed the cancellation. Missing packs, missing sounds, and the older observer used server fallback sound.
+- Reopening the Fabric single-player world after an empty reload preserved the Desert Eagle ID, six rounds in the magazine, one chambered round, five spare rounds, and the existing Glock. All ten shared tests and both pistol PDC round trips on Paper 26.4 and 1.21.4 passed. Physical input and subjective listening were not evaluated.
+- Tested Fabric JAR SHA-256: `cc0e9e32c325f950cb3a944dccb053a4f834759285ce4cf9bab7d0740bfe8e2c`. Tested Paper JAR SHA-256: `3c27a95e4cd779fea28e420f3f6bd3b5135986042b801a71f778208c7c9ab776`.

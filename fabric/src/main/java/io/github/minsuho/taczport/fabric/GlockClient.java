@@ -47,9 +47,9 @@ public final class GlockClient {
     void register() {
         GlockPackRender.register();
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
-                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), false, null));
+                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
-                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), true, null));
+                (payload, context) -> onState(context.client(), Pistol.GLOCK_17, payload.snapshot(), AudioCue.EMPTY_RELOAD, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.DeaglePayload.STATE,
                 (payload, context) -> onDeagleState(context.client(), payload.state(), false));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
@@ -61,7 +61,7 @@ public final class GlockClient {
                 ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockAudioPayload.TYPE, (payload, context) -> {
                     var audio = payload.state();
                     if (audio != null) {
-                        onState(context.client(), Pistol.GLOCK_17, audio.snapshot(), audio.cue() == AudioCue.EMPTY_RELOAD, audio.cue());
+                        onState(context.client(), Pistol.GLOCK_17, audio.snapshot(), audio.cue(), true);
                     }
                 });
             }
@@ -127,22 +127,22 @@ public final class GlockClient {
 
     private void onDeagleState(Minecraft client, AudioState audio, boolean playSound) {
         if (audio != null) {
-            onState(client, Pistol.DEAGLE, audio.snapshot(), audio.cue() == AudioCue.EMPTY_RELOAD,
-                    playSound ? audio.cue() : null);
+            onState(client, Pistol.DEAGLE, audio.snapshot(), audio.cue(), playSound);
         }
     }
 
-    private void onState(Minecraft client, Pistol pistol, Snapshot value, boolean emptyReload, AudioCue audio) {
+    private void onState(Minecraft client, Pistol pistol, Snapshot value, AudioCue cue, boolean playSound) {
         if (value == null || !value.session().equals(session) || client.player == null) {
             return;
         }
         boolean ownPlayer = client.player.getId() == value.entityId();
-        if (pistol == Pistol.GLOCK_17 && ownPlayer && emptyReload && audio == null) {
+        boolean emptyReload = cue == AudioCue.EMPTY_RELOAD;
+        if (pistol == Pistol.GLOCK_17 && ownPlayer && emptyReload && !playSound) {
             return;
         }
         long now = System.nanoTime();
-        GlockPackRender.accept(pistol, value, ownPlayer, emptyReload, now);
-        GlockPackAudio.accept(client, pistol, value, ownPlayer, audio, now);
+        GlockPackRender.accept(pistol, value, ownPlayer, cue, now);
+        GlockPackAudio.accept(client, pistol, value, ownPlayer, playSound ? cue : null, now);
         if (ownPlayer) {
             if (own == null || own.equipment() != value.equipment()) {
                 sequence = 0;

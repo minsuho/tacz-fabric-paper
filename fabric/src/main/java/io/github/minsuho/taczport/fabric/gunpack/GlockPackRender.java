@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.minsuho.taczport.fabric.PistolModels;
 import io.github.minsuho.taczport.gun.Pistol;
+import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -176,7 +177,7 @@ public final class GlockPackRender {
         VIEWS.values().removeIf(view -> now - view.received > MAX_SNAPSHOT_AGE);
     }
 
-    public static void accept(Pistol pistol, Snapshot snapshot, boolean own, boolean emptyObserverReload, long now) {
+    public static void accept(Pistol pistol, Snapshot snapshot, boolean own, AudioCue cue, long now) {
         LoadedModel loaded = MODELS.get(pistol);
         if (!snapshot.equipped() || loaded == null) {
             VIEWS.remove(snapshot.entityId());
@@ -193,13 +194,14 @@ public final class GlockPackRender {
             clip = SHOOT;
             started = now;
         } else if (snapshot.effect() == Effect.RELOAD) {
-            boolean empty = own ? snapshot.magazine() == 0 && !snapshot.chambered() : emptyObserverReload;
+            boolean empty = own ? snapshot.magazine() == 0 && !snapshot.chambered() : cue == AudioCue.EMPTY_RELOAD;
             clip = empty ? "reload_empty" : "reload_tactical";
             started = now;
             fed = false;
         } else if (snapshot.effect() == Effect.FED) {
             fed = true;
-        } else if (previous.snapshot.reloading() && !snapshot.reloading() && !fed && clip.startsWith("reload_")) {
+        } else if (clip.startsWith("reload_") && (cue == AudioCue.CANCEL_RELOAD
+                || (previous.snapshot.reloading() && !snapshot.reloading() && !fed))) {
             clip = IDLE;
             started = now;
         }
