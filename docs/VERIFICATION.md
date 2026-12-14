@@ -155,3 +155,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Leaving single-player during a reload and joining Paper cleared the previous session and transient state. The same Java 21 plugin passed PDC round trips on Paper 26.4 and 1.21.4. Standalone Paper shots, Velocity transfers after a shot and after feeding, and all eight shared tests passed.
 - A test mod sent requests through the actual client's PLAY channel. Physical click and key input, visual comparisons, and audible output remain unverified. The single-player path applies to the integrated server's world owner.
 - Tested Fabric JAR SHA-256: `3c5eca98f998862f5f6bf777e2fbdf4f9eadb043ebc40fec0a6261d778fc63aa`. Tested Paper JAR SHA-256: `67832f8efac491b6eeda1b1ba4e70b74a657621c279593ee757f5f5d90c3d345`.
+
+## Desert Eagle alongside the existing Glock 17
+
+2026-12-15 · Baseline commit `d0a0f017cc7045ef10a4e4c22f1884252f645303`
+
+- In Fabric 26.4 single-player and Paper 26.4, players switched between the Desert Eagle (seven-round magazine, .50 AE) and the existing Glock 17 (9mm). Equipping, single shots, and tactical reloads used the matching reserve ammo. Reopening the world and reconnecting to Paper preserved both gun IDs and ammo counts.
+- First-person tests with the official local pack showed the Desert Eagle model, single shots, and tactical reload. A missing pack showed the development model. Older Fabric clients could still use the Glock on the new server, and the newer client could use the Glock on the old server. The Desert Eagle is disabled on older Fabric clients.
+- All ten shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 build 67 and Paper 1.21.4 build 232. Requests were injected for testing. Physical input, in-game empty reloads and separate observer views for the Desert Eagle, audible output, and matching runs of upstream TaCZ remain unverified.
+- Tested Fabric JAR SHA-256: `791d88575d092f03ef2f0678cc1f2609a39354a19c16b080c40b7cbe4602aea3`. Tested Paper JAR SHA-256: `3c27a95e4cd779fea28e420f3f6bd3b5135986042b801a71f778208c7c9ab776`.

@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.gun;
 
 public final class GlockActionWindow {
     private final long equippedAt;
+    private final Pistol pistol;
     private long lastSequence;
     private long nextShot;
     private long feedAt;
@@ -9,7 +10,12 @@ public final class GlockActionWindow {
     private boolean aiming;
 
     public GlockActionWindow(long equippedAt) {
+        this(equippedAt, Pistol.GLOCK_17);
+    }
+
+    public GlockActionWindow(long equippedAt, Pistol pistol) {
         this.equippedAt = equippedAt;
+        this.pistol = pistol;
     }
 
     public boolean accept(long sequence) {
@@ -25,13 +31,13 @@ public final class GlockActionWindow {
     }
 
     public void shot(long tick) {
-        nextShot = tick + 3;
+        nextShot = tick + pistol.shotTicks;
     }
 
     public void beginReload(long tick, boolean empty) {
         aiming = false;
-        feedAt = tick + (empty ? 33 : 21);
-        readyAt = tick + (empty ? 38 : 30);
+        feedAt = tick + (empty ? pistol.emptyFeed : pistol.tacticalFeed);
+        readyAt = tick + (empty ? pistol.emptyReady : pistol.tacticalReady);
     }
 
     public boolean takeFeed(long tick) {

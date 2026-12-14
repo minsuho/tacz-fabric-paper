@@ -94,6 +94,19 @@ final class PortPayloads {
         }
     }
 
+    record DeaglePayload(Type<DeaglePayload> type, GlockProtocol.AudioState state) implements CustomPacketPayload {
+        static final Type<DeaglePayload> STATE = new Type<>(Identifier.parse(GlockProtocol.DEAGLE_STATE_CHANNEL));
+        static final Type<DeaglePayload> AUDIO = new Type<>(Identifier.parse(GlockProtocol.DEAGLE_AUDIO_CHANNEL));
+
+        static StreamCodec<RegistryFriendlyByteBuf, DeaglePayload> codec(Type<DeaglePayload> type) {
+            return StreamCodec.of(
+                    (buffer, payload) -> buffer.writeBytes(GlockProtocol.encodeDeagle(
+                            payload.state().snapshot(), payload.state().cue())),
+                    buffer -> new DeaglePayload(type, GlockProtocol.deagleState(
+                            readBytes(buffer, GlockProtocol.AUDIO_STATE_BYTES))));
+        }
+    }
+
     private static byte[] readBytes(RegistryFriendlyByteBuf buffer, int maximum) {
         int length = buffer.readableBytes();
         if (length > maximum) {

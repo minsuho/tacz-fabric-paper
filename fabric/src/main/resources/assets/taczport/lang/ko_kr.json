@@ -1,8 +1,8 @@
 {
   "key.taczport.reload": "장전 / 장전 취소",
   "item.taczport.glock_reserve": "Glock 17 예비탄 (개발용)",
-  "message.taczport.glock_given": "Glock 17과 예비탄을 지급했습니다.",
+  "message.taczport.pistol_given": "%s 및 예비탄을 지급했습니다.",
   "message.taczport.glock_no_space": "Glock 17과 예비탄을 지급하려면 빈 슬롯이 두 개 필요합니다.",
-  "message.taczport.glock_not_held": "주 손에 확인할 수 있는 Glock 17이 없습니다.",
+  "message.taczport.glock_not_held": "주 손에 확인할 수 있는 권총이 없습니다.",
   "message.taczport.glock_invalid": "호환되지 않는 Glock 17 아이템 데이터입니다."
 }

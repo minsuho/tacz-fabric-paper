@@ -1,0 +1,7 @@
+{
+  "parent": "taczport:item/glock17_preview",
+  "textures": {
+    "case": "minecraft:block/light_gray_concrete",
+    "marker": "minecraft:block/orange_concrete"
+  }
+}

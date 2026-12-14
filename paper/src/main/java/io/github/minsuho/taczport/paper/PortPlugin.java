@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.protocol.PortProtocol;
+import io.github.minsuho.taczport.gun.Pistol;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import org.bukkit.command.Command;
@@ -73,12 +74,12 @@ public final class PortPlugin extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 2 && (args[0].equals("give") || args[0].equals("glock-status"))) {
+        if (args.length == 2 && (args[0].equals("give") || args[0].equals("give-deagle") || args[0].equals("glock-status"))) {
             Player target = getServer().getPlayerExact(args[1]);
             if (target == null) {
                 sender.sendMessage("접속 중인 플레이어를 찾을 수 없습니다.");
-            } else if (args[0].equals("give")) {
-                glock.give(sender, target);
+            } else if (!args[0].equals("glock-status")) {
+                glock.give(sender, target, args[0].equals("give") ? Pistol.GLOCK_17 : Pistol.DEAGLE);
             } else {
                 glock.inspect(sender, target);
             }

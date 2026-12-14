@@ -15,6 +15,35 @@ class GlockFlowTest {
     private final UUID id = UUID.randomUUID();
 
     @Test
+    void deagleKeepsItsOwnCapacityAndReloadWindow() {
+        GlockState initial = new GlockState(id, 6, true, Pistol.DEAGLE);
+        assertEquals(new GlockState(id, 7, true, Pistol.DEAGLE), initial.fire().load(2));
+        assertThrows(IllegalArgumentException.class, () -> initial.load(2));
+        assertEquals(new GlockState(id, 6, true, Pistol.DEAGLE),
+                new GlockState(id, 0, false, Pistol.DEAGLE).load(7));
+        var window = new GlockActionWindow(0, Pistol.DEAGLE);
+        window.beginReload(10, false);
+        assertFalse(window.takeFeed(33));
+        assertTrue(window.takeFeed(34));
+        assertFalse(window.takeFeed(35));
+        assertFalse(window.ready(42));
+        assertTrue(window.ready(43));
+    }
+
+    @Test
+    void deagleUsesAnOptInStateChannelWithItsOwnMagazineLimit() {
+        var reload = new GlockProtocol.Snapshot(id, 5, 7, 0, 14, false, false, true, Effect.RELOAD);
+        var cue = GlockProtocol.AudioCue.EMPTY_RELOAD;
+        assertEquals(new GlockProtocol.AudioState(reload, cue),
+                GlockProtocol.deagleState(GlockProtocol.encodeDeagle(reload, cue)));
+        var glock = new GlockProtocol.Snapshot(id, 4, 7, 16, 34, true, false, false, Effect.NONE);
+        assertEquals(glock, GlockProtocol.snapshot(GlockProtocol.encode(glock)));
+        assertNull(GlockProtocol.deagleState(GlockProtocol.encode(glock)));
+        assertEquals(new GlockProtocol.AudioState(reload, null),
+                GlockProtocol.deagleState(GlockProtocol.encodeDeagle(reload, null)));
+    }
+
+    @Test
     void singleShotDrainsExactlyOneRoundIncludingTheLastChamberedRound() {
         GlockState state = new GlockState(id, 16, true);
         for (int count = 17; count > 0; count--) {

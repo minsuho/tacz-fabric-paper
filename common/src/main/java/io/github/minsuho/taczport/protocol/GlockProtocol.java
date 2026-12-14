@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.protocol;
 
+import io.github.minsuho.taczport.gun.Pistol;
+
 import java.nio.ByteBuffer;
 import java.util.UUID;
 
@@ -8,7 +10,8 @@ public final class GlockProtocol {
     public static final String STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_state";
     public static final String EMPTY_RELOAD_CHANNEL = PortProtocol.NAMESPACE + ":glock_reload_empty";
     public static final String AUDIO_STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_audio_state";
-    public static final String MODEL = PortProtocol.NAMESPACE + ":glock17_preview";
+    public static final String DEAGLE_STATE_CHANNEL = PortProtocol.NAMESPACE + ":deagle_state";
+    public static final String DEAGLE_AUDIO_CHANNEL = PortProtocol.NAMESPACE + ":deagle_audio_state";
     public static final int ACTION_BYTES = 33;
     public static final int STATE_BYTES = 35;
     public static final int AUDIO_STATE_BYTES = STATE_BYTES + 1;
@@ -110,6 +113,17 @@ public final class GlockProtocol {
             case CANCEL_RELOAD -> state.effect() == Effect.NONE && !state.reloading();
         };
         return valid ? new AudioState(state, cue) : null;
+    }
+
+    public static byte[] encodeDeagle(Snapshot state, AudioCue cue) {
+        byte[] snapshot = encode(state);
+        return cue == null ? snapshot : encodeAudio(snapshot, cue);
+    }
+
+    public static AudioState deagleState(byte[] bytes) {
+        AudioState state = bytes.length == STATE_BYTES ? new AudioState(snapshot(bytes), null) : audioState(bytes);
+        return state != null && state.snapshot() != null && state.snapshot().magazine() <= Pistol.DEAGLE.capacity
+                ? state : null;
     }
 
     private static ByteBuffer putSession(int length, UUID session) {

@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.minsuho.taczport.gun.Pistol;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -27,13 +28,12 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
-    static final String GLOCK = "tacz:glock_17";
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
 
-    static GunPackModel read(Path directory) throws IOException {
+    static GunPackModel read(Path directory, Pistol pistol) throws IOException {
         Path root = directory.toRealPath();
-        JsonObject index = json(resource(root, "data", GLOCK, "index/guns/", ".json"));
+        JsonObject index = json(resource(root, "data", pistol.packId, "index/guns/", ".json"));
         JsonObject definition = json(resource(root, "data", index.get("data").getAsString(), "data/guns/", ".json"));
         JsonObject display = json(resource(root, "assets", index.get("display").getAsString(), "display/guns/", ".json"));
         JsonObject geo = json(resource(root, "assets", display.get("model").getAsString(), "geo_models/", ".json"))
@@ -61,13 +61,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             throw new IllegalArgumentException("Invalid gun display settings");
         }
         // Reload can turn the lower receiver independently of the positioning locator.
-        int thirdGrip = 0;
-        for (int i = 0; i < bones.size(); i++) {
-            if (bones.get(i).name.equals("g17")) {
-                thirdGrip = i;
-                break;
-            }
-        }
+        int thirdGrip = boneIndex(bones, pistol == Pistol.GLOCK_17 ? "g17" : "Deagle");
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, locator(bones, boneIndex(bones, "idle_view")),

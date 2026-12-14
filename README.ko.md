@@ -22,9 +22,11 @@ Paper에서는 `/taczport status`로 프로토콜과 서버를, `/taczport verif
 
 Fabric 싱글플레이에서는 월드 소유자가 빈 인벤토리 슬롯을 두 개 확보한 뒤 `/taczport give`로 Glock 17과 예비탄을 받을 수 있습니다. 주 손에 장착하고 `/taczport glock-status`를 실행하면 총 ID와 탄약을 확인할 수 있습니다. 장비는 마인크래프트 월드와 함께 저장됩니다.
 
-## Glock 17 건팩 선택 설치
+Desert Eagle은 기본팩의 `tacz:deagle`이며 기본 탄창은 7발이고 .50 AE 예비탄을 따로 사용합니다. 싱글플레이에서는 `/taczport give-deagle`, Paper 운영자는 `/taczport give-deagle <플레이어>`로 지급합니다. Paper에서 Desert Eagle을 쓰려면 서버와 Fabric 클라이언트를 모두 업데이트해야 합니다.
 
-사용할 권한이 있는 TaCZ 1.2.0 hotfix 기본 건팩의 원본 사본을 각 Fabric 인스턴스의 `config/taczport/gunpack`에 둡니다. 클라이언트는 시작할 때 해당 폴더의 `data/tacz`와 `assets/tacz`를 읽습니다. 사수와 관전자 모두 자신의 인스턴스에 건팩이 있어야 원작 모델을 볼 수 있습니다. 필요한 리소스가 없으면 개발용 모델이 표시됩니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
+## 권총 건팩 선택 설치
+
+사용할 권한이 있는 TaCZ 1.2.0 hotfix 기본 건팩의 원본 사본을 각 Fabric 인스턴스의 `config/taczport/gunpack`에 둡니다. 클라이언트는 시작할 때 `data/tacz`와 `assets/tacz`에서 Glock 17과 Desert Eagle을 읽습니다. 원작 모델은 각 인스턴스에 건팩이 있어야 표시됩니다. 모델이 없으면 개발용 표시를, 음원 경로를 읽을 수 없으면 서버 기본음을 사용합니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
 
 ## 원작과 라이선스
 

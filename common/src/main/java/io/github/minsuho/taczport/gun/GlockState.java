@@ -2,12 +2,14 @@ package io.github.minsuho.taczport.gun;
 
 import java.util.UUID;
 
-public record GlockState(UUID id, int magazine, boolean chambered) {
-    public static final int CAPACITY = 17;
+public record GlockState(UUID id, int magazine, boolean chambered, Pistol pistol) {
+    public GlockState(UUID id, int magazine, boolean chambered) {
+        this(id, magazine, chambered, Pistol.GLOCK_17);
+    }
 
     public GlockState {
-        if (id == null || magazine < 0 || magazine > CAPACITY) {
-            throw new IllegalArgumentException("Invalid Glock item state");
+        if (id == null || pistol == null || magazine < 0 || magazine > pistol.capacity) {
+            throw new IllegalArgumentException("Invalid pistol item state");
         }
     }
 
@@ -20,15 +22,15 @@ public record GlockState(UUID id, int magazine, boolean chambered) {
             return this;
         }
         int remaining = magazine - (chambered ? 0 : 1);
-        return new GlockState(id, Math.max(0, remaining - 1), remaining > 0);
+        return new GlockState(id, Math.max(0, remaining - 1), remaining > 0, pistol);
     }
 
     public GlockState load(int rounds) {
-        if (rounds < 0 || rounds > CAPACITY - magazine) {
+        if (rounds < 0 || rounds > pistol.capacity - magazine) {
             throw new IllegalArgumentException("Invalid reload amount");
         }
         int filled = magazine + rounds;
         boolean feedChamber = total() == 0 && filled > 0;
-        return new GlockState(id, filled - (feedChamber ? 1 : 0), chambered || feedChamber);
+        return new GlockState(id, filled - (feedChamber ? 1 : 0), chambered || feedChamber, pistol);
     }
 }

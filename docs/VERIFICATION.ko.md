@@ -157,3 +157,12 @@ Fabric은 각 클라이언트의 게임 폴더에 있는 `config/taczport/gunpac
 - 장전 도중 싱글을 나와 Paper에 접속하면 이전 세션과 일시적인 게임 상태가 초기화됐다. Paper 26.4와 1.21.4의 동일 Java 21 JAR PDC 왕복, 단독 Paper 단발, Velocity의 단발·급탄 직후 이동, 공용 테스트 8개를 확인했다.
 - 시험 모드가 실제 클라이언트의 PLAY 채널로 요청을 전송했다. 실제 클릭·키 입력, 화면 대조 및 소리 출력은 미검증이다. 현재 싱글플레이 경로는 내장 서버의 월드 소유자에게 적용된다.
 - 시험한 Fabric JAR SHA-256은 `3c5eca98f998862f5f6bf777e2fbdf4f9eadb043ebc40fec0a6261d778fc63aa`, Paper JAR SHA-256은 `67832f8efac491b6eeda1b1ba4e70b74a657621c279593ee757f5f5d90c3d345`이다.
+
+## Desert Eagle과 기존 Glock 17 동시 검증
+
+2026-12-15 · 기준 커밋 `d0a0f017cc7045ef10a4e4c22f1884252f645303`
+
+- Fabric 26.4 싱글과 Paper 26.4에서 Desert Eagle(기본 탄창 7발, .50 AE)과 기존 Glock 17(9mm)을 번갈아 사용했다. 장착·단발·잔탄 장전 시 해당 탄종만 차감됐고, 월드 재개방과 Paper 재접속에서 두 총 ID와 탄수가 유지됐다.
+- 공식 팩을 읽은 1인칭에서 Desert Eagle의 모델·단발·잔탄 장전이 표시됐고, 팩 누락 때는 개발용 모델로 검증했다. 구형 Fabric에서는 Desert Eagle을 비활성화하며 혼용 양방향에서 기존 Glock 단발을 확인했다.
+- 공용 테스트 10개와 같은 Java 21 플러그인의 Paper 26.4 #67·1.21.4 #232 PDC 왕복을 통과했다. 시험 요청을 주입했으며 실제 키 입력, Desert Eagle 빈 장전 실게임·별도 관전자, 실제 소리 출력과 원작의 대응 실게임은 미검증이다.
+- 시험한 Fabric JAR SHA-256은 `791d88575d092f03ef2f0678cc1f2609a39354a19c16b080c40b7cbe4602aea3`, Paper JAR SHA-256은 `3c27a95e4cd779fea28e420f3f6bd3b5135986042b801a71f778208c7c9ab776`이다.
