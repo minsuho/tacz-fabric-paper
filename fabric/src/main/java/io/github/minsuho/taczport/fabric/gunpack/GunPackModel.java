@@ -26,7 +26,7 @@ import java.util.Set;
 record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path texture, int textureWidth,
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
-                    Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip) {
+                    Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -68,12 +68,13 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             case M4A1 -> "m4";
         });
         int foregrip = gunType == GunType.M4A1 ? boneIndex(bones, "grip_pos") : -1;
+        int muzzleFlash = gunType == GunType.M4A1 ? findBone(bones, "muzzle_flash") : -1;
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, locator(bones, boneIndex(bones, "idle_view")),
                 locator(bones, boneIndex(bones, "iron_view")), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), bones.get(boneIndex(bones, "thirdperson_hand")).pivot, scale, thirdGrip,
-                foregrip);
+                foregrip, muzzleFlash);
     }
 
     InputStream openTexture() throws IOException {
@@ -101,12 +102,20 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     private static int boneIndex(List<Bone> bones, String name) {
+        int index = findBone(bones, name);
+        if (index < 0) {
+            throw new IllegalArgumentException("Missing geometry locator " + name);
+        }
+        return index;
+    }
+
+    private static int findBone(List<Bone> bones, String name) {
         for (int i = 0; i < bones.size(); i++) {
             if (bones.get(i).name.equals(name)) {
                 return i;
             }
         }
-        throw new IllegalArgumentException("Missing geometry locator " + name);
+        return -1;
     }
 
     private static Locator locator(List<Bone> bones, int index) {

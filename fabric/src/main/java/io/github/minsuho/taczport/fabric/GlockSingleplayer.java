@@ -251,9 +251,23 @@ final class GlockSingleplayer {
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z, 6, .12, .12, .12, .08);
         }
         Vec3 flash = eye.add(direction.scale(.65)).add(0, -.22, 0);
-        level.sendParticles(ParticleTypes.FLAME, flash.x, flash.y, flash.z, 3, .04, .04, .04, .01);
+        if (gun.gunType() == GunType.M4A1 && canUseM4A1Muzzle(player)) {
+            for (ServerPlayer other : level.players()) {
+                if (other != player) {
+                    level.sendParticles(other, ParticleTypes.FLAME, false, false,
+                            flash.x, flash.y, flash.z, 3, .04, .04, .04, .01);
+                }
+            }
+        } else {
+            level.sendParticles(ParticleTypes.FLAME, flash.x, flash.y, flash.z, 3, .04, .04, .04, .01);
+        }
         player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         publish(player, next, Effect.SHOT, AudioCue.START);
+    }
+
+    private static boolean canUseM4A1Muzzle(ServerPlayer player) {
+        return player.getOffhandItem().isEmpty() && !player.isFallFlying() && !player.isSwimming() && !player.isSleeping()
+                && ServerPlayNetworking.canSend(player, GunPayload.M4A1_MUZZLE_SHOT);
     }
 
     private void publish(ServerPlayer player, GlockState gun, Effect effect, AudioCue cue) {
@@ -268,8 +282,9 @@ final class GlockSingleplayer {
                 return;
             }
             boolean audio = cue != null && ServerPlayNetworking.canSend(player, channels.audio());
-            ServerPlayNetworking.send(player, new GunPayload(audio ? channels.audio() : channels.state(),
-                    new AudioState(snapshot, cue)));
+            boolean muzzle = gun.gunType() == GunType.M4A1 && effect == Effect.SHOT && canUseM4A1Muzzle(player);
+            var channel = muzzle ? GunPayload.M4A1_MUZZLE_SHOT : audio ? channels.audio() : channels.state();
+            ServerPlayNetworking.send(player, new GunPayload(channel, new AudioState(snapshot, muzzle && !audio ? null : cue)));
             if (audio) {
                 return;
             }

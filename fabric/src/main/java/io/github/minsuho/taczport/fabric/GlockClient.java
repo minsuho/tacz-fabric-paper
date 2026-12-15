@@ -56,6 +56,14 @@ public final class GlockClient {
                 ClientPlayNetworking.registerGlobalReceiver(channels.state(),
                         (payload, context) -> onGunState(context.client(), gunType, payload.state(), false)));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            if (GlockPackRender.hasM4A1Muzzle()) {
+                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GunPayload.M4A1_MUZZLE_SHOT, (payload, context) -> {
+                    var packet = payload.state();
+                    if (packet != null && packet.snapshot().equipped() && packet.snapshot().effect() == Effect.SHOT) {
+                        onState(context.client(), GunType.M4A1, packet.snapshot(), packet.cue(), packet.cue() != null, true);
+                    }
+                });
+            }
             PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) -> {
                 if (GlockPackAudio.isReady(gunType)) {
                     ClientPlayNetworking.registerGlobalReceiver(channels.audio(),
@@ -133,6 +141,10 @@ public final class GlockClient {
     }
 
     private void onState(Minecraft client, GunType gunType, Snapshot value, AudioCue cue, boolean playSound) {
+        onState(client, gunType, value, cue, playSound, false);
+    }
+
+    private void onState(Minecraft client, GunType gunType, Snapshot value, AudioCue cue, boolean playSound, boolean showMuzzle) {
         if (value == null || !value.session().equals(session) || client.player == null) {
             return;
         }
@@ -142,7 +154,7 @@ public final class GlockClient {
             return;
         }
         long now = System.nanoTime();
-        GlockPackRender.accept(gunType, value, ownPlayer, cue, now);
+        GlockPackRender.accept(gunType, value, ownPlayer, cue, showMuzzle, now);
         GlockPackAudio.accept(client, gunType, value, ownPlayer, playSound ? cue : null, now);
         if (ownPlayer) {
             if (own == null || own.equipment() != value.equipment()) {

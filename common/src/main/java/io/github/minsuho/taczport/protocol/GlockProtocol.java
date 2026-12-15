@@ -14,6 +14,7 @@ public final class GlockProtocol {
     public static final String AUDIO_STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_audio_state";
     public static final String DEAGLE_STATE_CHANNEL = PortProtocol.NAMESPACE + ":deagle_state";
     public static final String DEAGLE_AUDIO_CHANNEL = PortProtocol.NAMESPACE + ":deagle_audio_state";
+    public static final String M4A1_MUZZLE_SHOT_CHANNEL = PortProtocol.NAMESPACE + ":m4a1_muzzle_shot";
     public static final Map<GunType, GunChannels> GUN_CHANNELS = Map.of(
             GunType.DEAGLE, new GunChannels(DEAGLE_STATE_CHANNEL, DEAGLE_AUDIO_CHANNEL),
             GunType.M4A1, new GunChannels(PortProtocol.NAMESPACE + ":m4a1_state", PortProtocol.NAMESPACE + ":m4a1_audio_state"));

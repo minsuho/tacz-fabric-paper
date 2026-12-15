@@ -112,6 +112,7 @@ final class PortPayloads {
     }
 
     record GunPayload(Type<GunPayload> type, GlockProtocol.AudioState state) implements CustomPacketPayload {
+        static final Type<GunPayload> M4A1_MUZZLE_SHOT = new Type<>(Identifier.parse(GlockProtocol.M4A1_MUZZLE_SHOT_CHANNEL));
         static final Map<GunType, Channels> CHANNELS;
 
         static {

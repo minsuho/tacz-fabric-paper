@@ -45,8 +45,18 @@ public final class GlockPackRender {
     private static final String IDLE = "static_idle";
     private static final String SHOOT = "shoot";
     private static final long MAX_SNAPSHOT_AGE = 1_500_000_000;
+    private static final long MUZZLE_FLASH_NANOS = 95_000_000;
     private static final float MODEL_UNIT = 1f / 16f;
     private static final float ARM_LENGTH = 12f;
+    private static final Identifier MUZZLE_TEXTURE = Identifier.withDefaultNamespace("textures/particle/flame.png");
+    private static final float MUZZLE_RADIUS = 1.9f;
+    private static final Vector3f[][] MUZZLE_PLANES = {
+            {new Vector3f(-MUZZLE_RADIUS, -MUZZLE_RADIUS, 0), new Vector3f(MUZZLE_RADIUS, -MUZZLE_RADIUS, 0),
+                    new Vector3f(MUZZLE_RADIUS, MUZZLE_RADIUS, 0), new Vector3f(-MUZZLE_RADIUS, MUZZLE_RADIUS, 0)},
+            {new Vector3f(0, -MUZZLE_RADIUS, -MUZZLE_RADIUS), new Vector3f(0, -MUZZLE_RADIUS, MUZZLE_RADIUS),
+                    new Vector3f(0, MUZZLE_RADIUS, MUZZLE_RADIUS), new Vector3f(0, MUZZLE_RADIUS, -MUZZLE_RADIUS)}
+    };
+    private static final Vector3f MUZZLE_NORMAL = new Vector3f(0, 0, 1);
     private static final Map<Integer, View> VIEWS = new HashMap<>();
     private static final Map<GunType, LoadedModel> MODELS = new EnumMap<>(GunType.class);
 
@@ -138,6 +148,11 @@ public final class GlockPackRender {
         return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
     }
 
+    public static boolean hasM4A1Muzzle() {
+        LoadedModel rifle = MODELS.get(GunType.M4A1);
+        return rifle != null && rifle.model().muzzleFlash() >= 0;
+    }
+
     public static float modelFov(LocalPlayer player, float original) {
         View view = firstPersonView(player);
         return view == null ? original : Mth.lerp(aimProgress(view, System.nanoTime()), view.loaded.model().modelFov(), view.loaded.model().aimModelFov());
@@ -178,7 +193,7 @@ public final class GlockPackRender {
         VIEWS.values().removeIf(view -> now - view.received > MAX_SNAPSHOT_AGE);
     }
 
-    public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, long now) {
+    public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
         LoadedModel loaded = MODELS.get(gunType);
         if (!snapshot.equipped() || loaded == null) {
             VIEWS.remove(snapshot.entityId());
@@ -186,7 +201,7 @@ public final class GlockPackRender {
         }
         View previous = VIEWS.get(snapshot.entityId());
         if (previous == null || previous.gunType != gunType || previous.snapshot.equipment() != snapshot.equipment()) {
-            previous = new View(gunType, loaded, snapshot, "draw", now, new Aim(0f, now), false, now);
+            previous = new View(gunType, loaded, snapshot, "draw", now, new Aim(0f, now), false, false, now);
         }
         String clip = previous.clip;
         long started = previous.started;
@@ -207,7 +222,8 @@ public final class GlockPackRender {
             started = now;
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
-        VIEWS.put(snapshot.entityId(), new View(gunType, loaded, snapshot, clip, started, aim, fed, now));
+        boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
+        VIEWS.put(snapshot.entityId(), new View(gunType, loaded, snapshot, clip, started, aim, fed, muzzle, now));
     }
 
     private static Pose sample(View view, long now, boolean leftHanded) {
@@ -219,7 +235,8 @@ public final class GlockPackRender {
             clip = idle;
             progress = 0;
         }
-        return new Pose(active, view.loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded);
+        boolean muzzle = view.muzzle && SHOOT.equals(view.clip) && now - view.started < MUZZLE_FLASH_NANOS;
+        return new Pose(active, view.loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle);
     }
 
     private static float aimProgress(View view, long now) {
@@ -297,9 +314,12 @@ public final class GlockPackRender {
         HumanoidArm actualArm = frame.leftHanded ? authoredArm.getOpposite() : authoredArm;
         Matrix4f bone = transforms[index];
         Quaternionf rotation = bone.getUnnormalizedRotation(new Quaternionf()).normalize();
-        // The pack can stretch its arm to reach the grip. Keep the hand end fixed while using the native length.
-        Vector3f end = bone.transformPosition(new Vector3f(frame.model.bones().get(index).pivot()).add(0, ARM_LENGTH, 0));
-        Vector3f origin = end.sub(rotation.transform(new Vector3f(0, ARM_LENGTH, 0)));
+        // Both native arm widths put their inside face four pixels from the rig origin after mirroring.
+        // The rifle's authored grip is on that face, which can move when a keyframe scales the arm.
+        float inside = frame.model.foregrip() < 0 ? 0f : authoredArm == HumanoidArm.LEFT ? -4f : 4f;
+        Vector3f hand = new Vector3f(inside, ARM_LENGTH, 0);
+        Vector3f end = bone.transformPosition(new Vector3f(frame.model.bones().get(index).pivot()).add(hand));
+        Vector3f origin = end.sub(rotation.transform(hand));
         poses.pushPose();
         poses.translate(origin.x, origin.y, origin.z);
         poses.mulPose(new Matrix4f().rotation(rotation));
@@ -333,6 +353,27 @@ public final class GlockPackRender {
                                   int light, int overlay, boolean mirrored) {
         collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.texture),
                 (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, mirrored));
+        if (frame.muzzle && frame.model.muzzleFlash() >= 0) {
+            int index = frame.model.muzzleFlash();
+            Vector3f tip = frame.model.bones().get(index).pivot();
+            poses.pushPose();
+            poses.mulPose(transforms[index]);
+            poses.translate(tip.x, tip.y, tip.z);
+            collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(MUZZLE_TEXTURE),
+                    GlockPackRender::muzzleMesh);
+            poses.popPose();
+        }
+    }
+
+    private static void muzzleMesh(PoseStack.Pose pose, VertexConsumer vertices) {
+        int light = 0xF000F0;
+        int overlay = OverlayTexture.NO_OVERLAY;
+        for (Vector3f[] plane : MUZZLE_PLANES) {
+            emit(vertices, pose, plane[0], MUZZLE_NORMAL, 0, 1, light, overlay);
+            emit(vertices, pose, plane[1], MUZZLE_NORMAL, 1, 1, light, overlay);
+            emit(vertices, pose, plane[2], MUZZLE_NORMAL, 1, 0, light, overlay);
+            emit(vertices, pose, plane[3], MUZZLE_NORMAL, 0, 0, light, overlay);
+        }
     }
 
     private static Matrix4f[] transforms(Pose frame) {
@@ -391,7 +432,8 @@ public final class GlockPackRender {
                 .setNormal(pose, normal);
     }
 
-    record Pose(GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim, boolean leftHanded) {
+    record Pose(GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
+                boolean leftHanded, boolean muzzle) {
     }
 
     private record Aim(float from, long started) {
@@ -400,6 +442,7 @@ public final class GlockPackRender {
     private record LoadedModel(GunPackModel model, Identifier textureId, TextureResources texture) {
     }
 
-    private record View(GunType gunType, LoadedModel loaded, Snapshot snapshot, String clip, long started, Aim aim, boolean fed, long received) {
+    private record View(GunType gunType, LoadedModel loaded, Snapshot snapshot, String clip, long started, Aim aim, boolean fed,
+                        boolean muzzle, long received) {
     }
 }
