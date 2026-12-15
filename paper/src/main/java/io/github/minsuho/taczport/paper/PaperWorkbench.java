@@ -46,7 +46,7 @@ import java.util.UUID;
 final class PaperWorkbench implements Listener {
     private final PortPlugin plugin;
     private final GlockItems guns = new GlockItems();
-    private final List<NamespacedKey> recipes = new ArrayList<>(3);
+    private final List<NamespacedKey> recipes = new ArrayList<>(4);
     private final Map<Block, Set<Menu>> openMenus = new HashMap<>();
 
     PaperWorkbench(PortPlugin plugin) {
@@ -62,6 +62,10 @@ final class PaperWorkbench implements Listener {
         workbench.setIngredient('C', Material.REDSTONE_TORCH);
         workbench.setIngredient('B', Material.CHEST);
         register(workbench);
+
+        register(benchRecipe(WorkbenchCrafting.M4A1).shape("LLL", "IBI", "I I")
+                .setIngredient('L', new RecipeChoice.MaterialChoice(Tag.LOGS))
+                .setIngredient('I', Material.IRON_INGOT).setIngredient('B', Material.IRON_BLOCK));
 
         ItemStack box = PaperIronAmmoBox.emptyItem();
         register(new ShapedRecipe(new NamespacedKey("taczport", "iron_ammo_box"), box)
@@ -160,12 +164,14 @@ final class PaperWorkbench implements Listener {
         Plan plan = plan(menu, storage);
         menu.token = UUID.randomUUID();
         if (plan.status() == Status.READY) {
+            ItemStack output = menu.recipe == WorkbenchCrafting.M4A1
+                    ? guns.create(WorkbenchCrafting.craftedM4A1()) : menu.output;
             for (int i = 0; i < storage.length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
                 if (put != 0) {
                     int previous = storage[i] == null ? 0 : storage[i].getAmount();
-                    storage[i] = menu.output.asQuantity(previous - take + put);
+                    storage[i] = output.asQuantity(previous - take + put);
                 } else if (take != 0) {
                     int remaining = storage[i].getAmount() - take;
                     storage[i] = remaining == 0 ? null : storage[i].asQuantity(remaining);
@@ -180,22 +186,27 @@ final class PaperWorkbench implements Listener {
     private static Plan plan(Menu menu, ItemStack[] storage) {
         return menu.recipe.plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
                 ? new WorkbenchCrafting.Stack(null, 0, 0)
-                : new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
-                        stack.getAmount(), stack.isSimilar(menu.output) ? Math.max(0, stack.getMaxStackSize() - stack.getAmount()) : 0))
+                : new WorkbenchCrafting.Stack(Tag.LOGS.isTagged(stack.getType()) ? WorkbenchCrafting.Material.LOG
+                        : WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
+                        stack.getAmount(), menu.recipe != WorkbenchCrafting.M4A1 && stack.isSimilar(menu.output)
+                                ? Math.max(0, stack.getMaxStackSize() - stack.getAmount()) : 0))
                 .toList());
     }
 
     private static void display(Menu menu, Plan plan) {
         int slot = 0;
-        for (var material : menu.recipe.materials) {
-            ItemStack requirement = new ItemStack(Material.matchMaterial(material.item()), material.required());
-            var meta = requirement.getItemMeta();
-            meta.lore(List.of(Component.text("보유 " + plan.available(material) + " / 필요 " + material.required())));
-            requirement.setItemMeta(meta);
-            menu.inventory.setItem(slot++, requirement);
+        for (var requirement : menu.recipe.materials) {
+            var stack = new ItemStack(Material.matchMaterial(requirement.material().item()), requirement.count());
+            var meta = stack.getItemMeta();
+            meta.lore(List.of(Component.text("보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count())));
+            stack.setItemMeta(meta);
+            menu.inventory.setItem(slot++, stack);
         }
         ItemStack result = item(menu.output.getType(), menu.recipe.resultCount, Component.text(menu.recipe.resultName + " 제작"));
         var meta = result.getItemMeta();
+        if (menu.recipe == WorkbenchCrafting.M4A1) {
+            meta.setItemModel(NamespacedKey.fromString(GunType.M4A1.modelId));
+        }
         var model = meta.getCustomModelDataComponent();
         model.setStrings(List.of(CraftClick.MARKER + menu.token));
         meta.setCustomModelDataComponent(model);
@@ -231,7 +242,11 @@ final class PaperWorkbench implements Listener {
         Menu(Block block, WorkbenchCrafting recipe) {
             this.block = block;
             this.recipe = recipe;
-            output = recipe == WorkbenchCrafting.EXP3 ? guns.optic() : guns.ammo(GunType.M4A1, recipe.resultCount);
+            output = switch (recipe) {
+                case EXP3 -> guns.optic();
+                case AMMO_556 -> guns.ammo(GunType.M4A1, recipe.resultCount);
+                case M4A1 -> new ItemStack(Material.PAPER);
+            };
             inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(recipe.title));
         }
 

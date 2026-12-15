@@ -1,12 +1,18 @@
 package io.github.minsuho.taczport.gun;
 
 import java.util.List;
+import java.util.UUID;
+
+import static io.github.minsuho.taczport.gun.WorkbenchCrafting.Material.*;
 
 public enum WorkbenchCrafting {
     EXP3("attachment_workbench", "Attachment Workbench", "부착물 제작대", "EXP3 HCOG", 1,
-            List.of(Material.IRON, Material.GOLD, Material.REDSTONE, Material.GLASS)),
+            List.of(new Requirement(IRON, 14), new Requirement(GOLD, 5),
+                    new Requirement(REDSTONE, 8), new Requirement(GLASS, 4))),
     AMMO_556("ammo_workbench", "Ammo Workbench", "탄약 제작대", "5.56×45 예비탄", 45,
-            List.of(Material.COPPER, Material.GUNPOWDER));
+            List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
+    M4A1("gun_smith_table", "Gun Workbench", "총기 제작대", "M4A1", 1,
+            List.of(new Requirement(IRON, 38), new Requirement(LAPIS, 6), new Requirement(LOG, 8)));
 
     public static final int AMMO_556_STACK_LIMIT = 60;
     public static final int RESULT_SLOT = 4;
@@ -18,10 +24,10 @@ public enum WorkbenchCrafting {
     public final String title;
     public final String resultName;
     public final int resultCount;
-    public final List<Material> materials;
+    public final List<Requirement> materials;
 
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
-                      List<Material> materials) {
+                      List<Requirement> materials) {
         this.recipeId = recipeId;
         this.benchName = "block.taczport." + recipeId;
         this.benchFallback = benchFallback;
@@ -35,8 +41,13 @@ public enum WorkbenchCrafting {
         return switch (key) {
             case "block.taczport.attachment_workbench" -> EXP3;
             case "block.taczport.ammo_workbench" -> AMMO_556;
+            case "block.taczport.gun_smith_table" -> M4A1;
             default -> null;
         };
+    }
+
+    public static GlockState craftedM4A1() {
+        return new GlockState(UUID.randomUUID(), 0, false, GunType.M4A1, FireMode.AUTO);
     }
 
     public String feedback(Status status) {
@@ -48,27 +59,23 @@ public enum WorkbenchCrafting {
     }
 
     public enum Material {
-        IRON("minecraft:iron_ingot", 14),
-        GOLD("minecraft:gold_ingot", 5),
-        REDSTONE("minecraft:redstone", 8),
-        GLASS("minecraft:glass", 4),
-        COPPER("minecraft:copper_ingot", 15),
-        GUNPOWDER("minecraft:gunpowder", 3);
+        IRON("minecraft:iron_ingot"),
+        GOLD("minecraft:gold_ingot"),
+        REDSTONE("minecraft:redstone"),
+        GLASS("minecraft:glass"),
+        COPPER("minecraft:copper_ingot"),
+        GUNPOWDER("minecraft:gunpowder"),
+        LAPIS("minecraft:lapis_lazuli"),
+        LOG("minecraft:oak_log");
 
         private final String item;
-        private final int required;
 
-        Material(String item, int required) {
+        Material(String item) {
             this.item = item;
-            this.required = required;
         }
 
         public String item() {
             return item;
-        }
-
-        public int required() {
-            return required;
         }
 
         public static Material of(String item) {
@@ -78,10 +85,14 @@ public enum WorkbenchCrafting {
                 case "minecraft:redstone" -> REDSTONE;
                 case "minecraft:copper_ingot" -> COPPER;
                 case "minecraft:gunpowder" -> GUNPOWDER;
+                case "minecraft:lapis_lazuli" -> LAPIS;
                 case "minecraft:glass", "minecraft:tinted_glass" -> GLASS;
                 default -> item.startsWith("minecraft:") && item.endsWith("_stained_glass") ? GLASS : null;
             };
         }
+    }
+
+    public record Requirement(Material material, int count) {
     }
 
     public record Stack(Material material, int count, int outputRoom) {
@@ -98,8 +109,8 @@ public enum WorkbenchCrafting {
     public Plan plan(List<Stack> storage) {
         int[] remaining = new int[Material.values().length];
         int[] available = new int[remaining.length];
-        for (Material material : materials) {
-            remaining[material.ordinal()] = material.required();
+        for (Requirement requirement : materials) {
+            remaining[requirement.material().ordinal()] = requirement.count();
         }
         int[] take = new int[storage.size()];
         for (int slot = 0; slot < storage.size(); slot++) {

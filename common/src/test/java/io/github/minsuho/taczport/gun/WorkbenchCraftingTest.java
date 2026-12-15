@@ -6,6 +6,7 @@ import java.util.List;
 
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.AMMO_556;
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.EXP3;
+import static io.github.minsuho.taczport.gun.WorkbenchCrafting.M4A1;
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.Material.*;
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.Status.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,6 +74,35 @@ class WorkbenchCraftingTest {
         assertArrayEquals(new int[4], plan.take());
         assertArrayEquals(new int[4], plan.put());
         assertEquals(MISSING_MATERIALS, EXP3.plan(storage).status());
+    }
+
+    @Test
+    void gunWorkbenchRequiresItsOwnCountsAndCanReuseAConsumedSlot() {
+        assertEquals(M4A1, WorkbenchCrafting.forBench("block.taczport.gun_smith_table"));
+        var plan = M4A1.plan(List.of(stack(IRON, 30), stack(IRON, 9), stack(LAPIS, 6),
+                stack(LOG, 9), stack(null, 64)));
+        assertEquals(READY, plan.status());
+        assertArrayEquals(new int[]{30, 8, 6, 8, 0}, plan.take());
+        assertArrayEquals(new int[]{1, 0, 0, 0, 0}, plan.put());
+    }
+
+    @Test
+    void gunWorkbenchDoesNotChargeWhenIngredientsOrOutputSpaceAreMissing() {
+        var shortage = M4A1.plan(List.of(stack(IRON, 37), stack(LAPIS, 6), stack(LOG, 8), stack(null, 0)));
+        assertEquals(MISSING_MATERIALS, shortage.status());
+        assertArrayEquals(new int[4], shortage.take());
+
+        var full = M4A1.plan(List.of(stack(IRON, 39), stack(LAPIS, 7), stack(LOG, 9), stack(null, 64)));
+        assertEquals(NO_SPACE, full.status());
+        assertArrayEquals(new int[4], full.take());
+    }
+
+    @Test
+    void eachCraftedM4A1HasItsOwnIdAndStartsUnloadedInAuto() {
+        var first = WorkbenchCrafting.craftedM4A1();
+        var second = WorkbenchCrafting.craftedM4A1();
+        assertNotEquals(first.id(), second.id());
+        assertEquals(new GlockState(first.id(), 0, false, GunType.M4A1, FireMode.AUTO), first);
     }
 
     private static WorkbenchCrafting.Stack stack(WorkbenchCrafting.Material material, int count) {

@@ -272,3 +272,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Canceling before feeding preserved the ammunition. After canceling after feeding, the M4A1 magazine increased from 26 to 30 rounds. One chambered round and five rounds remaining in the box persisted across a reconnect and reopening the world. Manual withdrawal, the empty-box workbench recipe, and the older Fabric client's reload and shot paths were checked.
 - All thirty-one shared tests passed. The same Java 21 plugin passed persistence checks on Paper 26.4 and 1.21.4. In-game requests came from the test path. Physical keyboard and mouse input were not tested.
 - Tested Fabric JAR SHA-256: `c8ed04f7a1d39d501190b071656639aa28fae5d5722b1354daf7a6e799e4f241`. Tested Paper JAR SHA-256: `b4897a6b63ad0fc989b2c4130d80ba281c9aaa7cdfc002d63533f8e7f58d272d`.
+
+## Gun workbench and survival M4A1 crafting
+
+2026-12-15 · Baseline commit `14e8c4d3d5fa28d1a9fe1bb1cd7d21d190a0c63c`
+
+- A Paper 26.4 non-operator and a Fabric single-player survival user crafted and placed the gun workbench, then crafted two M4A1 items each. The items had unique gun IDs, empty magazines and chambers, and automatic mode.
+- One empty M4A1 was loaded with crafted in-game ammunition. Reconnecting and reopening the world preserved its ID, 29 rounds in the magazine, one chambered round, and 15 reserve rounds. The second gun remained empty. Missing materials, insufficient space, duplicate requests, and requests from a closed menu preserved inventory.
+- All 34 shared tests passed. The same Java 21 Paper plugin passed loading, PDC, and recipe registration on Paper 1.21.4. The two pistols, EXP3, ammo, and iron ammo box also passed regression checks. Physical inputs and the Paper 1.21.4 crafting screen were not tested. The upstream default stock remains a separate follow-up.
+- Tested Fabric JAR SHA-256: `730f258f7598b6796c9d38499a6c01626bc23819f7097d070322d7fbe67362c9`. Tested Paper JAR SHA-256: `38e41b249638ea299ba89feefa90f36e307a65ef363842f238b9761d180eb123`.

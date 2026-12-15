@@ -33,11 +33,16 @@ final class GlockSingleplayerItems {
     }
 
     static ItemStack create(GunType gunType) {
+        return create(gunType.newItem());
+    }
+
+    static ItemStack create(GlockState state) {
+        GunType gunType = state.gunType();
         ItemStack item = new ItemStack(Items.PAPER);
         item.set(DataComponents.ITEM_MODEL, GunModels.id(gunType));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
         item.set(DataComponents.CUSTOM_NAME, Component.literal(gunType.displayName));
-        write(item, gunType.newItem());
+        write(item, state);
         return item;
     }
 
