@@ -26,6 +26,8 @@ The Desert Eagle preview uses the default pack's `tacz:deagle` with a seven-roun
 
 The M4A1 preview uses `tacz:m4a1`, a 30-round base magazine and separate `tacz:556x45` reserve ammo. Use `/taczport give-m4a1` in single-player or `/taczport give-m4a1 <player>` as a Paper operator. On the updated Fabric client and server, press `G` by default to switch between semi and auto. Newly issued rifles start in auto and rifles saved by earlier builds open in semi. The selected mode is saved with the item.
 
+With an M4A1 in the main hand, use `/taczport attach-exp3` or `/taczport detach-exp3` in single-player. On Paper, an operator adds the target player name. The EXP3 HCOG (`tacz:sight_exp3`) is saved with the rifle. Fabric clients with the sight assets show the attachment and its 1.5× aiming view. Clients without the sight assets use the rifle's existing sights.
+
 ## Optional gun pack
 
 Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The client reads the Glock 17, Desert Eagle and M4A1 resources from `data/tacz` and `assets/tacz` at startup. Each viewer needs a local copy to see the upstream models. A missing model uses its development preview and unavailable audio uses server effects. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)

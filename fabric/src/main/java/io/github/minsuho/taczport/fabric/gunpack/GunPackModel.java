@@ -101,7 +101,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         }
     }
 
-    private static int boneIndex(List<Bone> bones, String name) {
+    static int boneIndex(List<Bone> bones, String name) {
         int index = findBone(bones, name);
         if (index < 0) {
             throw new IllegalArgumentException("Missing geometry locator " + name);
@@ -118,23 +118,27 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         return -1;
     }
 
-    private static Locator locator(List<Bone> bones, int index) {
-        Matrix4f anchor = new Matrix4f();
+    static Matrix4f bindTransform(List<Bone> bones, int index) {
+        Matrix4f transform = new Matrix4f();
         for (int i = index; i >= 0; i = bones.get(i).parent) {
             Bone bone = bones.get(i);
             Vector3f pivot = bone.pivot;
             Matrix4f bind = new Matrix4f().translation(pivot);
             rotate(bind, bone.rotation);
-            anchor.mulLocal(bind.translate(-pivot.x, -pivot.y, -pivot.z));
+            transform.mulLocal(bind.translate(-pivot.x, -pivot.y, -pivot.z));
         }
-        return new Locator(anchor.transformPosition(new Vector3f(bones.get(index).pivot)),
-                anchor.getNormalizedRotation(new Quaternionf()));
+        return transform;
+    }
+
+    private static Locator locator(List<Bone> bones, int index) {
+        Matrix4f anchor = bindTransform(bones, index).translate(bones.get(index).pivot);
+        return new Locator(anchor.getTranslation(new Vector3f()), anchor.getNormalizedRotation(new Quaternionf()));
     }
 
     record Locator(Vector3f position, Quaternionf rotation) {
     }
 
-    private static List<Bone> bones(JsonArray array, Set<String> hiddenParts) {
+    static List<Bone> bones(JsonArray array, Set<String> hiddenParts) {
         Map<String, JsonObject> byName = new LinkedHashMap<>();
         Map<String, Integer> indices = new LinkedHashMap<>();
         List<Bone> result = new ArrayList<>();
@@ -159,6 +163,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 boolean arm = name.equals("lefthand_pos") || name.equals("righthand_pos");
                 boolean hidden = HIDDEN.contains(name) || hiddenParts.contains(name)
                         || (parent >= 0 && result.get(parent).hidden);
+                boolean ironSight = name.equals("sight") || name.equals("sight_illuminated")
+                        || (parent >= 0 && result.get(parent).ironSight);
                 List<Quad> quads = new ArrayList<>();
                 if (!arm && !hidden && object.has("cubes")) {
                     var cubes = object.getAsJsonArray("cubes");
@@ -171,7 +177,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
                 indices.put(name, result.size());
                 result.add(new Bone(name, parent, optionalVector(object, "pivot"), optionalVector(object, "rotation"),
-                        hidden, List.copyOf(quads)));
+                        hidden, ironSight, List.copyOf(quads)));
             }
             if (size == result.size()) {
                 throw new IllegalArgumentException("Gun geometry has a missing or cyclic parent");
@@ -243,7 +249,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         return number;
     }
 
-    record Bone(String name, int parent, Vector3f pivot, Vector3f rotation, boolean hidden,
+    record Bone(String name, int parent, Vector3f pivot, Vector3f rotation, boolean hidden, boolean ironSight,
                 List<Quad> quads) {
     }
 

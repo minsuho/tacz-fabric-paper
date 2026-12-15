@@ -267,6 +267,18 @@ class GlockFlowTest {
     }
 
     @Test
+    void m4a1OpticSurvivesShotReloadAndModeChangesWithoutChangingOtherFields() {
+        var base = new GlockState(id, 23, true, GunType.M4A1, FireMode.AUTO);
+        var scoped = base.withOptic(true);
+        assertTrue(scoped.fire().load(4).selectFireMode().optic());
+        assertEquals(base.fire().load(4).selectFireMode(), scoped.fire().load(4).selectFireMode().withOptic(false));
+        assertSame(scoped, scoped.withOptic(true));
+        assertFalse(GunType.M4A1.newItem().optic());
+        assertThrows(IllegalArgumentException.class, () -> GunType.GLOCK_17.newItem().withOptic(true));
+        assertThrows(IllegalArgumentException.class, () -> GunType.DEAGLE.newItem().withOptic(true));
+    }
+
+    @Test
     void legacyHelloAndWelcomeStillRoundTrip() {
         var hello = new PortProtocol.Hello(1, 17);
         var welcome = new PortProtocol.Welcome(1, 17, id, "26.4", false);

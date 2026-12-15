@@ -444,7 +444,19 @@ final class GlockService implements Listener {
         }
         sender.sendMessage(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
                 + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.gunType())
-                + " mode=" + gun.fireMode());
+                + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : "none"));
+    }
+
+    void setOptic(CommandSender sender, Player target, boolean installed) {
+        GlockState gun = items.read(target.getInventory().getItemInMainHand());
+        if (gun == null || gun.gunType() != GunType.M4A1) {
+            sender.sendMessage("주 손에 M4A1이 있어야 합니다.");
+            return;
+        }
+        if (gun.optic() != installed) {
+            writeHeld(target, gun.withOptic(installed));
+        }
+        sender.sendMessage("M4A1 optic=" + (installed ? GunType.M4A1_OPTIC_ID : "none"));
     }
 
     void verify(CommandSender sender) {
@@ -454,6 +466,15 @@ final class GlockService implements Listener {
             sender.sendMessage(gunType.displayName + " item round trip "
                     + (expected.equals(items.read(restored)) ? "PASS " + expected : "FAIL"));
         }
+        GlockState scoped = GunType.M4A1.newItem().fire().selectFireMode().withOptic(true);
+        ItemStack restored = ItemStack.deserializeBytes(items.create(scoped).serializeAsBytes());
+        boolean present = scoped.equals(items.read(restored))
+                && restored.getItemMeta().getCustomModelDataComponent().getStrings().contains(GunType.M4A1_OPTIC_ID);
+        items.write(restored, scoped.withOptic(false));
+        ItemStack detached = ItemStack.deserializeBytes(restored.serializeAsBytes());
+        boolean removed = scoped.withOptic(false).equals(items.read(detached))
+                && !detached.getItemMeta().getCustomModelDataComponent().getStrings().contains(GunType.M4A1_OPTIC_ID);
+        sender.sendMessage("M4A1 optic item round trip " + (present && removed ? "PASS " + scoped : "FAIL"));
     }
 
     private static final class PlayerState {

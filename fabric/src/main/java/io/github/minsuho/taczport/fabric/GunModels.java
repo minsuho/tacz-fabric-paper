@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 
 import java.util.EnumMap;
 
@@ -25,5 +26,11 @@ public final class GunModels {
 
     public static boolean matches(ItemStack item, GunType gunType) {
         return gunType != null && id(gunType).equals(item.get(DataComponents.ITEM_MODEL));
+    }
+
+    public static boolean hasM4A1Optic(ItemStack item) {
+        return matches(item, GunType.M4A1)
+                && item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
+                .strings().contains(GunType.M4A1_OPTIC_ID);
     }
 }

@@ -107,6 +107,8 @@ final class GlockSingleplayer {
                         .then(Commands.literal("give").executes(context -> give(context.getSource(), GunType.GLOCK_17)))
                         .then(Commands.literal("give-deagle").executes(context -> give(context.getSource(), GunType.DEAGLE)))
                         .then(Commands.literal("give-m4a1").executes(context -> give(context.getSource(), GunType.M4A1)))
+                        .then(Commands.literal("attach-exp3").executes(context -> setOptic(context.getSource(), true)))
+                        .then(Commands.literal("detach-exp3").executes(context -> setOptic(context.getSource(), false)))
                         .then(Commands.literal("glock-status").executes(context -> inspect(context.getSource()))));
             }
         });
@@ -348,8 +350,24 @@ final class GlockSingleplayer {
         }
         source.sendSuccess(() -> Component.literal(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
                 + " chamber=" + gun.chambered() + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType())
-                        + " mode=" + gun.fireMode()),
+                        + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : "none")),
                 false);
+        return 1;
+    }
+
+    private static int setOptic(CommandSourceStack source, boolean installed) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            return 0;
+        }
+        GlockState gun = GlockSingleplayerItems.read(player.getMainHandItem());
+        if (gun == null || gun.gunType() != GunType.M4A1) {
+            source.sendFailure(Component.literal("주 손에 M4A1이 있어야 합니다."));
+            return 0;
+        }
+        if (gun.optic() != installed) {
+            writeHeld(player, gun.withOptic(installed));
+        }
+        source.sendSuccess(() -> Component.literal("M4A1 optic=" + (installed ? GunType.M4A1_OPTIC_ID : "none")), false);
         return 1;
     }
 

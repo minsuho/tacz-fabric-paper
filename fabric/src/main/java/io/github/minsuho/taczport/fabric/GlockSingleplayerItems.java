@@ -10,13 +10,17 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 final class GlockSingleplayerItems {
     private static final String STATE = "taczport_glock";
     private static final String AMMO = "taczport_glock_ammo";
     private static final String FIRE_MODE = "taczport_m4a1_fire_mode";
+    private static final String OPTIC = "taczport_m4a1_optic";
 
     private GlockSingleplayerItems() {
     }
@@ -67,7 +71,11 @@ final class GlockSingleplayerItems {
         }
         FireMode mode = gunType == GunType.M4A1 && root.contains(FIRE_MODE)
                 ? FireMode.fromCode(root.getByte(FIRE_MODE).orElse((byte) -1)) : FireMode.SEMI;
-        return mode == null ? null : new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode);
+        boolean optic = gunType == GunType.M4A1 && root.contains(OPTIC);
+        if (mode == null || (optic && !GunType.M4A1_OPTIC_ID.equals(root.getStringOr(OPTIC, "")))) {
+            return null;
+        }
+        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode, optic);
     }
 
     static void write(ItemStack item, GlockState state) {
@@ -81,8 +89,24 @@ final class GlockSingleplayerItems {
             data.put(STATE, tag);
             if (state.gunType() == GunType.M4A1) {
                 data.putByte(FIRE_MODE, (byte) state.fireMode().ordinal());
+                if (state.optic()) {
+                    data.putString(OPTIC, GunType.M4A1_OPTIC_ID);
+                } else {
+                    data.remove(OPTIC);
+                }
             }
         });
+        if (state.gunType() == GunType.M4A1 && GunModels.hasM4A1Optic(item) != state.optic()) {
+            var model = item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+            var strings = new ArrayList<>(model.strings());
+            if (state.optic()) {
+                strings.add(GunType.M4A1_OPTIC_ID);
+            } else {
+                strings.removeIf(GunType.M4A1_OPTIC_ID::equals);
+            }
+            item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
+                    List.copyOf(strings), model.colors()));
+        }
     }
 
     static int reserve(Inventory inventory, GunType gunType) {

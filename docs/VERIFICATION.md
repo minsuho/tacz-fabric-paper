@@ -209,3 +209,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - During a 24-shot Paper test, shooter and observer each recorded 24 visual events and 24 sound starts. Both game processes had separate digital audio captures. The two pistols and the M4A1 on an older Fabric client retained single-shot behavior.
 - All sixteen shared tests passed, and the same Java 21 plugin passed PDC round trips on Paper 26.4 and 1.21.4. Tests used the console and injected packets. Physical G and hold-to-fire inputs, Velocity transfer of the new mode, and per-shot subjective listening remain unverified.
 - Tested Fabric JAR SHA-256: `5ff1ae1690492955b9d8f73f4b87e67a47a4acd7f8690aa7c9e62bfea71eeb2d`. Tested Paper JAR SHA-256: `13213b8455d95fd3026ebef94c19680d76546be2a4b9334a512a8c9859a10559`.
+
+## M4A1 EXP3 holographic sight
+
+2026-12-15 · Baseline commit `149cdbb32c20e073e736114d3ea880b458ba08a0`
+
+- Paper 26.4 and two Fabric 26.4 clients covered EXP3 attachment and removal, the shooter's 1.5× view and red reticle, and the observer's rendered model. Restarting Paper restored the same gun ID, four rounds in the magazine, one chambered round, automatic mode, and the EXP3.
+- Fabric single-player preserved attachment and removal when reopening the world. An older Fabric client and a client missing optic assets used iron sights. Without the pack, the development model was displayed. The two pistols retained their saved state and ammunition.
+- All seventeen shared tests passed. The same Java 21 plugin passed attachment and removal serialization round trips on Paper 26.4 and 1.21.4. Console and injected test packets were used. Physical keyboard and mouse input, in-game upstream comparisons, and Velocity transfers remain unverified.
+- Tested Fabric JAR SHA-256: `c741dcc3e5ef2b0eb4d1d9a9a4bb8092a9de315d31bc6cfc9a686ecd425f38d5`. Tested Paper JAR SHA-256: `b17b5326f5d60d1c6683ec24dd46d857a2bd7a340c60a4fff01dc65c4886be85`.

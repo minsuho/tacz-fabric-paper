@@ -81,7 +81,8 @@ public final class PortPlugin extends JavaPlugin implements Listener {
                 case "give-m4a1" -> GunType.M4A1;
                 default -> null;
             };
-            if (gunType == null && !args[0].equals("glock-status")) {
+            boolean opticCommand = args[0].equals("attach-exp3") || args[0].equals("detach-exp3");
+            if (gunType == null && !opticCommand && !args[0].equals("glock-status")) {
                 return false;
             }
             Player target = getServer().getPlayerExact(args[1]);
@@ -89,6 +90,8 @@ public final class PortPlugin extends JavaPlugin implements Listener {
                 sender.sendMessage("접속 중인 플레이어를 찾을 수 없습니다.");
             } else if (gunType != null) {
                 glock.give(sender, target, gunType);
+            } else if (opticCommand) {
+                glock.setOptic(sender, target, args[0].equals("attach-exp3"));
             } else {
                 glock.inspect(sender, target);
             }

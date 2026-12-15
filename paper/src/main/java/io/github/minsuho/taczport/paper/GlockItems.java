@@ -12,6 +12,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -20,6 +21,7 @@ final class GlockItems {
     private static final NamespacedKey STATE = key("glock_state");
     private static final NamespacedKey AMMO = key("glock_ammo");
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
+    private static final NamespacedKey OPTIC = key("m4a1_optic");
 
     ItemStack create(GlockState state) {
         ItemStack item = new ItemStack(Material.PAPER);
@@ -60,7 +62,12 @@ final class GlockItems {
             }
             mode = FireMode.fromCode(item.getPersistentDataContainer().getOrDefault(FIRE_MODE, PersistentDataType.BYTE, (byte) -1));
         }
-        return mode == null ? null : new GlockState(id, magazine, chamber == 1, gunType, mode);
+        boolean optic = gunType == GunType.M4A1 && item.getPersistentDataContainer().has(OPTIC);
+        if (mode == null || (optic && (!item.getPersistentDataContainer().has(OPTIC, PersistentDataType.STRING)
+                || !GunType.M4A1_OPTIC_ID.equals(item.getPersistentDataContainer().get(OPTIC, PersistentDataType.STRING))))) {
+            return null;
+        }
+        return new GlockState(id, magazine, chamber == 1, gunType, mode, optic);
     }
 
     void write(ItemStack item, GlockState state) {
@@ -71,6 +78,23 @@ final class GlockItems {
                 .put((byte) state.magazine()).put((byte) (state.chambered() ? 1 : 0)).array());
         if (state.gunType() == GunType.M4A1) {
             meta.getPersistentDataContainer().set(FIRE_MODE, PersistentDataType.BYTE, (byte) state.fireMode().ordinal());
+            if (state.optic()) {
+                meta.getPersistentDataContainer().set(OPTIC, PersistentDataType.STRING, GunType.M4A1_OPTIC_ID);
+            } else {
+                meta.getPersistentDataContainer().remove(OPTIC);
+            }
+            // Vanilla equipment tracking sends this render marker to the owner and observers.
+            var model = meta.getCustomModelDataComponent();
+            if (model.getStrings().contains(GunType.M4A1_OPTIC_ID) != state.optic()) {
+                var strings = new ArrayList<>(model.getStrings());
+                if (state.optic()) {
+                    strings.add(GunType.M4A1_OPTIC_ID);
+                } else {
+                    strings.removeIf(GunType.M4A1_OPTIC_ID::equals);
+                }
+                model.setStrings(strings);
+                meta.setCustomModelDataComponent(model);
+            }
         }
         item.setItemMeta(meta);
     }
