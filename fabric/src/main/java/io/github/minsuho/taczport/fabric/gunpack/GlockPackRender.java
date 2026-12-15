@@ -153,8 +153,9 @@ public final class GlockPackRender {
             client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
             MODELS.put(gunType, new LoadedModel(loaded, textureId, texture));
             GlockPackAudio.load(directory, gunType);
-            if (gunType == GunType.M4A1 || gunType == GunType.HK416D) {
-                GunPackShellRender.load(client, directory, gunType, loaded);
+            switch (gunType) {
+                case GLOCK_17, DEAGLE, M4A1, HK416D, B93R ->
+                        GunPackShellRender.load(client, directory, gunType, loaded);
             }
             LOGGER.info("Loaded external TaCZ {}: {} bones, {} clips, {}x{} UV atlas, {}x PNG scale",
                     gunType.displayName, loaded.bones().size(), loaded.clips().size(), loaded.textureWidth(),

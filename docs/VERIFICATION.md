@@ -465,3 +465,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Switching between the two guns and leaving the world cleared the previously active casing. The separate observer and no-pack profiles retained their existing effects.
 - All 55 shared tests passed. The Paper JAR matched the prior 1.21.4 test build byte for byte. Physical input and the shooter's third-person view were untested.
 - Tested Fabric JAR SHA-256: `63518578702fbd1e9de4a4703e06557ce9ddeede277a1d01809be96d423a5b8c`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.
+
+## First-person casings for the three pistols
+
+2026-12-15 · Baseline commit `37e44208e1ef3592fce8e138203b360443cb7484`
+
+- Forge TaCZ recordings confirmed first-person casings for Glock 17, Desert Eagle, and B93R. The port now renders one casing per accepted shot through the existing local gun pack renderer. Paper 26.4 and Fabric single-player both exercised the effect.
+- Three B93R bursts on Paper produced nine accepted shots and nine casings. A slot switch after the first accepted shot left one shot and one casing. Leaving the world cleared the active casings. The observer and no-pack profiles used their existing effects, and both earlier gun implementations passed casing checks.
+- All 55 shared tests passed. The Paper JAR matched the earlier Paper 1.21.4 test build byte for byte. Physical input was untested.
+- Tested Fabric JAR SHA-256: `0756cf0826e3e76edc74f0fcbc1f46b2a1bfc30931afa713b1abf930d37661ed`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.
