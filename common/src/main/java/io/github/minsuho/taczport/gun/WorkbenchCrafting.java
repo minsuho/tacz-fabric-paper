@@ -9,8 +9,6 @@ public enum WorkbenchCrafting {
             List.of(Material.COPPER, Material.GUNPOWDER));
 
     public static final int AMMO_556_STACK_LIMIT = 60;
-    public static final String BOX_NAME = "item.taczport.iron_ammo_box";
-    public static final String BOX_FALLBACK = "Iron Ammo Box";
     public static final int RESULT_SLOT = 4;
     public static final double MAX_DISTANCE_SQUARED = 64;
 

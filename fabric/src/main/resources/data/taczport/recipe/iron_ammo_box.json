@@ -11,7 +11,13 @@
       "minecraft:custom_name": {
         "translate": "item.taczport.iron_ammo_box",
         "fallback": "Iron Ammo Box"
-      }
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:lore": [
+        "비어 있음",
+        "함을 커서에 든 채 예비탄 칸을 우클릭해 넣기",
+        "빈 칸을 우클릭해 한 스택 꺼내기"
+      ]
     }
   }
 }

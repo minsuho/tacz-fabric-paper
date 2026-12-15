@@ -217,7 +217,11 @@ final class GlockSingleplayerItems {
     }
 
     private static boolean isAmmo(ItemStack item, GunType gunType) {
-        return item.is(Items.IRON_NUGGET) && item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                .copyTag().getIntOr(AMMO, 0) == gunType.storageTag;
+        return ammoType(item) == gunType;
+    }
+
+    static GunType ammoType(ItemStack item) {
+        return item.is(Items.IRON_NUGGET) ? GunType.fromStorageTag(item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                .copyTag().getIntOr(AMMO, 0)) : null;
     }
 }

@@ -40,6 +40,7 @@ public final class PortPlugin extends JavaPlugin implements Listener {
         workbench = new PaperWorkbench(this);
         workbench.register();
         getServer().getPluginManager().registerEvents(workbench, this);
+        getServer().getPluginManager().registerEvents(new PaperIronAmmoBox(new GlockItems()), this);
         getServer().getMessenger().registerIncomingPluginChannel(this, CraftClick.CHANNEL,
                 (channel, player, data) -> workbench.craft(player, CraftClick.decode(data)));
         getServer().getMessenger().registerIncomingPluginChannel(this, RefitClick.CHANNEL,

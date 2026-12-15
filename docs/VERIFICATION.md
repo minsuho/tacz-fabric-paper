@@ -254,3 +254,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Paper closes the relevant workbench menus when another player breaks the block. After replacing a workbench in the same position, requests from the previous menu left materials unchanged, and the newly opened menu crafted normally. Ordinary barrels and chests remained usable.
 - All twenty-six shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 and 1.21.4. Test requests were sent through the game. Physical keyboard and mouse input were not tested.
 - Tested Fabric JAR SHA-256: `65c0a19cf8c96fe049756327df2051ab099f6d2b5e5b518ebd0a876d7b755c48`. Tested Paper JAR SHA-256: `0e12fb4a665e083e2a7705388623df0a57893d7ce606423b98ca6d35dd3a3a85`.
+
+## Iron ammo box storage and withdrawal
+
+2026-12-15 · Baseline commit `4f256b4980191c64cdc832c86070c0c20f91311a`
+
+- A non-operator on Paper 26.4 and a Fabric single-player user crafted 225 in-game reserve rounds and stored 180 in an iron ammo box. One empty inventory slot took 60 rounds at a time. The 120 rounds left in the box survived reconnecting and reopening the world, and all 225 rounds were recovered.
+- Other ammo types, ordinary items, and a full inventory preserved the counts. The ammo workbench recipe uses only an empty iron ammo box to preserve its contents. This differs from upstream. The existing EXP3 recipe and ordinary chests were also checked.
+- All twenty-nine shared tests passed. The same Paper plugin passed the ammo box PDC and recipe conditions on 1.21.4. Test code operated the in-game inventory. Physical keyboard and mouse input were not tested.
+- Tested Fabric JAR SHA-256: `891f68181f2c2a66b2b2107ec37740d89f3dcab44d901cb0c0d2ef89143faf03`. Tested Paper JAR SHA-256: `4ee4e3c3c2fea7f8251212ba781e3f2df8677a76166d6e396590eecd67d52994`.

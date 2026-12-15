@@ -11,7 +11,8 @@
         "minecraft:custom_name": {
           "translate": "item.taczport.iron_ammo_box",
           "fallback": "Iron Ammo Box"
-        }
+        },
+        "!minecraft:custom_data": {}
       }
     }
   },

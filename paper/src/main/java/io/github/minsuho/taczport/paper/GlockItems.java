@@ -229,9 +229,16 @@ final class GlockItems {
     }
 
     private boolean isAmmo(ItemStack item, GunType gunType) {
-        return item != null && item.getType() == Material.IRON_NUGGET
-                && item.getPersistentDataContainer().has(AMMO, PersistentDataType.BYTE)
-                && item.getPersistentDataContainer().getOrDefault(AMMO, PersistentDataType.BYTE, (byte) 0) == gunType.storageTag;
+        return ammoType(item) == gunType;
+    }
+
+    GunType ammoType(ItemStack item) {
+        if (item == null || item.getType() != Material.IRON_NUGGET) {
+            return null;
+        }
+        var data = item.getPersistentDataContainer();
+        return data.has(AMMO, PersistentDataType.BYTE)
+                ? GunType.fromStorageTag(data.getOrDefault(AMMO, PersistentDataType.BYTE, (byte) 0)) : null;
     }
 
     private static NamespacedKey key(String path) {

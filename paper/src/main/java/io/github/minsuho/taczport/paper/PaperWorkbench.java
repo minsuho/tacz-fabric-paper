@@ -63,13 +63,13 @@ final class PaperWorkbench implements Listener {
         workbench.setIngredient('B', Material.CHEST);
         register(workbench);
 
-        ItemStack box = item(Material.CHEST, 1, Component.translatable(WorkbenchCrafting.BOX_NAME, WorkbenchCrafting.BOX_FALLBACK));
+        ItemStack box = PaperIronAmmoBox.emptyItem();
         register(new ShapedRecipe(new NamespacedKey("taczport", "iron_ammo_box"), box)
                 .shape("PIP", "P P", "PPP").setIngredient('P', new RecipeChoice.MaterialChoice(Tag.PLANKS))
                 .setIngredient('I', Material.IRON_INGOT));
         register(benchRecipe(WorkbenchCrafting.AMMO_556).shape("CC", "IB")
                 .setIngredient('C', Material.COPPER_INGOT).setIngredient('I', Material.IRON_INGOT)
-                .setIngredient('B', new RecipeChoice.ExactChoice(box)));
+                .setIngredient('B', new RecipeChoice.ExactChoice(box, PaperIronAmmoBox.legacyItem())));
     }
 
     private static ShapedRecipe benchRecipe(WorkbenchCrafting craft) {
