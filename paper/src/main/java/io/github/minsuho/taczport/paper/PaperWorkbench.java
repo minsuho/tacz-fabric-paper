@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchKind;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
@@ -299,7 +300,9 @@ final class PaperWorkbench implements Listener {
         while (slot < WorkbenchCrafting.RESULT_SLOT) {
             menu.inventory.setItem(slot++, null);
         }
-        ItemStack result = item(menu.output.getType(), recipe.resultCount, Component.text(recipe.resultName + " 제작"));
+        // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
+        Material preview = recipe == WorkbenchCrafting.HK416D_STOCK ? Material.NETHER_BRICK : menu.output.getType();
+        ItemStack result = item(preview, recipe.resultCount, Component.text(recipe.resultName + " 제작"));
         var meta = result.getItemMeta();
         if (recipe.gunType != null) {
             meta.setItemModel(NamespacedKey.fromString(recipe.gunType.itemModelId()));
@@ -341,7 +344,8 @@ final class PaperWorkbench implements Listener {
     private ItemStack outputFor(WorkbenchCrafting recipe) {
         return switch (recipe) {
             case EXP3 -> guns.optic();
-            case M4A1_STOCK -> guns.stockItem();
+            case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
+            case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
             case AMMO_556, AMMO_9MM, AMMO_50AE -> guns.ammo(recipe.ammoType, recipe.resultCount);
             case M4A1, GLOCK_17, DEAGLE, HK416D, B93R -> new ItemStack(Material.PAPER);
         };

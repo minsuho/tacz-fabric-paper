@@ -240,11 +240,7 @@ final class GlockItems {
         return gunType == GunType.HK416D ? HK416D_STOCK_ITEM : STOCK_ITEM;
     }
 
-    ItemStack stockItem() {
-        return stockItem(RifleStock.M4SS);
-    }
-
-    private ItemStack stockItem(RifleStock stock) {
+    ItemStack stockItem(RifleStock stock) {
         var item = new ItemStack(Material.BRICK);
         var meta = item.getItemMeta();
         meta.displayName(Component.text(stock.itemName));

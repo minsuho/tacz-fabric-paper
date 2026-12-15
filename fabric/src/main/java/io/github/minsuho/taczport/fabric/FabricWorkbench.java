@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
@@ -143,7 +144,9 @@ final class FabricWorkbench extends HopperMenu {
         while (slot < WorkbenchCrafting.RESULT_SLOT) {
             getSlot(slot++).set(ItemStack.EMPTY);
         }
-        var result = new ItemStack(output.getItem(), recipe.resultCount);
+        // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
+        var preview = recipe == WorkbenchCrafting.HK416D_STOCK ? Items.NETHER_BRICK : output.getItem();
+        var result = new ItemStack(preview, recipe.resultCount);
         if (recipe.gunType != null) {
             result.set(DataComponents.ITEM_MODEL, GunModels.id(recipe.gunType));
         }
@@ -161,7 +164,8 @@ final class FabricWorkbench extends HopperMenu {
     private static ItemStack outputFor(WorkbenchCrafting recipe) {
         return switch (recipe) {
             case EXP3 -> GlockSingleplayerItems.optic();
-            case M4A1_STOCK -> GlockSingleplayerItems.stockItem();
+            case M4A1_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.M4SS);
+            case HK416D_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.HK_SLIM_LINE);
             case AMMO_556, AMMO_9MM, AMMO_50AE -> GlockSingleplayerItems.ammo(recipe.ammoType, recipe.resultCount);
             case M4A1, GLOCK_17, DEAGLE, HK416D, B93R -> new ItemStack(Items.PAPER);
         };

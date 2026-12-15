@@ -519,3 +519,13 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - A full inventory, an incompatible part, and duplicate or stale menu requests left the items and attachment state intact. Paper and LAN observers saw the stock attach and detach. The earlier Fabric build retained its existing official stock rendering. Pack-free and vanilla clients showed the fallback item.
 - All 57 common tests passed. The same Java 21 plugin JAR passed PDC round trips on Paper 1.21.4. The game tests used internal requests. Physical keyboard and mouse input and the Paper 1.21.4 refit screen remain unverified.
 - Tested Fabric JAR SHA-256: `894cfc7d9f0a4916412b175a783dda3c5fdcbaa2461c8c3f240714126781f9c0`. Tested Paper JAR SHA-256: `56c5697566c1e9982960a21ffd2cb8286a42b86bf96da174cb62b38a3527e3b4`.
+
+## HK416D stock crafting and inventory icons
+
+2026-12-15 · baseline commit `9a7a198e269f0a24d5910d0e85782994337b1d39`
+
+- The attachment workbench cycles through EXP3, the M4A1 stock and the HK416D stock. On Paper 26.4 and in Fabric 26.4 singleplayer, each HK416D recipe consumed 16 iron ingots and five leather for one non-stackable part. Both environments passed crafting, installation, removal and save restoration checks.
+- Insufficient materials, a full inventory, incompatible stock swaps and duplicate or stale requests left items and materials intact. An earlier Fabric build crafted the same part with a fallback preview.
+- Fabric uses separate locally installed gun-pack icons for the two stocks in the workbench, inventory and refit screen. With only the HK416D PNG missing, only that stock used the fallback. Without a pack, both used their fallback icons. Original assets were absent from both product JARs.
+- All 58 common tests passed. The same Java 21 Paper JAR passed the Paper 1.21.4 PDC round trip. Menu checks used internal game input. Physical keyboard and mouse input and the Paper 1.21.4 crafting screen remain unverified.
+- Tested Fabric JAR SHA-256: `7a29704538e50c6cec87e31b523e714d933df17d135013f8f6b256a0ad5ceda3`. Tested Paper JAR SHA-256: `dc5c52f814320a3dd69e17f4f6479305238a874b38987ce5c154ab5b2449ebac`.

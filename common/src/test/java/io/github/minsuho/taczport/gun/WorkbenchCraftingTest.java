@@ -168,6 +168,13 @@ class WorkbenchCraftingTest {
         assertEquals(WorkbenchSelection.Action.CRAFT, attachment.accept(stock));
         assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(stock));
         assertEquals(WorkbenchSelection.Action.SELECT, attachment.accept(token(attachment, 1)));
+        assertEquals(WorkbenchCrafting.HK416D_STOCK, attachment.recipe());
+        assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + GunType.HK416D_STOCK_ID, attachment.markers().get(2));
+        UUID hkCraft = token(attachment, 0);
+        assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(stock));
+        assertEquals(WorkbenchSelection.Action.CRAFT, attachment.accept(hkCraft));
+        assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(hkCraft));
+        assertEquals(WorkbenchSelection.Action.SELECT, attachment.accept(token(attachment, 1)));
         assertEquals(EXP3, attachment.recipe());
         assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(token(menu, 0)));
     }
@@ -192,6 +199,25 @@ class WorkbenchCraftingTest {
         var full = stock.plan(List.of(stack(IRON, 9), stack(LEATHER, 6), stack(null, 1)));
         assertEquals(NO_SPACE, full.status());
         assertArrayEquals(new int[3], full.take());
+    }
+
+    @Test
+    void hkStockUsesItsOwnMaterialsAndNeedsAnEmptyOutputSlot() {
+        var stock = WorkbenchCrafting.HK416D_STOCK;
+        assertEquals(EXP3.benchName, stock.benchName);
+        assertEquals(1, stock.resultCount);
+        var ready = stock.plan(List.of(stack(IRON, 16), stack(LEATHER, 5)));
+        assertEquals(READY, ready.status());
+        assertArrayEquals(new int[]{16, 5}, ready.take());
+        assertArrayEquals(new int[]{1, 0}, ready.put());
+
+        var shortage = stock.plan(List.of(stack(IRON, 15), stack(LEATHER, 5)));
+        assertEquals(MISSING_MATERIALS, shortage.status());
+        assertArrayEquals(new int[2], shortage.take());
+
+        var full = stock.plan(List.of(stack(IRON, 17), stack(LEATHER, 6)));
+        assertEquals(NO_SPACE, full.status());
+        assertArrayEquals(new int[2], full.take());
     }
 
     @Test

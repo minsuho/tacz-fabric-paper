@@ -12,6 +12,8 @@ public enum WorkbenchCrafting {
                     new Requirement(REDSTONE, 8), new Requirement(GLASS, 4))),
     M4A1_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.M4SS.itemName, 1,
             List.of(new Requirement(IRON, 8), new Requirement(LEATHER, 5))),
+    HK416D_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.HK_SLIM_LINE.itemName, 1,
+            List.of(new Requirement(IRON, 16), new Requirement(LEATHER, 5))),
     AMMO_556(AmmoType.NATO_556, "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
     AMMO_9MM(AmmoType.NINE_MM, "9mm 예비탄", 50,
@@ -88,7 +90,8 @@ public enum WorkbenchCrafting {
             case AMMO_9MM -> AMMO_50AE;
             case AMMO_50AE -> AMMO_556;
             case EXP3 -> M4A1_STOCK;
-            case M4A1_STOCK -> EXP3;
+            case M4A1_STOCK -> HK416D_STOCK;
+            case HK416D_STOCK -> EXP3;
         };
     }
 

@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 
 public final class WorkbenchSelection {
     public static final String AMMO_PREVIEW_MARKER = "taczport:ammo_preview/";
+    public static final String ATTACHMENT_PREVIEW_MARKER = "taczport:attachment_preview/";
     private final Predicate<GunType> available;
     private WorkbenchCrafting recipe;
     private UUID craftToken;
@@ -35,6 +36,9 @@ public final class WorkbenchSelection {
         String select = CraftClick.MARKER + selectToken;
         if (recipe.gunType != null && recipe.gunType.usesModelMarker()) {
             return List.of(craft, select, recipe.gunType.modelId);
+        }
+        if (recipe == WorkbenchCrafting.HK416D_STOCK) {
+            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunType.HK416D_STOCK_ID);
         }
         return recipe.ammoType == null ? List.of(craft, select)
                 : List.of(craft, select, AMMO_PREVIEW_MARKER + recipe.ammoType.packId);

@@ -237,11 +237,7 @@ final class GlockSingleplayerItems {
         return gunType == GunType.HK416D ? HK416D_STOCK_ITEM : STOCK_ITEM;
     }
 
-    static ItemStack stockItem() {
-        return stockItem(RifleStock.M4SS);
-    }
-
-    private static ItemStack stockItem(RifleStock stock) {
+    static ItemStack stockItem(RifleStock stock) {
         var item = new ItemStack(Items.BRICK);
         item.set(DataComponents.CUSTOM_NAME, Component.literal(stock.itemName));
         item.set(DataComponents.MAX_STACK_SIZE, 1);

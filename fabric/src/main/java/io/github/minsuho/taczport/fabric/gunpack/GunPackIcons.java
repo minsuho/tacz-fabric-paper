@@ -134,23 +134,27 @@ public final class GunPackIcons {
         if (stack.getCount() != 1) {
             return null;
         }
-        Icon icon;
-        if (stack.is(Items.AMETHYST_SHARD)) {
-            icon = Icon.EXP3;
-        } else if (stack.is(Items.BRICK)) {
-            icon = Icon.STOCK;
-        } else {
+        if (stack.is(Items.NETHER_BRICK)) {
+            var model = previewData(stack, screen, WorkbenchCrafting.EXP3);
+            return model != null && (WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + GunType.HK416D_STOCK_ID)
+                    .equals(model.getString(2)) ? Icon.HK_STOCK : null;
+        }
+        if (!stack.is(Items.AMETHYST_SHARD) && !stack.is(Items.BRICK)) {
             return null;
         }
+        Icon icon = stack.is(Items.AMETHYST_SHARD) ? Icon.EXP3 : Icon.STOCK;
         var custom = stack.get(DataComponents.CUSTOM_DATA);
-        if (custom != null) {
-            var data = custom.copyTag();
-            String attachment = data.contains("taczport_attachment")
-                    ? data.getStringOr("taczport_attachment", "")
-                    : data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:attachment", "");
-            return icon.assetId.equals(attachment) ? icon : null;
+        if (custom == null) {
+            return previewData(stack, screen, WorkbenchCrafting.EXP3) != null ? icon : null;
         }
-        return previewData(stack, screen, WorkbenchCrafting.EXP3) != null ? icon : null;
+        var data = custom.copyTag();
+        String attachment = data.contains("taczport_attachment")
+                ? data.getStringOr("taczport_attachment", "")
+                : data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:attachment", "");
+        if (stack.is(Items.BRICK) && GunType.HK416D_STOCK_ID.equals(attachment)) {
+            return Icon.HK_STOCK;
+        }
+        return icon.assetId.equals(attachment) ? icon : null;
     }
 
     private static Icon ammoIcon(ItemStack stack, Screen screen) {
@@ -204,6 +208,7 @@ public final class GunPackIcons {
     private enum Icon {
         EXP3(GunType.M4A1_OPTIC_ID, "attachment", 64),
         STOCK(GunType.M4A1_STOCK_ID, "attachment", 64),
+        HK_STOCK(GunType.HK416D_STOCK_ID, "attachment", 64),
         AMMO_556(AmmoType.NATO_556.packId, "ammo", 32),
         AMMO_9MM(AmmoType.NINE_MM.packId, "ammo", 32),
         AMMO_50AE(AmmoType.FIFTY_AE.packId, "ammo", 32),
