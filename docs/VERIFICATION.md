@@ -456,3 +456,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - An active casing cleared when the client left the world. The recordings were captured with the same first-person framing, with an original semi-auto sample and one approved shot at a time on the port. Local third-person presentation and physical input were untested.
 - All 55 shared tests passed. The Paper JAR matched the prior Paper 1.21.4 PDC test build byte for byte.
 - Tested Fabric JAR SHA-256: `9d7abb98bb0d275318430d0d88878ca798c2ac67a6ad22921854af9efbff9733`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.
+
+## HK416D first-person casing effect
+
+2026-12-15 · Baseline commit `aabd433d76f7262f35ce37e0e59fa0923e332527`
+
+- The original Forge TaCZ and updated port showed a casing moving out of the right side of the first-person view for each of three approved HK416D shots. Paper 26.4 and Fabric single-player confirmed the port's effect. M4A1 and HK416D share a casing resource and use their own locally loaded ejection poses.
+- Switching between the two guns and leaving the world cleared the previously active casing. The separate observer and no-pack profiles retained their existing effects.
+- All 55 shared tests passed. The Paper JAR matched the prior 1.21.4 test build byte for byte. Physical input and the shooter's third-person view were untested.
+- Tested Fabric JAR SHA-256: `63518578702fbd1e9de4a4703e06557ce9ddeede277a1d01809be96d423a5b8c`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.

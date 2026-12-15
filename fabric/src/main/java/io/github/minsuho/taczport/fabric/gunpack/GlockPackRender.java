@@ -101,7 +101,7 @@ public final class GlockPackRender {
             }
             GunPackIcons.close(client);
             GlockPackAudio.clear(client);
-            M4A1ShellRender.close(client);
+            GunPackShellRender.close(client);
         });
     }
 
@@ -135,7 +135,6 @@ public final class GlockPackRender {
         if (rifle != null) {
             loadOptic(client, directory, rifle.model());
             loadStock(client, directory, rifle.model());
-            M4A1ShellRender.load(client, directory, rifle.model());
         }
     }
 
@@ -154,6 +153,9 @@ public final class GlockPackRender {
             client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
             MODELS.put(gunType, new LoadedModel(loaded, textureId, texture));
             GlockPackAudio.load(directory, gunType);
+            if (gunType == GunType.M4A1 || gunType == GunType.HK416D) {
+                GunPackShellRender.load(client, directory, gunType, loaded);
+            }
             LOGGER.info("Loaded external TaCZ {}: {} bones, {} clips, {}x{} UV atlas, {}x PNG scale",
                     gunType.displayName, loaded.bones().size(), loaded.clips().size(), loaded.textureWidth(),
                     loaded.textureHeight(), atlasScale);
@@ -363,7 +365,7 @@ public final class GlockPackRender {
 
     public static void clear() {
         VIEWS.clear();
-        M4A1ShellRender.clear();
+        GunPackShellRender.clear();
     }
 
     public static void expire() {
@@ -374,19 +376,19 @@ public final class GlockPackRender {
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
         LoadedModel loaded = MODELS.get(gunType);
         View previous = VIEWS.get(snapshot.entityId());
-        if (own && (gunType != GunType.M4A1 || !snapshot.equipped()
-                || (previous != null && previous.snapshot.equipment() != snapshot.equipment()))) {
-            M4A1ShellRender.clear();
+        if (own && (!snapshot.equipped() || previous == null || previous.gunType != gunType
+                || previous.snapshot.equipment() != snapshot.equipment())) {
+            GunPackShellRender.clear();
         }
         if (!snapshot.equipped() || loaded == null) {
             VIEWS.remove(snapshot.entityId());
             return;
         }
-        if (own && gunType == GunType.M4A1 && snapshot.effect() == Effect.SHOT
-                && (previous == null || previous.snapshot.equipment() != snapshot.equipment()
+        if (own && snapshot.effect() == Effect.SHOT
+                && (previous == null || previous.gunType != gunType || previous.snapshot.equipment() != snapshot.equipment()
                 || previous.snapshot.effect() != Effect.SHOT || previous.snapshot.magazine() != snapshot.magazine()
                 || previous.snapshot.chambered() != snapshot.chambered())) {
-            M4A1ShellRender.onShot(now);
+            GunPackShellRender.onShot(gunType, now);
         }
         if (previous == null || previous.gunType != gunType || previous.snapshot.equipment() != snapshot.equipment()) {
             previous = new View(gunType, loaded, snapshot, "draw", now, new Aim(0f, now), false, false, null, now);
@@ -477,9 +479,7 @@ public final class GlockPackRender {
         applyFirstPersonKick(poses, shotKick(view, now) * Mth.lerp(frame.aim, 1f, .56f));
         placeFirstPerson(frame, poses);
         submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded, true);
-        if (view.gunType == GunType.M4A1) {
-            M4A1ShellRender.render(frame.model, transforms, poses, collector, light, !frame.leftHanded, now);
-        }
+        GunPackShellRender.render(view.gunType, frame.model, transforms, poses, collector, light, !frame.leftHanded, now);
         if (!player.isInvisible()) {
             submitArm(frame, transforms, poses, collector, player, avatar, HumanoidArm.LEFT, frame.model.leftArm(), light);
             submitArm(frame, transforms, poses, collector, player, avatar, HumanoidArm.RIGHT, frame.model.rightArm(), light);
