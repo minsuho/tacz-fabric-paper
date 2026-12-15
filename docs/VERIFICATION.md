@@ -325,3 +325,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - The attachment workbench now offers EXP3 and the M4A1 stock. One stock costs eight iron ingots and five leather and occupies one inventory slot. Survival tests on Paper 26.4 and Fabric 26.4 single-player crafted both attachments, exchanged stocks, and preserved the returned item's metadata after a restart or world reopen.
 - Missing resources, a full inventory, and stale or duplicate requests preserved inventory. All 39 shared tests passed. The same Java 21 plugin loaded and passed PDC round trips on Paper 1.21.4. Physical input and the Paper 1.21.4 menu were untested.
 - Tested Fabric JAR SHA-256: `bbe647502a3b14e6b008f529ff451490e7edefc3bcc8ef116758ceecf06643f1`. Tested Paper JAR SHA-256: `2888043449530edd84ae30e06441be9ffe1e4ff3f21f44dcda55be100efcfbe1`.
+
+## Local attachment icons in the game menus
+
+2026-12-15 · Baseline commit `7bdb44a5b5a4d749b471d903d70d72ea51d15c7c`
+
+- Fabric showed the local TaCZ EXP3 and M4A1 stock icons in the attachment workbench, M4A1 refit slots, and inventory. Paper 26.4 and Fabric single-player covered crafting, attachment, recovery, and reconnect or world reopen. Ordinary bricks and amethyst shards retained their icons and counts, and recovered parts retained their names and descriptions.
+- The previous client or a missing pack showed the standard item icons. With only the stock PNG missing, the stock used its standard icon and EXP3 retained the pack icon. No upstream textures were added to the product.
+- All 39 shared tests passed. The Paper JAR matched the previous Paper 1.21.4 PDC test build byte for byte. Physical input was untested.
+- Tested Fabric JAR SHA-256: `f6194cd20ef3b0ce9b57fb18788b9a0c431d8f0d8eb97b36a2b04d90fa99720a`. Tested Paper JAR SHA-256: `2888043449530edd84ae30e06441be9ffe1e4ff3f21f44dcda55be100efcfbe1`.

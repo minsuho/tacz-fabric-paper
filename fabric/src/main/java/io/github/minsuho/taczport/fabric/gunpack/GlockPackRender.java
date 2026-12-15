@@ -88,6 +88,7 @@ public final class GlockPackRender {
                 stock.texture().close();
                 stock = null;
             }
+            AttachmentPackIcons.close(client);
             GlockPackAudio.clear(client);
         });
     }
@@ -98,6 +99,7 @@ public final class GlockPackRender {
             LOGGER.info("No external TaCZ gun pack installed. Using the development item model.");
             return;
         }
+        AttachmentPackIcons.load(client, directory);
         for (GunType gunType : GunType.values()) {
             load(client, directory, gunType);
         }
@@ -171,7 +173,7 @@ public final class GlockPackRender {
         }
     }
 
-    private static TextureResources attachmentTexture(Path path, int width, int height, String label) throws IOException {
+    static TextureResources attachmentTexture(Path path, int width, int height, String label) throws IOException {
         try (var stream = new BufferedInputStream(Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS))) {
             checkPng(stream, width, height, true);
             try (NativeImage image = NativeImage.read(stream)) {
