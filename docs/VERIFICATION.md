@@ -317,3 +317,11 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - A restart or world reopen preserved the gun ID, EXP3, ammunition, and fire mode. Guests in the integrated world saw the stock disappear and return. A client missing the stock texture used the built-in model for an installed stock and rendered an empty slot as empty. The previous Fabric client rendered the empty slot with the OEM model.
 - All 38 shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 1.21.4. A test driver used the game menu and request path. Physical input and the Paper 1.21.4 refit screen were untested.
 - Tested Fabric JAR SHA-256: `b7aefdf05976457879210a9376b3dd00fbcf7f7ac1e4bda252698abe3ea9b046`. Tested Paper JAR SHA-256: `68663aecfe16f820025e6b554ca6d7463882e9f7d3fddeb5b3e3876c50bab545`.
+
+## Crafting the M4A1 stock
+
+2026-12-15 · Baseline commit `81cc745acca5cb3ad39a19cb81805ab887fc0a02`
+
+- The attachment workbench now offers EXP3 and the M4A1 stock. One stock costs eight iron ingots and five leather and occupies one inventory slot. Survival tests on Paper 26.4 and Fabric 26.4 single-player crafted both attachments, exchanged stocks, and preserved the returned item's metadata after a restart or world reopen.
+- Missing resources, a full inventory, and stale or duplicate requests preserved inventory. All 39 shared tests passed. The same Java 21 plugin loaded and passed PDC round trips on Paper 1.21.4. Physical input and the Paper 1.21.4 menu were untested.
+- Tested Fabric JAR SHA-256: `bbe647502a3b14e6b008f529ff451490e7edefc3bcc8ef116758ceecf06643f1`. Tested Paper JAR SHA-256: `2888043449530edd84ae30e06441be9ffe1e4ff3f21f44dcda55be100efcfbe1`.

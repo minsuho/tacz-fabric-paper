@@ -217,7 +217,7 @@ final class GlockItems {
         return stock != M4A1Stock.M4SS && data.has(STOCK_ITEM) ? null : stock;
     }
 
-    private ItemStack stockItem() {
+    ItemStack stockItem() {
         var item = new ItemStack(Material.BRICK);
         var meta = item.getItemMeta();
         meta.displayName(Component.text(M4A1Stock.ITEM_NAME));

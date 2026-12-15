@@ -218,7 +218,7 @@ final class GlockSingleplayerItems {
         return stock != M4A1Stock.M4SS && data.contains(STOCK_ITEM) ? null : stock;
     }
 
-    private static ItemStack stockItem() {
+    static ItemStack stockItem() {
         var item = new ItemStack(Items.BRICK);
         item.set(DataComponents.CUSTOM_NAME, Component.literal(M4A1Stock.ITEM_NAME));
         item.set(DataComponents.MAX_STACK_SIZE, 1);

@@ -9,6 +9,8 @@ public enum WorkbenchCrafting {
     EXP3("attachment_workbench", "Attachment Workbench", "부착물 제작대", "EXP3 HCOG", 1,
             List.of(new Requirement(IRON, 14), new Requirement(GOLD, 5),
                     new Requirement(REDSTONE, 8), new Requirement(GLASS, 4))),
+    M4A1_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, M4A1Stock.ITEM_NAME, 1,
+            List.of(new Requirement(IRON, 8), new Requirement(LEATHER, 5))),
     AMMO_556(GunType.M4A1, "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
     AMMO_9MM(GunType.GLOCK_17, "9mm 예비탄", 50,
@@ -81,7 +83,8 @@ public enum WorkbenchCrafting {
             case AMMO_556 -> AMMO_9MM;
             case AMMO_9MM -> AMMO_50AE;
             case AMMO_50AE -> AMMO_556;
-            case EXP3 -> null;
+            case EXP3 -> M4A1_STOCK;
+            case M4A1_STOCK -> EXP3;
         };
     }
 
@@ -95,6 +98,7 @@ public enum WorkbenchCrafting {
 
     public enum Material {
         IRON("minecraft:iron_ingot"),
+        LEATHER("minecraft:leather"),
         GOLD("minecraft:gold_ingot"),
         REDSTONE("minecraft:redstone"),
         GLASS("minecraft:glass"),
@@ -118,6 +122,7 @@ public enum WorkbenchCrafting {
         public static Material of(String item) {
             return switch (item) {
                 case "minecraft:iron_ingot" -> IRON;
+                case "minecraft:leather" -> LEATHER;
                 case "minecraft:gold_ingot" -> GOLD;
                 case "minecraft:redstone" -> REDSTONE;
                 case "minecraft:copper_ingot" -> COPPER;

@@ -251,6 +251,7 @@ final class PaperWorkbench implements Listener {
     private ItemStack outputFor(WorkbenchCrafting recipe) {
         return switch (recipe) {
             case EXP3 -> guns.optic();
+            case M4A1_STOCK -> guns.stockItem();
             case AMMO_556, AMMO_9MM, AMMO_50AE -> guns.ammo(recipe.ammoType, recipe.resultCount);
             case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Material.PAPER);
         };

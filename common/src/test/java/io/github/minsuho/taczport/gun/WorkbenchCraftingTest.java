@@ -151,8 +151,41 @@ class WorkbenchCraftingTest {
         assertEquals(M4A1, menu.recipe());
 
         var attachment = new WorkbenchSelection(EXP3);
-        assertEquals(1, attachment.markers().size());
+        assertEquals(2, attachment.markers().size());
+        UUID oldExp3 = token(attachment, 0);
+        UUID switchToStock = token(attachment, 1);
+        assertEquals(WorkbenchSelection.Action.SELECT, attachment.accept(switchToStock));
+        assertEquals(WorkbenchCrafting.M4A1_STOCK, attachment.recipe());
+        assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(oldExp3));
+        assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(switchToStock));
+        UUID stock = token(attachment, 0);
+        assertEquals(WorkbenchSelection.Action.CRAFT, attachment.accept(stock));
+        assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(stock));
+        assertEquals(WorkbenchSelection.Action.SELECT, attachment.accept(token(attachment, 1)));
+        assertEquals(EXP3, attachment.recipe());
         assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(token(menu, 0)));
+    }
+
+    @Test
+    void craftStockUsesLeatherAndRequiresRoomForOneSeparateItem() {
+        var stock = WorkbenchCrafting.M4A1_STOCK;
+        assertEquals(EXP3.benchName, stock.benchName);
+        assertEquals(EXP3, WorkbenchCrafting.forBench(stock.benchName));
+        assertEquals(1, stock.resultCount);
+        assertEquals(LEATHER, WorkbenchCrafting.Material.of("minecraft:leather"));
+
+        var exact = stock.plan(List.of(stack(IRON, 9), stack(LEATHER, 5), stack(null, 1)));
+        assertEquals(READY, exact.status());
+        assertArrayEquals(new int[]{8, 5, 0}, exact.take());
+        assertArrayEquals(new int[]{0, 1, 0}, exact.put());
+
+        var shortage = stock.plan(List.of(stack(IRON, 8), stack(LEATHER, 4), stack(null, 0)));
+        assertEquals(MISSING_MATERIALS, shortage.status());
+        assertArrayEquals(new int[3], shortage.take());
+
+        var full = stock.plan(List.of(stack(IRON, 9), stack(LEATHER, 6), stack(null, 1)));
+        assertEquals(NO_SPACE, full.status());
+        assertArrayEquals(new int[3], full.take());
     }
 
     @Test

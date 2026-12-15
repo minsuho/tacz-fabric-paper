@@ -161,6 +161,7 @@ final class FabricWorkbench extends HopperMenu {
     private static ItemStack outputFor(WorkbenchCrafting recipe) {
         return switch (recipe) {
             case EXP3 -> GlockSingleplayerItems.optic();
+            case M4A1_STOCK -> GlockSingleplayerItems.stockItem();
             case AMMO_556, AMMO_9MM, AMMO_50AE -> GlockSingleplayerItems.ammo(recipe.ammoType, recipe.resultCount);
             case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Items.PAPER);
         };
