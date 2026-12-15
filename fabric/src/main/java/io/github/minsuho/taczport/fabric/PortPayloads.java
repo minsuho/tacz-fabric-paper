@@ -178,17 +178,17 @@ final class PortPayloads {
     }
 
     record GunPayload(Type<GunPayload> type, GlockProtocol.AudioState state) implements CustomPacketPayload {
-        static final Type<GunPayload> M4A1_MUZZLE_SHOT = new Type<>(Identifier.parse(GlockProtocol.M4A1_MUZZLE_SHOT_CHANNEL));
         static final Map<GunType, Channels> CHANNELS;
 
         static {
             var channels = new EnumMap<GunType, Channels>(GunType.class);
             GlockProtocol.GUN_CHANNELS.forEach((gunType, ids) -> channels.put(gunType, new Channels(
-                    new Type<>(Identifier.parse(ids.state())), new Type<>(Identifier.parse(ids.audio())))));
+                    new Type<>(Identifier.parse(ids.state())), new Type<>(Identifier.parse(ids.audio())),
+                    ids.muzzle() == null ? null : new Type<>(Identifier.parse(ids.muzzle())))));
             CHANNELS = Map.copyOf(channels);
         }
 
-        record Channels(Type<GunPayload> state, Type<GunPayload> audio) {
+        record Channels(Type<GunPayload> state, Type<GunPayload> audio, Type<GunPayload> muzzle) {
         }
 
         static StreamCodec<RegistryFriendlyByteBuf, GunPayload> codec(Type<GunPayload> type, GunType gunType) {

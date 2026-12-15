@@ -112,6 +112,7 @@ final class GlockSingleplayer {
                         .then(Commands.literal("give").executes(context -> give(context.getSource(), GunType.GLOCK_17)))
                         .then(Commands.literal("give-deagle").executes(context -> give(context.getSource(), GunType.DEAGLE)))
                         .then(Commands.literal("give-m4a1").executes(context -> give(context.getSource(), GunType.M4A1)))
+                        .then(Commands.literal("give-hk416d").executes(context -> give(context.getSource(), GunType.HK416D)))
                         .then(Commands.literal("give-exp3").executes(context -> giveOptic(context.getSource())))
                         .then(Commands.literal("attach-exp3").executes(context -> setOptic(context.getSource(), true)))
                         .then(Commands.literal("detach-exp3").executes(context -> setOptic(context.getSource(), false)))
@@ -243,7 +244,7 @@ final class GlockSingleplayer {
     }
 
     private static boolean supportsMode(ServerPlayer player, GlockState gun) {
-        return gun.gunType() == GunType.M4A1 && ServerPlayNetworking.canSend(player, M4A1ModePayload.TYPE);
+        return gun.gunType().hasFireSelector() && ServerPlayNetworking.canSend(player, M4A1ModePayload.TYPE);
     }
 
     private void sendMode(ServerPlayer player, GlockState gun) {
@@ -281,7 +282,7 @@ final class GlockSingleplayer {
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z, 6, .12, .12, .12, .08);
         }
         Vec3 flash = eye.add(direction.scale(.65)).add(0, -.22, 0);
-        if (gun.gunType() == GunType.M4A1 && canUseM4A1Muzzle(player)) {
+        if (canUseMuzzle(player, GunPayload.CHANNELS.get(gun.gunType()))) {
             for (ServerPlayer other : level.players()) {
                 if (other != player) {
                     level.sendParticles(other, ParticleTypes.FLAME, false, false,
@@ -295,9 +296,10 @@ final class GlockSingleplayer {
         publish(player, next, Effect.SHOT, AudioCue.START);
     }
 
-    private static boolean canUseM4A1Muzzle(ServerPlayer player) {
-        return player.getOffhandItem().isEmpty() && !player.isFallFlying() && !player.isSwimming() && !player.isSleeping()
-                && ServerPlayNetworking.canSend(player, GunPayload.M4A1_MUZZLE_SHOT);
+    private static boolean canUseMuzzle(ServerPlayer player, GunPayload.Channels channels) {
+        return channels != null && channels.muzzle() != null
+                && player.getOffhandItem().isEmpty() && !player.isFallFlying() && !player.isSwimming() && !player.isSleeping()
+                && ServerPlayNetworking.canSend(player, channels.muzzle());
     }
 
     private void publish(ServerPlayer player, GlockState gun, Effect effect, AudioCue cue) {
@@ -313,8 +315,8 @@ final class GlockSingleplayer {
                 return;
             }
             boolean audio = cue != null && ServerPlayNetworking.canSend(player, channels.audio());
-            boolean muzzle = gun.gunType() == GunType.M4A1 && effect == Effect.SHOT && canUseM4A1Muzzle(player);
-            var channel = muzzle ? GunPayload.M4A1_MUZZLE_SHOT : audio ? channels.audio() : channels.state();
+            boolean muzzle = effect == Effect.SHOT && canUseMuzzle(player, channels);
+            var channel = muzzle ? channels.muzzle() : audio ? channels.audio() : channels.state();
             ServerPlayNetworking.send(player, new GunPayload(channel, new AudioState(snapshot, muzzle && !audio ? null : cue)));
             if (audio) {
                 return;

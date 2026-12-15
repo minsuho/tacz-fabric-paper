@@ -14,7 +14,7 @@ public final class GunModels {
 
     static {
         for (GunType gunType : GunType.values()) {
-            IDS.put(gunType, Identifier.parse(gunType.modelId));
+            IDS.put(gunType, Identifier.parse(gunType.itemModelId()));
         }
     }
 
@@ -26,7 +26,9 @@ public final class GunModels {
     }
 
     public static boolean matches(ItemStack item, GunType gunType) {
-        return gunType != null && id(gunType).equals(item.get(DataComponents.ITEM_MODEL));
+        return gunType != null && id(gunType).equals(item.get(DataComponents.ITEM_MODEL))
+                && (gunType != GunType.HK416D || item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
+                        .strings().contains(GunType.HK416D.modelId));
     }
 
     public static boolean hasM4A1Optic(ItemStack item) {

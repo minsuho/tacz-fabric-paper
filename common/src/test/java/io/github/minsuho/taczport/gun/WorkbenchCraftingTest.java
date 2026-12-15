@@ -148,6 +148,9 @@ class WorkbenchCraftingTest {
         assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
         assertEquals(WorkbenchCrafting.DEAGLE, menu.recipe());
         assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
+        assertEquals(WorkbenchCrafting.HK416D, menu.recipe());
+        assertEquals(GunType.HK416D.modelId, menu.markers().get(2));
+        assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
         assertEquals(M4A1, menu.recipe());
 
         var attachment = new WorkbenchSelection(EXP3);

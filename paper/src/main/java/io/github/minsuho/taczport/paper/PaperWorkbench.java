@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.paper;
 
+import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchKind;
@@ -118,7 +119,8 @@ final class PaperWorkbench implements Listener {
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);
         if (event.getHand() == EquipmentSlot.HAND && canUse(event.getPlayer(), block)) {
-            var menu = new Menu(block, recipe);
+            var menu = new Menu(block, recipe,
+                    event.getPlayer().getListeningPluginChannels().contains(GlockProtocol.HK416D_STATE_CHANNEL));
             display(menu, plan(menu, event.getPlayer().getInventory().getStorageContents()));
             if (event.getPlayer().openInventory(menu.inventory) != null) {
                 openMenus.computeIfAbsent(block, ignored -> new HashSet<>()).add(menu);
@@ -301,7 +303,7 @@ final class PaperWorkbench implements Listener {
         ItemStack result = item(menu.output.getType(), recipe.resultCount, Component.text(recipe.resultName + " 제작"));
         var meta = result.getItemMeta();
         if (recipe.gunType != null) {
-            meta.setItemModel(NamespacedKey.fromString(recipe.gunType.modelId));
+            meta.setItemModel(NamespacedKey.fromString(recipe.gunType.itemModelId()));
         }
         String next = menu.selection.nextRecipeName();
         if (next != null) {
@@ -342,7 +344,7 @@ final class PaperWorkbench implements Listener {
             case EXP3 -> guns.optic();
             case M4A1_STOCK -> guns.stockItem();
             case AMMO_556, AMMO_9MM, AMMO_50AE -> guns.ammo(recipe.ammoType, recipe.resultCount);
-            case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Material.PAPER);
+            case M4A1, GLOCK_17, DEAGLE, HK416D -> new ItemStack(Material.PAPER);
         };
     }
 
@@ -353,10 +355,10 @@ final class PaperWorkbench implements Listener {
         ItemStack output;
         final Inventory inventory;
 
-        Menu(Block block, WorkbenchCrafting recipe) {
+        Menu(Block block, WorkbenchCrafting recipe, boolean hk416dAvailable) {
             this.block = block;
             this.bench = recipe;
-            selection = new WorkbenchSelection(recipe);
+            selection = new WorkbenchSelection(recipe, hk416dAvailable);
             output = outputFor(recipe);
             inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(recipe.title));
         }

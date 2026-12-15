@@ -66,15 +66,15 @@ public final class GlockClient {
                 ClientPlayNetworking.registerGlobalReceiver(channels.state(),
                         (payload, context) -> onGunState(context.client(), gunType, payload.state(), false)));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
-            if (GlockPackRender.hasM4A1Muzzle()) {
-                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GunPayload.M4A1_MUZZLE_SHOT, (payload, context) -> {
-                    var packet = payload.state();
-                    if (packet != null && packet.snapshot().equipped() && packet.snapshot().effect() == Effect.SHOT) {
-                        onState(context.client(), GunType.M4A1, packet.snapshot(), packet.cue(), packet.cue() != null, true);
-                    }
-                });
-            }
             PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) -> {
+                if (channels.muzzle() != null && GlockPackRender.hasMuzzle(gunType)) {
+                    ClientPlayNetworking.registerGlobalReceiver(channels.muzzle(), (payload, context) -> {
+                        var packet = payload.state();
+                        if (packet != null && packet.snapshot().equipped() && packet.snapshot().effect() == Effect.SHOT) {
+                            onState(context.client(), gunType, packet.snapshot(), packet.cue(), packet.cue() != null, true);
+                        }
+                    });
+                }
                 if (GlockPackAudio.isReady(gunType)) {
                     ClientPlayNetworking.registerGlobalReceiver(channels.audio(),
                             (payload, context) -> onGunState(context.client(), gunType, payload.state(), true));
@@ -236,10 +236,10 @@ public final class GlockClient {
 
     private void onMode(ModeState value) {
         if (value != null && value.session().equals(session) && own != null
-                && own.equipment() == value.equipment() && ownGunType == GunType.M4A1) {
+                && own.equipment() == value.equipment() && ownGunType != null && ownGunType.hasFireSelector()) {
             fireMode = value.mode();
             triggerEquipment = 0;
-            LOGGER.info("M4A1 fire mode {} equipment={}", fireMode, value.equipment());
+            LOGGER.info("{} fire mode {} equipment={}", ownGunType.displayName, fireMode, value.equipment());
         }
     }
 

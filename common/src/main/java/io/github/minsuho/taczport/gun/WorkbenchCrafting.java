@@ -20,7 +20,8 @@ public enum WorkbenchCrafting {
     M4A1(GunType.M4A1, List.of(new Requirement(IRON, 38), new Requirement(LAPIS, 6), new Requirement(LOG, 8))),
     GLOCK_17(GunType.GLOCK_17, List.of(new Requirement(IRON, 16))),
     DEAGLE(GunType.DEAGLE, List.of(new Requirement(DIAMOND, 2), new Requirement(GOLD, 6),
-            new Requirement(IRON, 42), new Requirement(BLAZE_ROD, 1)));
+            new Requirement(IRON, 42), new Requirement(BLAZE_ROD, 1))),
+    HK416D(GunType.HK416D, List.of(new Requirement(GOLD, 16), new Requirement(IRON, 64), new Requirement(QUARTZ, 8)));
 
     public static final int RESULT_SLOT = 4;
     public static final double MAX_DISTANCE_SQUARED = 64;
@@ -71,15 +72,15 @@ public enum WorkbenchCrafting {
     }
 
     public GlockState craftGun() {
-        return new GlockState(UUID.randomUUID(), 0, false, gunType,
-                gunType == GunType.M4A1 ? FireMode.AUTO : FireMode.SEMI);
+        return new GlockState(UUID.randomUUID(), 0, false, gunType, gunType.defaultMode());
     }
 
-    WorkbenchCrafting nextRecipe() {
+    WorkbenchCrafting nextRecipe(boolean hk416dAvailable) {
         return switch (this) {
             case M4A1 -> GLOCK_17;
             case GLOCK_17 -> DEAGLE;
-            case DEAGLE -> M4A1;
+            case DEAGLE -> hk416dAvailable ? HK416D : M4A1;
+            case HK416D -> M4A1;
             case AMMO_556 -> AMMO_9MM;
             case AMMO_9MM -> AMMO_50AE;
             case AMMO_50AE -> AMMO_556;
@@ -107,7 +108,8 @@ public enum WorkbenchCrafting {
         LAPIS("minecraft:lapis_lazuli"),
         LOG("minecraft:oak_log"),
         DIAMOND("minecraft:diamond"),
-        BLAZE_ROD("minecraft:blaze_rod");
+        BLAZE_ROD("minecraft:blaze_rod"),
+        QUARTZ("minecraft:quartz");
 
         private final String item;
 
@@ -130,6 +132,7 @@ public enum WorkbenchCrafting {
                 case "minecraft:lapis_lazuli" -> LAPIS;
                 case "minecraft:diamond" -> DIAMOND;
                 case "minecraft:blaze_rod" -> BLAZE_ROD;
+                case "minecraft:quartz" -> QUARTZ;
                 case "minecraft:glass", "minecraft:tinted_glass" -> GLASS;
                 default -> item.startsWith("minecraft:") && item.endsWith("_stained_glass") ? GLASS : null;
             };

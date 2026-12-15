@@ -13,14 +13,16 @@ record PackAnimation(float duration, Map<String, Channels> bones) {
     private static final Vector3f ZERO = new Vector3f();
     private static final Vector3f ONE = new Vector3f(1);
 
-    static PackAnimation read(JsonObject object) {
+    static PackAnimation read(JsonObject object, boolean staticPose) {
         Map<String, Channels> bones = new HashMap<>();
         for (var entry : object.getAsJsonObject("bones").entrySet()) {
             JsonObject bone = entry.getValue().getAsJsonObject();
             bones.put(entry.getKey(), new Channels(
                     Track.read(bone.get("position")), Track.read(bone.get("rotation")), Track.read(bone.get("scale"))));
         }
-        float length = GunPackModel.number(object.get("animation_length"));
+        // Some official static poses omit a duration. The idle pose is sampled at frame zero.
+        float length = staticPose && !object.has("animation_length") ? 1f
+                : GunPackModel.number(object.get("animation_length"));
         if (length <= 0 || length > 60) {
             throw new IllegalArgumentException("Invalid animation length");
         }

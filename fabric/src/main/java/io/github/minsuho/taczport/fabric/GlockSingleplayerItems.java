@@ -28,6 +28,7 @@ final class GlockSingleplayerItems {
     private static final String STATE = "taczport_glock";
     private static final String AMMO = "taczport_glock_ammo";
     private static final String FIRE_MODE = "taczport_m4a1_fire_mode";
+    private static final String HK416D_FIRE_MODE = "taczport_hk416d_fire_mode";
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
@@ -45,6 +46,10 @@ final class GlockSingleplayerItems {
         GunType gunType = state.gunType();
         ItemStack item = new ItemStack(Items.PAPER);
         item.set(DataComponents.ITEM_MODEL, GunModels.id(gunType));
+        if (gunType == GunType.HK416D) {
+            item.set(DataComponents.CUSTOM_MODEL_DATA,
+                    new CustomModelData(List.of(), List.of(), List.of(GunType.HK416D.modelId), List.of()));
+        }
         item.set(DataComponents.MAX_STACK_SIZE, 1);
         item.set(DataComponents.CUSTOM_NAME, Component.literal(gunType.displayName));
         write(item, state);
@@ -98,8 +103,9 @@ final class GlockSingleplayerItems {
                 || (chamber != 0 && chamber != 1)) {
             return null;
         }
-        FireMode mode = gunType == GunType.M4A1 && root.contains(FIRE_MODE)
-                ? FireMode.fromCode(root.getByte(FIRE_MODE).orElse((byte) -1)) : FireMode.SEMI;
+        String modeKey = gunType == GunType.HK416D ? HK416D_FIRE_MODE : FIRE_MODE;
+        FireMode mode = gunType.hasFireSelector() && root.contains(modeKey)
+                ? FireMode.fromCode(root.getByte(modeKey).orElse((byte) -1)) : FireMode.SEMI;
         boolean optic = gunType == GunType.M4A1 && root.contains(OPTIC);
         if (mode == null || (optic && !GunType.M4A1_OPTIC_ID.equals(root.getStringOr(OPTIC, "")))) {
             return null;
@@ -116,8 +122,11 @@ final class GlockSingleplayerItems {
         tag.putBoolean("chamber", state.chambered());
         CustomData.update(DataComponents.CUSTOM_DATA, item, data -> {
             data.put(STATE, tag);
+            if (state.gunType().hasFireSelector()) {
+                String modeKey = state.gunType() == GunType.HK416D ? HK416D_FIRE_MODE : FIRE_MODE;
+                data.putByte(modeKey, (byte) state.fireMode().ordinal());
+            }
             if (state.gunType() == GunType.M4A1) {
-                data.putByte(FIRE_MODE, (byte) state.fireMode().ordinal());
                 if (state.optic()) {
                     data.putString(OPTIC, GunType.M4A1_OPTIC_ID);
                 } else {

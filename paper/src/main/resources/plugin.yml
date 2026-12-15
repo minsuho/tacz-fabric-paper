@@ -7,7 +7,7 @@ website: https://github.com/minsuho/tacz-fabric-paper
 commands:
   taczport:
     description: Checks the port and its item storage on this server
-    usage: "/taczport <status|verify|probe|inspect|verify-glock|give <player>|give-deagle <player>|give-m4a1 <player>|give-exp3 <player>|glock-status <player>|attach-exp3 <player>|detach-exp3 <player>>"
+    usage: "/taczport <status|verify|probe|inspect|verify-glock|give <player>|give-deagle <player>|give-m4a1 <player>|give-hk416d <player>|give-exp3 <player>|glock-status <player>|attach-exp3 <player>|detach-exp3 <player>>"
     permission: taczport.verify
   taczrefit:
     description: Opens the held M4A1 refit menu

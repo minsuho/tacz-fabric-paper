@@ -1,6 +1,5 @@
 package io.github.minsuho.taczport.fabric;
 
-import io.github.minsuho.taczport.gun.GunType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
@@ -24,9 +23,10 @@ public final class PortNetworking implements ModInitializer {
         PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) -> {
             outbound.register(channels.state(), PortPayloads.GunPayload.codec(channels.state(), gunType));
             outbound.register(channels.audio(), PortPayloads.GunPayload.codec(channels.audio(), gunType));
+            if (channels.muzzle() != null) {
+                outbound.register(channels.muzzle(), PortPayloads.GunPayload.codec(channels.muzzle(), gunType));
+            }
         });
-        var muzzleShot = PortPayloads.GunPayload.M4A1_MUZZLE_SHOT;
-        outbound.register(muzzleShot, PortPayloads.GunPayload.codec(muzzleShot, GunType.M4A1));
         GlockSingleplayer.register();
         FabricWorkbench.register();
     }

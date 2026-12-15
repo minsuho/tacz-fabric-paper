@@ -26,6 +26,7 @@ final class GlockItems {
     private static final NamespacedKey STATE = key("glock_state");
     private static final NamespacedKey AMMO = key("glock_ammo");
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
+    private static final NamespacedKey HK416D_FIRE_MODE = key("hk416d_fire_mode");
     private static final NamespacedKey OPTIC = key("m4a1_optic");
     private static final NamespacedKey STOCK = key("m4a1_stock");
     private static final NamespacedKey STOCK_ITEM = key("m4a1_stock_item");
@@ -36,7 +37,12 @@ final class GlockItems {
         ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text(state.gunType().displayName + " (개발용 임시 모델)"));
-        meta.setItemModel(NamespacedKey.fromString(state.gunType().modelId));
+        meta.setItemModel(NamespacedKey.fromString(state.gunType().itemModelId()));
+        if (state.gunType() == GunType.HK416D) {
+            var model = meta.getCustomModelDataComponent();
+            model.setStrings(java.util.List.of(GunType.HK416D.modelId));
+            meta.setCustomModelDataComponent(model);
+        }
         meta.setMaxStackSize(1);
         item.setItemMeta(meta);
         write(item, state);
@@ -73,11 +79,12 @@ final class GlockItems {
             return null;
         }
         FireMode mode = FireMode.SEMI;
-        if (gunType == GunType.M4A1 && item.getPersistentDataContainer().has(FIRE_MODE)) {
-            if (!item.getPersistentDataContainer().has(FIRE_MODE, PersistentDataType.BYTE)) {
+        NamespacedKey modeKey = gunType == GunType.HK416D ? HK416D_FIRE_MODE : FIRE_MODE;
+        if (gunType.hasFireSelector() && item.getPersistentDataContainer().has(modeKey)) {
+            if (!item.getPersistentDataContainer().has(modeKey, PersistentDataType.BYTE)) {
                 return null;
             }
-            mode = FireMode.fromCode(item.getPersistentDataContainer().getOrDefault(FIRE_MODE, PersistentDataType.BYTE, (byte) -1));
+            mode = FireMode.fromCode(item.getPersistentDataContainer().getOrDefault(modeKey, PersistentDataType.BYTE, (byte) -1));
         }
         boolean optic = gunType == GunType.M4A1 && item.getPersistentDataContainer().has(OPTIC);
         if (mode == null || (optic && (!item.getPersistentDataContainer().has(OPTIC, PersistentDataType.STRING)
@@ -93,8 +100,11 @@ final class GlockItems {
         meta.getPersistentDataContainer().set(STATE, PersistentDataType.BYTE_ARRAY, ByteBuffer.allocate(STATE_BYTES)
                 .put((byte) state.gunType().storageTag).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits())
                 .put((byte) state.magazine()).put((byte) (state.chambered() ? 1 : 0)).array());
+        if (state.gunType().hasFireSelector()) {
+            NamespacedKey modeKey = state.gunType() == GunType.HK416D ? HK416D_FIRE_MODE : FIRE_MODE;
+            meta.getPersistentDataContainer().set(modeKey, PersistentDataType.BYTE, (byte) state.fireMode().ordinal());
+        }
         if (state.gunType() == GunType.M4A1) {
-            meta.getPersistentDataContainer().set(FIRE_MODE, PersistentDataType.BYTE, (byte) state.fireMode().ordinal());
             if (state.optic()) {
                 meta.getPersistentDataContainer().set(OPTIC, PersistentDataType.STRING, GunType.M4A1_OPTIC_ID);
             } else {

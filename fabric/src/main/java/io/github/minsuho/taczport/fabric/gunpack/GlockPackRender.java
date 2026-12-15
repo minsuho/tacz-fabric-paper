@@ -237,8 +237,8 @@ public final class GlockPackRender {
         return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
     }
 
-    public static boolean hasM4A1Muzzle() {
-        LoadedModel rifle = MODELS.get(GunType.M4A1);
+    public static boolean hasMuzzle(GunType gunType) {
+        LoadedModel rifle = MODELS.get(gunType);
         return rifle != null && rifle.model().muzzleFlash() >= 0;
     }
 
@@ -281,6 +281,13 @@ public final class GlockPackRender {
             return GunModels.matches(stack, view.gunType) ? sample(view, System.nanoTime(), leftHanded, stack) : null;
         }
         // An integrated world shares equipment with guests without publishing the owner's gun state.
+        if (GunModels.matches(stack, GunType.HK416D)) {
+            LoadedModel hk = MODELS.get(GunType.HK416D);
+            if (hk != null) {
+                var idle = hk.model().clips().get(IDLE);
+                return new Pose(hk.model(), hk.textureId(), idle, idle, 0f, 0f, leftHanded, false, null, null, false);
+            }
+        }
         LoadedModel rifle = MODELS.get(GunType.M4A1);
         var state = GunModels.m4a1Stock(stack);
         if (rifle == null || state == null) {

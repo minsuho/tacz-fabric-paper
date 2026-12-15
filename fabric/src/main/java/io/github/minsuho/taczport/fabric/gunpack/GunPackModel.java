@@ -52,7 +52,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 .getAsJsonObject("animations");
         Map<String, PackAnimation> clips = new LinkedHashMap<>();
         for (String id : List.of("static_idle", "draw", "shoot", "reload_tactical", "reload_empty")) {
-            clips.put(id, PackAnimation.read(animations.getAsJsonObject(id)));
+            clips.put(id, PackAnimation.read(animations.getAsJsonObject(id), id.equals("static_idle")));
         }
         float aim = number(definition.get("aim_time"));
         float zoom = number(display.get("iron_zoom"));
@@ -68,9 +68,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             case GLOCK_17 -> "g17";
             case DEAGLE -> "Deagle";
             case M4A1 -> "m4";
+            case HK416D -> "hk416a5";
         });
-        int foregrip = gunType == GunType.M4A1 ? boneIndex(bones, "grip_pos") : -1;
-        int muzzleFlash = gunType == GunType.M4A1 ? findBone(bones, "muzzle_flash") : -1;
+        int foregrip = gunType.hasFireSelector() ? boneIndex(bones, "grip_pos") : -1;
+        int muzzleFlash = gunType.hasFireSelector() ? findBone(bones, "muzzle_flash") : -1;
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, locator(bones, boneIndex(bones, "idle_view")),

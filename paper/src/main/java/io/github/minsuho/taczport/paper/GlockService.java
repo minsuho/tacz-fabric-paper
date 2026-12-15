@@ -59,11 +59,13 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.CANCEL_RELOAD_CHANNEL);
-        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.M4A1_MUZZLE_SHOT_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.M4A1_MODE_CHANNEL);
         for (var channels : GlockProtocol.GUN_CHANNELS.values()) {
             messenger.registerOutgoingPluginChannel(plugin, channels.state());
             messenger.registerOutgoingPluginChannel(plugin, channels.audio());
+            if (channels.muzzle() != null) {
+                messenger.registerOutgoingPluginChannel(plugin, channels.muzzle());
+            }
         }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
@@ -185,7 +187,8 @@ final class GlockService implements Listener {
     }
 
     private static boolean supportsMode(Player player, GlockState gun) {
-        return gun.gunType() == GunType.M4A1 && player.getListeningPluginChannels().contains(GlockProtocol.M4A1_MODE_CHANNEL);
+        return gun.gunType().hasFireSelector()
+                && player.getListeningPluginChannels().contains(GlockProtocol.M4A1_MODE_CHANNEL);
     }
 
     private void sendMode(Player player, PlayerState state, GlockState gun) {
@@ -227,7 +230,7 @@ final class GlockService implements Listener {
         if (hit != null) {
             world.spawnParticle(Particle.CRIT, hit.getHitPosition().toLocation(world), 6, .12, .12, .12, .08);
         }
-        if (gun.gunType() != GunType.M4A1) {
+        if (!gun.gunType().hasFireSelector()) {
             Location flash = eye.clone().add(direction.clone().multiply(.65)).subtract(0, .22, 0);
             world.spawnParticle(Particle.FLAME, flash, 3, .04, .04, .04, .01);
         }
@@ -272,7 +275,7 @@ final class GlockService implements Listener {
         boolean audibleStart = effect == Effect.SHOT || effect == Effect.RELOAD;
         Set<Player> localAudio = audibleStart ? new HashSet<>() : null;
         GunType gunType = equipped ? gun.gunType() : GunType.GLOCK_17;
-        boolean rifleShot = gunType == GunType.M4A1 && effect == Effect.SHOT;
+        boolean rifleShot = gunType.hasFireSelector() && effect == Effect.SHOT;
         // The observer uses the vanilla pose in these cases and cannot draw a gun-attached effect.
         Set<Player> localMuzzle = rifleShot && player.getInventory().getItemInOffHand().isEmpty()
                 && !player.isGliding() && !player.isSwimming() && !player.isSleeping() ? new HashSet<>() : null;
@@ -331,8 +334,8 @@ final class GlockService implements Listener {
         if (gunChannels != null) {
             if (channels.contains(gunChannels.state())) {
                 boolean audio = cue != null && channels.contains(gunChannels.audio());
-                if (localMuzzle != null && channels.contains(GlockProtocol.M4A1_MUZZLE_SHOT_CHANNEL)) {
-                    player.sendPluginMessage(plugin, GlockProtocol.M4A1_MUZZLE_SHOT_CHANNEL,
+                if (localMuzzle != null && gunChannels.muzzle() != null && channels.contains(gunChannels.muzzle())) {
+                    player.sendPluginMessage(plugin, gunChannels.muzzle(),
                             GlockProtocol.encodeGunState(snapshot, audio ? cue : null));
                     localMuzzle.add(player);
                 } else {

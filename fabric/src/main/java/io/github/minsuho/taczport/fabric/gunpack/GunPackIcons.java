@@ -91,6 +91,7 @@ public final class GunPackIcons {
             case GLOCK_17 -> Icon.GLOCK_17;
             case DEAGLE -> Icon.DEAGLE;
             case M4A1 -> Icon.M4A1;
+            case HK416D -> Icon.HK416D;
         };
     }
 
@@ -110,7 +111,10 @@ public final class GunPackIcons {
         if (GunModels.matches(stack, GunType.DEAGLE)) {
             return GunType.DEAGLE;
         }
-        return GunModels.matches(stack, GunType.M4A1) ? GunType.M4A1 : null;
+        if (GunModels.matches(stack, GunType.M4A1)) {
+            return GunType.M4A1;
+        }
+        return GunModels.matches(stack, GunType.HK416D) ? GunType.HK416D : null;
     }
 
     private static boolean matchesStoredGunType(CustomData custom, GunType type) {
@@ -201,7 +205,9 @@ public final class GunPackIcons {
         AMMO_50AE(AmmoType.FIFTY_AE.packId, "ammo", 32),
         GLOCK_17(GunType.GLOCK_17.packId, "gun", 64),
         DEAGLE(GunType.DEAGLE.packId, "gun", 64),
-        M4A1(GunType.M4A1.packId, "gun", 64);
+        M4A1(GunType.M4A1.packId, "gun", 64),
+        // In the fixed pack, the HK416D display definition references the A5 slot image.
+        HK416D("tacz:hk416a5", "gun", 64);
 
         private final String assetId;
         private final String folder;

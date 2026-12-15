@@ -43,10 +43,10 @@ public final class GlockPackAudio {
     private static final int RELOAD_RANGE = 16;
     private static final int MAX_CLIP_SECONDS = 8;
     // Keep streaming channels available for new shots and other sounds during a burst.
-    private static final int MAX_M4A1_SHOT_TAILS = 5;
+    private static final int MAX_RIFLE_SHOT_TAILS = 5;
     private static final Map<Integer, Timeline> ACTIVE = new HashMap<>();
     private static final Map<GunType, Bank> BANKS = new EnumMap<>(GunType.class);
-    private static final ArrayDeque<PackSound> M4A1_SHOTS = new ArrayDeque<>();
+    private static final ArrayDeque<PackSound> RIFLE_SHOTS = new ArrayDeque<>();
 
     private GlockPackAudio() {
     }
@@ -158,12 +158,12 @@ public final class GlockPackAudio {
         }
         if (state.effect() == Effect.SHOT) {
             Clip clip = own ? bank.shot : bank.observerShot;
-            if (gunType == GunType.M4A1) {
-                M4A1_SHOTS.removeIf(shot -> !manager.isActive(shot));
-                if (M4A1_SHOTS.size() == MAX_M4A1_SHOT_TAILS) {
-                    manager.stop(M4A1_SHOTS.removeFirst());
+            if (gunType.hasFireSelector()) {
+                RIFLE_SHOTS.removeIf(shot -> !manager.isActive(shot));
+                if (RIFLE_SHOTS.size() == MAX_RIFLE_SHOT_TAILS) {
+                    manager.stop(RIFLE_SHOTS.removeFirst());
                 }
-                M4A1_SHOTS.addLast(play(manager, source, clip, own, true));
+                RIFLE_SHOTS.addLast(play(manager, source, clip, own, true));
             } else {
                 play(manager, source, clip, own, true);
             }
@@ -204,8 +204,8 @@ public final class GlockPackAudio {
         var manager = client.getSoundManager();
         ACTIVE.values().forEach(track -> track.stop(manager));
         ACTIVE.clear();
-        M4A1_SHOTS.forEach(manager::stop);
-        M4A1_SHOTS.clear();
+        RIFLE_SHOTS.forEach(manager::stop);
+        RIFLE_SHOTS.clear();
     }
 
     private static PackSound play(SoundManager manager, LivingEntity source, Clip clip, boolean own, boolean shot) {

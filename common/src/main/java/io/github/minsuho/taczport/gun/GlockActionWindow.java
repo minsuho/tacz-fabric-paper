@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.gun;
 
 public final class GlockActionWindow {
+    private static final int TICK_UNITS = 1000;
     private final long equippedAt;
     private final GunType gunType;
     private long lastSequence;
@@ -28,7 +29,7 @@ public final class GlockActionWindow {
     }
 
     public boolean ready(long tick) {
-        return drawnAndNotReloading(tick) && tick * 2 >= nextShot;
+        return drawnAndNotReloading(tick) && tick * TICK_UNITS >= nextShot;
     }
 
     private boolean drawnAndNotReloading(long tick) {
@@ -36,11 +37,11 @@ public final class GlockActionWindow {
     }
 
     public boolean canReload(long tick) {
-        return gunType == GunType.M4A1 ? drawnAndNotReloading(tick) : ready(tick);
+        return gunType.hasFireSelector() ? drawnAndNotReloading(tick) : ready(tick);
     }
 
     public void shot(long tick) {
-        nextShot = (tick + gunType.shotTicks) * 2;
+        nextShot = (tick + gunType.shotTicks) * TICK_UNITS;
         automaticCadence = false;
     }
 
@@ -49,10 +50,10 @@ public final class GlockActionWindow {
             return false;
         }
         if (repeat) {
-            // The M4A1 pack's repeat interval is 1.5 game ticks at 20 TPS.
-            // Carry only the half-tick quantization error. Delays never queue extra shots.
-            long now = tick * 2;
-            nextShot = (automaticCadence && now - nextShot <= 1 ? nextShot : now) + 3;
+            // Carry only the fractional tick rounding. Delays never queue extra shots.
+            long now = tick * TICK_UNITS;
+            int interval = Math.round(20 * 60 * TICK_UNITS / (float) gunType.repeatRpm);
+            nextShot = (automaticCadence && now - nextShot < TICK_UNITS ? nextShot : now) + interval;
             automaticCadence = true;
         } else {
             shot(tick);

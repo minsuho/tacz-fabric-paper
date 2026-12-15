@@ -3,9 +3,10 @@ package io.github.minsuho.taczport.gun;
 import java.util.UUID;
 
 public enum GunType {
-    GLOCK_17(1, "glock17", "tacz:glock_17", "Glock 17", AmmoType.NINE_MM, 17, 7, 3, 21, 30, 33, 38),
-    DEAGLE(2, "deagle", "tacz:deagle", "Desert Eagle", AmmoType.FIFTY_AE, 7, 7, 4, 24, 33, 34, 40),
-    M4A1(3, "m4a1", "tacz:m4a1", "M4A1", AmmoType.NATO_556, 30, 6, 2, 28, 38, 38, 44);
+    GLOCK_17(1, "glock17", "tacz:glock_17", "Glock 17", AmmoType.NINE_MM, 17, 7, 3, 21, 30, 33, 38, 0),
+    DEAGLE(2, "deagle", "tacz:deagle", "Desert Eagle", AmmoType.FIFTY_AE, 7, 7, 4, 24, 33, 34, 40, 0),
+    M4A1(3, "m4a1", "tacz:m4a1", "M4A1", AmmoType.NATO_556, 30, 6, 2, 28, 38, 38, 44, 800),
+    HK416D(4, "hk416d", "tacz:hk416d", "HK416D", AmmoType.NATO_556, 30, 10, 2, 26, 40, 38, 46, 943);
 
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
     public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
@@ -23,9 +24,10 @@ public enum GunType {
     final int tacticalReady;
     final int emptyFeed;
     final int emptyReady;
+    final int repeatRpm;
 
     GunType(int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
-           int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady) {
+           int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm) {
         this.storageTag = storageTag;
         this.name = name;
         this.packId = packId;
@@ -39,6 +41,7 @@ public enum GunType {
         this.tacticalReady = tacticalReady;
         this.emptyFeed = emptyFeed;
         this.emptyReady = emptyReady;
+        this.repeatRpm = repeatRpm;
     }
 
     public static GunType fromStorageTag(int tag) {
@@ -46,12 +49,24 @@ public enum GunType {
             case 1 -> GLOCK_17;
             case 2 -> DEAGLE;
             case 3 -> M4A1;
+            case 4 -> HK416D;
             default -> null;
         };
     }
 
+    public String itemModelId() {
+        return this == HK416D ? "minecraft:crossbow" : modelId;
+    }
+
+    public boolean hasFireSelector() {
+        return repeatRpm > 0;
+    }
+
+    public FireMode defaultMode() {
+        return hasFireSelector() ? FireMode.AUTO : FireMode.SEMI;
+    }
+
     public GlockState newItem() {
-        return new GlockState(UUID.randomUUID(), capacity - 1, true, this,
-                this == M4A1 ? FireMode.AUTO : FireMode.SEMI);
+        return new GlockState(UUID.randomUUID(), capacity - 1, true, this, defaultMode());
     }
 }
