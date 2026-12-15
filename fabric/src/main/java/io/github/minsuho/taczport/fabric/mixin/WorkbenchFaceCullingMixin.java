@@ -2,7 +2,7 @@ package io.github.minsuho.taczport.fabric.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import io.github.minsuho.taczport.fabric.gunpack.GunWorkbenchPackModel;
+import io.github.minsuho.taczport.fabric.gunpack.WorkbenchPackModels;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
 @Mixin(targets = "net.fabricmc.fabric.impl.client.indigo.renderer.render.AltModelBlockRendererImpl", remap = false)
-abstract class GunWorkbenchFaceCullingMixin {
+abstract class WorkbenchFaceCullingMixin {
     @Shadow private BlockAndTintGetter level;
     @Shadow @Final private BlockPos.MutableBlockPos scratchPos;
 
@@ -25,7 +25,7 @@ abstract class GunWorkbenchFaceCullingMixin {
     private boolean taczport$showFacesAdjacentToWorkbench(BlockState state, BlockState neighbor, Direction face,
                                                          Operation<Boolean> original) {
         // Model gaps expose the neighboring faces that a solid vanilla barrel would cover.
-        return neighbor.is(Blocks.BARREL) && GunWorkbenchPackModel.hasWorkbenchMesh(level, scratchPos)
+        return neighbor.is(Blocks.BARREL) && WorkbenchPackModels.hasWorkbenchMesh(level, scratchPos)
                 || original.call(state, neighbor, face);
     }
 }

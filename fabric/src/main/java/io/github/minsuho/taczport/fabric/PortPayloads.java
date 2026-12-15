@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.CraftClick;
+import io.github.minsuho.taczport.protocol.WorkbenchKindVisual;
 import io.github.minsuho.taczport.protocol.WorkbenchVisual;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
@@ -28,6 +29,19 @@ final class PortPayloads {
 
         @Override
         public Type<WorkbenchVisualPayload> type() {
+            return TYPE;
+        }
+    }
+
+    record WorkbenchKindVisualPayload(WorkbenchKindVisual visual) implements CustomPacketPayload {
+        static final Type<WorkbenchKindVisualPayload> TYPE = new Type<>(Identifier.parse(WorkbenchKindVisual.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, WorkbenchKindVisualPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.visual().encode()),
+                buffer -> new WorkbenchKindVisualPayload(WorkbenchKindVisual.decode(
+                        readBytes(buffer, WorkbenchKindVisual.BYTES))));
+
+        @Override
+        public Type<WorkbenchKindVisualPayload> type() {
             return TYPE;
         }
     }

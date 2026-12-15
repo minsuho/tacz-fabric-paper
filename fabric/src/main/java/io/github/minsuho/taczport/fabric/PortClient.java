@@ -2,8 +2,9 @@ package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.fabric.PortPayloads.HelloPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
-import io.github.minsuho.taczport.fabric.gunpack.GunWorkbenchPackModel;
+import io.github.minsuho.taczport.fabric.gunpack.WorkbenchPackModels;
 import io.github.minsuho.taczport.fabric.gunpack.WorkbenchRenderData;
+import io.github.minsuho.taczport.gun.WorkbenchKind;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
@@ -36,14 +37,15 @@ public final class PortClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        GunWorkbenchPackModel.register();
+        WorkbenchPackModels.register();
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.WorkbenchVisualPayload.TYPE, (payload, context) -> {
             var visual = payload.visual();
-            var level = context.client().level;
-            if (level != null && level.getBlockEntity(new BlockPos(visual.x(), visual.y(), visual.z()))
-                    instanceof BarrelBlockEntity barrel) {
-                ((WorkbenchRenderData) barrel).taczport$setGunWorkbench(visual.gunWorkbench());
-            }
+            applyWorkbenchVisual(context.client(), visual.x(), visual.y(), visual.z(),
+                    visual.gunWorkbench() ? WorkbenchKind.GUN : WorkbenchKind.NONE);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.WorkbenchKindVisualPayload.TYPE, (payload, context) -> {
+            var visual = payload.visual();
+            applyWorkbenchVisual(context.client(), visual.x(), visual.y(), visual.z(), visual.kind());
         });
         ClientPlayNetworking.registerGlobalReceiver(WelcomePayload.TYPE,
                 (payload, context) -> onWelcome(context.client().getConnection(), payload.welcome()));
@@ -58,6 +60,13 @@ public final class PortClient implements ClientModInitializer {
             onTick(client);
             glock.tick(client);
         });
+    }
+
+    private static void applyWorkbenchVisual(Minecraft client, int x, int y, int z, WorkbenchKind kind) {
+        if (client.level != null && client.level.getBlockEntity(new BlockPos(x, y, z))
+                instanceof BarrelBlockEntity barrel) {
+            ((WorkbenchRenderData) barrel).taczport$setWorkbenchKind(kind);
+        }
     }
 
     private void reset(ClientPacketListener listener) {

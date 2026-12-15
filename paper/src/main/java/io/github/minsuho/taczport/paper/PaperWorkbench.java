@@ -2,10 +2,12 @@ package io.github.minsuho.taczport.paper;
 
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
+import io.github.minsuho.taczport.gun.WorkbenchKind;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
 import io.github.minsuho.taczport.gun.WorkbenchSelection;
 import io.github.minsuho.taczport.protocol.CraftClick;
+import io.github.minsuho.taczport.protocol.WorkbenchKindVisual;
 import io.github.minsuho.taczport.protocol.WorkbenchVisual;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
@@ -59,6 +61,7 @@ final class PaperWorkbench implements Listener {
 
     void register() {
         Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, WorkbenchVisual.CHANNEL);
+        Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, WorkbenchKindVisual.CHANNEL);
         var workbench = benchRecipe(WorkbenchCrafting.EXP3).shape("GCG", "G G", "IBI");
         List<Material> glass = Arrays.stream(Material.values()).filter(m -> m.isItem() && !m.isLegacy())
                 .filter(m -> WorkbenchCrafting.Material.of(m.getKey().toString()) == WorkbenchCrafting.Material.GLASS).toList();
@@ -96,6 +99,7 @@ final class PaperWorkbench implements Listener {
 
     void unregister() {
         Bukkit.getMessenger().unregisterOutgoingPluginChannel(plugin, WorkbenchVisual.CHANNEL);
+        Bukkit.getMessenger().unregisterOutgoingPluginChannel(plugin, WorkbenchKindVisual.CHANNEL);
         recipes.forEach(Bukkit::removeRecipe);
         recipes.clear();
         openMenus.clear();
@@ -124,7 +128,7 @@ final class PaperWorkbench implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        if (recipeAt(event.getBlock()) == WorkbenchCrafting.M4A1) {
+        if (recipeAt(event.getBlock()) != null) {
             updateAppearanceAfterChange(event.getBlock());
         }
         Set<Menu> menus = openMenus.remove(event.getBlock());
@@ -146,18 +150,20 @@ final class PaperWorkbench implements Listener {
 
     @EventHandler
     public void onChunkSent(PlayerChunkLoadEvent event) {
-        if (supportsAppearance(event.getPlayer())) {
-            sendChunkAppearance(event.getPlayer(), event.getChunk());
+        String channel = appearanceChannel(event.getPlayer());
+        if (channel != null) {
+            sendChunkAppearance(event.getPlayer(), event.getChunk(), channel);
         }
     }
 
     @EventHandler
     public void onAppearanceChannel(PlayerRegisterChannelEvent event) {
-        if (WorkbenchVisual.CHANNEL.equals(event.getChannel())) {
+        if (WorkbenchVisual.CHANNEL.equals(event.getChannel()) || WorkbenchKindVisual.CHANNEL.equals(event.getChannel())) {
             var player = event.getPlayer();
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (player.isOnline() && supportsAppearance(player)) {
-                    player.getSentChunks().forEach(chunk -> sendChunkAppearance(player, chunk));
+                String channel = appearanceChannel(player);
+                if (player.isOnline() && event.getChannel().equals(channel)) {
+                    player.getSentChunks().forEach(chunk -> sendChunkAppearance(player, chunk, channel));
                 }
             });
         }
@@ -169,27 +175,41 @@ final class PaperWorkbench implements Listener {
             if (!block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)) {
                 return;
             }
-            var visual = new WorkbenchVisual(block.getX(), block.getY(), block.getZ(),
-                    recipeAt(block) == WorkbenchCrafting.M4A1);
+            var kind = WorkbenchKind.forBench(recipeAt(block));
             for (var viewer : block.getChunk().getPlayersSeeingChunk()) {
-                if (supportsAppearance(viewer)) {
-                    viewer.sendPluginMessage(plugin, WorkbenchVisual.CHANNEL, visual.encode());
+                String channel = appearanceChannel(viewer);
+                if (channel != null) {
+                    sendAppearance(viewer, channel, block.getX(), block.getY(), block.getZ(), kind);
                 }
             }
         });
     }
 
-    private void sendChunkAppearance(Player player, Chunk chunk) {
+    private void sendChunkAppearance(Player player, Chunk chunk, String channel) {
         for (var state : chunk.getTileEntities(block -> block.getType() == Material.BARREL, false)) {
-            if (state instanceof Barrel barrel && recipeFor(barrel) == WorkbenchCrafting.M4A1) {
-                var visual = new WorkbenchVisual(state.getX(), state.getY(), state.getZ(), true);
-                player.sendPluginMessage(plugin, WorkbenchVisual.CHANNEL, visual.encode());
+            if (state instanceof Barrel barrel) {
+                var kind = WorkbenchKind.forBench(recipeFor(barrel));
+                if (kind == WorkbenchKind.GUN
+                        || (kind != WorkbenchKind.NONE && WorkbenchKindVisual.CHANNEL.equals(channel))) {
+                    sendAppearance(player, channel, state.getX(), state.getY(), state.getZ(), kind);
+                }
             }
         }
     }
 
-    private static boolean supportsAppearance(Player player) {
-        return player.getListeningPluginChannels().contains(WorkbenchVisual.CHANNEL);
+    private void sendAppearance(Player player, String channel, int x, int y, int z, WorkbenchKind kind) {
+        byte[] payload = WorkbenchKindVisual.CHANNEL.equals(channel)
+                ? new WorkbenchKindVisual(x, y, z, kind).encode()
+                : new WorkbenchVisual(x, y, z, kind == WorkbenchKind.GUN).encode();
+        player.sendPluginMessage(plugin, channel, payload);
+    }
+
+    private static String appearanceChannel(Player player) {
+        var channels = player.getListeningPluginChannels();
+        if (channels.contains(WorkbenchKindVisual.CHANNEL)) {
+            return WorkbenchKindVisual.CHANNEL;
+        }
+        return channels.contains(WorkbenchVisual.CHANNEL) ? WorkbenchVisual.CHANNEL : null;
     }
 
     @EventHandler

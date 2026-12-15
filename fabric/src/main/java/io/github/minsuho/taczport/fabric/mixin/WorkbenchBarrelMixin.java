@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric.mixin;
 
 import io.github.minsuho.taczport.fabric.gunpack.WorkbenchRenderData;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
+import io.github.minsuho.taczport.gun.WorkbenchKind;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -21,20 +22,25 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BarrelBlockEntity.class)
-abstract class GunWorkbenchBarrelMixin extends RandomizableContainerBlockEntity implements WorkbenchRenderData {
-    @Unique private static final String WORKBENCH_VISUAL_TAG = "taczport:gun_workbench_visual";
-    @Unique private boolean taczport$gunWorkbench;
+abstract class WorkbenchBarrelMixin extends RandomizableContainerBlockEntity implements WorkbenchRenderData {
+    @Unique private static final String GUN_WORKBENCH_TAG = "taczport:gun_workbench_visual";
+    @Unique private static final String WORKBENCH_KIND_TAG = "taczport:workbench_visual_kind";
+    @Unique private WorkbenchKind taczport$kind = WorkbenchKind.NONE;
 
-    protected GunWorkbenchBarrelMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    protected WorkbenchBarrelMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         var tag = super.getUpdateTag(registries);
-        if (getCustomName() != null && getCustomName().getContents() instanceof TranslatableContents name
-                && WorkbenchCrafting.M4A1.benchName.equals(name.getKey())) {
-            tag.putBoolean(WORKBENCH_VISUAL_TAG, true);
+        if (getCustomName() != null && getCustomName().getContents() instanceof TranslatableContents name) {
+            var kind = WorkbenchKind.forBench(WorkbenchCrafting.forBench(name.getKey()));
+            if (kind == WorkbenchKind.GUN) {
+                tag.putBoolean(GUN_WORKBENCH_TAG, true);
+            } else if (kind != WorkbenchKind.NONE) {
+                tag.putInt(WORKBENCH_KIND_TAG, kind.wireId());
+            }
         }
         return tag;
     }
@@ -46,23 +52,26 @@ abstract class GunWorkbenchBarrelMixin extends RandomizableContainerBlockEntity 
 
     @Inject(method = "loadAdditional", at = @At("TAIL"))
     private void taczport$readWorkbenchVisual(ValueInput input, CallbackInfo callback) {
-        boolean gunWorkbench = input.getBooleanOr(WORKBENCH_VISUAL_TAG, false);
+        var kind = WorkbenchKind.fromWire(input.getIntOr(WORKBENCH_KIND_TAG, -1));
+        if (kind == null) {
+            kind = input.getBooleanOr(GUN_WORKBENCH_TAG, false) ? WorkbenchKind.GUN : WorkbenchKind.NONE;
+        }
         if (getLevel() == null) {
-            taczport$gunWorkbench = gunWorkbench;
+            taczport$kind = kind;
         } else {
-            taczport$setGunWorkbench(gunWorkbench);
+            taczport$setWorkbenchKind(kind);
         }
     }
 
     @Override
     public Object getRenderData() {
-        return taczport$gunWorkbench ? Boolean.TRUE : null;
+        return taczport$kind == WorkbenchKind.NONE ? null : taczport$kind;
     }
 
     @Override
-    public void taczport$setGunWorkbench(boolean gunWorkbench) {
-        if (taczport$gunWorkbench != gunWorkbench && getLevel() instanceof ClientLevel client) {
-            taczport$gunWorkbench = gunWorkbench;
+    public void taczport$setWorkbenchKind(WorkbenchKind kind) {
+        if (taczport$kind != kind && getLevel() instanceof ClientLevel client) {
+            taczport$kind = kind;
             var section = SectionPos.of(getBlockPos());
             client.setSectionDirtyWithNeighbors(section.x(), section.y(), section.z());
         }

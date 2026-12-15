@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.serialization.MapCodec;
+import io.github.minsuho.taczport.gun.WorkbenchKind;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
@@ -42,36 +43,32 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
-public final class GunWorkbenchPackModel {
+public final class WorkbenchPackModels {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
-    private static final String DISPLAY_ID = "tacz:gun_smith_table";
-    private static final Identifier SPRITE = Identifier.parse("taczport:gun_workbench");
-    private static final ModelBaker.SharedOperationKey<Optional<Map<Direction, Mesh>>> MESHES =
-            baker -> {
-                var meshes = bakeMeshes(baker);
-                modelReady = meshes.isPresent();
-                return meshes;
-            };
-    private static volatile boolean modelReady;
+    private static final List<WorkbenchKind> MODELED_KINDS =
+            List.of(WorkbenchKind.GUN, WorkbenchKind.AMMO, WorkbenchKind.ATTACHMENT);
+    private static final Identifier SPRITE_SOURCE = Identifier.parse("taczport:workbenches");
+    private static final ModelBaker.SharedOperationKey<Map<WorkbenchKind, Map<Direction, Mesh>>> MESHES =
+            WorkbenchPackModels::bakeMeshes;
+    private static volatile Set<WorkbenchKind> readyKinds = Set.of();
 
-    private GunWorkbenchPackModel() {
+    private WorkbenchPackModels() {
     }
 
     public static boolean hasWorkbenchMesh(BlockAndTintGetter level, BlockPos pos) {
-        return modelReady && Boolean.TRUE.equals(level.getBlockEntityRenderData(pos));
+        return level.getBlockEntityRenderData(pos) instanceof WorkbenchKind kind && readyKinds.contains(kind);
     }
 
     public static void register() {
-        SpriteSourceRegistry.register(SPRITE, WorkbenchSprite.CODEC);
+        SpriteSourceRegistry.register(SPRITE_SOURCE, WorkbenchSprite.CODEC);
         ModelLoadingPlugin.register(context -> context.modifyBlockModelAfterBake().register((model, input) -> {
             if (!input.state().is(Blocks.BARREL)) {
                 return model;
             }
             Direction facing = input.state().getValue(BarrelBlock.FACING);
-            return input.baker().compute(MESHES)
-                    .<BlockStateModel>map(meshes -> new WorkbenchModel(model,
-                            meshes.get(facing.getAxis().isHorizontal() ? facing : Direction.NORTH)))
-                    .orElse(model);
+            var meshes = input.baker().compute(MESHES);
+            return meshes.isEmpty() ? model : new WorkbenchModel(model, meshes,
+                    facing.getAxis().isHorizontal() ? facing : Direction.NORTH);
         }));
     }
 
@@ -79,9 +76,13 @@ public final class GunWorkbenchPackModel {
         return FabricLoader.getInstance().getGameDir().resolve("config/taczport/gunpack");
     }
 
-    private static Definition definition() throws IOException {
+    private static Identifier sprite(WorkbenchKind kind) {
+        return Identifier.parse("taczport:workbench/" + kind.assetName());
+    }
+
+    private static Definition definition(WorkbenchKind kind) throws IOException {
         Path root = directory().toRealPath();
-        var display = GunPackModel.json(GunPackModel.resource(root, "assets", DISPLAY_ID,
+        var display = GunPackModel.json(GunPackModel.resource(root, "assets", "tacz:" + kind.assetName(),
                 "display/blocks/", ".json"));
         var geo = GunPackModel.json(GunPackModel.resource(root, "assets", display.get("model").getAsString(),
                 "geo_models/", ".json")).getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
@@ -96,14 +97,23 @@ public final class GunWorkbenchPackModel {
         return new Definition(width, height, texture, GunPackModel.bones(geo.getAsJsonArray("bones"), Set.of()));
     }
 
-    private static Optional<Map<Direction, Mesh>> bakeMeshes(ModelBaker baker) {
-        if (!Files.isDirectory(directory())) {
-            return Optional.empty();
+    private static Map<WorkbenchKind, Map<Direction, Mesh>> bakeMeshes(ModelBaker baker) {
+        var meshes = new EnumMap<WorkbenchKind, Map<Direction, Mesh>>(WorkbenchKind.class);
+        if (Files.isDirectory(directory())) {
+            for (var kind : MODELED_KINDS) {
+                bakeWorkbench(baker, kind).ifPresent(mesh -> meshes.put(kind, mesh));
+            }
         }
+        readyKinds = Set.copyOf(meshes.keySet());
+        return Map.copyOf(meshes);
+    }
+
+    private static Optional<Map<Direction, Mesh>> bakeWorkbench(ModelBaker baker, WorkbenchKind kind) {
         try {
-            var model = definition();
-            var material = baker.materials().get(new Material(SPRITE), () -> DISPLAY_ID);
-            if (!material.sprite().contents().name().equals(SPRITE)) {
+            var model = definition(kind);
+            var spriteId = sprite(kind);
+            var material = baker.materials().get(new Material(spriteId), kind::assetName);
+            if (!material.sprite().contents().name().equals(spriteId)) {
                 return Optional.empty();
             }
             List<Face> faces = new ArrayList<>();
@@ -145,10 +155,11 @@ public final class GunWorkbenchPackModel {
                 }
                 meshes.put(facing, mesh.immutableCopy());
             }
-            LOGGER.info("Loaded external TaCZ gun workbench: {} faces fitted to one block", faces.size());
+            LOGGER.info("Loaded external TaCZ workbench {}: {} faces fitted to one block", kind.assetName(), faces.size());
             return Optional.of(meshes);
         } catch (IOException | RuntimeException error) {
-            LOGGER.warn("Could not load the external TaCZ gun workbench. Using the barrel model: {}", error.toString());
+            LOGGER.warn("Could not load the external TaCZ workbench {}. Using the barrel model: {}",
+                    kind.assetName(), error.toString());
             return Optional.empty();
         }
     }
@@ -171,19 +182,25 @@ public final class GunWorkbenchPackModel {
         @Override
         public void run(ResourceManager resources, Output output) {
             if (Files.isDirectory(directory())) {
-                output.add(SPRITE, loader -> {
-                    try {
-                        var model = definition();
-                        try (var stream = new BufferedInputStream(Files.newInputStream(model.texture()))) {
-                            GlockPackRender.checkPng(stream, model.width(), model.height(), true);
-                            var image = NativeImage.read(stream);
-                            return new SpriteContents(SPRITE, new FrameSize(image.getWidth(), image.getHeight()), image);
-                        }
-                    } catch (IOException | RuntimeException error) {
-                        LOGGER.warn("Could not load the external TaCZ gun workbench texture: {}", error.toString());
-                        return null;
-                    }
-                });
+                for (var kind : MODELED_KINDS) {
+                    var spriteId = sprite(kind);
+                    output.add(spriteId, loader -> loadSprite(kind, spriteId));
+                }
+            }
+        }
+
+        private static SpriteContents loadSprite(WorkbenchKind kind, Identifier spriteId) {
+            try {
+                var model = definition(kind);
+                try (var stream = new BufferedInputStream(Files.newInputStream(model.texture()))) {
+                    GlockPackRender.checkPng(stream, model.width(), model.height(), true);
+                    var image = NativeImage.read(stream);
+                    return new SpriteContents(spriteId, new FrameSize(image.getWidth(), image.getHeight()), image);
+                }
+            } catch (IOException | RuntimeException error) {
+                LOGGER.warn("Could not load the external TaCZ workbench texture {}: {}",
+                        kind.assetName(), error.toString());
+                return null;
             }
         }
 
@@ -193,12 +210,22 @@ public final class GunWorkbenchPackModel {
         }
     }
 
-    private record WorkbenchModel(BlockStateModel barrel, Mesh workbench) implements BlockStateModel {
+    private record WorkbenchModel(BlockStateModel barrel, Map<WorkbenchKind, Map<Direction, Mesh>> workbenches,
+                                  Direction facing) implements BlockStateModel {
+        private Mesh meshAt(BlockAndTintGetter level, BlockPos pos) {
+            if (level.getBlockEntityRenderData(pos) instanceof WorkbenchKind kind) {
+                var meshes = workbenches.get(kind);
+                return meshes == null ? null : meshes.get(facing);
+            }
+            return null;
+        }
+
         @Override
         public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state,
                               RandomSource random, Predicate<Direction> cullTest) {
-            if (Boolean.TRUE.equals(level.getBlockEntityRenderData(pos))) {
-                workbench.outputTo(emitter);
+            Mesh mesh = meshAt(level, pos);
+            if (mesh != null) {
+                mesh.outputTo(emitter);
             } else {
                 barrel.emitQuads(emitter, level, pos, state, random, cullTest);
             }
@@ -206,8 +233,8 @@ public final class GunWorkbenchPackModel {
 
         @Override
         public Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
-            return Boolean.TRUE.equals(level.getBlockEntityRenderData(pos)) ? workbench
-                    : barrel.createGeometryKey(level, pos, state, random);
+            Mesh mesh = meshAt(level, pos);
+            return mesh != null ? mesh : barrel.createGeometryKey(level, pos, state, random);
         }
 
         @Override

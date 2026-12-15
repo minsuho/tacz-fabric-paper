@@ -370,3 +370,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Breaking the workbench dropped one item. Placing it elsewhere, retracking its chunk, and restarting the world preserved its model and menu. Older Fabric and clients without the pack could still use the barrel appearance and menu. A vanilla client opened the menu through a test event. Crafting requests use the existing Fabric channel.
 - All 41 shared tests passed. The same Java 21 plugin loaded on Paper 1.21.4 and passed PDC and workbench restart checks. Physical input was untested.
 - Tested Fabric JAR SHA-256: `c10f79e11d3f774a5671d5937fbaf6158a28f686ba884e4d4cb1529d439eda15`. Tested Paper JAR SHA-256: `bf43d6483d13b5a4b1b4f0f680db0573d4824437889634dabf7a86ec3909b9f2`.
+
+## World models for all three workbenches
+
+2026-12-15 · Baseline commit `2310dceedcab90428fc60b9f4119dbc401a9a777`
+
+- Paper 26.4 and Fabric 26.4 single-player showed distinct local models for the gun, ammo, and attachment workbenches. An ordinary barrel with a matching visible name retained its appearance. Survival tests broke, recovered, and placed one of each, then retracked their chunk and restarted the world. Crafting an M4A1, 5.56 ammunition, and an EXP3 checked the menus and inventory changes after relocation.
+- New and previous client/server combinations retained the gun workbench appearance. With only the ammo workbench texture absent, that bench used the barrel appearance. With no pack, all three used the barrel appearance and their menus opened.
+- All 45 shared tests passed. The same Java 21 Paper plugin loaded on Paper 1.21.4 and passed PDC and restart checks for all three workbench types. Physical input was untested.
+- Tested Fabric JAR SHA-256: `529d649a6f71ab7636c4cea062f6611e566ccb8bef28820ad4dceaa4191ce88b`. Tested Paper JAR SHA-256: `a85d222b3e8c14c5b1b0bb1181859476e198bf2a1815138cf1aeb937356c6efc`.
