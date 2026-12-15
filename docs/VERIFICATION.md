@@ -447,3 +447,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Paper and Fabric single-player checks covered occlusion, block replacement, and leaving the world. Older and no-pack clients retained the standard impact particles. Partial blocks and near-edge hits use the existing effect.
 - All 55 shared tests passed. The same Java 21 plugin loaded on Paper 1.21.4 and passed the existing PDC checks. Physical input, damage behavior, and the 1.21.4 visual effect were untested.
 - Tested Fabric JAR SHA-256: `35568a038b651d664822849d9e957368ab7b787c5828ad5a7ceaa7bf534829c3`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.
+
+## M4A1 first-person casing effect
+
+2026-12-15 · Baseline commit `89c3e3e32be281d8ca5d0c5f7e8863926c475ac1`
+
+- In the recorded Forge TaCZ comparison, the original showed a casing moving out of the right side of the first-person view. The updated port showed one casing for each of three approved Paper 26.4 test shots, using the ejector visual resources from the locally installed gun pack. No casing was observed from the separate observer view or without the pack.
+- An active casing cleared when the client left the world. The recordings were captured with the same first-person framing, with an original semi-auto sample and one approved shot at a time on the port. Local third-person presentation and physical input were untested.
+- All 55 shared tests passed. The Paper JAR matched the prior Paper 1.21.4 PDC test build byte for byte.
+- Tested Fabric JAR SHA-256: `9d7abb98bb0d275318430d0d88878ca798c2ac67a6ad22921854af9efbff9733`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.
