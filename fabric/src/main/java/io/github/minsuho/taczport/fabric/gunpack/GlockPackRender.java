@@ -63,7 +63,8 @@ public final class GlockPackRender {
     private static final float M4A1_OBSERVER_FLASH_SECONDS = .045f;
     private static final float M4A1_OBSERVER_FLASH_SCALE = 2.5f;
     private static final float PISTOL_FLASH_SECONDS = .045f;
-    private static final float PISTOL_FLASH_SCALE = .8f;
+    private static final Identifier PISTOL_FLASH_TEXTURE =
+            Identifier.parse("taczport:textures/effect/pistol_muzzle_flash.png");
     private static final float OBSERVER_SMOKE_RANGE_SQUARED = 16f * 16f;
     private static final float MUZZLE_RADIUS = 1.9f;
     private static final Vector3f[][] MUZZLE_PLANES = {
@@ -594,12 +595,31 @@ public final class GlockPackRender {
             if (observerFlash) {
                 poses.scale(M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE);
             } else if (pistolFlash) {
-                poses.scale(PISTOL_FLASH_SCALE, PISTOL_FLASH_SCALE, PISTOL_FLASH_SCALE);
+                float scale = switch (frame.gunType) {
+                    case DEAGLE -> 1.8f;
+                    case B93R -> 1.35f;
+                    default -> 1.05f;
+                };
+                poses.scale(scale, scale, scale);
             }
-            Identifier texture = observerFlash || pistolFlash ? SPARK_TEXTURE : MUZZLE_TEXTURE;
-            collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(texture),
-                    GlockPackRender::muzzleMesh);
+            var flash = pistolFlash ? RenderTypes.eyes(PISTOL_FLASH_TEXTURE)
+                    : RenderTypes.entityTranslucentEmissive(observerFlash ? SPARK_TEXTURE : MUZZLE_TEXTURE);
+            collector.submitCustomGeometry(poses, flash,
+                    pistolFlash ? GlockPackRender::pistolMuzzleMesh : GlockPackRender::muzzleMesh);
             poses.popPose();
+        }
+    }
+
+    private static void pistolMuzzleMesh(PoseStack.Pose pose, VertexConsumer vertices) {
+        muzzleMesh(pose, vertices);
+        // The eyes pipeline culls back faces. The crossed flash must also face the mirrored hand camera.
+        int light = 0xF000F0;
+        int overlay = OverlayTexture.NO_OVERLAY;
+        for (Vector3f[] plane : MUZZLE_PLANES) {
+            emit(vertices, pose, plane[3], MUZZLE_NORMAL, 0, 0, light, overlay);
+            emit(vertices, pose, plane[2], MUZZLE_NORMAL, 1, 0, light, overlay);
+            emit(vertices, pose, plane[1], MUZZLE_NORMAL, 1, 1, light, overlay);
+            emit(vertices, pose, plane[0], MUZZLE_NORMAL, 0, 1, light, overlay);
         }
     }
 

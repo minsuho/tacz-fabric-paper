@@ -483,3 +483,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Separate observers retained their existing effects. A missing pack, missing muzzle bone, or previous Fabric client used its existing fallback. The port uses a vanilla spark and its shape and brightness differ from the recorded upstream flash.
 - All 55 shared tests passed. The same Java 21 Paper plugin loaded and passed PDC checks on Paper 1.21.4. Physical input and camera switching were untested.
 - Tested Fabric JAR SHA-256: `04c1d5ffdebc15fcd98d748a334a82923fe13a02c61a1b955f84e54000360a99`. Tested Paper JAR SHA-256: `e2a0c0f393749f4cdf5d91ea31ac6df73fc20e8a07ad9bd237c559d3b3891ef4`.
+
+## Brighter first-person pistol flashes and camera switching
+
+2026-12-15 · Baseline commit `390f446b47fc5d7295845218a90abf87a699ee92`
+
+- Fabric 26.4 single-player used a product-authored yellow-white effect with pistol-specific sizes for Glock 17, Desert Eagle, and B93R. The flash retained its muzzle attachment and a 45 ms maximum. Its crossed planes remained visible from both sides.
+- Forty approved shots, including transitions to and from front and rear third-person views, each produced one effect path. The log recorded 32 model flashes and eight fallback flame groups. Ten packless shots used the fallback. The previously recorded upstream footage was used for comparison.
+- All 55 shared tests passed. The Paper JAR was byte-identical to the previous Paper 1.21.4 PDC test build. Physical input, OpenGL, and a separate observer were not retested.
+- Tested Fabric JAR SHA-256: `de9426a516886c3f0cd98d6954b88be3b63d32fc528152bf25b01531c6e757f6`. Tested Paper JAR SHA-256: `e2a0c0f393749f4cdf5d91ea31ac6df73fc20e8a07ad9bd237c559d3b3891ef4`.
