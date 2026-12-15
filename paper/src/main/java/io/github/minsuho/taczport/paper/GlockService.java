@@ -170,7 +170,7 @@ final class GlockService implements Listener {
             }
             case RELOAD -> {
                 if (window.canReload(tick) && gun.magazine() < gun.gunType().capacity
-                        && items.reserve(player.getInventory(), gun.gunType()) > 0) {
+                        && items.reserve(player.getInventory(), gun.gunType().ammoType) > 0) {
                     window.beginReload(tick, gun.total() == 0);
                     publish(player, state, gun, Effect.RELOAD);
                 }
@@ -238,7 +238,7 @@ final class GlockService implements Listener {
     private void feed(Player player, PlayerState state, GlockState gun) {
         PlayerInventory inventory = player.getInventory();
         ItemStack[] contents = inventory.getContents();
-        int used = items.consume(contents, gun.gunType(), gun.gunType().capacity - gun.magazine());
+        int used = items.consume(contents, gun.gunType().ammoType, gun.gunType().capacity - gun.magazine());
         if (used == 0) {
             publish(player, state, gun, Effect.NONE);
             return;
@@ -267,7 +267,7 @@ final class GlockService implements Listener {
         boolean reloading = equipped && state.window.reloading(tick);
         state.wasReloading = reloading;
         Snapshot own = new Snapshot(serverSession, state.equipment, player.getEntityId(),
-                equipped ? gun.magazine() : 0, equipped ? items.reserve(player.getInventory(), gun.gunType()) : 0,
+                equipped ? gun.magazine() : 0, equipped ? items.reserve(player.getInventory(), gun.gunType().ammoType) : 0,
                 equipped && gun.chambered(), aiming, reloading, effect);
         boolean audibleStart = effect == Effect.SHOT || effect == Effect.RELOAD;
         Set<Player> localAudio = audibleStart ? new HashSet<>() : null;
@@ -432,7 +432,7 @@ final class GlockService implements Listener {
             sender.sendMessage("장비와 예비탄을 지급하려면 빈 슬롯이 두 개 필요합니다.");
             return;
         }
-        inventory.addItem(items.create(gunType.newItem()), items.ammo(gunType, gunType.capacity * 2));
+        inventory.addItem(items.create(gunType.newItem()), items.ammo(gunType.ammoType, gunType.capacity * 2));
         sender.sendMessage(gunType.displayName + "과 개발용 예비탄을 지급했습니다.");
     }
 
@@ -443,7 +443,7 @@ final class GlockService implements Listener {
             return;
         }
         sender.sendMessage(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
-                + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.gunType())
+                + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.gunType().ammoType)
                 + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : "none"));
     }
 

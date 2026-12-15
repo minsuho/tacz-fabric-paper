@@ -1,6 +1,6 @@
 package io.github.minsuho.taczport.paper;
 
-import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.IronAmmoBox;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
@@ -108,7 +108,7 @@ final class PaperIronAmmoBox implements Listener {
             return;
         }
         event.setCancelled(true);
-        GunType type = guns.ammoType(target);
+        AmmoType type = guns.ammoType(target);
         int count = contents.depositSize(type, target.getAmount());
         if (count > 0) {
             event.setCurrentItem(count == target.getAmount() ? null : target.asQuantity(target.getAmount() - count));

@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.paper;
 
+import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
@@ -296,38 +297,41 @@ final class GlockItems {
         return null;
     }
 
-    ItemStack ammo(GunType gunType, int amount) {
+    ItemStack ammo(AmmoType type, int amount) {
         ItemStack item = new ItemStack(Material.IRON_NUGGET, amount);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(gunType == GunType.GLOCK_17 ? "Glock 17 예비탄 (개발용)"
-                : gunType.displayName + " 예비탄 (" + gunType.ammoId + ")"));
-        meta.setMaxStackSize(gunType.ammoStackSize);
-        meta.getPersistentDataContainer().set(AMMO, PersistentDataType.BYTE, (byte) gunType.storageTag);
+        meta.displayName(Component.text(switch (type) {
+            case NINE_MM -> "Glock 17 예비탄 (개발용)";
+            case FIFTY_AE -> "Desert Eagle 예비탄 (" + type.packId + ")";
+            case NATO_556 -> "M4A1 예비탄 (" + type.packId + ")";
+        }));
+        meta.setMaxStackSize(type.stackSize);
+        meta.getPersistentDataContainer().set(AMMO, PersistentDataType.BYTE, (byte) type.storageTag);
         item.setItemMeta(meta);
         return item;
     }
 
-    int reserve(PlayerInventory inventory, GunType gunType) {
+    int reserve(PlayerInventory inventory, AmmoType type) {
         return ReloadAmmo.reserve(slot -> {
             ItemStack item = inventory.getItem(slot);
-            if (isAmmo(item, gunType)) {
+            if (ammoType(item) == type) {
                 return item.getAmount();
             }
             var box = PaperIronAmmoBox.read(item);
-            return box == null ? 0 : box.reserveFor(gunType);
+            return box == null ? 0 : box.reserveFor(type);
         });
     }
 
-    int consume(ItemStack[] contents, GunType gunType, int limit) {
+    int consume(ItemStack[] contents, AmmoType type, int limit) {
         return ReloadAmmo.take(limit, (slot, remaining) -> {
             ItemStack item = contents[slot];
-            if (isAmmo(item, gunType)) {
+            if (ammoType(item) == type) {
                 int taken = Math.min(item.getAmount(), remaining);
                 contents[slot] = taken == item.getAmount() ? null : item.asQuantity(item.getAmount() - taken);
                 return taken;
             }
             var box = PaperIronAmmoBox.read(item);
-            int taken = box == null ? 0 : Math.min(box.reserveFor(gunType), remaining);
+            int taken = box == null ? 0 : Math.min(box.reserveFor(type), remaining);
             if (taken > 0) {
                 contents[slot] = PaperIronAmmoBox.write(item, box.withdraw(taken));
             }
@@ -335,17 +339,13 @@ final class GlockItems {
         });
     }
 
-    private boolean isAmmo(ItemStack item, GunType gunType) {
-        return ammoType(item) == gunType;
-    }
-
-    GunType ammoType(ItemStack item) {
+    AmmoType ammoType(ItemStack item) {
         if (item == null || item.getType() != Material.IRON_NUGGET) {
             return null;
         }
         var data = item.getPersistentDataContainer();
         return data.has(AMMO, PersistentDataType.BYTE)
-                ? GunType.fromStorageTag(data.getOrDefault(AMMO, PersistentDataType.BYTE, (byte) 0)) : null;
+                ? AmmoType.fromStorageTag(data.getOrDefault(AMMO, PersistentDataType.BYTE, (byte) 0)) : null;
     }
 
     private static NamespacedKey key(String path) {

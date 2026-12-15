@@ -1,6 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
-import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.IronAmmoBox;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -51,7 +51,7 @@ public final class FabricIronAmmoBox {
             }
             return true;
         }
-        GunType type = GlockSingleplayerItems.ammoType(target);
+        AmmoType type = GlockSingleplayerItems.ammoType(target);
         int count = contents.depositSize(type, target.getCount());
         if (count > 0) {
             ItemStack moved = slot.safeTake(count, count, player);

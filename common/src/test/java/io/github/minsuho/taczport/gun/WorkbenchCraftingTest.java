@@ -224,8 +224,8 @@ class WorkbenchCraftingTest {
                 stack(LAPIS, 6), new WorkbenchCrafting.Stack(null, 36, 12)));
         assertEquals(NO_SPACE, full.status());
         assertArrayEquals(new int[4], full.take());
-        assertEquals(60, nine.ammoType.ammoStackSize);
-        assertEquals(48, fifty.ammoType.ammoStackSize);
+        assertEquals(60, nine.ammoType.stackSize);
+        assertEquals(48, fifty.ammoType.stackSize);
     }
 
     private static UUID token(WorkbenchSelection menu, int index) {

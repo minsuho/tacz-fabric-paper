@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import io.github.minsuho.taczport.fabric.GunModels;
+import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchSelection;
@@ -145,29 +146,29 @@ public final class GunPackIcons {
     }
 
     private static Icon ammoIcon(ItemStack stack, Screen screen) {
-        GunType type;
+        AmmoType type;
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom != null) {
             var data = custom.copyTag();
             int tag = data.contains("taczport_glock_ammo")
                     ? data.getIntOr("taczport_glock_ammo", 0)
                     : data.getCompoundOrEmpty("PublicBukkitValues").getByte("taczport:glock_ammo").orElse((byte) 0);
-            type = GunType.fromStorageTag(tag);
+            type = AmmoType.fromStorageTag(tag);
         } else {
             var model = previewData(stack, screen, WorkbenchCrafting.AMMO_556);
             String marker = model == null ? null : model.getString(2);
             if (marker == null || !marker.startsWith(WorkbenchSelection.AMMO_PREVIEW_MARKER)) {
                 return null;
             }
-            type = GunType.fromAmmoId(marker.substring(WorkbenchSelection.AMMO_PREVIEW_MARKER.length()));
+            type = AmmoType.fromPackId(marker.substring(WorkbenchSelection.AMMO_PREVIEW_MARKER.length()));
         }
         if (type == null) {
             return null;
         }
         return switch (type) {
-            case M4A1 -> Icon.AMMO_556;
-            case GLOCK_17 -> Icon.AMMO_9MM;
-            case DEAGLE -> Icon.AMMO_50AE;
+            case NATO_556 -> Icon.AMMO_556;
+            case NINE_MM -> Icon.AMMO_9MM;
+            case FIFTY_AE -> Icon.AMMO_50AE;
         };
     }
 
@@ -195,9 +196,9 @@ public final class GunPackIcons {
     private enum Icon {
         EXP3(GunType.M4A1_OPTIC_ID, "attachment", 64),
         STOCK(GunType.M4A1_STOCK_ID, "attachment", 64),
-        AMMO_556(GunType.M4A1.ammoId, "ammo", 32),
-        AMMO_9MM(GunType.GLOCK_17.ammoId, "ammo", 32),
-        AMMO_50AE(GunType.DEAGLE.ammoId, "ammo", 32),
+        AMMO_556(AmmoType.NATO_556.packId, "ammo", 32),
+        AMMO_9MM(AmmoType.NINE_MM.packId, "ammo", 32),
+        AMMO_50AE(AmmoType.FIFTY_AE.packId, "ammo", 32),
         GLOCK_17(GunType.GLOCK_17.packId, "gun", 64),
         DEAGLE(GunType.DEAGLE.packId, "gun", 64),
         M4A1(GunType.M4A1.packId, "gun", 64);

@@ -143,7 +143,8 @@ final class GlockSingleplayer {
             return;
         }
         if (equipped.window().takeFeed(tick)) {
-            int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType(), gun.gunType().capacity - gun.magazine());
+            int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType,
+                    gun.gunType().capacity - gun.magazine());
             if (used > 0) {
                 GlockState loaded = gun.load(used);
                 writeHeld(player, loaded);
@@ -226,7 +227,7 @@ final class GlockSingleplayer {
             }
             case RELOAD -> {
                 if (window.canReload(tick) && gun.magazine() < gun.gunType().capacity
-                        && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType()) > 0) {
+                        && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0) {
                     boolean empty = gun.total() == 0;
                     window.beginReload(tick, empty);
                     publish(player, gun, Effect.RELOAD, empty ? AudioCue.EMPTY_RELOAD : AudioCue.START);
@@ -303,7 +304,8 @@ final class GlockSingleplayer {
         boolean hasGun = gun != null;
         reloading = hasGun && equipped.window().reloading(tick);
         Snapshot snapshot = new Snapshot(session, hasGun ? equipped.number() : 0, player.getId(),
-                hasGun ? gun.magazine() : 0, hasGun ? GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType()) : 0,
+                hasGun ? gun.magazine() : 0,
+                hasGun ? GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) : 0,
                 hasGun && gun.chambered(), hasGun && equipped.window().aiming(), reloading, effect);
         var channels = hasGun ? GunPayload.CHANNELS.get(gun.gunType()) : null;
         if (channels != null) {
@@ -342,7 +344,7 @@ final class GlockSingleplayer {
             return 0;
         }
         inventory.add(GlockSingleplayerItems.create(gunType));
-        inventory.add(GlockSingleplayerItems.ammo(gunType));
+        inventory.add(GlockSingleplayerItems.ammo(gunType.ammoType, gunType.capacity * 2));
         source.sendSuccess(() -> Component.translatable("message.taczport.pistol_given", gunType.displayName), false);
         return 1;
     }
@@ -355,7 +357,8 @@ final class GlockSingleplayer {
             return 0;
         }
         source.sendSuccess(() -> Component.literal(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
-                + " chamber=" + gun.chambered() + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType())
+                + " chamber=" + gun.chambered()
+                + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType)
                         + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : "none")),
                 false);
         return 1;

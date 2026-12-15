@@ -27,7 +27,7 @@ public final class WorkbenchSelection {
         }
         String select = CraftClick.MARKER + selectToken;
         return recipe.ammoType == null ? List.of(craft, select)
-                : List.of(craft, select, AMMO_PREVIEW_MARKER + recipe.ammoType.ammoId);
+                : List.of(craft, select, AMMO_PREVIEW_MARKER + recipe.ammoType.packId);
     }
 
     public String nextRecipeName() {

@@ -11,11 +11,11 @@ public enum WorkbenchCrafting {
                     new Requirement(REDSTONE, 8), new Requirement(GLASS, 4))),
     M4A1_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, M4A1Stock.ITEM_NAME, 1,
             List.of(new Requirement(IRON, 8), new Requirement(LEATHER, 5))),
-    AMMO_556(GunType.M4A1, "5.56×45 예비탄", 45,
+    AMMO_556(AmmoType.NATO_556, "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
-    AMMO_9MM(GunType.GLOCK_17, "9mm 예비탄", 50,
+    AMMO_9MM(AmmoType.NINE_MM, "9mm 예비탄", 50,
             List.of(new Requirement(COPPER, 10), new Requirement(GUNPOWDER, 2))),
-    AMMO_50AE(GunType.DEAGLE, ".50 AE 예비탄", 36,
+    AMMO_50AE(AmmoType.FIFTY_AE, ".50 AE 예비탄", 36,
             List.of(new Requirement(COPPER, 30), new Requirement(GUNPOWDER, 7), new Requirement(LAPIS, 5))),
     M4A1(GunType.M4A1, List.of(new Requirement(IRON, 38), new Requirement(LAPIS, 6), new Requirement(LOG, 8))),
     GLOCK_17(GunType.GLOCK_17, List.of(new Requirement(IRON, 16))),
@@ -33,7 +33,7 @@ public enum WorkbenchCrafting {
     public final int resultCount;
     public final List<Requirement> materials;
     public final GunType gunType;
-    public final GunType ammoType;
+    public final AmmoType ammoType;
 
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
                       List<Requirement> materials) {
@@ -44,12 +44,12 @@ public enum WorkbenchCrafting {
         this("gun_smith_table", "Gun Workbench", "총기 제작대", gunType.displayName, 1, materials, gunType, null);
     }
 
-    WorkbenchCrafting(GunType ammoType, String resultName, int resultCount, List<Requirement> materials) {
+    WorkbenchCrafting(AmmoType ammoType, String resultName, int resultCount, List<Requirement> materials) {
         this("ammo_workbench", "Ammo Workbench", "탄약 제작대", resultName, resultCount, materials, null, ammoType);
     }
 
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
-                      List<Requirement> materials, GunType gunType, GunType ammoType) {
+                      List<Requirement> materials, GunType gunType, AmmoType ammoType) {
         this.recipeId = recipeId;
         this.benchName = "block.taczport." + recipeId;
         this.benchFallback = benchFallback;

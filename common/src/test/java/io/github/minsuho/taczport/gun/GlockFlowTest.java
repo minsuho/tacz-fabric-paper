@@ -47,7 +47,7 @@ class GlockFlowTest {
     void m4a1UsesItsOwnMagazineAndReloadTiming() {
         GunType rifle = GunType.M4A1;
         assertSame(rifle, GunType.fromStorageTag(3));
-        assertEquals("tacz:556x45", rifle.ammoId);
+        assertEquals(AmmoType.NATO_556, rifle.ammoType);
         var loaded = new GlockState(id, 29, true, rifle);
         assertEquals(new GlockState(id, 28, true, rifle), loaded.fire());
         assertEquals(new GlockState(id, 30, true, rifle), loaded.fire().load(2));

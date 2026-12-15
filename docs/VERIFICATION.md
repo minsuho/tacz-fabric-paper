@@ -379,3 +379,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - New and previous client/server combinations retained the gun workbench appearance. With only the ammo workbench texture absent, that bench used the barrel appearance. With no pack, all three used the barrel appearance and their menus opened.
 - All 45 shared tests passed. The same Java 21 Paper plugin loaded on Paper 1.21.4 and passed PDC and restart checks for all three workbench types. Physical input was untested.
 - Tested Fabric JAR SHA-256: `529d649a6f71ab7636c4cea062f6611e566ccb8bef28820ad4dceaa4191ce88b`. Tested Paper JAR SHA-256: `a85d222b3e8c14c5b1b0bb1181859476e198bf2a1815138cf1aeb937356c6efc`.
+
+## Separate equipment and ammunition identifiers
+
+2026-12-15 · Baseline commit `20e9562eec287504364664f8761053dd4e7ca12c`
+
+- The three existing guns now reference independent ammunition definitions. Loose-ammo tags 1, 2, and 3 and the iron box's stored caliber IDs were preserved. The shared protocol class files matched the baseline.
+- On Paper 26.4 and Fabric single-player, existing IDs, ammunition, mode, names, and iron box contents were checked. Crafting, box-fed reloads, duplicate requests, restart, and mixed versions were tested through internal requests. The compared menu and inventory regions matched the baseline pixel for pixel.
+- All 47 shared tests passed. The same Java 21 plugin read nine legacy PDC items on Paper 1.21.4. Physical input and two guns using the same caliber in the same game session were untested.
+- Tested Fabric JAR SHA-256: `78fa88c35bf9333b4e91782c4738bfbf3028de34265ce21977e8592107d35016`. Tested Paper JAR SHA-256: `52c0008361137bbc6e9f786d99f3d6ea644d3debf523c67d0851b1fa9bbdc25c`.

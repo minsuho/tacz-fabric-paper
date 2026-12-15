@@ -1,6 +1,6 @@
 package io.github.minsuho.taczport.gun;
 
-public record IronAmmoBox(GunType type, int count) {
+public record IronAmmoBox(AmmoType type, int count) {
     public static final IronAmmoBox EMPTY = new IronAmmoBox(null, 0);
     public static final String NAME = "item.taczport.iron_ammo_box";
     public static final String FALLBACK = "Iron Ammo Box";
@@ -8,24 +8,20 @@ public record IronAmmoBox(GunType type, int count) {
     public static final String WITHDRAW_HINT = "빈 칸을 우클릭해 한 스택 꺼내기";
     private static final String VERSION = "1";
 
-    public static int stackSize(GunType type) {
-        return type.ammoStackSize;
+    public static int capacity(AmmoType type) {
+        return type.stackSize * 3;
     }
 
-    public static int capacity(GunType type) {
-        return stackSize(type) * 3;
-    }
-
-    public int depositSize(GunType offered, int amount) {
+    public int depositSize(AmmoType offered, int amount) {
         return offered != null && (type == null || type == offered) ? Math.min(amount, capacity(offered) - count) : 0;
     }
 
     public int withdrawalSize() {
-        return count == 0 ? 0 : Math.min(count, stackSize(type));
+        return count == 0 ? 0 : Math.min(count, type.stackSize);
     }
 
-    public int reserveFor(GunType gun) {
-        return type == gun ? count : 0;
+    public int reserveFor(AmmoType ammoType) {
+        return type == ammoType ? count : 0;
     }
 
     public IronAmmoBox withdraw(int amount) {
@@ -33,11 +29,11 @@ public record IronAmmoBox(GunType type, int count) {
     }
 
     public String summary() {
-        return type == null ? "비어 있음" : type.ammoId + " ×" + count + " / " + capacity(type);
+        return type == null ? "비어 있음" : type.packId + " ×" + count + " / " + capacity(type);
     }
 
     public String encode() {
-        return VERSION + "/" + type.ammoId + "/" + count;
+        return VERSION + "/" + type.packId + "/" + count;
     }
 
     public static IronAmmoBox decode(String value) {
@@ -48,7 +44,7 @@ public record IronAmmoBox(GunType type, int count) {
         if (fields.length != 3 || !VERSION.equals(fields[0])) {
             return null;
         }
-        GunType type = GunType.fromAmmoId(fields[1]);
+        AmmoType type = AmmoType.fromPackId(fields[1]);
         if (type == null) {
             return null;
         }
