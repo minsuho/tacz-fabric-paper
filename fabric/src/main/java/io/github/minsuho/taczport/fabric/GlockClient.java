@@ -236,7 +236,8 @@ public final class GlockClient {
 
     private void onMode(ModeState value) {
         if (value != null && value.session().equals(session) && own != null
-                && own.equipment() == value.equipment() && ownGunType != null && ownGunType.hasFireSelector()) {
+                && own.equipment() == value.equipment() && ownGunType != null && ownGunType.hasFireSelector()
+                && ownGunType.supportsMode(value.mode())) {
             fireMode = value.mode();
             triggerEquipment = 0;
             LOGGER.info("{} fire mode {} equipment={}", ownGunType.displayName, fireMode, value.equipment());
@@ -257,8 +258,11 @@ public final class GlockClient {
             String label = ownGunType.displayName + "  " + own.magazine() + " + " + (own.chambered() ? 1 : 0)
                     + "  |  예비 " + own.reserve() + "  |  " + status;
             if (fireMode != null) {
-                label += "  |  " + Component.translatable(fireMode == FireMode.AUTO
-                        ? "message.taczport.mode_auto" : "message.taczport.mode_semi").getString();
+                label += "  |  " + Component.translatable(switch (fireMode) {
+                    case AUTO -> "message.taczport.mode_auto";
+                    case BURST -> "message.taczport.mode_burst";
+                    case SEMI -> "message.taczport.mode_semi";
+                }).getString();
             }
             graphics.text(client.font, label, 8, graphics.guiHeight() - 56, 0xFFFFFFFF);
         }

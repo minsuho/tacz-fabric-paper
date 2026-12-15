@@ -69,8 +69,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             case DEAGLE -> "Deagle";
             case M4A1 -> "m4";
             case HK416D -> "hk416a5";
+            case B93R -> "B93R";
         });
-        int foregrip = gunType.hasFireSelector() ? boneIndex(bones, "grip_pos") : -1;
+        int foregrip = gunType.hasAutomaticFire() ? boneIndex(bones, "grip_pos") : -1;
         int muzzleFlash = gunType.hasFireSelector() ? findBone(bones, "muzzle_flash") : -1;
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),

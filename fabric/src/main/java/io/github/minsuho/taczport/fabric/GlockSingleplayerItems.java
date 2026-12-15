@@ -27,8 +27,6 @@ import java.util.UUID;
 final class GlockSingleplayerItems {
     private static final String STATE = "taczport_glock";
     private static final String AMMO = "taczport_glock_ammo";
-    private static final String FIRE_MODE = "taczport_m4a1_fire_mode";
-    private static final String HK416D_FIRE_MODE = "taczport_hk416d_fire_mode";
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
@@ -46,9 +44,9 @@ final class GlockSingleplayerItems {
         GunType gunType = state.gunType();
         ItemStack item = new ItemStack(Items.PAPER);
         item.set(DataComponents.ITEM_MODEL, GunModels.id(gunType));
-        if (gunType == GunType.HK416D) {
+        if (gunType.usesModelMarker()) {
             item.set(DataComponents.CUSTOM_MODEL_DATA,
-                    new CustomModelData(List.of(), List.of(), List.of(GunType.HK416D.modelId), List.of()));
+                    new CustomModelData(List.of(), List.of(), List.of(gunType.modelId), List.of()));
         }
         item.set(DataComponents.MAX_STACK_SIZE, 1);
         item.set(DataComponents.CUSTOM_NAME, Component.literal(gunType.displayName));
@@ -103,11 +101,11 @@ final class GlockSingleplayerItems {
                 || (chamber != 0 && chamber != 1)) {
             return null;
         }
-        String modeKey = gunType == GunType.HK416D ? HK416D_FIRE_MODE : FIRE_MODE;
+        String modeKey = modeKey(gunType);
         FireMode mode = gunType.hasFireSelector() && root.contains(modeKey)
                 ? FireMode.fromCode(root.getByte(modeKey).orElse((byte) -1)) : FireMode.SEMI;
         boolean optic = gunType == GunType.M4A1 && root.contains(OPTIC);
-        if (mode == null || (optic && !GunType.M4A1_OPTIC_ID.equals(root.getStringOr(OPTIC, "")))) {
+        if (!gunType.supportsMode(mode) || (optic && !GunType.M4A1_OPTIC_ID.equals(root.getStringOr(OPTIC, "")))) {
             return null;
         }
         return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode, optic);
@@ -123,8 +121,7 @@ final class GlockSingleplayerItems {
         CustomData.update(DataComponents.CUSTOM_DATA, item, data -> {
             data.put(STATE, tag);
             if (state.gunType().hasFireSelector()) {
-                String modeKey = state.gunType() == GunType.HK416D ? HK416D_FIRE_MODE : FIRE_MODE;
-                data.putByte(modeKey, (byte) state.fireMode().ordinal());
+                data.putByte(modeKey(state.gunType()), (byte) state.fireMode().ordinal());
             }
             if (state.gunType() == GunType.M4A1) {
                 if (state.optic()) {
@@ -343,5 +340,9 @@ final class GlockSingleplayerItems {
     static AmmoType ammoType(ItemStack item) {
         return item.is(Items.IRON_NUGGET) ? AmmoType.fromStorageTag(item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                 .copyTag().getIntOr(AMMO, 0)) : null;
+    }
+
+    private static String modeKey(GunType gunType) {
+        return "taczport_" + gunType.name + "_fire_mode";
     }
 }

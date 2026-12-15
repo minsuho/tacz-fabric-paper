@@ -4,21 +4,22 @@ import io.github.minsuho.taczport.protocol.CraftClick;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 public final class WorkbenchSelection {
     public static final String AMMO_PREVIEW_MARKER = "taczport:ammo_preview/";
-    private final boolean hk416dAvailable;
+    private final Predicate<GunType> available;
     private WorkbenchCrafting recipe;
     private UUID craftToken;
     private UUID selectToken;
 
     public WorkbenchSelection(WorkbenchCrafting recipe) {
-        this(recipe, true);
+        this(recipe, ignored -> true);
     }
 
-    public WorkbenchSelection(WorkbenchCrafting recipe, boolean hk416dAvailable) {
+    public WorkbenchSelection(WorkbenchCrafting recipe, Predicate<GunType> available) {
         this.recipe = recipe;
-        this.hk416dAvailable = hk416dAvailable;
+        this.available = available;
         renew();
     }
 
@@ -32,15 +33,15 @@ public final class WorkbenchSelection {
             return List.of(craft);
         }
         String select = CraftClick.MARKER + selectToken;
-        if (recipe == WorkbenchCrafting.HK416D) {
-            return List.of(craft, select, GunType.HK416D.modelId);
+        if (recipe.gunType != null && recipe.gunType.usesModelMarker()) {
+            return List.of(craft, select, recipe.gunType.modelId);
         }
         return recipe.ammoType == null ? List.of(craft, select)
                 : List.of(craft, select, AMMO_PREVIEW_MARKER + recipe.ammoType.packId);
     }
 
     public String nextRecipeName() {
-        var next = recipe.nextRecipe(hk416dAvailable);
+        var next = recipe.nextRecipe(available);
         return next == null ? null : next.resultName;
     }
 
@@ -52,7 +53,7 @@ public final class WorkbenchSelection {
             return Action.CRAFT;
         }
         if (selectToken != null && selectToken.equals(request)) {
-            recipe = recipe.nextRecipe(hk416dAvailable);
+            recipe = recipe.nextRecipe(available);
             renew();
             return Action.SELECT;
         }
@@ -61,6 +62,6 @@ public final class WorkbenchSelection {
 
     private void renew() {
         craftToken = UUID.randomUUID();
-        selectToken = recipe.nextRecipe(hk416dAvailable) == null ? null : UUID.randomUUID();
+        selectToken = recipe.nextRecipe(available) == null ? null : UUID.randomUUID();
     }
 }

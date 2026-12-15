@@ -16,8 +16,8 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     public GlockState {
-        if (id == null || gunType == null || magazine < 0 || magazine > gunType.capacity || fireMode == null
-                || (!gunType.hasFireSelector() && fireMode != FireMode.SEMI) || (gunType != GunType.M4A1 && optic)) {
+        if (id == null || gunType == null || magazine < 0 || magazine > gunType.capacity
+                || !gunType.supportsMode(fireMode) || (gunType != GunType.M4A1 && optic)) {
             throw new IllegalArgumentException("Invalid gun item state");
         }
     }
@@ -47,7 +47,8 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         if (!gunType.hasFireSelector()) {
             return this;
         }
-        return new GlockState(id, magazine, chambered, gunType, fireMode == FireMode.AUTO ? FireMode.SEMI : FireMode.AUTO, optic);
+        return new GlockState(id, magazine, chambered, gunType,
+                fireMode == FireMode.SEMI ? gunType.defaultMode() : FireMode.SEMI, optic);
     }
 
     public GlockState withOptic(boolean installed) {

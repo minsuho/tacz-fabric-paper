@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.paper;
 
+import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
@@ -94,6 +95,8 @@ final class GlockService implements Listener {
             }
             if (state.window.takeFeed(tick)) {
                 feed(player, state, gun);
+            } else if (state.window.takeBurstShot(tick, gun)) {
+                fire(player, state, gun);
             } else if (state.wasReloading != state.window.reloading(tick) || tick % 10 == 0) {
                 publish(player, state, gun, Effect.NONE);
             }
@@ -149,12 +152,14 @@ final class GlockService implements Listener {
         switch (request.action()) {
             case FIRE, AUTO_FIRE -> {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
-                if ((!repeat || supportsMode(player, gun)) && window.tryShot(tick, gun, repeat)) {
+                if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
+                        && window.tryShot(tick, gun, repeat)) {
                     fire(player, state, gun);
                 }
             }
             case SELECT_MODE -> {
                 if (supportsMode(player, gun)) {
+                    window.cancelBurst();
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
                     sendMode(player, state, selected);
@@ -275,9 +280,9 @@ final class GlockService implements Listener {
         boolean audibleStart = effect == Effect.SHOT || effect == Effect.RELOAD;
         Set<Player> localAudio = audibleStart ? new HashSet<>() : null;
         GunType gunType = equipped ? gun.gunType() : GunType.GLOCK_17;
-        boolean rifleShot = gunType.hasFireSelector() && effect == Effect.SHOT;
+        boolean localizedShot = gunType.hasFireSelector() && effect == Effect.SHOT;
         // The observer uses the vanilla pose in these cases and cannot draw a gun-attached effect.
-        Set<Player> localMuzzle = rifleShot && player.getInventory().getItemInOffHand().isEmpty()
+        Set<Player> localMuzzle = localizedShot && player.getInventory().getItemInOffHand().isEmpty()
                 && !player.isGliding() && !player.isSwimming() && !player.isSleeping() ? new HashSet<>() : null;
         sendState(player, own, gunType, false, cue, localAudio, localMuzzle);
         Snapshot observer = new Snapshot(serverSession, state.equipment, player.getEntityId(),
@@ -287,7 +292,7 @@ final class GlockService implements Listener {
                 sendState(viewer, observer, gunType, cue == AudioCue.EMPTY_RELOAD, cue, localAudio, localMuzzle);
             }
         }
-        if (rifleShot) {
+        if (localizedShot) {
             Location flash = player.getEyeLocation();
             flash.add(flash.getDirection().multiply(.65)).subtract(0, .22, 0);
             var world = flash.getWorld();

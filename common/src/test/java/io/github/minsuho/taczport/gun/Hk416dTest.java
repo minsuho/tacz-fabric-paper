@@ -40,7 +40,7 @@ class Hk416dTest {
         assertArrayEquals(new int[]{16, 64, 8}, plan.take());
         assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, recipe.plan(storage.subList(0, 2)).status());
 
-        var oldMenu = new WorkbenchSelection(WorkbenchCrafting.M4A1, false);
+        var oldMenu = new WorkbenchSelection(WorkbenchCrafting.M4A1, ignored -> false);
         for (int i = 0; i < 3; i++) {
             assertEquals(WorkbenchSelection.Action.SELECT, oldMenu.accept(
                     UUID.fromString(oldMenu.markers().get(1).substring(CraftClick.MARKER.length()))));

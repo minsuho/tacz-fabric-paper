@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric.mixin;
 
 import io.github.minsuho.taczport.fabric.FabricRefitMenu;
+import io.github.minsuho.taczport.fabric.GlockSingleplayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -17,5 +18,6 @@ abstract class RefitHeldSlotMixin {
     @Inject(method = "handleSetCarriedItem", at = @At("RETURN"))
     private void taczport$invalidateRefit(ServerboundSetCarriedItemPacket packet, CallbackInfo callback) {
         FabricRefitMenu.heldSlotChanged(player);
+        GlockSingleplayer.heldSlotChanged(player);
     }
 }

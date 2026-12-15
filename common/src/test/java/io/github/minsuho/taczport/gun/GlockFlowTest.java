@@ -117,7 +117,7 @@ class GlockFlowTest {
         byte[] bytes = GlockProtocol.encode(mode);
         assertEquals(mode, GlockProtocol.modeState(bytes));
         assertNull(GlockProtocol.snapshot(bytes));
-        bytes[bytes.length - 1] = (byte) 2;
+        bytes[bytes.length - 1] = (byte) 3;
         assertNull(GlockProtocol.modeState(bytes));
         assertNull(GlockProtocol.modeState(GlockProtocol.encode(new GlockProtocol.ModeState(id, 0, FireMode.SEMI))));
         assertEquals(0, Action.FIRE.ordinal());

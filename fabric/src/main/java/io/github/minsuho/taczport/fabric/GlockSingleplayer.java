@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
+import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockActionPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockAudioPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockCancelReloadPayload;
@@ -27,6 +28,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.permission.v1.PermissionContext;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
@@ -48,13 +50,16 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
-final class GlockSingleplayer {
+public final class GlockSingleplayer {
     private static GlockSingleplayer active;
 
     private final MinecraftServer server;
     private final UUID session = UUID.randomUUID();
+    private final Set<UUID> b93rObservers = new HashSet<>();
     private UUID owner;
     private long tick;
     private long lastEquipment;
@@ -86,19 +91,26 @@ final class GlockSingleplayer {
         });
         ServerPlayConnectionEvents.INIT.register((handler, server) -> {
             GlockSingleplayer world = active;
-            if (world != null && world.server == server && server.isSingleplayerOwner(handler.player.nameAndId())) {
+            if (world != null && world.server == server) {
                 ServerPlayNetworking.registerReceiver(handler, HelloPayload.TYPE,
                         (payload, context) -> world.hello(context.player(), payload.hello()));
-                ServerPlayNetworking.registerReceiver(handler, GlockActionPayload.TYPE,
-                        (payload, context) -> world.handle(context.player(), payload.request()));
+                if (server.isSingleplayerOwner(handler.player.nameAndId())) {
+                    ServerPlayNetworking.registerReceiver(handler, GlockActionPayload.TYPE,
+                            (payload, context) -> world.handle(context.player(), payload.request()));
+                }
             }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            if (active != null && active.server == server && handler.player.getUUID().equals(active.owner)) {
-                active.owner = null;
-                active.equipped = null;
-                active.reloading = false;
-                active.invalidItem = false;
+            if (active != null && active.server == server) {
+                var id = handler.player.getUUID();
+                active.b93rObservers.remove(id);
+                if (id.equals(active.owner)) {
+                    active.clearB93RObservers(handler.player);
+                    active.owner = null;
+                    active.equipped = null;
+                    active.reloading = false;
+                    active.invalidItem = false;
+                }
             }
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
@@ -113,6 +125,7 @@ final class GlockSingleplayer {
                         .then(Commands.literal("give-deagle").executes(context -> give(context.getSource(), GunType.DEAGLE)))
                         .then(Commands.literal("give-m4a1").executes(context -> give(context.getSource(), GunType.M4A1)))
                         .then(Commands.literal("give-hk416d").executes(context -> give(context.getSource(), GunType.HK416D)))
+                        .then(Commands.literal("give-b93r").executes(context -> give(context.getSource(), GunType.B93R)))
                         .then(Commands.literal("give-exp3").executes(context -> giveOptic(context.getSource())))
                         .then(Commands.literal("attach-exp3").executes(context -> setOptic(context.getSource(), true)))
                         .then(Commands.literal("detach-exp3").executes(context -> setOptic(context.getSource(), false)))
@@ -125,10 +138,18 @@ final class GlockSingleplayer {
         if (hello == null || !ServerPlayNetworking.canSend(player, WelcomePayload.TYPE)) {
             return;
         }
+        boolean isOwner = server.isSingleplayerOwner(player.nameAndId());
+        if (!isOwner && !ServerPlayNetworking.canSend(player, GunPayload.CHANNELS.get(GunType.B93R).state())) {
+            return;
+        }
         ServerPlayNetworking.send(player, new WelcomePayload(new Welcome(PortProtocol.VERSION, hello.nonce(),
                 session, server.getServerVersion(), false)));
         if (hello.protocol() == PortProtocol.VERSION && ServerPlayNetworking.canSend(player, GlockStatePayload.TYPE)) {
-            owner = player.getUUID();
+            if (isOwner) {
+                owner = player.getUUID();
+            } else {
+                b93rObservers.add(player.getUUID());
+            }
         }
     }
 
@@ -153,6 +174,10 @@ final class GlockSingleplayer {
                 return;
             }
         }
+        if (equipped.window().takeBurstShot(tick, gun)) {
+            fire(player, gun);
+            return;
+        }
         // Periodic snapshots refresh the client's expiring view and reflect reserve changes.
         if (reloading != equipped.window().reloading(tick) || tick % 10 == 0) {
             publish(player, gun, Effect.NONE, null);
@@ -169,6 +194,7 @@ final class GlockSingleplayer {
         }
         if (gun == null) {
             if (equipped != null) {
+                clearB93RObservers(player);
                 equipped = null;
                 publish(player, null, Effect.NONE, AudioCue.CANCEL_RELOAD);
             }
@@ -183,6 +209,7 @@ final class GlockSingleplayer {
         int slot = player.getInventory().getSelectedSlot();
         if (equipped == null || equipped.player() != player || equipped.level() != player.level()
                 || equipped.slot() != slot || !equipped.item().equals(gun.id()) || equipped.gunType() != gun.gunType()) {
+            clearB93RObservers(player);
             equipped = new Equipped(player, player.level(), slot, gun.id(), gun.gunType(), ++lastEquipment,
                     new GlockActionWindow(tick, gun.gunType()));
             publish(player, gun, Effect.NONE, null);
@@ -191,6 +218,16 @@ final class GlockSingleplayer {
             }
         }
         return gun;
+    }
+
+    public static void heldSlotChanged(ServerPlayer player) {
+        if (active != null && active.equipped != null && active.equipped.player() == player
+                && active.equipped.gunType() == GunType.B93R
+                && active.equipped.slot() != player.getInventory().getSelectedSlot()) {
+            active.clearB93RObservers(player);
+            active.equipped = null;
+            active.publish(player, null, Effect.NONE, AudioCue.CANCEL_RELOAD);
+        }
     }
 
     private void handle(ServerPlayer player, Request request) {
@@ -205,12 +242,14 @@ final class GlockSingleplayer {
         switch (request.action()) {
             case FIRE, AUTO_FIRE -> {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
-                if ((!repeat || supportsMode(player, gun)) && window.tryShot(tick, gun, repeat)) {
+                if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
+                        && window.tryShot(tick, gun, repeat)) {
                     fire(player, gun);
                 }
             }
             case SELECT_MODE -> {
                 if (supportsMode(player, gun)) {
+                    window.cancelBurst();
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
                     sendMode(player, selected);
@@ -310,6 +349,8 @@ final class GlockSingleplayer {
                 hasGun ? GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) : 0,
                 hasGun && gun.chambered(), hasGun && equipped.window().aiming(), reloading, effect);
         var channels = hasGun ? GunPayload.CHANNELS.get(gun.gunType()) : null;
+        boolean b93r = hasGun && gun.gunType() == GunType.B93R;
+        boolean ownerPlaysAudio = false;
         if (channels != null) {
             if (!ServerPlayNetworking.canSend(player, channels.state())) {
                 return;
@@ -318,9 +359,13 @@ final class GlockSingleplayer {
             boolean muzzle = effect == Effect.SHOT && canUseMuzzle(player, channels);
             var channel = muzzle ? channels.muzzle() : audio ? channels.audio() : channels.state();
             ServerPlayNetworking.send(player, new GunPayload(channel, new AudioState(snapshot, muzzle && !audio ? null : cue)));
-            if (audio) {
+            if (b93r) {
+                sendB93RObservers(player, snapshot.equipment(), snapshot.aiming(), snapshot.reloading(), effect, cue);
+            }
+            if (audio && !b93r) {
                 return;
             }
+            ownerPlaysAudio = audio;
         } else if (hasGun && cue != null && ServerPlayNetworking.canSend(player, GlockAudioPayload.TYPE)) {
             ServerPlayNetworking.send(player, new GlockAudioPayload(new AudioState(snapshot, cue)));
             return;
@@ -333,9 +378,30 @@ final class GlockSingleplayer {
         if (effect == Effect.SHOT || effect == Effect.RELOAD) {
             boolean shot = effect == Effect.SHOT;
             Vec3 position = player.getEyePosition();
-            player.level().playSound(null, position.x, position.y, position.z,
+            player.level().playSound(ownerPlaysAudio ? player : null, position.x, position.y, position.z,
                     shot ? SoundEvents.FIREWORK_ROCKET_BLAST : SoundEvents.CROSSBOW_LOADING_START.value(),
                     SoundSource.PLAYERS, .55f, shot ? 1.45f : 1f);
+        }
+    }
+
+    private void clearB93RObservers(ServerPlayer player) {
+        if (equipped != null && equipped.gunType() == GunType.B93R) {
+            sendB93RObservers(player, 0, false, false, Effect.NONE, null);
+        }
+    }
+
+    private void sendB93RObservers(ServerPlayer player, long number, boolean aiming, boolean reloading,
+                                  Effect effect, AudioCue cue) {
+        if (b93rObservers.isEmpty()) {
+            return;
+        }
+        var channel = GunPayload.CHANNELS.get(GunType.B93R).state();
+        var snapshot = new Snapshot(session, number, player.getId(), 0, 0, false, aiming, reloading,
+                effect == Effect.DRY ? Effect.NONE : effect);
+        for (ServerPlayer viewer : PlayerLookup.tracking(player)) {
+            if (b93rObservers.contains(viewer.getUUID()) && ServerPlayNetworking.canSend(viewer, channel)) {
+                ServerPlayNetworking.send(viewer, new GunPayload(channel, new AudioState(snapshot, cue)));
+            }
         }
     }
 

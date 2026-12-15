@@ -109,6 +109,7 @@ public final class PortPlugin extends JavaPlugin implements Listener {
                 case "give-deagle" -> GunType.DEAGLE;
                 case "give-m4a1" -> GunType.M4A1;
                 case "give-hk416d" -> GunType.HK416D;
+                case "give-b93r" -> GunType.B93R;
                 default -> null;
             };
             boolean opticCommand = args[0].equals("attach-exp3") || args[0].equals("detach-exp3");

@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.gun;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.Material.*;
 
@@ -21,7 +22,8 @@ public enum WorkbenchCrafting {
     GLOCK_17(GunType.GLOCK_17, List.of(new Requirement(IRON, 16))),
     DEAGLE(GunType.DEAGLE, List.of(new Requirement(DIAMOND, 2), new Requirement(GOLD, 6),
             new Requirement(IRON, 42), new Requirement(BLAZE_ROD, 1))),
-    HK416D(GunType.HK416D, List.of(new Requirement(GOLD, 16), new Requirement(IRON, 64), new Requirement(QUARTZ, 8)));
+    HK416D(GunType.HK416D, List.of(new Requirement(GOLD, 16), new Requirement(IRON, 64), new Requirement(QUARTZ, 8))),
+    B93R(GunType.B93R, List.of(new Requirement(IRON, 21), new Requirement(LOG, 5), new Requirement(LAPIS, 2)));
 
     public static final int RESULT_SLOT = 4;
     public static final double MAX_DISTANCE_SQUARED = 64;
@@ -75,12 +77,13 @@ public enum WorkbenchCrafting {
         return new GlockState(UUID.randomUUID(), 0, false, gunType, gunType.defaultMode());
     }
 
-    WorkbenchCrafting nextRecipe(boolean hk416dAvailable) {
+    WorkbenchCrafting nextRecipe(Predicate<GunType> available) {
         return switch (this) {
             case M4A1 -> GLOCK_17;
             case GLOCK_17 -> DEAGLE;
-            case DEAGLE -> hk416dAvailable ? HK416D : M4A1;
-            case HK416D -> M4A1;
+            case DEAGLE -> available.test(GunType.HK416D) ? HK416D : HK416D.nextRecipe(available);
+            case HK416D -> available.test(GunType.B93R) ? B93R : M4A1;
+            case B93R -> M4A1;
             case AMMO_556 -> AMMO_9MM;
             case AMMO_9MM -> AMMO_50AE;
             case AMMO_50AE -> AMMO_556;

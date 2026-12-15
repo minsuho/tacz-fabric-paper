@@ -119,8 +119,7 @@ final class PaperWorkbench implements Listener {
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);
         if (event.getHand() == EquipmentSlot.HAND && canUse(event.getPlayer(), block)) {
-            var menu = new Menu(block, recipe,
-                    event.getPlayer().getListeningPluginChannels().contains(GlockProtocol.HK416D_STATE_CHANNEL));
+            var menu = new Menu(block, recipe, event.getPlayer());
             display(menu, plan(menu, event.getPlayer().getInventory().getStorageContents()));
             if (event.getPlayer().openInventory(menu.inventory) != null) {
                 openMenus.computeIfAbsent(block, ignored -> new HashSet<>()).add(menu);
@@ -344,7 +343,7 @@ final class PaperWorkbench implements Listener {
             case EXP3 -> guns.optic();
             case M4A1_STOCK -> guns.stockItem();
             case AMMO_556, AMMO_9MM, AMMO_50AE -> guns.ammo(recipe.ammoType, recipe.resultCount);
-            case M4A1, GLOCK_17, DEAGLE, HK416D -> new ItemStack(Material.PAPER);
+            case M4A1, GLOCK_17, DEAGLE, HK416D, B93R -> new ItemStack(Material.PAPER);
         };
     }
 
@@ -355,10 +354,11 @@ final class PaperWorkbench implements Listener {
         ItemStack output;
         final Inventory inventory;
 
-        Menu(Block block, WorkbenchCrafting recipe, boolean hk416dAvailable) {
+        Menu(Block block, WorkbenchCrafting recipe, Player player) {
             this.block = block;
             this.bench = recipe;
-            selection = new WorkbenchSelection(recipe, hk416dAvailable);
+            selection = new WorkbenchSelection(recipe, gun -> player.getListeningPluginChannels()
+                    .contains(GlockProtocol.GUN_CHANNELS.get(gun).state()));
             output = outputFor(recipe);
             inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(recipe.title));
         }
