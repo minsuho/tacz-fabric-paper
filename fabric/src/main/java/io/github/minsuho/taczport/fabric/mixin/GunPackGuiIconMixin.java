@@ -1,6 +1,6 @@
 package io.github.minsuho.taczport.fabric.mixin;
 
-import io.github.minsuho.taczport.fabric.gunpack.AttachmentPackIcons;
+import io.github.minsuho.taczport.fabric.gunpack.GunPackIcons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,14 +12,20 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiGraphicsExtractor.class)
-abstract class AttachmentGuiIconMixin {
+abstract class GunPackGuiIconMixin {
     @Inject(method = "item(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;"
             + "Lnet/minecraft/world/item/ItemStack;III)V", at = @At("HEAD"), cancellable = true)
-    private void taczport$attachmentIcon(LivingEntity entity, Level level, ItemStack stack, int x, int y, int seed,
+    private void taczport$gunPackIcon(LivingEntity entity, Level level, ItemStack stack, int x, int y, int seed,
                                         CallbackInfo ci) {
-        var icon = AttachmentPackIcons.textureFor(stack, Minecraft.getInstance().gui.screen());
+        var icon = GunPackIcons.textureFor(stack, Minecraft.getInstance().gui.screen());
         if (icon != null) {
-            ((GuiGraphicsExtractor) (Object) this).blit(icon, x, y, x + 16, y + 16, 0, 1, 0, 1);
+            var graphics = (GuiGraphicsExtractor) (Object) this;
+            if (stack.getCount() > 1) {
+                // Leave the bottom of the slot clear for Minecraft's stack count.
+                graphics.blit(icon, x + 2, y - 1, x + 13, y + 10, 0, 1, 0, 1);
+            } else {
+                graphics.blit(icon, x, y, x + 16, y + 16, 0, 1, 0, 1);
+            }
             ci.cancel();
         }
     }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public final class WorkbenchSelection {
+    public static final String AMMO_PREVIEW_MARKER = "taczport:ammo_preview/";
     private WorkbenchCrafting recipe;
     private UUID craftToken;
     private UUID selectToken;
@@ -21,7 +22,12 @@ public final class WorkbenchSelection {
 
     public List<String> markers() {
         String craft = CraftClick.MARKER + craftToken;
-        return selectToken == null ? List.of(craft) : List.of(craft, CraftClick.MARKER + selectToken);
+        if (selectToken == null) {
+            return List.of(craft);
+        }
+        String select = CraftClick.MARKER + selectToken;
+        return recipe.ammoType == null ? List.of(craft, select)
+                : List.of(craft, select, AMMO_PREVIEW_MARKER + recipe.ammoType.ammoId);
     }
 
     public String nextRecipeName() {

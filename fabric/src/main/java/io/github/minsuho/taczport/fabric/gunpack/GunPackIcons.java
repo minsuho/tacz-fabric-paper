@@ -1,0 +1,160 @@
+package io.github.minsuho.taczport.fabric.gunpack;
+
+import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting;
+import io.github.minsuho.taczport.gun.WorkbenchSelection;
+import io.github.minsuho.taczport.protocol.CraftClick;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.UUID;
+
+public final class GunPackIcons {
+    private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
+    private static final Map<Icon, TextureResources> TEXTURES = new EnumMap<>(Icon.class);
+
+    private GunPackIcons() {
+    }
+
+    static void load(Minecraft client, Path directory) {
+        for (Icon icon : Icon.values()) {
+            TextureResources texture = null;
+            try {
+                Path file = GunPackModel.resource(directory.toRealPath(), "assets", icon.assetId,
+                        icon.folder, ".png");
+                texture = GlockPackRender.attachmentTexture(file, icon.size, icon.size,
+                        "TaCZ external slot icon " + icon.assetId);
+                client.getTextureManager().registerProvider(icon.textureId, new ExternalTextureProvider(texture));
+                TEXTURES.put(icon, texture);
+                LOGGER.info("Loaded external TaCZ slot icon {}", icon.assetId);
+            } catch (IOException | RuntimeException error) {
+                if (texture != null) {
+                    texture.close();
+                }
+                LOGGER.warn("Could not load the external TaCZ slot icon {}: {}", icon.assetId, error.toString());
+            }
+        }
+    }
+
+    static void close(Minecraft client) {
+        TEXTURES.forEach((icon, texture) -> {
+            client.getTextureManager().release(icon.textureId);
+            texture.close();
+        });
+        TEXTURES.clear();
+    }
+
+    public static Identifier textureFor(ItemStack stack, Screen screen) {
+        if (TEXTURES.isEmpty() || stack.isEmpty()) {
+            return null;
+        }
+        Icon icon = stack.is(Items.IRON_NUGGET) ? ammoIcon(stack, screen) : attachmentIcon(stack, screen);
+        return icon != null && TEXTURES.containsKey(icon) ? icon.textureId : null;
+    }
+
+    private static Icon attachmentIcon(ItemStack stack, Screen screen) {
+        if (stack.getCount() != 1) {
+            return null;
+        }
+        Icon icon;
+        if (stack.is(Items.AMETHYST_SHARD)) {
+            icon = Icon.EXP3;
+        } else if (stack.is(Items.BRICK)) {
+            icon = Icon.STOCK;
+        } else {
+            return null;
+        }
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom != null) {
+            var data = custom.copyTag();
+            String attachment = data.contains("taczport_attachment")
+                    ? data.getStringOr("taczport_attachment", "")
+                    : data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:attachment", "");
+            return icon.assetId.equals(attachment) ? icon : null;
+        }
+        return previewData(stack, screen, WorkbenchCrafting.EXP3) != null ? icon : null;
+    }
+
+    private static Icon ammoIcon(ItemStack stack, Screen screen) {
+        GunType type;
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom != null) {
+            var data = custom.copyTag();
+            int tag = data.contains("taczport_glock_ammo")
+                    ? data.getIntOr("taczport_glock_ammo", 0)
+                    : data.getCompoundOrEmpty("PublicBukkitValues").getByte("taczport:glock_ammo").orElse((byte) 0);
+            type = GunType.fromStorageTag(tag);
+        } else {
+            var model = previewData(stack, screen, WorkbenchCrafting.AMMO_556);
+            String marker = model == null ? null : model.getString(2);
+            if (marker == null || !marker.startsWith(WorkbenchSelection.AMMO_PREVIEW_MARKER)) {
+                return null;
+            }
+            type = GunType.fromAmmoId(marker.substring(WorkbenchSelection.AMMO_PREVIEW_MARKER.length()));
+        }
+        if (type == null) {
+            return null;
+        }
+        return switch (type) {
+            case M4A1 -> Icon.AMMO_556;
+            case GLOCK_17 -> Icon.AMMO_9MM;
+            case DEAGLE -> Icon.AMMO_50AE;
+        };
+    }
+
+    private static CustomModelData previewData(ItemStack stack, Screen screen, WorkbenchCrafting bench) {
+        // A workbench's result has display data and a craft token, without the owned item's NBT.
+        if (!(screen instanceof HopperScreen hopper)
+                || hopper.getMenu().getSlot(WorkbenchCrafting.RESULT_SLOT).getItem() != stack
+                || !bench.title.equals(hopper.getTitle().getString())) {
+            return null;
+        }
+        var model = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+        String marker = model == null ? null : model.getString(0);
+        if (marker == null || !marker.startsWith(CraftClick.MARKER)
+                || marker.length() != CraftClick.MARKER.length() + 36) {
+            return null;
+        }
+        try {
+            UUID.fromString(marker.substring(CraftClick.MARKER.length()));
+            return model;
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private enum Icon {
+        EXP3(GunType.M4A1_OPTIC_ID, "attachment", 64),
+        STOCK(GunType.M4A1_STOCK_ID, "attachment", 64),
+        AMMO_556(GunType.M4A1.ammoId, "ammo", 32),
+        AMMO_9MM(GunType.GLOCK_17.ammoId, "ammo", 32),
+        AMMO_50AE(GunType.DEAGLE.ammoId, "ammo", 32);
+
+        private final String assetId;
+        private final String folder;
+        private final int size;
+        private final Identifier textureId;
+
+        Icon(String assetId, String category, int size) {
+            this.assetId = assetId;
+            this.folder = "textures/" + category + "/slot/";
+            this.size = size;
+            this.textureId = Identifier.fromNamespaceAndPath("taczport",
+                    "external_" + Identifier.parse(assetId).getPath() + "_icon");
+        }
+    }
+}

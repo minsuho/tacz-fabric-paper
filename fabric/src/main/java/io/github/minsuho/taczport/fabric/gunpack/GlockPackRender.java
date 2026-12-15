@@ -88,7 +88,7 @@ public final class GlockPackRender {
                 stock.texture().close();
                 stock = null;
             }
-            AttachmentPackIcons.close(client);
+            GunPackIcons.close(client);
             GlockPackAudio.clear(client);
         });
     }
@@ -99,7 +99,7 @@ public final class GlockPackRender {
             LOGGER.info("No external TaCZ gun pack installed. Using the development item model.");
             return;
         }
-        AttachmentPackIcons.load(client, directory);
+        GunPackIcons.load(client, directory);
         for (GunType gunType : GunType.values()) {
             load(client, directory, gunType);
         }

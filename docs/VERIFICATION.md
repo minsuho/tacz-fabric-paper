@@ -334,3 +334,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - The previous client or a missing pack showed the standard item icons. With only the stock PNG missing, the stock used its standard icon and EXP3 retained the pack icon. No upstream textures were added to the product.
 - All 39 shared tests passed. The Paper JAR matched the previous Paper 1.21.4 PDC test build byte for byte. Physical input was untested.
 - Tested Fabric JAR SHA-256: `f6194cd20ef3b0ce9b57fb18788b9a0c431d8f0d8eb97b36a2b04d90fa99720a`. Tested Paper JAR SHA-256: `2888043449530edd84ae30e06441be9ffe1e4ff3f21f44dcda55be100efcfbe1`.
+
+## Local ammunition icons in the game menus
+
+2026-12-15 · Baseline commit `d0aa6baed83ed4cee7a81165d191eddc75fff8ad`
+
+- Paper 26.4 and Fabric single-player displayed distinct local TaCZ icons for 5.56×45, 9mm, and .50 AE in the ammo workbench and inventory. The screenshots showed readable stack counts after crafting, storing, withdrawing, and reconnecting or reopening the world.
+- Normal items and existing attachment icons retained their appearance. Removing only the 9mm PNG left the other icons available. An older client or a missing pack showed the standard item icons. The pack files are loaded locally.
+- All 39 shared tests passed. The same Java 21 Paper plugin loaded and passed ammunition, box, and gun PDC round trips on Paper 1.21.4. Physical input was untested.
+- Tested Fabric JAR SHA-256: `40fd4401f0a3a016127cefb74fc3e4d8214a188be949b391d5a7e026191ebdae`. Tested Paper JAR SHA-256: `8bc4f5ff701a27798f6448e59229fc5d586e13a1e5f825957fa7686e088fbfcf`.

@@ -191,16 +191,20 @@ class WorkbenchCraftingTest {
     @Test
     void ammoChoicesKeepTheirOwnRecipeAndInvalidatePreviousRequests() {
         var menu = new WorkbenchSelection(AMMO_556);
+        assertEquals(WorkbenchSelection.AMMO_PREVIEW_MARKER + "tacz:556x45", menu.markers().get(2));
         UUID oldCraft = token(menu, 0);
         UUID oldSelect = token(menu, 1);
         assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(oldSelect));
         assertEquals(WorkbenchCrafting.AMMO_9MM, menu.recipe());
+        assertEquals(WorkbenchSelection.AMMO_PREVIEW_MARKER + "tacz:9mm", menu.markers().get(2));
         assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldCraft));
         assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldSelect));
         assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
         assertEquals(WorkbenchCrafting.AMMO_50AE, menu.recipe());
+        assertEquals(WorkbenchSelection.AMMO_PREVIEW_MARKER + "tacz:50ae", menu.markers().get(2));
         assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
         assertEquals(AMMO_556, menu.recipe());
+        assertEquals(WorkbenchSelection.AMMO_PREVIEW_MARKER + "tacz:556x45", menu.markers().get(2));
     }
 
     @Test
