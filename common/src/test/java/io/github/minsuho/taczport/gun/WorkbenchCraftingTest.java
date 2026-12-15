@@ -3,6 +3,9 @@ package io.github.minsuho.taczport.gun;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
+
+import io.github.minsuho.taczport.protocol.CraftClick;
 
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.AMMO_556;
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.EXP3;
@@ -99,10 +102,61 @@ class WorkbenchCraftingTest {
 
     @Test
     void eachCraftedM4A1HasItsOwnIdAndStartsUnloadedInAuto() {
-        var first = WorkbenchCrafting.craftedM4A1();
-        var second = WorkbenchCrafting.craftedM4A1();
+        var first = M4A1.craftGun();
+        var second = M4A1.craftGun();
         assertNotEquals(first.id(), second.id());
         assertEquals(new GlockState(first.id(), 0, false, GunType.M4A1, FireMode.AUTO), first);
+    }
+
+    @Test
+    void craftsUnloadedPistolsUsingTheirOwnRequirements() {
+        var glock = WorkbenchCrafting.GLOCK_17;
+        var desert = WorkbenchCrafting.DEAGLE;
+        var glockPlan = glock.plan(List.of(stack(IRON, 16)));
+        assertEquals(READY, glockPlan.status());
+        assertArrayEquals(new int[]{16}, glockPlan.take());
+        assertEquals(MISSING_MATERIALS, glock.plan(List.of(stack(IRON, 15))).status());
+
+        var desertPlan = desert.plan(List.of(stack(DIAMOND, 2), stack(GOLD, 6), stack(IRON, 42), stack(BLAZE_ROD, 1)));
+        assertEquals(READY, desertPlan.status());
+        assertArrayEquals(new int[]{2, 6, 42, 1}, desertPlan.take());
+        assertEquals(NO_SPACE, desert.plan(List.of(stack(DIAMOND, 3), stack(GOLD, 7), stack(IRON, 43), stack(BLAZE_ROD, 2))).status());
+        assertEquals(MISSING_MATERIALS, desert.plan(List.of(stack(DIAMOND, 2), stack(GOLD, 6), stack(IRON, 42))).status());
+
+        var first = glock.craftGun();
+        var second = desert.craftGun();
+        assertEquals(new GlockState(first.id(), 0, false, GunType.GLOCK_17, FireMode.SEMI), first);
+        assertEquals(new GlockState(second.id(), 0, false, GunType.DEAGLE, FireMode.SEMI), second);
+        assertNotEquals(first.id(), second.id());
+    }
+
+    @Test
+    void switchingRecipesRotatesBothTokensAndDoesNotConsumeEitherTwice() {
+        var menu = new WorkbenchSelection(M4A1);
+        UUID m4 = token(menu, 0);
+        UUID next = token(menu, 1);
+        assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(next));
+        assertEquals(WorkbenchCrafting.GLOCK_17, menu.recipe());
+        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(m4));
+        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(next));
+        UUID glock = token(menu, 0);
+        UUID nextPistol = token(menu, 1);
+        assertEquals(WorkbenchSelection.Action.CRAFT, menu.accept(glock));
+        assertEquals(WorkbenchCrafting.GLOCK_17, menu.recipe());
+        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(glock));
+        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(nextPistol));
+        assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
+        assertEquals(WorkbenchCrafting.DEAGLE, menu.recipe());
+        assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
+        assertEquals(M4A1, menu.recipe());
+
+        var attachment = new WorkbenchSelection(EXP3);
+        assertEquals(1, attachment.markers().size());
+        assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(token(menu, 0)));
+    }
+
+    private static UUID token(WorkbenchSelection menu, int index) {
+        return UUID.fromString(menu.markers().get(index).substring(CraftClick.MARKER.length()));
     }
 
     private static WorkbenchCrafting.Stack stack(WorkbenchCrafting.Material material, int count) {

@@ -4,6 +4,8 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
+import io.github.minsuho.taczport.gun.WorkbenchSelection;
+import io.github.minsuho.taczport.gun.WorkbenchSelection.Action;
 import io.github.minsuho.taczport.protocol.CraftClick;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -32,24 +34,24 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
-import java.util.UUID;
 
 final class FabricWorkbench extends HopperMenu {
     private final ServerLevel level;
     private final BlockPos anchor;
-    private final WorkbenchCrafting recipe;
+    private final WorkbenchCrafting bench;
+    private final WorkbenchSelection selection;
     private final ItemStack output;
-    private UUID token = UUID.randomUUID();
 
     private FabricWorkbench(int id, Inventory player, ServerLevel level, BlockPos anchor, WorkbenchCrafting recipe) {
         super(id, player, new SimpleContainer(5));
         this.level = level;
         this.anchor = anchor;
-        this.recipe = recipe;
+        this.bench = recipe;
+        selection = new WorkbenchSelection(recipe);
         output = switch (recipe) {
             case EXP3 -> GlockSingleplayerItems.optic();
             case AMMO_556 -> GlockSingleplayerItems.ammo(GunType.M4A1, recipe.resultCount);
-            case M4A1 -> new ItemStack(Items.PAPER);
+            case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Items.PAPER);
         };
         display(plan(player));
     }
@@ -83,7 +85,7 @@ final class FabricWorkbench extends HopperMenu {
     public boolean stillValid(Player player) {
         return player.level() == level && player.isAlive() && !player.isSpectator()
                 && player.position().distanceToSqr(Vec3.atCenterOf(anchor)) <= WorkbenchCrafting.MAX_DISTANCE_SQUARED
-                && recipeAt(level, anchor) == recipe;
+                && recipeAt(level, anchor) == bench;
     }
 
     @Override
@@ -92,15 +94,23 @@ final class FabricWorkbench extends HopperMenu {
     }
 
     private void craft(ServerPlayer player, CraftClick request) {
-        if (request == null || !token.equals(request.token()) || !getCarried().isEmpty() || !stillValid(player)) {
+        if (request == null || !getCarried().isEmpty() || !stillValid(player)) {
+            return;
+        }
+        var action = selection.accept(request.token());
+        if (action == Action.IGNORE) {
             return;
         }
         Inventory inventory = player.getInventory();
         Plan plan = plan(inventory);
-        token = UUID.randomUUID();
+        if (action == Action.SELECT) {
+            display(plan);
+            broadcastChanges();
+            return;
+        }
+        var recipe = selection.recipe();
         if (plan.status() == Status.READY) {
-            ItemStack crafted = recipe == WorkbenchCrafting.M4A1
-                    ? GlockSingleplayerItems.create(WorkbenchCrafting.craftedM4A1()) : output;
+            ItemStack crafted = recipe.gunType == null ? output : GlockSingleplayerItems.create(recipe.craftGun());
             for (int i = 0; i < plan.take().length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
@@ -117,14 +127,15 @@ final class FabricWorkbench extends HopperMenu {
     }
 
     private Plan plan(Inventory inventory) {
-        return recipe.plan(inventory.getNonEquipmentItems().stream().map(stack ->
+        return selection.recipe().plan(inventory.getNonEquipmentItems().stream().map(stack ->
                 new WorkbenchCrafting.Stack(stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
-                        stack.getCount(), recipe != WorkbenchCrafting.M4A1 && ItemStack.isSameItemSameComponents(stack, output)
+                        stack.getCount(), bench != WorkbenchCrafting.M4A1 && ItemStack.isSameItemSameComponents(stack, output)
                                 ? Math.max(0, stack.getMaxStackSize() - stack.getCount()) : 0)).toList());
     }
 
     private void display(Plan plan) {
+        var recipe = selection.recipe();
         int slot = 0;
         for (var requirement : recipe.materials) {
             var material = BuiltInRegistries.ITEM.getValue(Identifier.parse(requirement.material().item()));
@@ -133,13 +144,18 @@ final class FabricWorkbench extends HopperMenu {
                     Component.literal("보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count()))));
             getSlot(slot++).set(stack);
         }
+        while (slot < WorkbenchCrafting.RESULT_SLOT) {
+            getSlot(slot++).set(ItemStack.EMPTY);
+        }
         var result = new ItemStack(output.getItem(), recipe.resultCount);
-        if (recipe == WorkbenchCrafting.M4A1) {
-            result.set(DataComponents.ITEM_MODEL, GunModels.id(GunType.M4A1));
+        if (recipe.gunType != null) {
+            result.set(DataComponents.ITEM_MODEL, GunModels.id(recipe.gunType));
+            result.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("좌클릭으로 제작"),
+                    Component.literal("우클릭으로 선택 변경 · " + selection.nextGunName()))));
         }
         result.set(DataComponents.CUSTOM_NAME, Component.literal(recipe.resultName + " 제작"));
         result.set(DataComponents.CUSTOM_MODEL_DATA,
-                new CustomModelData(List.of(), List.of(), List.of(CraftClick.MARKER + token), List.of()));
+                new CustomModelData(List.of(), List.of(), selection.markers(), List.of()));
         getSlot(WorkbenchCrafting.RESULT_SLOT).set(result);
     }
 

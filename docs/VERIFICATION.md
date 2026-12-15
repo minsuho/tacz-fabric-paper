@@ -281,3 +281,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - One empty M4A1 was loaded with crafted in-game ammunition. Reconnecting and reopening the world preserved its ID, 29 rounds in the magazine, one chambered round, and 15 reserve rounds. The second gun remained empty. Missing materials, insufficient space, duplicate requests, and requests from a closed menu preserved inventory.
 - All 34 shared tests passed. The same Java 21 Paper plugin passed loading, PDC, and recipe registration on Paper 1.21.4. The two pistols, EXP3, ammo, and iron ammo box also passed regression checks. Physical inputs and the Paper 1.21.4 crafting screen were not tested. The upstream default stock remains a separate follow-up.
 - Tested Fabric JAR SHA-256: `730f258f7598b6796c9d38499a6c01626bc23819f7097d070322d7fbe67362c9`. Tested Paper JAR SHA-256: `38e41b249638ea299ba89feefa90f36e307a65ef363842f238b9761d180eb123`.
+
+## Choosing Glock 17 and Desert Eagle at the gun workbench
+
+2026-12-15 · Baseline commit `ea5d8424243d5406dcb94d73ee150b8211011681`
+
+- A Paper 26.4 non-operator and a Fabric single-player survival user selected and crafted all three guns at the existing gun workbench. IDs were distinct. Both pistols started empty in semi-automatic mode, and the M4A1 started empty in automatic mode. The Desert Eagle recipe uses one blaze rod, matching the upstream default count for the ingredient without an explicit count.
+- After loading with matching ammunition and reconnecting or reopening the world, Glock 17 `16+1/5`, Desert Eagle `6+1/5`, and M4A1 `29+1/15` and their IDs persisted. Tests covered missing materials, inventory capacity, duplicate requests, changing the selection, and closing the menu. An older Fabric client retained the default M4A1 display and the existing equipment state.
+- All 36 shared tests passed. The same Java 21 plugin loaded and passed PDC round trips on Paper 1.21.4. Test code called the actual game widget and request paths. Physical keyboard and mouse input and the Paper 1.21.4 crafting screen were not tested.
+- Tested Fabric JAR SHA-256: `1e155d0e4a739ea388d4b31f2db2dcb4c70a365229e99cdb81c2cc643275504b`. Tested Paper JAR SHA-256: `ca19fb9a1ae4bb97b52c7fe54aa9223c2de66e16f18a992c603be7e915e24d72`.

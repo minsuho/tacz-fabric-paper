@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
+import io.github.minsuho.taczport.gun.WorkbenchSelection;
 import io.github.minsuho.taczport.protocol.CraftClick;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
@@ -41,7 +42,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 final class PaperWorkbench implements Listener {
     private final PortPlugin plugin;
@@ -155,17 +155,24 @@ final class PaperWorkbench implements Listener {
     void craft(Player player, CraftClick request) {
         var view = player.getOpenInventory();
         if (request == null || !(view.getTopInventory().getHolder() instanceof Menu menu)
-                || !menu.token.equals(request.token()) || !view.getCursor().isEmpty() || !canUse(player, menu.block)
-                || recipeAt(menu.block) != menu.recipe) {
+                || !view.getCursor().isEmpty() || !canUse(player, menu.block)
+                || recipeAt(menu.block) != menu.bench) {
+            return;
+        }
+        var action = menu.selection.accept(request.token());
+        if (action == WorkbenchSelection.Action.IGNORE) {
             return;
         }
         var inventory = player.getInventory();
         ItemStack[] storage = inventory.getStorageContents();
         Plan plan = plan(menu, storage);
-        menu.token = UUID.randomUUID();
+        if (action == WorkbenchSelection.Action.SELECT) {
+            display(menu, plan);
+            return;
+        }
+        var recipe = menu.selection.recipe();
         if (plan.status() == Status.READY) {
-            ItemStack output = menu.recipe == WorkbenchCrafting.M4A1
-                    ? guns.create(WorkbenchCrafting.craftedM4A1()) : menu.output;
+            ItemStack output = recipe.gunType == null ? menu.output : guns.create(recipe.craftGun());
             for (int i = 0; i < storage.length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
@@ -179,36 +186,42 @@ final class PaperWorkbench implements Listener {
             }
             inventory.setStorageContents(storage);
         }
-        player.sendActionBar(Component.text(menu.recipe.feedback(plan.status())));
+        player.sendActionBar(Component.text(recipe.feedback(plan.status())));
         display(menu, plan(menu, storage));
     }
 
     private static Plan plan(Menu menu, ItemStack[] storage) {
-        return menu.recipe.plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
+        return menu.selection.recipe().plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
                 ? new WorkbenchCrafting.Stack(null, 0, 0)
                 : new WorkbenchCrafting.Stack(Tag.LOGS.isTagged(stack.getType()) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
-                        stack.getAmount(), menu.recipe != WorkbenchCrafting.M4A1 && stack.isSimilar(menu.output)
+                        stack.getAmount(), menu.bench != WorkbenchCrafting.M4A1 && stack.isSimilar(menu.output)
                                 ? Math.max(0, stack.getMaxStackSize() - stack.getAmount()) : 0))
                 .toList());
     }
 
     private static void display(Menu menu, Plan plan) {
+        var recipe = menu.selection.recipe();
         int slot = 0;
-        for (var requirement : menu.recipe.materials) {
+        for (var requirement : recipe.materials) {
             var stack = new ItemStack(Material.matchMaterial(requirement.material().item()), requirement.count());
             var meta = stack.getItemMeta();
             meta.lore(List.of(Component.text("보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count())));
             stack.setItemMeta(meta);
             menu.inventory.setItem(slot++, stack);
         }
-        ItemStack result = item(menu.output.getType(), menu.recipe.resultCount, Component.text(menu.recipe.resultName + " 제작"));
+        while (slot < WorkbenchCrafting.RESULT_SLOT) {
+            menu.inventory.setItem(slot++, null);
+        }
+        ItemStack result = item(menu.output.getType(), recipe.resultCount, Component.text(recipe.resultName + " 제작"));
         var meta = result.getItemMeta();
-        if (menu.recipe == WorkbenchCrafting.M4A1) {
-            meta.setItemModel(NamespacedKey.fromString(GunType.M4A1.modelId));
+        if (recipe.gunType != null) {
+            meta.setItemModel(NamespacedKey.fromString(recipe.gunType.modelId));
+            meta.lore(List.of(Component.text("좌클릭으로 제작"),
+                    Component.text("우클릭으로 선택 변경 · " + menu.selection.nextGunName())));
         }
         var model = meta.getCustomModelDataComponent();
-        model.setStrings(List.of(CraftClick.MARKER + menu.token));
+        model.setStrings(menu.selection.markers());
         meta.setCustomModelDataComponent(model);
         result.setItemMeta(meta);
         menu.inventory.setItem(WorkbenchCrafting.RESULT_SLOT, result);
@@ -234,18 +247,19 @@ final class PaperWorkbench implements Listener {
 
     private final class Menu implements InventoryHolder {
         final Block block;
-        final WorkbenchCrafting recipe;
+        final WorkbenchCrafting bench;
+        final WorkbenchSelection selection;
         final ItemStack output;
         final Inventory inventory;
-        UUID token = UUID.randomUUID();
 
         Menu(Block block, WorkbenchCrafting recipe) {
             this.block = block;
-            this.recipe = recipe;
+            this.bench = recipe;
+            selection = new WorkbenchSelection(recipe);
             output = switch (recipe) {
                 case EXP3 -> guns.optic();
                 case AMMO_556 -> guns.ammo(GunType.M4A1, recipe.resultCount);
-                case M4A1 -> new ItemStack(Material.PAPER);
+                case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Material.PAPER);
             };
             inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(recipe.title));
         }

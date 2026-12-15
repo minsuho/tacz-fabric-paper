@@ -11,8 +11,10 @@ public enum WorkbenchCrafting {
                     new Requirement(REDSTONE, 8), new Requirement(GLASS, 4))),
     AMMO_556("ammo_workbench", "Ammo Workbench", "탄약 제작대", "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
-    M4A1("gun_smith_table", "Gun Workbench", "총기 제작대", "M4A1", 1,
-            List.of(new Requirement(IRON, 38), new Requirement(LAPIS, 6), new Requirement(LOG, 8)));
+    M4A1(GunType.M4A1, List.of(new Requirement(IRON, 38), new Requirement(LAPIS, 6), new Requirement(LOG, 8))),
+    GLOCK_17(GunType.GLOCK_17, List.of(new Requirement(IRON, 16))),
+    DEAGLE(GunType.DEAGLE, List.of(new Requirement(DIAMOND, 2), new Requirement(GOLD, 6),
+            new Requirement(IRON, 42), new Requirement(BLAZE_ROD, 1)));
 
     public static final int AMMO_556_STACK_LIMIT = 60;
     public static final int RESULT_SLOT = 4;
@@ -25,9 +27,19 @@ public enum WorkbenchCrafting {
     public final String resultName;
     public final int resultCount;
     public final List<Requirement> materials;
+    public final GunType gunType;
 
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
                       List<Requirement> materials) {
+        this(recipeId, benchFallback, title, resultName, resultCount, materials, null);
+    }
+
+    WorkbenchCrafting(GunType gunType, List<Requirement> materials) {
+        this("gun_smith_table", "Gun Workbench", "총기 제작대", gunType.displayName, 1, materials, gunType);
+    }
+
+    WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
+                      List<Requirement> materials, GunType gunType) {
         this.recipeId = recipeId;
         this.benchName = "block.taczport." + recipeId;
         this.benchFallback = benchFallback;
@@ -35,6 +47,7 @@ public enum WorkbenchCrafting {
         this.resultName = resultName;
         this.resultCount = resultCount;
         this.materials = materials;
+        this.gunType = gunType;
     }
 
     public static WorkbenchCrafting forBench(String key) {
@@ -46,8 +59,18 @@ public enum WorkbenchCrafting {
         };
     }
 
-    public static GlockState craftedM4A1() {
-        return new GlockState(UUID.randomUUID(), 0, false, GunType.M4A1, FireMode.AUTO);
+    public GlockState craftGun() {
+        return new GlockState(UUID.randomUUID(), 0, false, gunType,
+                gunType == GunType.M4A1 ? FireMode.AUTO : FireMode.SEMI);
+    }
+
+    WorkbenchCrafting nextGun() {
+        return switch (this) {
+            case M4A1 -> GLOCK_17;
+            case GLOCK_17 -> DEAGLE;
+            case DEAGLE -> M4A1;
+            default -> throw new IllegalStateException("Not a gun recipe");
+        };
     }
 
     public String feedback(Status status) {
@@ -66,7 +89,9 @@ public enum WorkbenchCrafting {
         COPPER("minecraft:copper_ingot"),
         GUNPOWDER("minecraft:gunpowder"),
         LAPIS("minecraft:lapis_lazuli"),
-        LOG("minecraft:oak_log");
+        LOG("minecraft:oak_log"),
+        DIAMOND("minecraft:diamond"),
+        BLAZE_ROD("minecraft:blaze_rod");
 
         private final String item;
 
@@ -86,6 +111,8 @@ public enum WorkbenchCrafting {
                 case "minecraft:copper_ingot" -> COPPER;
                 case "minecraft:gunpowder" -> GUNPOWDER;
                 case "minecraft:lapis_lazuli" -> LAPIS;
+                case "minecraft:diamond" -> DIAMOND;
+                case "minecraft:blaze_rod" -> BLAZE_ROD;
                 case "minecraft:glass", "minecraft:tinted_glass" -> GLASS;
                 default -> item.startsWith("minecraft:") && item.endsWith("_stained_glass") ? GLASS : null;
             };

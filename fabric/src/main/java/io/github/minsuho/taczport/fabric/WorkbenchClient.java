@@ -22,12 +22,16 @@ final class WorkbenchClient {
         if (marker == null || !marker.startsWith(CraftClick.MARKER)) {
             return false;
         }
-        if (input == ContainerInput.PICKUP && button == 0 && slot == WorkbenchCrafting.RESULT_SLOT && menu.getCarried().isEmpty()) {
-            try {
-                var token = UUID.fromString(marker.substring(CraftClick.MARKER.length()));
-                ClientPlayNetworking.send(new PortPayloads.CraftClickPayload(new CraftClick(token)));
-            } catch (IllegalArgumentException ignored) {
-                // A malformed preview marker cannot authorize crafting.
+        if (input == ContainerInput.PICKUP && (button == 0 || button == 1)
+                && slot == WorkbenchCrafting.RESULT_SLOT && menu.getCarried().isEmpty()) {
+            String action = data.getString(button);
+            if (action != null && action.startsWith(CraftClick.MARKER)) {
+                try {
+                    var token = UUID.fromString(action.substring(CraftClick.MARKER.length()));
+                    ClientPlayNetworking.send(new PortPayloads.CraftClickPayload(new CraftClick(token)));
+                } catch (IllegalArgumentException ignored) {
+                    // A malformed preview marker cannot authorize crafting.
+                }
             }
         }
         return true;
