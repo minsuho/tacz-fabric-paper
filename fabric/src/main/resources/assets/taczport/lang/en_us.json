@@ -1,6 +1,7 @@
 {
   "key.taczport.reload": "Reload / cancel reload",
   "key.taczport.fire_mode": "Switch M4A1 fire mode",
+  "key.taczport.refit": "Open M4A1 refit",
   "message.taczport.mode_auto": "Auto",
   "message.taczport.mode_semi": "Semi",
   "item.taczport.glock_reserve": "Glock 17 reserve ammo (development)",

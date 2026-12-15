@@ -454,9 +454,28 @@ final class GlockService implements Listener {
             return;
         }
         if (gun.optic() != installed) {
-            writeHeld(target, gun.withOptic(installed));
+            if (!installed && items.hasSavedOptic(target.getInventory().getItemInMainHand())) {
+                String error = items.removeOptic(target.getInventory(), gun);
+                if (error != null) {
+                    sender.sendMessage(error);
+                    return;
+                }
+            } else {
+                writeHeld(target, gun.withOptic(installed));
+            }
         }
         sender.sendMessage("M4A1 optic=" + (installed ? GunType.M4A1_OPTIC_ID : "none"));
+    }
+
+    void giveOptic(CommandSender sender, Player target) {
+        var inventory = target.getInventory();
+        int slot = inventory.firstEmpty();
+        if (slot < 0) {
+            sender.sendMessage("EXP3를 지급할 빈 인벤토리 칸이 필요합니다.");
+            return;
+        }
+        inventory.setItem(slot, items.optic());
+        sender.sendMessage("개발용 EXP3를 지급했습니다.");
     }
 
     void verify(CommandSender sender) {
@@ -475,6 +494,15 @@ final class GlockService implements Listener {
         boolean removed = scoped.withOptic(false).equals(items.read(detached))
                 && !detached.getItemMeta().getCustomModelDataComponent().getStrings().contains(GunType.M4A1_OPTIC_ID);
         sender.sendMessage("M4A1 optic item round trip " + (present && removed ? "PASS " + scoped : "FAIL"));
+        GlockState bare = scoped.withOptic(false);
+        ItemStack optic = items.optic();
+        var meta = optic.getItemMeta();
+        meta.displayName(net.kyori.adventure.text.Component.text("EXP3 PDC round trip"));
+        optic.setItemMeta(meta);
+        ItemStack mounted = items.withStoredOptic(items.create(bare), bare, optic);
+        ItemStack persisted = ItemStack.deserializeBytes(mounted.serializeAsBytes());
+        boolean itemPreserved = scoped.equals(items.read(persisted)) && optic.equals(items.installedOptic(persisted));
+        sender.sendMessage("M4A1 stored EXP3 round trip " + (itemPreserved ? "PASS" : "FAIL"));
     }
 
     private static final class PlayerState {

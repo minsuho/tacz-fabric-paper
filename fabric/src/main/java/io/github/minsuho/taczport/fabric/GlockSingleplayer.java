@@ -11,6 +11,7 @@ import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioState;
@@ -66,6 +67,8 @@ final class GlockSingleplayer {
     }
 
     static void register() {
+        ServerPlayNetworking.registerGlobalReceiver(PortPayloads.RefitClickPayload.TYPE,
+                (payload, context) -> FabricRefitMenu.receive(context.player(), payload.request()));
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             if (!server.isDedicatedServer()) {
                 active = new GlockSingleplayer(server);
@@ -100,6 +103,8 @@ final class GlockSingleplayer {
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
             if (environment == Commands.CommandSelection.INTEGRATED) {
+                dispatcher.register(Commands.literal(RefitSession.COMMAND).executes(context ->
+                        context.getSource().getEntity() instanceof ServerPlayer player && FabricRefitMenu.open(player) ? 1 : 0));
                 dispatcher.register(Commands.literal("taczport")
                         .requires(PermissionPredicates.custom(context ->
                                 context.get(PermissionContext.ENTITY) instanceof ServerPlayer player
@@ -107,6 +112,7 @@ final class GlockSingleplayer {
                         .then(Commands.literal("give").executes(context -> give(context.getSource(), GunType.GLOCK_17)))
                         .then(Commands.literal("give-deagle").executes(context -> give(context.getSource(), GunType.DEAGLE)))
                         .then(Commands.literal("give-m4a1").executes(context -> give(context.getSource(), GunType.M4A1)))
+                        .then(Commands.literal("give-exp3").executes(context -> giveOptic(context.getSource())))
                         .then(Commands.literal("attach-exp3").executes(context -> setOptic(context.getSource(), true)))
                         .then(Commands.literal("detach-exp3").executes(context -> setOptic(context.getSource(), false)))
                         .then(Commands.literal("glock-status").executes(context -> inspect(context.getSource()))));
@@ -365,9 +371,33 @@ final class GlockSingleplayer {
             return 0;
         }
         if (gun.optic() != installed) {
-            writeHeld(player, gun.withOptic(installed));
+            if (!installed && GlockSingleplayerItems.hasSavedOptic(player.getMainHandItem())) {
+                String error = GlockSingleplayerItems.removeOptic(player, gun);
+                if (error != null) {
+                    source.sendFailure(Component.literal(error));
+                    return 0;
+                }
+            } else {
+                writeHeld(player, gun.withOptic(installed));
+            }
         }
         source.sendSuccess(() -> Component.literal("M4A1 optic=" + (installed ? GunType.M4A1_OPTIC_ID : "none")), false);
+        return 1;
+    }
+
+    private static int giveOptic(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            return 0;
+        }
+        var inventory = player.getInventory();
+        int slot = inventory.getFreeSlot();
+        if (slot < 0) {
+            source.sendFailure(Component.literal("EXP3를 지급할 빈 인벤토리 칸이 필요합니다."));
+            return 0;
+        }
+        inventory.setItem(slot, GlockSingleplayerItems.optic());
+        inventory.setChanged();
+        source.sendSuccess(() -> Component.literal("개발용 EXP3를 지급했습니다."), false);
         return 1;
     }
 

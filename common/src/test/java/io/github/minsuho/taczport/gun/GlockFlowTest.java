@@ -279,6 +279,32 @@ class GlockFlowTest {
     }
 
     @Test
+    void refitAcceptsOnlyOneExchangeForTheIdentifiedRifleAndSlot() {
+        var rifle = new GlockState(id, 11, true, GunType.M4A1, FireMode.SEMI);
+        var session = new RefitSession(4, rifle);
+        assertTrue(session.accepts(4, rifle));
+        assertFalse(session.accepts(3, rifle));
+        assertFalse(session.accepts(4, GunType.M4A1.newItem()));
+        assertFalse(session.accepts(4, rifle.withOptic(true)));
+        session.used();
+        assertFalse(session.accepts(4, rifle));
+        assertFalse(session.accepts(4, rifle.withOptic(true)));
+        assertTrue(session.sameGun(4, rifle.withOptic(true)));
+        session.invalidate();
+        assertFalse(session.sameGun(4, rifle.withOptic(true)));
+    }
+
+    @Test
+    void refitClickRoundTripsWithoutAllowingExtraPayloadOrAnInvalidSlot() {
+        var click = new io.github.minsuho.taczport.protocol.RefitClick(id, 40);
+        assertEquals(click, io.github.minsuho.taczport.protocol.RefitClick.decode(click.encode()));
+        assertNull(io.github.minsuho.taczport.protocol.RefitClick.decode(Arrays.copyOf(click.encode(), 18)));
+        byte[] badSlot = click.encode();
+        badSlot[badSlot.length - 1] = 41;
+        assertNull(io.github.minsuho.taczport.protocol.RefitClick.decode(badSlot));
+    }
+
+    @Test
     void legacyHelloAndWelcomeStillRoundTrip() {
         var hello = new PortProtocol.Hello(1, 17);
         var welcome = new PortProtocol.Welcome(1, 17, id, "26.4", false);

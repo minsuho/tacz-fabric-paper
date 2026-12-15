@@ -26,7 +26,7 @@ The Desert Eagle preview uses the default pack's `tacz:deagle` with a seven-roun
 
 The M4A1 preview uses `tacz:m4a1`, a 30-round base magazine and separate `tacz:556x45` reserve ammo. Use `/taczport give-m4a1` in single-player or `/taczport give-m4a1 <player>` as a Paper operator. On the updated Fabric client and server, press `G` by default to switch between semi and auto. Newly issued rifles start in auto and rifles saved by earlier builds open in semi. The selected mode is saved with the item.
 
-With an M4A1 in the main hand, use `/taczport attach-exp3` or `/taczport detach-exp3` in single-player. On Paper, an operator adds the target player name. The EXP3 HCOG (`tacz:sight_exp3`) is saved with the rifle. Fabric clients with the sight assets show the attachment and its 1.5× aiming view. Clients without the sight assets use the rifle's existing sights.
+Hold an M4A1 and press `Z` on the updated Fabric client, or run `/taczrefit`. Click an EXP3 in your inventory to install it. Click the center slot to return the same item to an empty inventory slot. An operator can supply a test item with `/taczport give-exp3 <player>`. In single-player, use `/taczport give-exp3`. The EXP3 HCOG (`tacz:sight_exp3`) is saved with the rifle. Fabric clients with the sight assets show the attachment and its 1.5× aiming view. Clients without the sight assets use the rifle's existing sights.
 
 ## Optional gun pack
 

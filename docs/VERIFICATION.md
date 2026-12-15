@@ -218,3 +218,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Fabric single-player preserved attachment and removal when reopening the world. An older Fabric client and a client missing optic assets used iron sights. Without the pack, the development model was displayed. The two pistols retained their saved state and ammunition.
 - All seventeen shared tests passed. The same Java 21 plugin passed attachment and removal serialization round trips on Paper 26.4 and 1.21.4. Console and injected test packets were used. Physical keyboard and mouse input, in-game upstream comparisons, and Velocity transfers remain unverified.
 - Tested Fabric JAR SHA-256: `c741dcc3e5ef2b0eb4d1d9a9a4bb8092a9de315d31bc6cfc9a686ecd425f38d5`. Tested Paper JAR SHA-256: `b17b5326f5d60d1c6683ec24dd46d857a2bd7a340c60a4fff01dc65c4886be85`.
+
+## EXP3 refit screen and inventory return
+
+2026-12-15 · Baseline commit `c6d4db455bb793bc79e48ce9ccf82998ef15674d`
+
+- On Paper 26.4 and in Fabric single-player, the refit screen installed an EXP3 from inventory and returned the original item on removal. The Paper test item had the same serialization hash before installation, while stored in the gun, and after return. Removal preserved the installed optic when the inventory was full.
+- Tests covered duplicate requests, requests from a closed screen, changing the hotbar slot or gun, and old requests after reconnecting. Restarting Paper and reopening the single-player world verified the stored EXP3, ammunition, and fire mode.
+- Shooting and saving worked with an older Fabric client and with no local pack. The same Java 21 plugin passed PDC and full EXP3 item round trips on Paper 26.4 and 1.21.4, and all nineteen shared tests passed. The test mod invoked the slot widget and used test packets. Physical Z and mouse input were not tested.
+- Tested Fabric JAR SHA-256: `df455218760e0e997303ce3c858c2b9b1d4a57b351d48473e2de7ced25e2d898`. Tested Paper JAR SHA-256: `7bfd55474e2588f3b706b6bb1f2b567521bc4116d936a7e246bf5b423d0c76d7`.

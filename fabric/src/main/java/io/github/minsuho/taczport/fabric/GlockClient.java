@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioState;
@@ -40,6 +41,7 @@ public final class GlockClient {
     private final Map<Integer, Observed> observers = new HashMap<>();
     private KeyMapping reload;
     private KeyMapping selectMode;
+    private KeyMapping refit;
     private UUID session;
     private Snapshot own;
     private long sequence;
@@ -87,6 +89,8 @@ public final class GlockClient {
                 InputConstants.KEY_R, KeyMapping.Category.MISC));
         selectMode = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.fire_mode",
                 InputConstants.KEY_G, KeyMapping.Category.MISC));
+        refit = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.refit",
+                InputConstants.KEY_Z, KeyMapping.Category.MISC));
         ClientPreAttackCallback.EVENT.register((client, player, presses) -> {
             if (!controlsActive || !hasModel(client)) {
                 return false;
@@ -140,12 +144,21 @@ public final class GlockClient {
         while (selectMode.consumeClick()) {
             modePressed = true;
         }
+        boolean refitPressed = false;
+        while (refit.consumeClick()) {
+            refitPressed = true;
+        }
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;
             return;
         }
         boolean inGame = client.gui.screen() == null && client.isWindowActive();
+        if (inGame && refitPressed && ownGunType == GunType.M4A1 && RefitClient.available()) {
+            triggerEquipment = 0;
+            client.getConnection().sendCommand(RefitSession.COMMAND);
+            return;
+        }
         if (reloadPressed || modePressed || !inGame || !client.options.keyAttack.isDown() || own.reloading()
                 || triggerSlot != client.player.getInventory().getSelectedSlot()) {
             triggerEquipment = 0;

@@ -2,6 +2,8 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.RefitSession;
+import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import org.bukkit.command.Command;
@@ -24,12 +26,17 @@ public final class PortPlugin extends JavaPlugin implements Listener {
     private UUID serverSession;
     private ProbeItems items;
     private GlockService glock;
+    private PaperRefit refit;
 
     @Override
     public void onEnable() {
         serverSession = UUID.randomUUID();
         items = new ProbeItems();
         glock = new GlockService(this, serverSession);
+        refit = new PaperRefit(this, new GlockItems());
+        getServer().getPluginManager().registerEvents(refit, this);
+        getServer().getMessenger().registerIncomingPluginChannel(this, RefitClick.CHANNEL,
+                (channel, player, data) -> refit.exchange(player, RefitClick.decode(data)));
         getServer().getMessenger().registerIncomingPluginChannel(this, PortProtocol.HELLO_CHANNEL,
                 (channel, player, data) -> onHello(player, data));
         getServer().getMessenger().registerOutgoingPluginChannel(this, PortProtocol.WELCOME_CHANNEL);
@@ -74,6 +81,17 @@ public final class PortPlugin extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equals(RefitSession.COMMAND)) {
+            if (args.length != 0) {
+                return false;
+            }
+            if (sender instanceof Player player) {
+                refit.open(player);
+            } else {
+                sender.sendMessage("플레이어가 게임 안에서 사용하는 명령입니다.");
+            }
+            return true;
+        }
         if (args.length == 2) {
             GunType gunType = switch (args[0]) {
                 case "give" -> GunType.GLOCK_17;
@@ -82,7 +100,8 @@ public final class PortPlugin extends JavaPlugin implements Listener {
                 default -> null;
             };
             boolean opticCommand = args[0].equals("attach-exp3") || args[0].equals("detach-exp3");
-            if (gunType == null && !opticCommand && !args[0].equals("glock-status")) {
+            boolean giveOptic = args[0].equals("give-exp3");
+            if (gunType == null && !opticCommand && !giveOptic && !args[0].equals("glock-status")) {
                 return false;
             }
             Player target = getServer().getPlayerExact(args[1]);
@@ -92,6 +111,8 @@ public final class PortPlugin extends JavaPlugin implements Listener {
                 glock.give(sender, target, gunType);
             } else if (opticCommand) {
                 glock.setOptic(sender, target, args[0].equals("attach-exp3"));
+            } else if (giveOptic) {
+                glock.giveOptic(sender, target);
             } else {
                 glock.inspect(sender, target);
             }

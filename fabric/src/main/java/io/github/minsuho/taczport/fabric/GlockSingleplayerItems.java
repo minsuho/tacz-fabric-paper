@@ -3,9 +3,12 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.RefitSession;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,6 +24,8 @@ final class GlockSingleplayerItems {
     private static final String AMMO = "taczport_glock_ammo";
     private static final String FIRE_MODE = "taczport_m4a1_fire_mode";
     private static final String OPTIC = "taczport_m4a1_optic";
+    private static final String OPTIC_ITEM = "taczport_m4a1_optic_item";
+    private static final String ATTACHMENT = "taczport_attachment";
 
     private GlockSingleplayerItems() {
     }
@@ -93,6 +98,7 @@ final class GlockSingleplayerItems {
                     data.putString(OPTIC, GunType.M4A1_OPTIC_ID);
                 } else {
                     data.remove(OPTIC);
+                    data.remove(OPTIC_ITEM);
                 }
             }
         });
@@ -107,6 +113,75 @@ final class GlockSingleplayerItems {
             item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
                     List.copyOf(strings), model.colors()));
         }
+    }
+
+    static ItemStack optic() {
+        var item = new ItemStack(Items.AMETHYST_SHARD);
+        item.set(DataComponents.CUSTOM_NAME, Component.literal("EXP3 HCOG"));
+        item.set(DataComponents.MAX_STACK_SIZE, 1);
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, GunType.M4A1_OPTIC_ID));
+        return item;
+    }
+
+    private static boolean isOptic(ItemStack item) {
+        var data = item.get(DataComponents.CUSTOM_DATA);
+        return item.is(Items.AMETHYST_SHARD) && item.getCount() == 1 && data != null
+                && GunType.M4A1_OPTIC_ID.equals(data.copyTag().getStringOr(ATTACHMENT, ""));
+    }
+
+    static boolean hasSavedOptic(ItemStack rifle) {
+        var data = rifle.get(DataComponents.CUSTOM_DATA);
+        return data != null && data.copyTag().contains(OPTIC_ITEM);
+    }
+
+    static ItemStack installedOptic(ServerPlayer player, ItemStack rifle) {
+        var data = rifle.get(DataComponents.CUSTOM_DATA);
+        var saved = data == null ? null : data.copyTag().get(OPTIC_ITEM);
+        if (saved == null) {
+            return optic();
+        }
+        return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
+                .result().filter(GlockSingleplayerItems::isOptic).orElse(ItemStack.EMPTY);
+    }
+
+    static boolean installOptic(ServerPlayer player, GlockState gun, int sourceSlot) {
+        var inventory = player.getInventory();
+        var source = inventory.getItem(sourceSlot);
+        var held = player.getMainHandItem();
+        if (gun.optic() || !isOptic(source) || hasSavedOptic(held)) {
+            return false;
+        }
+        var saved = ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), source)
+                .result();
+        if (saved.isEmpty()) {
+            return false;
+        }
+        var updated = held.copy();
+        write(updated, gun.withOptic(true));
+        CustomData.update(DataComponents.CUSTOM_DATA, updated, data -> data.put(OPTIC_ITEM, saved.get()));
+        inventory.setItem(inventory.getSelectedSlot(), updated);
+        inventory.setItem(sourceSlot, ItemStack.EMPTY);
+        inventory.setChanged();
+        return true;
+    }
+
+    static String removeOptic(ServerPlayer player, GlockState gun) {
+        var inventory = player.getInventory();
+        int destination = inventory.getFreeSlot();
+        if (destination < 0) {
+            return RefitSession.NO_SPACE;
+        }
+        var held = player.getMainHandItem();
+        var optic = installedOptic(player, held);
+        if (optic.isEmpty()) {
+            return "저장된 EXP3를 읽을 수 없어 장착 상태를 유지했습니다.";
+        }
+        var updated = held.copy();
+        write(updated, gun.withOptic(false));
+        inventory.setItem(inventory.getSelectedSlot(), updated);
+        inventory.setItem(destination, optic);
+        inventory.setChanged();
+        return null;
     }
 
     static int reserve(Inventory inventory, GunType gunType) {
