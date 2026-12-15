@@ -245,3 +245,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Insufficient materials or inventory room preserved the inventory. Duplicate and closed-screen requests did not result in more crafting. The gun ID, mode, EXP3, and ammunition persisted across reconnects and reopening the world. Pistol reserves and the existing EXP3 recipe were also checked.
 - All twenty-six shared tests and PDC round trips on Paper 26.4 and 1.21.4 passed using the same Java 21 plugin. A test fixture exercised the actual UI and reload request path. Physical input and breaking and recovering workbenches were not tested.
 - Tested Fabric JAR SHA-256: `65c0a19cf8c96fe049756327df2051ab099f6d2b5e5b518ebd0a876d7b755c48`. Tested Paper JAR SHA-256: `c8b8adc9ec72806f6e2bcb3f843a0ed658008bbd8011d5067c980b8fc8026a89`.
+
+## Workbench recovery and relocation
+
+2026-12-15 · Baseline commit `d0c0d2ef68ab2b2ed1829da5c4a8317134345db0`
+
+- A non-operator on Paper 26.4 and a Fabric single-player survival user broke each workbench and recovered one correctly named item. After placing both workbenches elsewhere and reconnecting or reopening the world, each still produced its own recipe output.
+- Paper closes the relevant workbench menus when another player breaks the block. After replacing a workbench in the same position, requests from the previous menu left materials unchanged, and the newly opened menu crafted normally. Ordinary barrels and chests remained usable.
+- All twenty-six shared tests passed. The same Java 21 plugin passed PDC round trips on Paper 26.4 and 1.21.4. Test requests were sent through the game. Physical keyboard and mouse input were not tested.
+- Tested Fabric JAR SHA-256: `65c0a19cf8c96fe049756327df2051ab099f6d2b5e5b518ebd0a876d7b755c48`. Tested Paper JAR SHA-256: `0e12fb4a665e083e2a7705388623df0a57893d7ce606423b98ca6d35dd3a3a85`.

@@ -14,13 +14,16 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -33,13 +36,18 @@ import org.bukkit.inventory.ShapedRecipe;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 final class PaperWorkbench implements Listener {
     private final PortPlugin plugin;
     private final GlockItems guns = new GlockItems();
     private final List<NamespacedKey> recipes = new ArrayList<>(3);
+    private final Map<Block, Set<Menu>> openMenus = new HashMap<>();
 
     PaperWorkbench(PortPlugin plugin) {
         this.plugin = plugin;
@@ -80,6 +88,7 @@ final class PaperWorkbench implements Listener {
     void unregister() {
         recipes.forEach(Bukkit::removeRecipe);
         recipes.clear();
+        openMenus.clear();
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -97,7 +106,31 @@ final class PaperWorkbench implements Listener {
         if (event.getHand() == EquipmentSlot.HAND && canUse(event.getPlayer(), block)) {
             var menu = new Menu(block, recipe);
             display(menu, plan(menu, event.getPlayer().getInventory().getStorageContents()));
-            event.getPlayer().openInventory(menu.inventory);
+            if (event.getPlayer().openInventory(menu.inventory) != null) {
+                openMenus.computeIfAbsent(block, ignored -> new HashSet<>()).add(menu);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        Set<Menu> menus = openMenus.remove(event.getBlock());
+        if (menus == null) {
+            return;
+        }
+        // A new bench at the same position must not make a destroyed bench's menu usable again.
+        for (Menu menu : menus) {
+            List.copyOf(menu.inventory.getViewers()).forEach(HumanEntity::closeInventory);
+        }
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        if (event.getInventory().getHolder() instanceof Menu menu) {
+            openMenus.computeIfPresent(menu.block, (block, menus) -> {
+                menus.remove(menu);
+                return menus.isEmpty() ? null : menus;
+            });
         }
     }
 
