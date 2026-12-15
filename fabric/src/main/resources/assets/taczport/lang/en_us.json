@@ -1,5 +1,8 @@
 {
   "key.taczport.reload": "Reload / cancel reload",
+  "key.taczport.fire_mode": "Switch M4A1 fire mode",
+  "message.taczport.mode_auto": "Auto",
+  "message.taczport.mode_semi": "Semi",
   "item.taczport.glock_reserve": "Glock 17 reserve ammo (development)",
   "message.taczport.pistol_given": "Received %s and reserve ammo.",
   "message.taczport.glock_no_space": "Two free inventory slots are needed for the pistol and reserve ammo.",

@@ -24,7 +24,7 @@ Fabric 싱글플레이에서는 월드 소유자가 빈 인벤토리 슬롯을 �
 
 Desert Eagle은 기본팩의 `tacz:deagle`이며 기본 탄창은 7발이고 .50 AE 예비탄을 따로 사용합니다. 싱글플레이에서는 `/taczport give-deagle`, Paper 운영자는 `/taczport give-deagle <플레이어>`로 지급합니다. Paper에서 Desert Eagle을 쓰려면 서버와 Fabric 클라이언트를 모두 업데이트해야 합니다.
 
-M4A1은 기본팩의 `tacz:m4a1`이며 기본 탄창은 30발이고 `tacz:556x45` 예비탄을 따로 사용합니다. 싱글플레이에서는 `/taczport give-m4a1`, Paper 운영자는 `/taczport give-m4a1 <플레이어>`로 지급합니다. Paper에서 M4A1을 쓰려면 Fabric 클라이언트와 서버 플러그인을 업데이트해야 합니다. 이 개발판은 단발·조준·탄창 장전을 지원합니다.
+M4A1은 기본팩의 `tacz:m4a1`이며 기본 탄창은 30발이고 `tacz:556x45` 예비탄을 따로 사용합니다. 싱글플레이에서는 `/taczport give-m4a1`, Paper 운영자는 `/taczport give-m4a1 <플레이어>`로 지급합니다. 이번 버전의 Fabric 클라이언트와 서버에서 기본 키 `G`로 단발·연사를 전환합니다. 새로 지급된 M4A1은 연사로 시작하며, 이전에 저장한 M4A1은 단발로 열립니다. 선택한 모드는 총기 아이템과 함께 저장됩니다.
 
 ## 건팩 선택 설치
 

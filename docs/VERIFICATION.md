@@ -200,3 +200,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Wide and slim arms and sleeves were retained for both main hands. The hidden primary hand was checked against the pack reference point using the native arm mesh and the same render matrix. This measures anchor alignment. It does not establish contact across the entire hand surface. Movement at the shot was about 1.20 blocks in the baseline and 0.99 blocks in the updated walking run.
 - Fabric single-player covered an approved shot, reloading, and reopening the world. The same Java 21 Paper plugin passed PDC round trips on 26.4 and 1.21.4, and all thirteen shared tests passed. Requests were injected for testing and physical inputs remain unverified. Shooter and observer process audio were recorded separately.
 - Tested Fabric JAR SHA-256: `9eec5680addca4cb7f017542632540b0430785f6cb817e5abedf2cea254711c0`. Tested Paper JAR SHA-256: `5cbd6156b9e0463259f8cfa5b759780c681d7e5eeec51ef8bdeec14952261004`.
+
+## M4A1 semi-automatic and automatic modes
+
+2026-12-15 · Baseline commit `9676a8411ad18287576fa07e8e408449e11ca9cc`
+
+- Paper 26.4 and Fabric 26.4 single-player covered mode changes, duplicate single-shot and repeated requests, and stopping on reload or slot changes. Existing items without a mode opened in semi-automatic mode. Newly granted items started in automatic mode. Mode, gun ID, and ammunition persisted across reconnects and reopening the world.
+- During a 24-shot Paper test, shooter and observer each recorded 24 visual events and 24 sound starts. Both game processes had separate digital audio captures. The two pistols and the M4A1 on an older Fabric client retained single-shot behavior.
+- All sixteen shared tests passed, and the same Java 21 plugin passed PDC round trips on Paper 26.4 and 1.21.4. Tests used the console and injected packets. Physical G and hold-to-fire inputs, Velocity transfer of the new mode, and per-shot subjective listening remain unverified.
+- Tested Fabric JAR SHA-256: `5ff1ae1690492955b9d8f73f4b87e67a47a4acd7f8690aa7c9e62bfea71eeb2d`. Tested Paper JAR SHA-256: `13213b8455d95fd3026ebef94c19680d76546be2a4b9334a512a8c9859a10559`.

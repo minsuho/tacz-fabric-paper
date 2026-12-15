@@ -48,6 +48,7 @@ public enum GunType {
     }
 
     public GlockState newItem() {
-        return new GlockState(UUID.randomUUID(), capacity - 1, true, this);
+        return new GlockState(UUID.randomUUID(), capacity - 1, true, this,
+                this == M4A1 ? FireMode.AUTO : FireMode.SEMI);
     }
 }

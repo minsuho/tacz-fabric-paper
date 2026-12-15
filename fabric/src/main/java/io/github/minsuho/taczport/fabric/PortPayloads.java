@@ -111,6 +111,19 @@ final class PortPayloads {
         }
     }
 
+    record M4A1ModePayload(GlockProtocol.ModeState state) implements CustomPacketPayload {
+        static final Type<M4A1ModePayload> TYPE = new Type<>(Identifier.parse(GlockProtocol.M4A1_MODE_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, M4A1ModePayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(GlockProtocol.encode(payload.state())),
+                buffer -> new M4A1ModePayload(GlockProtocol.modeState(readBytes(buffer, GlockProtocol.MODE_BYTES)))
+        );
+
+        @Override
+        public Type<M4A1ModePayload> type() {
+            return TYPE;
+        }
+    }
+
     record GunPayload(Type<GunPayload> type, GlockProtocol.AudioState state) implements CustomPacketPayload {
         static final Type<GunPayload> M4A1_MUZZLE_SHOT = new Type<>(Identifier.parse(GlockProtocol.M4A1_MUZZLE_SHOT_CHANNEL));
         static final Map<GunType, Channels> CHANNELS;

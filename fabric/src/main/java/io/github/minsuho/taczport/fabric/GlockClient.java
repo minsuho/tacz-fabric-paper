@@ -1,14 +1,15 @@
 package io.github.minsuho.taczport.fabric;
 
-import io.github.minsuho.taczport.gun.GunType;
-
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
+import io.github.minsuho.taczport.gun.FireMode;
+import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
+import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -20,6 +21,7 @@ import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.EntityHitResult;
 import org.slf4j.Logger;
@@ -37,12 +39,17 @@ public final class GlockClient {
 
     private final Map<Integer, Observed> observers = new HashMap<>();
     private KeyMapping reload;
+    private KeyMapping selectMode;
     private UUID session;
     private Snapshot own;
     private long sequence;
     private int ticks;
     private int nextAim;
     private boolean desiredAim;
+    private FireMode fireMode;
+    private long triggerEquipment;
+    private int triggerSlot;
+    private int nextAutoTick;
 
     void register() {
         GlockPackRender.register();
@@ -52,6 +59,7 @@ public final class GlockClient {
                 (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), AudioCue.EMPTY_RELOAD, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockCancelReloadPayload.TYPE,
                 (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), AudioCue.CANCEL_RELOAD, false));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M4A1ModePayload.TYPE, (payload, context) -> onMode(payload.state()));
         PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) ->
                 ClientPlayNetworking.registerGlobalReceiver(channels.state(),
                         (payload, context) -> onGunState(context.client(), gunType, payload.state(), false)));
@@ -77,12 +85,19 @@ public final class GlockClient {
         });
         reload = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.reload",
                 InputConstants.KEY_R, KeyMapping.Category.MISC));
+        selectMode = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.fire_mode",
+                InputConstants.KEY_G, KeyMapping.Category.MISC));
         ClientPreAttackCallback.EVENT.register((client, player, presses) -> {
             if (!controlsActive || !hasModel(client)) {
                 return false;
             }
-            if (presses > 0) {
+            if (presses > 0 && client.gui.screen() == null && client.isWindowActive()) {
                 send(Action.FIRE);
+                if (fireMode == FireMode.AUTO && !own.reloading()) {
+                    triggerEquipment = own.equipment();
+                    triggerSlot = player.getInventory().getSelectedSlot();
+                    nextAutoTick = ticks + 2;
+                }
             }
             return true;
         });
@@ -104,6 +119,8 @@ public final class GlockClient {
         controlsActive = false;
         aiming = false;
         desiredAim = false;
+        fireMode = null;
+        triggerEquipment = 0;
         nextAim = ticks;
     }
 
@@ -119,12 +136,32 @@ public final class GlockClient {
         while (reload.consumeClick()) {
             reloadPressed = true;
         }
+        boolean modePressed = false;
+        while (selectMode.consumeClick()) {
+            modePressed = true;
+        }
         if (!controlsActive) {
             desiredAim = false;
+            triggerEquipment = 0;
             return;
         }
-        if (reloadPressed && client.gui.screen() == null) {
-            send(own.reloading() ? Action.CANCEL : Action.RELOAD);
+        boolean inGame = client.gui.screen() == null && client.isWindowActive();
+        if (reloadPressed || modePressed || !inGame || !client.options.keyAttack.isDown() || own.reloading()
+                || triggerSlot != client.player.getInventory().getSelectedSlot()) {
+            triggerEquipment = 0;
+        }
+        if (inGame) {
+            if (modePressed && fireMode != null) {
+                send(Action.SELECT_MODE);
+            }
+            if (reloadPressed) {
+                send(own.reloading() ? Action.CANCEL : Action.RELOAD);
+            }
+            // An AUTO request can authorize at most one shot. Releasing attack sends no further requests.
+            if (fireMode == FireMode.AUTO && triggerEquipment == own.equipment() && ticks - nextAutoTick >= 0
+                    && (own.magazine() > 0 || own.chambered())) {
+                send(Action.AUTO_FIRE);
+            }
         }
         boolean held = client.gui.screen() == null && client.options.keyUse.isDown();
         if (held != desiredAim || (held != own.aiming() && ticks - nextAim >= 0)) {
@@ -160,6 +197,11 @@ public final class GlockClient {
             if (own == null || own.equipment() != value.equipment()) {
                 sequence = 0;
                 desiredAim = false;
+                fireMode = null;
+                triggerEquipment = 0;
+            }
+            if (value.reloading()) {
+                triggerEquipment = 0;
             }
             own = value;
             ownGunType = value.equipped() ? gunType : null;
@@ -179,6 +221,15 @@ public final class GlockClient {
         }
     }
 
+    private void onMode(ModeState value) {
+        if (value != null && value.session().equals(session) && own != null
+                && own.equipment() == value.equipment() && ownGunType == GunType.M4A1) {
+            fireMode = value.mode();
+            triggerEquipment = 0;
+            LOGGER.info("M4A1 fire mode {} equipment={}", fireMode, value.equipment());
+        }
+    }
+
     private void send(Action action) {
         if (controlsActive) {
             ClientPlayNetworking.send(new PortPayloads.GlockActionPayload(
@@ -189,9 +240,13 @@ public final class GlockClient {
     private void drawHud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
         if (controlsActive && own != null && hasModel(client)) {
-            String status = own.reloading() ? "장전 중" : own.aiming() ? "조준" : "단발";
+            String status = own.reloading() ? "장전 중" : own.aiming() ? "조준" : fireMode != null ? "장착" : "단발";
             String label = ownGunType.displayName + "  " + own.magazine() + " + " + (own.chambered() ? 1 : 0)
                     + "  |  예비 " + own.reserve() + "  |  " + status;
+            if (fireMode != null) {
+                label += "  |  " + Component.translatable(fireMode == FireMode.AUTO
+                        ? "message.taczport.mode_auto" : "message.taczport.mode_semi").getString();
+            }
             graphics.text(client.font, label, 8, graphics.guiHeight() - 56, 0xFFFFFFFF);
         }
         if (client.hitResult instanceof EntityHitResult hit) {

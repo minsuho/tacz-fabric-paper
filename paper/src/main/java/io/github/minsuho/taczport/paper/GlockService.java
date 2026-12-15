@@ -4,8 +4,10 @@ import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
+import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import org.bukkit.FluidCollisionMode;
@@ -58,6 +60,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.CANCEL_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.M4A1_MUZZLE_SHOT_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.M4A1_MODE_CHANNEL);
         for (var channels : GlockProtocol.GUN_CHANNELS.values()) {
             messenger.registerOutgoingPluginChannel(plugin, channels.state());
             messenger.registerOutgoingPluginChannel(plugin, channels.audio());
@@ -124,6 +127,9 @@ final class GlockService implements Listener {
             state.gunType = current.gunType();
             state.window = new GlockActionWindow(tick, current.gunType());
             publish(player, state, current, Effect.NONE);
+            if (supportsMode(player, current)) {
+                sendMode(player, state, current);
+            }
         }
         return current;
     }
@@ -139,7 +145,19 @@ final class GlockService implements Listener {
         }
         GlockActionWindow window = state.window;
         switch (request.action()) {
-            case FIRE -> fire(player, state, gun);
+            case FIRE, AUTO_FIRE -> {
+                boolean repeat = request.action() == Action.AUTO_FIRE;
+                if ((!repeat || supportsMode(player, gun)) && window.tryShot(tick, gun, repeat)) {
+                    fire(player, state, gun);
+                }
+            }
+            case SELECT_MODE -> {
+                if (supportsMode(player, gun)) {
+                    GlockState selected = gun.selectFireMode();
+                    writeHeld(player, selected);
+                    sendMode(player, state, selected);
+                }
+            }
             case AIM -> {
                 if (window.ready(tick)) {
                     window.aim(true);
@@ -151,7 +169,7 @@ final class GlockService implements Listener {
                 publish(player, state, gun, Effect.NONE);
             }
             case RELOAD -> {
-                if (window.ready(tick) && gun.magazine() < gun.gunType().capacity
+                if (window.canReload(tick) && gun.magazine() < gun.gunType().capacity
                         && items.reserve(player.getInventory(), gun.gunType()) > 0) {
                     window.beginReload(tick, gun.total() == 0);
                     publish(player, state, gun, Effect.RELOAD);
@@ -166,21 +184,30 @@ final class GlockService implements Listener {
         }
     }
 
+    private static boolean supportsMode(Player player, GlockState gun) {
+        return gun.gunType() == GunType.M4A1 && player.getListeningPluginChannels().contains(GlockProtocol.M4A1_MODE_CHANNEL);
+    }
+
+    private void sendMode(Player player, PlayerState state, GlockState gun) {
+        player.sendPluginMessage(plugin, GlockProtocol.M4A1_MODE_CHANNEL,
+                GlockProtocol.encode(new ModeState(serverSession, state.equipment, gun.fireMode())));
+    }
+
+    private void writeHeld(Player player, GlockState gun) {
+        PlayerInventory inventory = player.getInventory();
+        ItemStack item = inventory.getItemInMainHand();
+        items.write(item, gun);
+        inventory.setItemInMainHand(item);
+    }
+
     private void fire(Player player, PlayerState state, GlockState gun) {
-        if (!state.window.ready(tick)) {
-            return;
-        }
-        state.window.shot(tick);
         if (gun.total() == 0) {
             publish(player, state, gun, Effect.DRY);
             return;
         }
 
         GlockState next = gun.fire();
-        PlayerInventory inventory = player.getInventory();
-        ItemStack item = inventory.getItemInMainHand();
-        items.write(item, next);
-        inventory.setItemInMainHand(item);
+        writeHeld(player, next);
 
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
@@ -416,7 +443,8 @@ final class GlockService implements Listener {
             return;
         }
         sender.sendMessage(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
-                + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.gunType()));
+                + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.gunType())
+                + " mode=" + gun.fireMode());
     }
 
     void verify(CommandSender sender) {

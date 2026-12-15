@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +16,7 @@ import java.util.UUID;
 final class GlockSingleplayerItems {
     private static final String STATE = "taczport_glock";
     private static final String AMMO = "taczport_glock_ammo";
+    private static final String FIRE_MODE = "taczport_m4a1_fire_mode";
 
     private GlockSingleplayerItems() {
     }
@@ -49,7 +51,8 @@ final class GlockSingleplayerItems {
         if (data == null) {
             return null;
         }
-        CompoundTag tag = data.copyTag().getCompoundOrEmpty(STATE);
+        CompoundTag root = data.copyTag();
+        CompoundTag tag = root.getCompoundOrEmpty(STATE);
         GunType gunType = GunType.fromStorageTag(tag.getIntOr("version", 0));
         if (gunType == null || !GunModels.matches(item, gunType)) {
             return null;
@@ -62,7 +65,9 @@ final class GlockSingleplayerItems {
                 || (chamber != 0 && chamber != 1)) {
             return null;
         }
-        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType);
+        FireMode mode = gunType == GunType.M4A1 && root.contains(FIRE_MODE)
+                ? FireMode.fromCode(root.getByte(FIRE_MODE).orElse((byte) -1)) : FireMode.SEMI;
+        return mode == null ? null : new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode);
     }
 
     static void write(ItemStack item, GlockState state) {
@@ -72,7 +77,12 @@ final class GlockSingleplayerItems {
         tag.putLong("id_least", state.id().getLeastSignificantBits());
         tag.putInt("magazine", state.magazine());
         tag.putBoolean("chamber", state.chambered());
-        CustomData.update(DataComponents.CUSTOM_DATA, item, data -> data.put(STATE, tag));
+        CustomData.update(DataComponents.CUSTOM_DATA, item, data -> {
+            data.put(STATE, tag);
+            if (state.gunType() == GunType.M4A1) {
+                data.putByte(FIRE_MODE, (byte) state.fireMode().ordinal());
+            }
+        });
     }
 
     static int reserve(Inventory inventory, GunType gunType) {

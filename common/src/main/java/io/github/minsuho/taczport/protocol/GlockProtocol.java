@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.protocol;
 
+import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 
 import java.nio.ByteBuffer;
@@ -15,17 +16,19 @@ public final class GlockProtocol {
     public static final String DEAGLE_STATE_CHANNEL = PortProtocol.NAMESPACE + ":deagle_state";
     public static final String DEAGLE_AUDIO_CHANNEL = PortProtocol.NAMESPACE + ":deagle_audio_state";
     public static final String M4A1_MUZZLE_SHOT_CHANNEL = PortProtocol.NAMESPACE + ":m4a1_muzzle_shot";
+    public static final String M4A1_MODE_CHANNEL = PortProtocol.NAMESPACE + ":m4a1_mode";
     public static final Map<GunType, GunChannels> GUN_CHANNELS = Map.of(
             GunType.DEAGLE, new GunChannels(DEAGLE_STATE_CHANNEL, DEAGLE_AUDIO_CHANNEL),
             GunType.M4A1, new GunChannels(PortProtocol.NAMESPACE + ":m4a1_state", PortProtocol.NAMESPACE + ":m4a1_audio_state"));
     public static final int ACTION_BYTES = 33;
+    public static final int MODE_BYTES = 25;
     public static final int STATE_BYTES = 35;
     public static final int AUDIO_STATE_BYTES = STATE_BYTES + 1;
 
     private GlockProtocol() {
     }
 
-    public enum Action { FIRE, AIM, LOWER, RELOAD, CANCEL }
+    public enum Action { FIRE, AIM, LOWER, RELOAD, CANCEL, SELECT_MODE, AUTO_FIRE }
 
     public enum Effect { NONE, SHOT, DRY, RELOAD, FED }
     public enum AudioCue { START, EMPTY_RELOAD, CANCEL_RELOAD }
@@ -37,6 +40,9 @@ public final class GlockProtocol {
     }
 
     public record Request(UUID session, long equipment, long sequence, Action action) {
+    }
+
+    public record ModeState(UUID session, long equipment, FireMode mode) {
     }
 
     public record Snapshot(UUID session, long equipment, int entityId, int magazine, int reserve,
@@ -64,6 +70,21 @@ public final class GlockProtocol {
             return null;
         }
         return new Request(session, equipment, sequence, Action.values()[action]);
+    }
+
+    public static byte[] encode(ModeState value) {
+        return putSession(MODE_BYTES, value.session()).putLong(value.equipment()).put((byte) value.mode().ordinal()).array();
+    }
+
+    public static ModeState modeState(byte[] bytes) {
+        if (bytes.length != MODE_BYTES) {
+            return null;
+        }
+        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+        UUID session = session(buffer);
+        long equipment = buffer.getLong();
+        FireMode mode = FireMode.fromCode(buffer.get());
+        return equipment > 0 && mode != null ? new ModeState(session, equipment, mode) : null;
     }
 
     public static byte[] encode(Snapshot value) {

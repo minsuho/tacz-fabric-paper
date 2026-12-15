@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -18,6 +19,7 @@ final class GlockItems {
     private static final int STATE_BYTES = 19;
     private static final NamespacedKey STATE = key("glock_state");
     private static final NamespacedKey AMMO = key("glock_ammo");
+    private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
 
     ItemStack create(GlockState state) {
         ItemStack item = new ItemStack(Material.PAPER);
@@ -51,7 +53,14 @@ final class GlockItems {
         if (gunType == null || magazine > gunType.capacity || (chamber != 0 && chamber != 1)) {
             return null;
         }
-        return new GlockState(id, magazine, chamber == 1, gunType);
+        FireMode mode = FireMode.SEMI;
+        if (gunType == GunType.M4A1 && item.getPersistentDataContainer().has(FIRE_MODE)) {
+            if (!item.getPersistentDataContainer().has(FIRE_MODE, PersistentDataType.BYTE)) {
+                return null;
+            }
+            mode = FireMode.fromCode(item.getPersistentDataContainer().getOrDefault(FIRE_MODE, PersistentDataType.BYTE, (byte) -1));
+        }
+        return mode == null ? null : new GlockState(id, magazine, chamber == 1, gunType, mode);
     }
 
     void write(ItemStack item, GlockState state) {
@@ -60,6 +69,9 @@ final class GlockItems {
         meta.getPersistentDataContainer().set(STATE, PersistentDataType.BYTE_ARRAY, ByteBuffer.allocate(STATE_BYTES)
                 .put((byte) state.gunType().storageTag).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits())
                 .put((byte) state.magazine()).put((byte) (state.chambered() ? 1 : 0)).array());
+        if (state.gunType() == GunType.M4A1) {
+            meta.getPersistentDataContainer().set(FIRE_MODE, PersistentDataType.BYTE, (byte) state.fireMode().ordinal());
+        }
         item.setItemMeta(meta);
     }
 

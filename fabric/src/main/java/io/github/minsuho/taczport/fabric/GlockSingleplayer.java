@@ -5,14 +5,17 @@ import io.github.minsuho.taczport.fabric.PortPayloads.GlockAudioPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockCancelReloadPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockStatePayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GunPayload;
+import io.github.minsuho.taczport.fabric.PortPayloads.M4A1ModePayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.HelloPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
+import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import io.github.minsuho.taczport.protocol.PortProtocol;
@@ -173,6 +176,9 @@ final class GlockSingleplayer {
             equipped = new Equipped(player, player.level(), slot, gun.id(), gun.gunType(), ++lastEquipment,
                     new GlockActionWindow(tick, gun.gunType()));
             publish(player, gun, Effect.NONE, null);
+            if (supportsMode(player, gun)) {
+                sendMode(player, gun);
+            }
         }
         return gun;
     }
@@ -187,10 +193,17 @@ final class GlockSingleplayer {
         }
         GlockActionWindow window = equipped.window();
         switch (request.action()) {
-            case FIRE -> {
-                if (window.ready(tick)) {
-                    window.shot(tick);
+            case FIRE, AUTO_FIRE -> {
+                boolean repeat = request.action() == Action.AUTO_FIRE;
+                if ((!repeat || supportsMode(player, gun)) && window.tryShot(tick, gun, repeat)) {
                     fire(player, gun);
+                }
+            }
+            case SELECT_MODE -> {
+                if (supportsMode(player, gun)) {
+                    GlockState selected = gun.selectFireMode();
+                    writeHeld(player, selected);
+                    sendMode(player, selected);
                 }
             }
             case AIM -> {
@@ -204,7 +217,7 @@ final class GlockSingleplayer {
                 publish(player, gun, Effect.NONE, null);
             }
             case RELOAD -> {
-                if (window.ready(tick) && gun.magazine() < gun.gunType().capacity
+                if (window.canReload(tick) && gun.magazine() < gun.gunType().capacity
                         && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType()) > 0) {
                     boolean empty = gun.total() == 0;
                     window.beginReload(tick, empty);
@@ -218,6 +231,14 @@ final class GlockSingleplayer {
                 }
             }
         }
+    }
+
+    private static boolean supportsMode(ServerPlayer player, GlockState gun) {
+        return gun.gunType() == GunType.M4A1 && ServerPlayNetworking.canSend(player, M4A1ModePayload.TYPE);
+    }
+
+    private void sendMode(ServerPlayer player, GlockState gun) {
+        ServerPlayNetworking.send(player, new M4A1ModePayload(new ModeState(session, equipped.number(), gun.fireMode())));
     }
 
     private static void writeHeld(ServerPlayer player, GlockState state) {
@@ -326,7 +347,8 @@ final class GlockSingleplayer {
             return 0;
         }
         source.sendSuccess(() -> Component.literal(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
-                + " chamber=" + gun.chambered() + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType())),
+                + " chamber=" + gun.chambered() + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType())
+                        + " mode=" + gun.fireMode()),
                 false);
         return 1;
     }

@@ -28,6 +28,7 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -41,8 +42,11 @@ public final class GlockPackAudio {
     private static final int SHOT_RANGE = 64;
     private static final int RELOAD_RANGE = 16;
     private static final int MAX_CLIP_SECONDS = 8;
+    // Keep streaming channels available for new shots and other sounds during a burst.
+    private static final int MAX_M4A1_SHOT_TAILS = 5;
     private static final Map<Integer, Timeline> ACTIVE = new HashMap<>();
     private static final Map<GunType, Bank> BANKS = new EnumMap<>(GunType.class);
+    private static final ArrayDeque<PackSound> M4A1_SHOTS = new ArrayDeque<>();
 
     private GlockPackAudio() {
     }
@@ -153,7 +157,16 @@ public final class GlockPackAudio {
             return;
         }
         if (state.effect() == Effect.SHOT) {
-            play(manager, source, own ? bank.shot : bank.observerShot, own, true);
+            Clip clip = own ? bank.shot : bank.observerShot;
+            if (gunType == GunType.M4A1) {
+                M4A1_SHOTS.removeIf(shot -> !manager.isActive(shot));
+                if (M4A1_SHOTS.size() == MAX_M4A1_SHOT_TAILS) {
+                    manager.stop(M4A1_SHOTS.removeFirst());
+                }
+                M4A1_SHOTS.addLast(play(manager, source, clip, own, true));
+            } else {
+                play(manager, source, clip, own, true);
+            }
         } else if (state.effect() == Effect.RELOAD) {
             List<Cue> cues = audio == AudioCue.EMPTY_RELOAD ? bank.empty : bank.tactical;
             Timeline next = new Timeline(gunType, state.equipment(), now, own, cues);
@@ -188,8 +201,11 @@ public final class GlockPackAudio {
     }
 
     public static void clear(Minecraft client) {
-        ACTIVE.values().forEach(track -> track.stop(client.getSoundManager()));
+        var manager = client.getSoundManager();
+        ACTIVE.values().forEach(track -> track.stop(manager));
         ACTIVE.clear();
+        M4A1_SHOTS.forEach(manager::stop);
+        M4A1_SHOTS.clear();
     }
 
     private static PackSound play(SoundManager manager, LivingEntity source, Clip clip, boolean own, boolean shot) {

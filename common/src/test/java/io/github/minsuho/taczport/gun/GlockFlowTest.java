@@ -77,6 +77,57 @@ class GlockFlowTest {
     }
 
     @Test
+    void m4a1ModeAppliesOnlyToTheRifleAndSurvivesFireAndFeed() {
+        var old = new GlockState(id, 29, true, GunType.M4A1);
+        assertEquals(FireMode.SEMI, old.fireMode());
+        assertEquals(FireMode.AUTO, GunType.M4A1.newItem().fireMode());
+        var auto = old.selectFireMode();
+        assertEquals(new GlockState(id, 30, true, GunType.M4A1, FireMode.AUTO), auto.fire().load(2));
+        assertEquals(old, auto.selectFireMode());
+        for (var type : new GunType[]{GunType.GLOCK_17, GunType.DEAGLE}) {
+            var pistol = type.newItem();
+            assertSame(pistol, pistol.selectFireMode());
+            assertEquals(FireMode.SEMI, pistol.fireMode());
+            assertThrows(IllegalArgumentException.class, () -> new GlockState(id, 2, true, type, FireMode.AUTO));
+        }
+    }
+
+    @Test
+    void m4a1RepeatRequiresAmmoAndAutoAndNeverQueuesAnUnsentShot() {
+        var auto = new GlockState(id, 29, true, GunType.M4A1, FireMode.AUTO);
+        var window = new GlockActionWindow(0, GunType.M4A1);
+        assertFalse(window.tryShot(6, auto.selectFireMode(), true));
+        assertFalse(window.tryShot(6, new GlockState(id, 0, false, GunType.M4A1, FireMode.AUTO), true));
+        assertTrue(window.tryShot(6, auto, true));
+        assertFalse(window.tryShot(6, auto, true));
+        assertFalse(window.tryShot(7, auto, true));
+        assertTrue(window.tryShot(8, auto, true));
+        assertTrue(window.tryShot(9, auto, true));
+        assertTrue(window.canReload(10));
+        window.beginReload(10, false);
+        assertFalse(window.tryShot(47, auto, true));
+        assertTrue(window.tryShot(48, auto, true));
+        assertTrue(window.tryShot(80, auto, true));
+        assertFalse(window.tryShot(81, auto, true));
+    }
+
+    @Test
+    void m4a1ModeChannelKeepsTheExistingRequestAndShotFormats() {
+        var mode = new GlockProtocol.ModeState(id, 41, FireMode.AUTO);
+        byte[] bytes = GlockProtocol.encode(mode);
+        assertEquals(mode, GlockProtocol.modeState(bytes));
+        assertNull(GlockProtocol.snapshot(bytes));
+        bytes[bytes.length - 1] = (byte) 2;
+        assertNull(GlockProtocol.modeState(bytes));
+        assertNull(GlockProtocol.modeState(GlockProtocol.encode(new GlockProtocol.ModeState(id, 0, FireMode.SEMI))));
+        assertEquals(0, Action.FIRE.ordinal());
+        assertEquals(4, Action.CANCEL.ordinal());
+        var repeat = new GlockProtocol.Request(id, 41, 7, Action.AUTO_FIRE);
+        assertEquals(33, GlockProtocol.encode(repeat).length);
+        assertEquals(repeat, GlockProtocol.request(GlockProtocol.encode(repeat)));
+    }
+
+    @Test
     void singleShotDrainsExactlyOneRoundIncludingTheLastChamberedRound() {
         GlockState state = new GlockState(id, 16, true);
         for (int count = 17; count > 0; count--) {

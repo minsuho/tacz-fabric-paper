@@ -24,7 +24,7 @@ In a Fabric single-player world, the owner can run `/taczport give` with two fre
 
 The Desert Eagle preview uses the default pack's `tacz:deagle` with a seven-round base magazine and separate .50 AE reserve ammo. Use `/taczport give-deagle` in single-player or `/taczport give-deagle <player>` with Paper operator permissions. The Desert Eagle needs the updated client and server when playing on Paper.
 
-The M4A1 preview uses `tacz:m4a1`, a 30-round base magazine and separate `tacz:556x45` reserve ammo. Use `/taczport give-m4a1` in single-player or `/taczport give-m4a1 <player>` as a Paper operator. Paper play requires the updated client and plugin. This preview supports single shots, aiming and magazine reloads.
+The M4A1 preview uses `tacz:m4a1`, a 30-round base magazine and separate `tacz:556x45` reserve ammo. Use `/taczport give-m4a1` in single-player or `/taczport give-m4a1 <player>` as a Paper operator. On the updated Fabric client and server, press `G` by default to switch between semi and auto. Newly issued rifles start in auto and rifles saved by earlier builds open in semi. The selected mode is saved with the item.
 
 ## Optional gun pack
 
