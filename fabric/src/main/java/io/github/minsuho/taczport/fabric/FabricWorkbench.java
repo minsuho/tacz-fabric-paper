@@ -1,6 +1,5 @@
 package io.github.minsuho.taczport.fabric;
 
-import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
@@ -40,7 +39,7 @@ final class FabricWorkbench extends HopperMenu {
     private final BlockPos anchor;
     private final WorkbenchCrafting bench;
     private final WorkbenchSelection selection;
-    private final ItemStack output;
+    private ItemStack output;
 
     private FabricWorkbench(int id, Inventory player, ServerLevel level, BlockPos anchor, WorkbenchCrafting recipe) {
         super(id, player, new SimpleContainer(5));
@@ -48,11 +47,7 @@ final class FabricWorkbench extends HopperMenu {
         this.anchor = anchor;
         this.bench = recipe;
         selection = new WorkbenchSelection(recipe);
-        output = switch (recipe) {
-            case EXP3 -> GlockSingleplayerItems.optic();
-            case AMMO_556 -> GlockSingleplayerItems.ammo(GunType.M4A1, recipe.resultCount);
-            case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Items.PAPER);
-        };
+        output = outputFor(recipe);
         display(plan(player));
     }
 
@@ -102,13 +97,14 @@ final class FabricWorkbench extends HopperMenu {
             return;
         }
         Inventory inventory = player.getInventory();
-        Plan plan = plan(inventory);
+        var recipe = selection.recipe();
         if (action == Action.SELECT) {
-            display(plan);
+            output = outputFor(recipe);
+            display(plan(inventory));
             broadcastChanges();
             return;
         }
-        var recipe = selection.recipe();
+        Plan plan = plan(inventory);
         if (plan.status() == Status.READY) {
             ItemStack crafted = recipe.gunType == null ? output : GlockSingleplayerItems.create(recipe.craftGun());
             for (int i = 0; i < plan.take().length; i++) {
@@ -130,7 +126,7 @@ final class FabricWorkbench extends HopperMenu {
         return selection.recipe().plan(inventory.getNonEquipmentItems().stream().map(stack ->
                 new WorkbenchCrafting.Stack(stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
-                        stack.getCount(), bench != WorkbenchCrafting.M4A1 && ItemStack.isSameItemSameComponents(stack, output)
+                        stack.getCount(), selection.recipe().gunType == null && ItemStack.isSameItemSameComponents(stack, output)
                                 ? Math.max(0, stack.getMaxStackSize() - stack.getCount()) : 0)).toList());
     }
 
@@ -150,13 +146,24 @@ final class FabricWorkbench extends HopperMenu {
         var result = new ItemStack(output.getItem(), recipe.resultCount);
         if (recipe.gunType != null) {
             result.set(DataComponents.ITEM_MODEL, GunModels.id(recipe.gunType));
+        }
+        String next = selection.nextRecipeName();
+        if (next != null) {
             result.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("좌클릭으로 제작"),
-                    Component.literal("우클릭으로 선택 변경 · " + selection.nextGunName()))));
+                    Component.literal("우클릭으로 선택 변경 · " + next))));
         }
         result.set(DataComponents.CUSTOM_NAME, Component.literal(recipe.resultName + " 제작"));
         result.set(DataComponents.CUSTOM_MODEL_DATA,
                 new CustomModelData(List.of(), List.of(), selection.markers(), List.of()));
         getSlot(WorkbenchCrafting.RESULT_SLOT).set(result);
+    }
+
+    private static ItemStack outputFor(WorkbenchCrafting recipe) {
+        return switch (recipe) {
+            case EXP3 -> GlockSingleplayerItems.optic();
+            case AMMO_556, AMMO_9MM, AMMO_50AE -> GlockSingleplayerItems.ammo(recipe.ammoType, recipe.resultCount);
+            case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Items.PAPER);
+        };
     }
 
     private static WorkbenchCrafting recipeAt(ServerLevel level, BlockPos pos) {

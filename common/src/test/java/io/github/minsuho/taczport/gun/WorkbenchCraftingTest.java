@@ -155,6 +155,42 @@ class WorkbenchCraftingTest {
         assertEquals(WorkbenchSelection.Action.IGNORE, attachment.accept(token(menu, 0)));
     }
 
+    @Test
+    void ammoChoicesKeepTheirOwnRecipeAndInvalidatePreviousRequests() {
+        var menu = new WorkbenchSelection(AMMO_556);
+        UUID oldCraft = token(menu, 0);
+        UUID oldSelect = token(menu, 1);
+        assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(oldSelect));
+        assertEquals(WorkbenchCrafting.AMMO_9MM, menu.recipe());
+        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldCraft));
+        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldSelect));
+        assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
+        assertEquals(WorkbenchCrafting.AMMO_50AE, menu.recipe());
+        assertEquals(WorkbenchSelection.Action.SELECT, menu.accept(token(menu, 1)));
+        assertEquals(AMMO_556, menu.recipe());
+    }
+
+    @Test
+    void pistolAmmoRecipesPlanOneBatchAndRespectOutputCapacity() {
+        var nine = WorkbenchCrafting.AMMO_9MM;
+        var fifty = WorkbenchCrafting.AMMO_50AE;
+        var ninePlan = nine.plan(List.of(stack(COPPER, 11), stack(GUNPOWDER, 3),
+                new WorkbenchCrafting.Stack(null, 50, 10), stack(null, 0)));
+        assertArrayEquals(new int[]{10, 2, 0, 0}, ninePlan.take());
+        assertArrayEquals(new int[]{0, 0, 10, 40}, ninePlan.put());
+        var fiftyPlan = fifty.plan(List.of(stack(COPPER, 31), stack(GUNPOWDER, 8), stack(LAPIS, 6),
+                new WorkbenchCrafting.Stack(null, 36, 12), stack(null, 0)));
+        assertArrayEquals(new int[]{30, 7, 5, 0, 0}, fiftyPlan.take());
+        assertArrayEquals(new int[]{0, 0, 0, 12, 24}, fiftyPlan.put());
+        assertEquals(MISSING_MATERIALS, fifty.plan(List.of(stack(COPPER, 31), stack(GUNPOWDER, 8))).status());
+        var full = fifty.plan(List.of(stack(COPPER, 31), stack(GUNPOWDER, 8),
+                stack(LAPIS, 6), new WorkbenchCrafting.Stack(null, 36, 12)));
+        assertEquals(NO_SPACE, full.status());
+        assertArrayEquals(new int[4], full.take());
+        assertEquals(60, nine.ammoType.ammoStackSize);
+        assertEquals(48, fifty.ammoType.ammoStackSize);
+    }
+
     private static UUID token(WorkbenchSelection menu, int index) {
         return UUID.fromString(menu.markers().get(index).substring(CraftClick.MARKER.length()));
     }

@@ -9,14 +9,17 @@ public enum WorkbenchCrafting {
     EXP3("attachment_workbench", "Attachment Workbench", "부착물 제작대", "EXP3 HCOG", 1,
             List.of(new Requirement(IRON, 14), new Requirement(GOLD, 5),
                     new Requirement(REDSTONE, 8), new Requirement(GLASS, 4))),
-    AMMO_556("ammo_workbench", "Ammo Workbench", "탄약 제작대", "5.56×45 예비탄", 45,
+    AMMO_556(GunType.M4A1, "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
+    AMMO_9MM(GunType.GLOCK_17, "9mm 예비탄", 50,
+            List.of(new Requirement(COPPER, 10), new Requirement(GUNPOWDER, 2))),
+    AMMO_50AE(GunType.DEAGLE, ".50 AE 예비탄", 36,
+            List.of(new Requirement(COPPER, 30), new Requirement(GUNPOWDER, 7), new Requirement(LAPIS, 5))),
     M4A1(GunType.M4A1, List.of(new Requirement(IRON, 38), new Requirement(LAPIS, 6), new Requirement(LOG, 8))),
     GLOCK_17(GunType.GLOCK_17, List.of(new Requirement(IRON, 16))),
     DEAGLE(GunType.DEAGLE, List.of(new Requirement(DIAMOND, 2), new Requirement(GOLD, 6),
             new Requirement(IRON, 42), new Requirement(BLAZE_ROD, 1)));
 
-    public static final int AMMO_556_STACK_LIMIT = 60;
     public static final int RESULT_SLOT = 4;
     public static final double MAX_DISTANCE_SQUARED = 64;
 
@@ -28,18 +31,23 @@ public enum WorkbenchCrafting {
     public final int resultCount;
     public final List<Requirement> materials;
     public final GunType gunType;
+    public final GunType ammoType;
 
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
                       List<Requirement> materials) {
-        this(recipeId, benchFallback, title, resultName, resultCount, materials, null);
+        this(recipeId, benchFallback, title, resultName, resultCount, materials, null, null);
     }
 
     WorkbenchCrafting(GunType gunType, List<Requirement> materials) {
-        this("gun_smith_table", "Gun Workbench", "총기 제작대", gunType.displayName, 1, materials, gunType);
+        this("gun_smith_table", "Gun Workbench", "총기 제작대", gunType.displayName, 1, materials, gunType, null);
+    }
+
+    WorkbenchCrafting(GunType ammoType, String resultName, int resultCount, List<Requirement> materials) {
+        this("ammo_workbench", "Ammo Workbench", "탄약 제작대", resultName, resultCount, materials, null, ammoType);
     }
 
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
-                      List<Requirement> materials, GunType gunType) {
+                      List<Requirement> materials, GunType gunType, GunType ammoType) {
         this.recipeId = recipeId;
         this.benchName = "block.taczport." + recipeId;
         this.benchFallback = benchFallback;
@@ -48,6 +56,7 @@ public enum WorkbenchCrafting {
         this.resultCount = resultCount;
         this.materials = materials;
         this.gunType = gunType;
+        this.ammoType = ammoType;
     }
 
     public static WorkbenchCrafting forBench(String key) {
@@ -64,12 +73,15 @@ public enum WorkbenchCrafting {
                 gunType == GunType.M4A1 ? FireMode.AUTO : FireMode.SEMI);
     }
 
-    WorkbenchCrafting nextGun() {
+    WorkbenchCrafting nextRecipe() {
         return switch (this) {
             case M4A1 -> GLOCK_17;
             case GLOCK_17 -> DEAGLE;
             case DEAGLE -> M4A1;
-            default -> throw new IllegalStateException("Not a gun recipe");
+            case AMMO_556 -> AMMO_9MM;
+            case AMMO_9MM -> AMMO_50AE;
+            case AMMO_50AE -> AMMO_556;
+            case EXP3 -> null;
         };
     }
 

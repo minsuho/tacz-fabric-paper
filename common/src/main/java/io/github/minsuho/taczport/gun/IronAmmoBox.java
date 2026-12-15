@@ -9,11 +9,7 @@ public record IronAmmoBox(GunType type, int count) {
     private static final String VERSION = "1";
 
     public static int stackSize(GunType type) {
-        return switch (type) {
-            case GLOCK_17 -> 60;
-            case DEAGLE -> 48;
-            case M4A1 -> WorkbenchCrafting.AMMO_556_STACK_LIMIT;
-        };
+        return type.ammoStackSize;
     }
 
     public static int capacity(GunType type) {

@@ -4,7 +4,6 @@ import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
-import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.RefitSession;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -194,9 +193,7 @@ final class GlockItems {
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text(gunType == GunType.GLOCK_17 ? "Glock 17 예비탄 (개발용)"
                 : gunType.displayName + " 예비탄 (" + gunType.ammoId + ")"));
-        if (gunType == GunType.M4A1) {
-            meta.setMaxStackSize(WorkbenchCrafting.AMMO_556_STACK_LIMIT);
-        }
+        meta.setMaxStackSize(gunType.ammoStackSize);
         meta.getPersistentDataContainer().set(AMMO, PersistentDataType.BYTE, (byte) gunType.storageTag);
         item.setItemMeta(meta);
         return item;

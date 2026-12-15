@@ -1,6 +1,5 @@
 package io.github.minsuho.taczport.paper;
 
-import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
@@ -165,12 +164,13 @@ final class PaperWorkbench implements Listener {
         }
         var inventory = player.getInventory();
         ItemStack[] storage = inventory.getStorageContents();
-        Plan plan = plan(menu, storage);
+        var recipe = menu.selection.recipe();
         if (action == WorkbenchSelection.Action.SELECT) {
-            display(menu, plan);
+            menu.output = outputFor(recipe);
+            display(menu, plan(menu, storage));
             return;
         }
-        var recipe = menu.selection.recipe();
+        Plan plan = plan(menu, storage);
         if (plan.status() == Status.READY) {
             ItemStack output = recipe.gunType == null ? menu.output : guns.create(recipe.craftGun());
             for (int i = 0; i < storage.length; i++) {
@@ -195,7 +195,7 @@ final class PaperWorkbench implements Listener {
                 ? new WorkbenchCrafting.Stack(null, 0, 0)
                 : new WorkbenchCrafting.Stack(Tag.LOGS.isTagged(stack.getType()) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
-                        stack.getAmount(), menu.bench != WorkbenchCrafting.M4A1 && stack.isSimilar(menu.output)
+                        stack.getAmount(), menu.selection.recipe().gunType == null && stack.isSimilar(menu.output)
                                 ? Math.max(0, stack.getMaxStackSize() - stack.getAmount()) : 0))
                 .toList());
     }
@@ -217,8 +217,11 @@ final class PaperWorkbench implements Listener {
         var meta = result.getItemMeta();
         if (recipe.gunType != null) {
             meta.setItemModel(NamespacedKey.fromString(recipe.gunType.modelId));
+        }
+        String next = menu.selection.nextRecipeName();
+        if (next != null) {
             meta.lore(List.of(Component.text("좌클릭으로 제작"),
-                    Component.text("우클릭으로 선택 변경 · " + menu.selection.nextGunName())));
+                    Component.text("우클릭으로 선택 변경 · " + next)));
         }
         var model = meta.getCustomModelDataComponent();
         model.setStrings(menu.selection.markers());
@@ -245,22 +248,26 @@ final class PaperWorkbench implements Listener {
                 && player.getLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) <= WorkbenchCrafting.MAX_DISTANCE_SQUARED;
     }
 
+    private ItemStack outputFor(WorkbenchCrafting recipe) {
+        return switch (recipe) {
+            case EXP3 -> guns.optic();
+            case AMMO_556, AMMO_9MM, AMMO_50AE -> guns.ammo(recipe.ammoType, recipe.resultCount);
+            case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Material.PAPER);
+        };
+    }
+
     private final class Menu implements InventoryHolder {
         final Block block;
         final WorkbenchCrafting bench;
         final WorkbenchSelection selection;
-        final ItemStack output;
+        ItemStack output;
         final Inventory inventory;
 
         Menu(Block block, WorkbenchCrafting recipe) {
             this.block = block;
             this.bench = recipe;
             selection = new WorkbenchSelection(recipe);
-            output = switch (recipe) {
-                case EXP3 -> guns.optic();
-                case AMMO_556 -> guns.ammo(GunType.M4A1, recipe.resultCount);
-                case M4A1, GLOCK_17, DEAGLE -> new ItemStack(Material.PAPER);
-            };
+            output = outputFor(recipe);
             inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(recipe.title));
         }
 

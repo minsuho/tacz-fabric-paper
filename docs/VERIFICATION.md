@@ -290,3 +290,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - After loading with matching ammunition and reconnecting or reopening the world, Glock 17 `16+1/5`, Desert Eagle `6+1/5`, and M4A1 `29+1/15` and their IDs persisted. Tests covered missing materials, inventory capacity, duplicate requests, changing the selection, and closing the menu. An older Fabric client retained the default M4A1 display and the existing equipment state.
 - All 36 shared tests passed. The same Java 21 plugin loaded and passed PDC round trips on Paper 1.21.4. Test code called the actual game widget and request paths. Physical keyboard and mouse input and the Paper 1.21.4 crafting screen were not tested.
 - Tested Fabric JAR SHA-256: `1e155d0e4a739ea388d4b31f2db2dcb4c70a365229e99cdb81c2cc643275504b`. Tested Paper JAR SHA-256: `ca19fb9a1ae4bb97b52c7fe54aa9223c2de66e16f18a992c603be7e915e24d72`.
+
+## Choosing ammunition at the ammo workbench
+
+2026-12-15 · Baseline commit `2f6e2ea201df89df26bb7fe6e558eff2a2411ac6`
+
+- A Paper 26.4 non-operator and a Fabric 26.4 single-player survival user crafted 5.56×45, 9mm, and .50 AE at the ammo workbench and loaded the matching equipment. Crafting yields 45, 50, and 36 in-game rounds respectively. Loose-stack limits are 60, 60, and 48, and iron box limits are 180, 180, and 144.
+- Gun IDs, loaded rounds, and box contents persisted across reconnect or world reopen. Each box returned one stack. Wrong ammunition types, stale or duplicate requests, missing ingredients, and full inventories left the inventory intact. Older ammunition remains loadable and may stack separately when its saved stack limit differs.
+- All 38 shared tests passed. The same Java 21 plugin loaded and passed PDC round trips on Paper 1.21.4. Test code exercised the game menus and requests. Physical keyboard and mouse input and the Paper 1.21.4 crafting screen were untested.
+- Tested Fabric JAR SHA-256: `39988e3c3c31ddfd8d764a351e4804bfce9781ebab008b3ee4ada076072d0b45`. Tested Paper JAR SHA-256: `3bc26e6adc3cab88fba566da009989b44ea5078386b56a94971e716f4a9aabfa`.

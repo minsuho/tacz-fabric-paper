@@ -24,8 +24,9 @@ public final class WorkbenchSelection {
         return selectToken == null ? List.of(craft) : List.of(craft, CraftClick.MARKER + selectToken);
     }
 
-    public String nextGunName() {
-        return recipe.nextGun().resultName;
+    public String nextRecipeName() {
+        var next = recipe.nextRecipe();
+        return next == null ? null : next.resultName;
     }
 
     public enum Action { CRAFT, SELECT, IGNORE }
@@ -36,7 +37,7 @@ public final class WorkbenchSelection {
             return Action.CRAFT;
         }
         if (selectToken != null && selectToken.equals(request)) {
-            recipe = recipe.nextGun();
+            recipe = recipe.nextRecipe();
             renew();
             return Action.SELECT;
         }
@@ -45,6 +46,6 @@ public final class WorkbenchSelection {
 
     private void renew() {
         craftToken = UUID.randomUUID();
-        selectToken = recipe.gunType == null ? null : UUID.randomUUID();
+        selectToken = recipe.nextRecipe() == null ? null : UUID.randomUUID();
     }
 }
