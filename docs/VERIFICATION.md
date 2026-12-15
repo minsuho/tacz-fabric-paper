@@ -343,3 +343,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Normal items and existing attachment icons retained their appearance. Removing only the 9mm PNG left the other icons available. An older client or a missing pack showed the standard item icons. The pack files are loaded locally.
 - All 39 shared tests passed. The same Java 21 Paper plugin loaded and passed ammunition, box, and gun PDC round trips on Paper 1.21.4. Physical input was untested.
 - Tested Fabric JAR SHA-256: `40fd4401f0a3a016127cefb74fc3e4d8214a188be949b391d5a7e026191ebdae`. Tested Paper JAR SHA-256: `8bc4f5ff701a27798f6448e59229fc5d586e13a1e5f825957fa7686e088fbfcf`.
+
+## Local equipment icons in the game menus
+
+2026-12-15 · Baseline commit `d23a4958b41c56e9cc9d0ea31ec38de6073bb5e4`
+
+- On Paper 26.4 and Fabric single-player, the gun workbench, inventory, and hotbar displayed distinct local TaCZ icons for Glock 17, Desert Eagle, and M4A1. Hover names, the M4A1 HUD, normal items, and existing attachment and ammunition icons were compared with the baseline.
+- The new icons persisted after reconnecting or reopening the world. Removing the Desert Eagle PNG only affected that icon. The previous client and no-pack profile used the standard port icons. This check covered recipe selection and existing inventory items.
+- All 39 shared tests passed. The Paper JAR matched the earlier Paper 1.21.4 PDC test build byte for byte. Physical input was untested.
+- Tested Fabric JAR SHA-256: `65e4b05e904796e4eac30dddf48507f4a13c4fa401357b8aa40e388fc53cfcad`. Tested Paper JAR SHA-256: `8bc4f5ff701a27798f6448e59229fc5d586e13a1e5f825957fa7686e088fbfcf`.

@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchSelection;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class GunPackIcons {
+    private static final int PAPER_GUN_STATE_BYTES = 19;
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
     private static final Map<Icon, TextureResources> TEXTURES = new EnumMap<>(Icon.class);
 
@@ -62,8 +64,52 @@ public final class GunPackIcons {
         if (TEXTURES.isEmpty() || stack.isEmpty()) {
             return null;
         }
-        Icon icon = stack.is(Items.IRON_NUGGET) ? ammoIcon(stack, screen) : attachmentIcon(stack, screen);
+        Icon icon;
+        if (stack.is(Items.PAPER)) {
+            icon = gunIcon(stack, screen);
+        } else if (stack.is(Items.IRON_NUGGET)) {
+            icon = ammoIcon(stack, screen);
+        } else {
+            icon = attachmentIcon(stack, screen);
+        }
         return icon != null && TEXTURES.containsKey(icon) ? icon.textureId : null;
+    }
+
+    private static Icon gunIcon(ItemStack stack, Screen screen) {
+        if (stack.getCount() != 1) {
+            return null;
+        }
+        GunType type;
+        if (GunModels.matches(stack, GunType.GLOCK_17)) {
+            type = GunType.GLOCK_17;
+        } else if (GunModels.matches(stack, GunType.DEAGLE)) {
+            type = GunType.DEAGLE;
+        } else if (GunModels.matches(stack, GunType.M4A1)) {
+            type = GunType.M4A1;
+        } else {
+            return null;
+        }
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null) {
+            if (previewData(stack, screen, WorkbenchCrafting.M4A1) == null) {
+                return null;
+            }
+        } else {
+            var data = custom.copyTag();
+            if (data.contains("taczport_glock")) {
+                if (data.getCompoundOrEmpty("taczport_glock").getIntOr("version", 0) != type.storageTag) {
+                    return null;
+                }
+            } else if (data.getCompoundOrEmpty("PublicBukkitValues").getByteArray("taczport:glock_state")
+                    .filter(state -> state.length == PAPER_GUN_STATE_BYTES && state[0] == type.storageTag).isEmpty()) {
+                return null;
+            }
+        }
+        return switch (type) {
+            case GLOCK_17 -> Icon.GLOCK_17;
+            case DEAGLE -> Icon.DEAGLE;
+            case M4A1 -> Icon.M4A1;
+        };
     }
 
     private static Icon attachmentIcon(ItemStack stack, Screen screen) {
@@ -142,7 +188,10 @@ public final class GunPackIcons {
         STOCK(GunType.M4A1_STOCK_ID, "attachment", 64),
         AMMO_556(GunType.M4A1.ammoId, "ammo", 32),
         AMMO_9MM(GunType.GLOCK_17.ammoId, "ammo", 32),
-        AMMO_50AE(GunType.DEAGLE.ammoId, "ammo", 32);
+        AMMO_50AE(GunType.DEAGLE.ammoId, "ammo", 32),
+        GLOCK_17(GunType.GLOCK_17.packId, "gun", 64),
+        DEAGLE(GunType.DEAGLE.packId, "gun", 64),
+        M4A1(GunType.M4A1.packId, "gun", 64);
 
         private final String assetId;
         private final String folder;
