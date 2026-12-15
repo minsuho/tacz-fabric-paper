@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.paper;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.RefitSession;
 import net.kyori.adventure.text.Component;
@@ -202,30 +203,31 @@ final class GlockItems {
     }
 
     int reserve(PlayerInventory inventory, GunType gunType) {
-        int total = 0;
-        for (ItemStack item : inventory.getStorageContents()) {
+        return ReloadAmmo.reserve(slot -> {
+            ItemStack item = inventory.getItem(slot);
             if (isAmmo(item, gunType)) {
-                total += item.getAmount();
+                return item.getAmount();
             }
-        }
-        return total;
+            var box = PaperIronAmmoBox.read(item);
+            return box == null ? 0 : box.reserveFor(gunType);
+        });
     }
 
-    int consume(ItemStack[] storage, GunType gunType, int limit) {
-        int used = 0;
-        for (int slot = 0; slot < storage.length && used < limit; slot++) {
-            ItemStack item = storage[slot];
+    int consume(ItemStack[] contents, GunType gunType, int limit) {
+        return ReloadAmmo.take(limit, (slot, remaining) -> {
+            ItemStack item = contents[slot];
             if (isAmmo(item, gunType)) {
-                int taken = Math.min(item.getAmount(), limit - used);
-                used += taken;
-                if (taken == item.getAmount()) {
-                    storage[slot] = null;
-                } else {
-                    storage[slot] = item.asQuantity(item.getAmount() - taken);
-                }
+                int taken = Math.min(item.getAmount(), remaining);
+                contents[slot] = taken == item.getAmount() ? null : item.asQuantity(item.getAmount() - taken);
+                return taken;
             }
-        }
-        return used;
+            var box = PaperIronAmmoBox.read(item);
+            int taken = box == null ? 0 : Math.min(box.reserveFor(gunType), remaining);
+            if (taken > 0) {
+                contents[slot] = PaperIronAmmoBox.write(item, box.withdraw(taken));
+            }
+            return taken;
+        });
     }
 
     private boolean isAmmo(ItemStack item, GunType gunType) {

@@ -237,18 +237,18 @@ final class GlockService implements Listener {
 
     private void feed(Player player, PlayerState state, GlockState gun) {
         PlayerInventory inventory = player.getInventory();
-        ItemStack[] storage = inventory.getStorageContents();
-        int used = items.consume(storage, gun.gunType(), gun.gunType().capacity - gun.magazine());
+        ItemStack[] contents = inventory.getContents();
+        int used = items.consume(contents, gun.gunType(), gun.gunType().capacity - gun.magazine());
         if (used == 0) {
             publish(player, state, gun, Effect.NONE);
             return;
         }
 
         GlockState loaded = gun.load(used);
-        ItemStack held = storage[state.slot].clone();
+        ItemStack held = contents[state.slot].clone();
         items.write(held, loaded);
-        storage[state.slot] = held;
-        inventory.setStorageContents(storage);
+        contents[state.slot] = held;
+        inventory.setContents(contents);
         publish(player, state, loaded, Effect.FED);
     }
 

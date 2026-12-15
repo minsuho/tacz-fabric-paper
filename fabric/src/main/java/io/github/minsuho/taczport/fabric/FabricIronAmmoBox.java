@@ -63,12 +63,15 @@ public final class FabricIronAmmoBox {
         return true;
     }
 
-    private static IronAmmoBox read(ItemStack box) {
+    static IronAmmoBox read(ItemStack box) {
+        if (!isBox(box) || box.getCount() != 1) {
+            return null;
+        }
         var data = box.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         return data.contains(CONTENTS) ? IronAmmoBox.decode(data.getStringOr(CONTENTS, "")) : IronAmmoBox.EMPTY;
     }
 
-    private static void write(ItemStack box, IronAmmoBox contents) {
+    static void write(ItemStack box, IronAmmoBox contents) {
         CustomData.update(DataComponents.CUSTOM_DATA, box, tag -> {
             if (contents.count() == 0) {
                 tag.remove(CONTENTS);

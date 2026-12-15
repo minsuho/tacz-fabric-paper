@@ -45,7 +45,10 @@ final class PaperIronAmmoBox implements Listener {
                 && name.key().equals(IronAmmoBox.NAME);
     }
 
-    private static IronAmmoBox read(ItemStack item) {
+    static IronAmmoBox read(ItemStack item) {
+        if (!isBox(item) || item.getAmount() != 1) {
+            return null;
+        }
         var data = item.getPersistentDataContainer();
         if (!data.has(CONTENTS)) {
             return IronAmmoBox.EMPTY;
@@ -54,7 +57,7 @@ final class PaperIronAmmoBox implements Listener {
                 ? IronAmmoBox.decode(data.get(CONTENTS, PersistentDataType.STRING)) : null;
     }
 
-    private static ItemStack write(ItemStack box, IronAmmoBox contents) {
+    static ItemStack write(ItemStack box, IronAmmoBox contents) {
         ItemStack updated = box.clone();
         var meta = updated.getItemMeta();
         var data = meta.getPersistentDataContainer();

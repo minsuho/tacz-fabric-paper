@@ -263,3 +263,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Other ammo types, ordinary items, and a full inventory preserved the counts. The ammo workbench recipe uses only an empty iron ammo box to preserve its contents. This differs from upstream. The existing EXP3 recipe and ordinary chests were also checked.
 - All twenty-nine shared tests passed. The same Paper plugin passed the ammo box PDC and recipe conditions on 1.21.4. Test code operated the in-game inventory. Physical keyboard and mouse input were not tested.
 - Tested Fabric JAR SHA-256: `891f68181f2c2a66b2b2107ec37740d89f3dcab44d901cb0c0d2ef89143faf03`. Tested Paper JAR SHA-256: `4ee4e3c3c2fea7f8251212ba781e3f2df8677a76166d6e396590eecd67d52994`.
+
+## Reloading directly from iron ammo boxes
+
+2026-12-15 · Baseline commit `8a73ef3b4aa2d1553f24fcc7aa04e43aa27db64d`
+
+- Paper 26.4 and Fabric single-player covered loose ammunition, iron boxes, mixed sources, and caliber separation using the Glock 17, Desert Eagle, and M4A1. Inventory slot order controls source order. The owner's reserve display sums matching ammunition from both sources.
+- Canceling before feeding preserved the ammunition. After canceling after feeding, the M4A1 magazine increased from 26 to 30 rounds. One chambered round and five rounds remaining in the box persisted across a reconnect and reopening the world. Manual withdrawal, the empty-box workbench recipe, and the older Fabric client's reload and shot paths were checked.
+- All thirty-one shared tests passed. The same Java 21 plugin passed persistence checks on Paper 26.4 and 1.21.4. In-game requests came from the test path. Physical keyboard and mouse input were not tested.
+- Tested Fabric JAR SHA-256: `c8ed04f7a1d39d501190b071656639aa28fae5d5722b1354daf7a6e799e4f241`. Tested Paper JAR SHA-256: `b4897a6b63ad0fc989b2c4130d80ba281c9aaa7cdfc002d63533f8e7f58d272d`.

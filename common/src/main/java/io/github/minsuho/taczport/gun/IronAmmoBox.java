@@ -28,6 +28,10 @@ public record IronAmmoBox(GunType type, int count) {
         return count == 0 ? 0 : Math.min(count, stackSize(type));
     }
 
+    public int reserveFor(GunType gun) {
+        return type == gun ? count : 0;
+    }
+
     public IronAmmoBox withdraw(int amount) {
         return count == amount ? EMPTY : new IronAmmoBox(type, count - amount);
     }

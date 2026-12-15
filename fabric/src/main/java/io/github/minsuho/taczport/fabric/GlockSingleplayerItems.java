@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.RefitSession;
 import net.minecraft.core.component.DataComponents;
@@ -193,27 +194,33 @@ final class GlockSingleplayerItems {
     }
 
     static int reserve(Inventory inventory, GunType gunType) {
-        int total = 0;
-        for (ItemStack item : inventory.getNonEquipmentItems()) {
+        return ReloadAmmo.reserve(slot -> {
+            ItemStack item = inventory.getItem(slot);
             if (isAmmo(item, gunType)) {
-                total += item.getCount();
+                return item.getCount();
             }
-        }
-        return total;
+            var box = FabricIronAmmoBox.read(item);
+            return box == null ? 0 : box.reserveFor(gunType);
+        });
     }
 
     static int consume(Inventory inventory, GunType gunType, int limit) {
-        int used = 0;
-        var items = inventory.getNonEquipmentItems();
-        for (int slot = 0; slot < items.size() && used < limit; slot++) {
-            ItemStack item = items.get(slot);
+        return ReloadAmmo.take(limit, (slot, remaining) -> {
+            ItemStack item = inventory.getItem(slot);
             if (isAmmo(item, gunType)) {
-                int taken = Math.min(item.getCount(), limit - used);
+                int taken = Math.min(item.getCount(), remaining);
                 inventory.removeItem(slot, taken);
-                used += taken;
+                return taken;
             }
-        }
-        return used;
+            var box = FabricIronAmmoBox.read(item);
+            int taken = box == null ? 0 : Math.min(box.reserveFor(gunType), remaining);
+            if (taken > 0) {
+                ItemStack updated = item.copy();
+                FabricIronAmmoBox.write(updated, box.withdraw(taken));
+                inventory.setItem(slot, updated);
+            }
+            return taken;
+        });
     }
 
     private static boolean isAmmo(ItemStack item, GunType gunType) {
