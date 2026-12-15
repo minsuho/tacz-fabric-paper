@@ -3,14 +3,17 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.M4A1Stock;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.RefitSession;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -26,6 +29,7 @@ final class GlockSingleplayerItems {
     private static final String FIRE_MODE = "taczport_m4a1_fire_mode";
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
+    private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
     private static final String OPTIC_ITEM = "taczport_m4a1_optic_item";
     private static final String ATTACHMENT = "taczport_attachment";
 
@@ -49,12 +53,7 @@ final class GlockSingleplayerItems {
     static ItemStack createCrafted(GlockState state) {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
-            CustomData.update(DataComponents.CUSTOM_DATA, item, data -> data.putString(STOCK, GunType.M4A1_STOCK_ID));
-            var model = item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
-            var strings = new ArrayList<>(model.strings());
-            strings.add(GunType.M4A1_STOCK_ID);
-            item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
-                    List.copyOf(strings), model.colors()));
+            writeStock(item, M4A1Stock.M4SS, null);
         }
         return item;
     }
@@ -149,9 +148,13 @@ final class GlockSingleplayerItems {
     }
 
     private static boolean isOptic(ItemStack item) {
+        return isAttachment(item, Items.AMETHYST_SHARD, GunType.M4A1_OPTIC_ID);
+    }
+
+    private static boolean isAttachment(ItemStack item, Item material, String id) {
         var data = item.get(DataComponents.CUSTOM_DATA);
-        return item.is(Items.AMETHYST_SHARD) && item.getCount() == 1 && data != null
-                && GunType.M4A1_OPTIC_ID.equals(data.copyTag().getStringOr(ATTACHMENT, ""));
+        return item.is(material) && item.getCount() == 1 && data != null
+                && id.equals(data.copyTag().getStringOr(ATTACHMENT, ""));
     }
 
     static boolean hasSavedOptic(ItemStack rifle) {
@@ -205,6 +208,95 @@ final class GlockSingleplayerItems {
         write(updated, gun.withOptic(false));
         inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setItem(destination, optic);
+        inventory.setChanged();
+        return null;
+    }
+
+    static M4A1Stock stockState(ItemStack rifle) {
+        var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        M4A1Stock stock = data.contains(STOCK) ? M4A1Stock.fromId(data.getStringOr(STOCK, "")) : M4A1Stock.OEM;
+        return stock != M4A1Stock.M4SS && data.contains(STOCK_ITEM) ? null : stock;
+    }
+
+    private static ItemStack stockItem() {
+        var item = new ItemStack(Items.BRICK);
+        item.set(DataComponents.CUSTOM_NAME, Component.literal(M4A1Stock.ITEM_NAME));
+        item.set(DataComponents.MAX_STACK_SIZE, 1);
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, M4A1Stock.M4SS.id));
+        return item;
+    }
+
+    static ItemStack installedStock(ServerPlayer player, ItemStack rifle) {
+        var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        var saved = data.get(STOCK_ITEM);
+        if (saved == null) {
+            return stockItem();
+        }
+        return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
+                .result().filter(item -> isAttachment(item, Items.BRICK, M4A1Stock.M4SS.id)).orElse(ItemStack.EMPTY);
+    }
+
+    private static void writeStock(ItemStack rifle, M4A1Stock stock, Tag source) {
+        CustomData.update(DataComponents.CUSTOM_DATA, rifle, data -> {
+            data.putString(STOCK, stock.id);
+            if (source == null) {
+                data.remove(STOCK_ITEM);
+            } else {
+                data.put(STOCK_ITEM, source);
+            }
+        });
+        var model = rifle.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+        var strings = new ArrayList<>(model.strings());
+        strings.removeIf(id -> M4A1Stock.fromId(id) != null);
+        strings.add(stock.id);
+        rifle.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
+                List.copyOf(strings), model.colors()));
+    }
+
+    static boolean installStock(ServerPlayer player, M4A1Stock current, int slot) {
+        var inventory = player.getInventory();
+        var source = inventory.getItem(slot);
+        if (current == null || !isAttachment(source, Items.BRICK, M4A1Stock.M4SS.id)) {
+            return false;
+        }
+        var held = player.getMainHandItem();
+        var previous = current == M4A1Stock.M4SS ? installedStock(player, held) : ItemStack.EMPTY;
+        if (current == M4A1Stock.M4SS && previous.isEmpty()) {
+            return false;
+        }
+        var saved = ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), source)
+                .result();
+        if (saved.isEmpty()) {
+            return false;
+        }
+        var updated = held.copy();
+        writeStock(updated, M4A1Stock.M4SS, saved.get());
+        inventory.setItem(inventory.getSelectedSlot(), updated);
+        inventory.setItem(slot, previous);
+        inventory.setChanged();
+        return true;
+    }
+
+    static String changeStock(ServerPlayer player, M4A1Stock current) {
+        if (current == null) {
+            return M4A1Stock.INVALID;
+        }
+        var inventory = player.getInventory();
+        var held = player.getMainHandItem();
+        var updated = held.copy();
+        writeStock(updated, current == M4A1Stock.EMPTY ? M4A1Stock.OEM : M4A1Stock.EMPTY, null);
+        if (current == M4A1Stock.M4SS) {
+            int destination = inventory.getFreeSlot();
+            if (destination < 0) {
+                return M4A1Stock.NO_SPACE;
+            }
+            var previous = installedStock(player, held);
+            if (previous.isEmpty()) {
+                return M4A1Stock.INVALID;
+            }
+            inventory.setItem(destination, previous);
+        }
+        inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setChanged();
         return null;
     }

@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.paper;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.M4A1Stock;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.RefitSession;
 import net.kyori.adventure.text.Component;
@@ -20,11 +21,13 @@ import java.util.UUID;
 
 final class GlockItems {
     private static final int STATE_BYTES = 19;
+    private static final int MAX_ATTACHMENT_BYTES = 65536;
     private static final NamespacedKey STATE = key("glock_state");
     private static final NamespacedKey AMMO = key("glock_ammo");
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
     private static final NamespacedKey OPTIC = key("m4a1_optic");
     private static final NamespacedKey STOCK = key("m4a1_stock");
+    private static final NamespacedKey STOCK_ITEM = key("m4a1_stock_item");
     private static final NamespacedKey OPTIC_ITEM = key("m4a1_optic_item");
     private static final NamespacedKey ATTACHMENT = key("attachment");
 
@@ -42,14 +45,7 @@ final class GlockItems {
     ItemStack createCrafted(GlockState state) {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
-            ItemMeta meta = item.getItemMeta();
-            meta.getPersistentDataContainer().set(STOCK, PersistentDataType.STRING, GunType.M4A1_STOCK_ID);
-            var model = meta.getCustomModelDataComponent();
-            var strings = new ArrayList<>(model.getStrings());
-            strings.add(GunType.M4A1_STOCK_ID);
-            model.setStrings(strings);
-            meta.setCustomModelDataComponent(model);
-            item.setItemMeta(meta);
+            writeStock(item, M4A1Stock.M4SS, null);
         }
         return item;
     }
@@ -131,9 +127,13 @@ final class GlockItems {
     }
 
     private boolean isOptic(ItemStack item) {
-        return item != null && item.getType() == Material.AMETHYST_SHARD && item.getAmount() == 1
+        return isAttachment(item, Material.AMETHYST_SHARD, GunType.M4A1_OPTIC_ID);
+    }
+
+    private static boolean isAttachment(ItemStack item, Material material, String id) {
+        return item != null && item.getType() == material && item.getAmount() == 1
                 && item.getPersistentDataContainer().has(ATTACHMENT, PersistentDataType.STRING)
-                && GunType.M4A1_OPTIC_ID.equals(item.getPersistentDataContainer().get(ATTACHMENT, PersistentDataType.STRING));
+                && id.equals(item.getPersistentDataContainer().get(ATTACHMENT, PersistentDataType.STRING));
     }
 
     boolean hasSavedOptic(ItemStack rifle) {
@@ -144,17 +144,21 @@ final class GlockItems {
         if (!hasSavedOptic(rifle)) {
             return optic();
         }
+        ItemStack item = readAttachment(rifle, OPTIC_ITEM);
+        return isOptic(item) ? item : null;
+    }
+
+    private static ItemStack readAttachment(ItemStack rifle, NamespacedKey key) {
         var data = rifle.getPersistentDataContainer();
-        if (!data.has(OPTIC_ITEM, PersistentDataType.BYTE_ARRAY)) {
+        if (!data.has(key, PersistentDataType.BYTE_ARRAY)) {
             return null;
         }
-        byte[] raw = data.get(OPTIC_ITEM, PersistentDataType.BYTE_ARRAY);
-        if (raw == null || raw.length > 65536) {
+        byte[] raw = data.get(key, PersistentDataType.BYTE_ARRAY);
+        if (raw == null || raw.length > MAX_ATTACHMENT_BYTES) {
             return null;
         }
         try {
-            ItemStack item = ItemStack.deserializeBytes(raw);
-            return isOptic(item) ? item : null;
+            return ItemStack.deserializeBytes(raw);
         } catch (IllegalArgumentException error) {
             return null;
         }
@@ -176,7 +180,7 @@ final class GlockItems {
             return null;
         }
         byte[] payload = source.serializeAsBytes();
-        if (payload.length > 65536) {
+        if (payload.length > MAX_ATTACHMENT_BYTES) {
             return null;
         }
         ItemStack updated = held.clone();
@@ -201,6 +205,94 @@ final class GlockItems {
         write(updated, gun.withOptic(false));
         inventory.setItemInMainHand(updated);
         inventory.setItem(destination, optic);
+        return null;
+    }
+
+    M4A1Stock stockState(ItemStack rifle) {
+        var data = rifle.getPersistentDataContainer();
+        if (data.has(STOCK) && !data.has(STOCK, PersistentDataType.STRING)) {
+            return null;
+        }
+        M4A1Stock stock = data.has(STOCK) ? M4A1Stock.fromId(data.get(STOCK, PersistentDataType.STRING)) : M4A1Stock.OEM;
+        return stock != M4A1Stock.M4SS && data.has(STOCK_ITEM) ? null : stock;
+    }
+
+    private ItemStack stockItem() {
+        var item = new ItemStack(Material.BRICK);
+        var meta = item.getItemMeta();
+        meta.displayName(Component.text(M4A1Stock.ITEM_NAME));
+        meta.setMaxStackSize(1);
+        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, M4A1Stock.M4SS.id);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    ItemStack installedStock(ItemStack rifle) {
+        if (!rifle.getPersistentDataContainer().has(STOCK_ITEM)) {
+            return stockItem();
+        }
+        ItemStack saved = readAttachment(rifle, STOCK_ITEM);
+        return isAttachment(saved, Material.BRICK, M4A1Stock.M4SS.id) ? saved : null;
+    }
+
+    private static void writeStock(ItemStack rifle, M4A1Stock stock, byte[] source) {
+        var meta = rifle.getItemMeta();
+        var data = meta.getPersistentDataContainer();
+        data.set(STOCK, PersistentDataType.STRING, stock.id);
+        if (source == null) {
+            data.remove(STOCK_ITEM);
+        } else {
+            data.set(STOCK_ITEM, PersistentDataType.BYTE_ARRAY, source);
+        }
+        var model = meta.getCustomModelDataComponent();
+        var strings = new ArrayList<>(model.getStrings());
+        strings.removeIf(id -> M4A1Stock.fromId(id) != null);
+        strings.add(stock.id);
+        model.setStrings(strings);
+        meta.setCustomModelDataComponent(model);
+        rifle.setItemMeta(meta);
+    }
+
+    boolean installStock(PlayerInventory inventory, M4A1Stock current, int slot) {
+        ItemStack source = inventory.getItem(slot);
+        if (current == null || !isAttachment(source, Material.BRICK, M4A1Stock.M4SS.id)) {
+            return false;
+        }
+        ItemStack held = inventory.getItemInMainHand();
+        ItemStack previous = current == M4A1Stock.M4SS ? installedStock(held) : null;
+        if (current == M4A1Stock.M4SS && previous == null) {
+            return false;
+        }
+        byte[] payload = source.serializeAsBytes();
+        if (payload.length > MAX_ATTACHMENT_BYTES) {
+            return false;
+        }
+        ItemStack updated = held.clone();
+        writeStock(updated, M4A1Stock.M4SS, payload);
+        inventory.setItemInMainHand(updated);
+        inventory.setItem(slot, previous);
+        return true;
+    }
+
+    String changeStock(PlayerInventory inventory, M4A1Stock current) {
+        if (current == null) {
+            return M4A1Stock.INVALID;
+        }
+        ItemStack held = inventory.getItemInMainHand();
+        ItemStack updated = held.clone();
+        writeStock(updated, current == M4A1Stock.EMPTY ? M4A1Stock.OEM : M4A1Stock.EMPTY, null);
+        if (current == M4A1Stock.M4SS) {
+            int destination = inventory.firstEmpty();
+            if (destination < 0) {
+                return M4A1Stock.NO_SPACE;
+            }
+            ItemStack previous = installedStock(held);
+            if (previous == null) {
+                return M4A1Stock.INVALID;
+            }
+            inventory.setItem(destination, previous);
+        }
+        inventory.setItemInMainHand(updated);
         return null;
     }
 

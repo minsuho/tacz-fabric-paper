@@ -5,7 +5,6 @@ import io.github.minsuho.taczport.gun.GunType;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -42,15 +41,7 @@ record StockPackModel(Path texture, int width, int height, int mount, Set<Intege
         }
 
         int mount = GunPackModel.boneIndex(gun.bones(), "stock_pos");
-        int baked = GunPackModel.boneIndex(gun.bones(), "oem_stock_tactical");
-        var replaced = new HashSet<Integer>();
-        replaced.add(baked);
-        for (int i = baked + 1; i < gun.bones().size(); i++) {
-            if (replaced.contains(gun.bones().get(i).parent())) {
-                replaced.add(i);
-            }
-        }
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
-        return new StockPackModel(texture, width, height, mount, Set.copyOf(replaced), List.copyOf(parts));
+        return new StockPackModel(texture, width, height, mount, gun.oemStockBones(), List.copyOf(parts));
     }
 }

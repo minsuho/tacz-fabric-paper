@@ -281,14 +281,16 @@ class GlockFlowTest {
     @Test
     void refitAcceptsOnlyOneExchangeForTheIdentifiedRifleAndSlot() {
         var rifle = new GlockState(id, 11, true, GunType.M4A1, FireMode.SEMI);
-        var session = new RefitSession(4, rifle);
-        assertTrue(session.accepts(4, rifle));
-        assertFalse(session.accepts(3, rifle));
-        assertFalse(session.accepts(4, GunType.M4A1.newItem()));
-        assertFalse(session.accepts(4, rifle.withOptic(true)));
+        var session = new RefitSession(4, rifle, M4A1Stock.M4SS);
+        assertTrue(session.accepts(4, rifle, M4A1Stock.M4SS));
+        assertFalse(session.accepts(4, rifle, M4A1Stock.EMPTY));
+        assertFalse(session.accepts(4, rifle, M4A1Stock.OEM));
+        assertFalse(session.accepts(3, rifle, M4A1Stock.M4SS));
+        assertFalse(session.accepts(4, GunType.M4A1.newItem(), M4A1Stock.M4SS));
+        assertFalse(session.accepts(4, rifle.withOptic(true), M4A1Stock.M4SS));
         session.used();
-        assertFalse(session.accepts(4, rifle));
-        assertFalse(session.accepts(4, rifle.withOptic(true)));
+        assertFalse(session.accepts(4, rifle, M4A1Stock.M4SS));
+        assertFalse(session.accepts(4, rifle.withOptic(true), M4A1Stock.M4SS));
         assertTrue(session.sameGun(4, rifle.withOptic(true)));
         session.invalidate();
         assertFalse(session.sameGun(4, rifle.withOptic(true)));

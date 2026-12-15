@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +27,8 @@ import java.util.Set;
 record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path texture, int textureWidth,
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
-                    Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash) {
+                    Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
+                    Set<Integer> oemStockBones) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -74,7 +76,22 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 width, height, aim, zoom, modelFov, aimFov, locator(bones, boneIndex(bones, "idle_view")),
                 locator(bones, boneIndex(bones, "iron_view")), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), bones.get(boneIndex(bones, "thirdperson_hand")).pivot, scale, thirdGrip,
-                foregrip, muzzleFlash);
+                foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of());
+    }
+
+    private static Set<Integer> branch(List<Bone> bones, String name) {
+        int root = findBone(bones, name);
+        if (root < 0) {
+            return Set.of();
+        }
+        var branch = new HashSet<Integer>();
+        branch.add(root);
+        for (int i = root + 1; i < bones.size(); i++) {
+            if (branch.contains(bones.get(i).parent())) {
+                branch.add(i);
+            }
+        }
+        return Set.copyOf(branch);
     }
 
     InputStream openTexture() throws IOException {

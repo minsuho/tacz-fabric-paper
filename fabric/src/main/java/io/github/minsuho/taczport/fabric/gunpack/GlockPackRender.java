@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.M4A1Stock;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
@@ -259,11 +260,13 @@ public final class GlockPackRender {
         }
         // An integrated world shares equipment with guests without publishing the owner's gun state.
         LoadedModel rifle = MODELS.get(GunType.M4A1);
-        if (rifle == null || !GunModels.hasM4A1Stock(stack)) {
+        var state = GunModels.m4a1Stock(stack);
+        if (rifle == null || state == null) {
             return null;
         }
         var idle = rifle.model().clips().get(IDLE);
-        return new Pose(rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack), stock);
+        return new Pose(rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack),
+                state == M4A1Stock.M4SS ? stock : null, state == M4A1Stock.EMPTY);
     }
 
     public static void submitObserver(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector, int light) {
@@ -327,8 +330,9 @@ public final class GlockPackRender {
             progress = 0;
         }
         boolean muzzle = view.muzzle && SHOOT.equals(view.clip) && now - view.started < MUZZLE_FLASH_NANOS;
+        var state = GunModels.m4a1Stock(stack);
         return new Pose(active, view.loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
-                opticFor(stack), GunModels.hasM4A1Stock(stack) ? stock : null);
+                opticFor(stack), state == M4A1Stock.M4SS ? stock : null, state == M4A1Stock.EMPTY);
     }
 
     private static float aimProgress(View view, long now) {
@@ -520,7 +524,7 @@ public final class GlockPackRender {
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             if (bone.quads().isEmpty() || (frame.optic != null && bone.ironSight())
-                    || (frame.stock != null && frame.stock.model().replacedBones().contains(i))) {
+                    || ((frame.stock != null || frame.emptyStock) && frame.model.oemStockBones().contains(i))) {
                 continue;
             }
             PoseStack.Pose pose = root.copy();
@@ -567,7 +571,7 @@ public final class GlockPackRender {
     }
 
     record Pose(GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
-                boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedStock stock) {
+                boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedStock stock, boolean emptyStock) {
     }
 
     private record Aim(float from, long started) {
