@@ -492,3 +492,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Forty approved shots, including transitions to and from front and rear third-person views, each produced one effect path. The log recorded 32 model flashes and eight fallback flame groups. Ten packless shots used the fallback. The previously recorded upstream footage was used for comparison.
 - All 55 shared tests passed. The Paper JAR was byte-identical to the previous Paper 1.21.4 PDC test build. Physical input, OpenGL, and a separate observer were not retested.
 - Tested Fabric JAR SHA-256: `de9426a516886c3f0cd98d6954b88be3b63d32fc528152bf25b01531c6e757f6`. Tested Paper JAR SHA-256: `e2a0c0f393749f4cdf5d91ea31ac6df73fc20e8a07ad9bd237c559d3b3891ef4`.
+
+## M4A1 and HK416D first-person flash comparison
+
+2026-12-15 · Baseline commit `64b89cc2788538769396769ab2512fa2d109bc40`
+
+- The two rifles use the existing product-authored yellow-white sprite with their own sizes at the model muzzle, for up to 45 ms. The M4A1 flash is wider than HK416D's, following the sampled original recordings.
+- On Paper 26.4, stationary and walking ADS tests recorded one flash each from shooter and observer for six accepted shots. The M4A1 rear sight occluded part of the flash during walking ADS. The observed M4A1 smoke and wall mark, shooter casings, and all four packless fallback flashes were present.
+- All 55 shared tests passed. The Paper JAR was byte-identical to the earlier Paper 1.21.4 PDC test build. This comparison used test requests. Physical input, automatic fire, and OpenGL were untested.
+- Tested Fabric JAR SHA-256: `aa87ab68dde7c2a728294e93622c173a692fe91cbde553d6bc2b5bd646487797`. Tested Paper JAR SHA-256: `e2a0c0f393749f4cdf5d91ea31ac6df73fc20e8a07ad9bd237c559d3b3891ef4`.

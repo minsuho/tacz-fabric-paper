@@ -62,8 +62,8 @@ public final class GlockPackRender {
     private static final Identifier SPARK_TEXTURE = Identifier.withDefaultNamespace("textures/particle/spark_5.png");
     private static final float M4A1_OBSERVER_FLASH_SECONDS = .045f;
     private static final float M4A1_OBSERVER_FLASH_SCALE = 2.5f;
-    private static final float PISTOL_FLASH_SECONDS = .045f;
-    private static final Identifier PISTOL_FLASH_TEXTURE =
+    private static final float FIRST_PERSON_FLASH_SECONDS = .045f;
+    private static final Identifier FIRST_PERSON_FLASH_TEXTURE =
             Identifier.parse("taczport:textures/effect/pistol_muzzle_flash.png");
     private static final float OBSERVER_SMOKE_RANGE_SQUARED = 16f * 16f;
     private static final float MUZZLE_RADIUS = 1.9f;
@@ -582,9 +582,8 @@ public final class GlockPackRender {
         if (frame.muzzle && frame.model.muzzleFlash() >= 0) {
             LoadedModel m4a1 = MODELS.get(GunType.M4A1);
             boolean observerFlash = !firstPerson && m4a1 != null && m4a1.model() == frame.model;
-            boolean pistolFlash = firstPerson && !frame.gunType.hasAutomaticFire();
             if ((observerFlash && frame.seconds >= M4A1_OBSERVER_FLASH_SECONDS)
-                    || (pistolFlash && frame.seconds >= PISTOL_FLASH_SECONDS)) {
+                    || (firstPerson && frame.seconds >= FIRST_PERSON_FLASH_SECONDS)) {
                 return;
             }
             int index = frame.model.muzzleFlash();
@@ -594,23 +593,25 @@ public final class GlockPackRender {
             poses.translate(tip.x, tip.y, tip.z);
             if (observerFlash) {
                 poses.scale(M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE);
-            } else if (pistolFlash) {
+            } else if (firstPerson) {
                 float scale = switch (frame.gunType) {
                     case DEAGLE -> 1.8f;
                     case B93R -> 1.35f;
-                    default -> 1.05f;
+                    case GLOCK_17 -> 1.05f;
+                    case M4A1 -> 1.30f;
+                    case HK416D -> 1.10f;
                 };
                 poses.scale(scale, scale, scale);
             }
-            var flash = pistolFlash ? RenderTypes.eyes(PISTOL_FLASH_TEXTURE)
+            var flash = firstPerson ? RenderTypes.eyes(FIRST_PERSON_FLASH_TEXTURE)
                     : RenderTypes.entityTranslucentEmissive(observerFlash ? SPARK_TEXTURE : MUZZLE_TEXTURE);
             collector.submitCustomGeometry(poses, flash,
-                    pistolFlash ? GlockPackRender::pistolMuzzleMesh : GlockPackRender::muzzleMesh);
+                    firstPerson ? GlockPackRender::firstPersonMuzzleMesh : GlockPackRender::muzzleMesh);
             poses.popPose();
         }
     }
 
-    private static void pistolMuzzleMesh(PoseStack.Pose pose, VertexConsumer vertices) {
+    private static void firstPersonMuzzleMesh(PoseStack.Pose pose, VertexConsumer vertices) {
         muzzleMesh(pose, vertices);
         // The eyes pipeline culls back faces. The crossed flash must also face the mirrored hand camera.
         int light = 0xF000F0;
