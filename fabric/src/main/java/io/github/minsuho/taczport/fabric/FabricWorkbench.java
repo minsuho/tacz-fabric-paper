@@ -1,8 +1,9 @@
 package io.github.minsuho.taczport.fabric;
 
-import io.github.minsuho.taczport.gun.Exp3Crafting;
-import io.github.minsuho.taczport.gun.Exp3Crafting.Plan;
-import io.github.minsuho.taczport.gun.Exp3Crafting.Status;
+import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
 import io.github.minsuho.taczport.protocol.CraftClick;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -23,7 +24,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -32,35 +32,43 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.UUID;
 
-final class FabricExp3Workbench extends HopperMenu {
+final class FabricWorkbench extends HopperMenu {
     private final ServerLevel level;
     private final BlockPos anchor;
+    private final WorkbenchCrafting recipe;
+    private final ItemStack output;
     private UUID token = UUID.randomUUID();
 
-    private FabricExp3Workbench(int id, Inventory player, ServerLevel level, BlockPos anchor) {
+    private FabricWorkbench(int id, Inventory player, ServerLevel level, BlockPos anchor, WorkbenchCrafting recipe) {
         super(id, player, new SimpleContainer(5));
         this.level = level;
         this.anchor = anchor;
+        this.recipe = recipe;
+        output = recipe == WorkbenchCrafting.EXP3 ? GlockSingleplayerItems.optic()
+                : GlockSingleplayerItems.ammo(GunType.M4A1, recipe.resultCount);
         display(plan(player));
     }
 
     static void register() {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer owner)
-                    || !isWorkbench(server, hit.getBlockPos())) {
+            if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer owner)) {
                 return InteractionResult.PASS;
             }
             BlockPos anchor = hit.getBlockPos().immutable();
+            WorkbenchCrafting recipe = recipeAt(server, anchor);
+            if (recipe == null) {
+                return InteractionResult.PASS;
+            }
             if (hand == InteractionHand.MAIN_HAND && !owner.isSpectator() && owner.isAlive()
                     && server.mayInteract(owner, anchor)) {
                 owner.openMenu(new SimpleMenuProvider((id, inventory, user) ->
-                        new FabricExp3Workbench(id, inventory, server, anchor), Component.literal(Exp3Crafting.TITLE)));
+                        new FabricWorkbench(id, inventory, server, anchor, recipe), Component.literal(recipe.title)));
             }
             return InteractionResult.SUCCESS;
         });
         ServerPlayNetworking.registerGlobalReceiver(PortPayloads.CraftClickPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
-            if (player.containerMenu instanceof FabricExp3Workbench menu) {
+            if (player.containerMenu instanceof FabricWorkbench menu) {
                 menu.craft(player, payload.request());
             }
         });
@@ -69,8 +77,8 @@ final class FabricExp3Workbench extends HopperMenu {
     @Override
     public boolean stillValid(Player player) {
         return player.level() == level && player.isAlive() && !player.isSpectator()
-                && player.position().distanceToSqr(Vec3.atCenterOf(anchor)) <= Exp3Crafting.MAX_DISTANCE_SQUARED
-                && isWorkbench(level, anchor);
+                && player.position().distanceToSqr(Vec3.atCenterOf(anchor)) <= WorkbenchCrafting.MAX_DISTANCE_SQUARED
+                && recipeAt(level, anchor) == recipe;
     }
 
     @Override
@@ -87,46 +95,45 @@ final class FabricExp3Workbench extends HopperMenu {
         token = UUID.randomUUID();
         if (plan.status() == Status.READY) {
             for (int i = 0; i < plan.take().length; i++) {
-                int cost = plan.take()[i];
-                if (cost != 0) {
-                    ItemStack stack = inventory.getItem(i);
-                    inventory.setItem(i, stack.copyWithCount(stack.getCount() - cost));
+                int take = plan.take()[i];
+                int put = plan.put()[i];
+                if (take != 0 || put != 0) {
+                    ItemStack previous = inventory.getItem(i);
+                    inventory.setItem(i, (put == 0 ? previous : output).copyWithCount(previous.getCount() - take + put));
                 }
             }
-            inventory.setItem(plan.destination(), GlockSingleplayerItems.optic());
             inventory.setChanged();
-            player.sendSystemMessage(Component.literal("EXP3를 제작했습니다."), true);
-        } else {
-            player.sendSystemMessage(Component.literal(plan.status() == Status.NO_SPACE
-                    ? "EXP3를 받을 빈 인벤토리 칸이 필요합니다." : "제작에 필요한 재료가 부족합니다."), true);
         }
+        player.sendSystemMessage(Component.literal(recipe.feedback(plan.status())), true);
         display(plan(inventory));
         broadcastChanges();
     }
 
-    private static Plan plan(Inventory inventory) {
-        return Exp3Crafting.plan(inventory.getNonEquipmentItems().stream().map(stack ->
-                new Exp3Crafting.Stack(Exp3Crafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
-                        stack.getCount())).toList());
+    private Plan plan(Inventory inventory) {
+        return recipe.plan(inventory.getNonEquipmentItems().stream().map(stack ->
+                new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
+                        stack.getCount(), ItemStack.isSameItemSameComponents(stack, output)
+                                ? Math.max(0, stack.getMaxStackSize() - stack.getCount()) : 0)).toList());
     }
 
     private void display(Plan plan) {
-        for (var material : Exp3Crafting.Material.values()) {
+        int slot = 0;
+        for (var material : recipe.materials) {
             var requirement = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(material.item())), material.required());
             requirement.set(DataComponents.LORE, new ItemLore(List.of(
                     Component.literal("보유 " + plan.available(material) + " / 필요 " + material.required()))));
-            getSlot(material.ordinal()).set(requirement);
+            getSlot(slot++).set(requirement);
         }
-        var result = new ItemStack(Items.AMETHYST_SHARD);
-        result.set(DataComponents.CUSTOM_NAME, Component.literal("EXP3 HCOG 제작"));
+        var result = new ItemStack(output.getItem(), recipe.resultCount);
+        result.set(DataComponents.CUSTOM_NAME, Component.literal(recipe.resultName + " 제작"));
         result.set(DataComponents.CUSTOM_MODEL_DATA,
                 new CustomModelData(List.of(), List.of(), List.of(CraftClick.MARKER + token), List.of()));
-        getSlot(Exp3Crafting.RESULT_SLOT).set(result);
+        getSlot(WorkbenchCrafting.RESULT_SLOT).set(result);
     }
 
-    private static boolean isWorkbench(ServerLevel level, BlockPos pos) {
+    private static WorkbenchCrafting recipeAt(ServerLevel level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel && barrel.getCustomName() != null
                 && barrel.getCustomName().getContents() instanceof TranslatableContents name
-                && name.getKey().equals(Exp3Crafting.BENCH_NAME);
+                ? WorkbenchCrafting.forBench(name.getKey()) : null;
     }
 }

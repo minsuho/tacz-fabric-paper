@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.RefitSession;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -40,7 +41,14 @@ final class GlockSingleplayerItems {
     }
 
     static ItemStack ammo(GunType gunType) {
-        ItemStack item = new ItemStack(Items.IRON_NUGGET, gunType.capacity * 2);
+        return ammo(gunType, gunType.capacity * 2);
+    }
+
+    static ItemStack ammo(GunType gunType, int amount) {
+        ItemStack item = new ItemStack(Items.IRON_NUGGET, amount);
+        if (gunType == GunType.M4A1) {
+            item.set(DataComponents.MAX_STACK_SIZE, WorkbenchCrafting.AMMO_556_STACK_LIMIT);
+        }
         item.set(DataComponents.CUSTOM_NAME, gunType == GunType.GLOCK_17 ? Component.translatable("item.taczport.glock_reserve")
                 : Component.literal(gunType.displayName + " (" + gunType.ammoId + ")"));
         CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putInt(AMMO, gunType.storageTag));

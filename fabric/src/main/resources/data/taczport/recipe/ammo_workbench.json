@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["CC", "IB"],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "B": {
+      "fabric:type": "fabric:components",
+      "base": "minecraft:chest",
+      "components": {
+        "minecraft:custom_name": {
+          "translate": "item.taczport.iron_ammo_box",
+          "fallback": "Iron Ammo Box"
+        }
+      }
+    }
+  },
+  "result": {
+    "id": "minecraft:barrel",
+    "components": {
+      "minecraft:custom_name": {
+        "translate": "block.taczport.ammo_workbench",
+        "fallback": "Ammo Workbench"
+      }
+    }
+  }
+}

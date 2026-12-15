@@ -1,0 +1,210 @@
+package io.github.minsuho.taczport.paper;
+
+import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
+import io.github.minsuho.taczport.protocol.CraftClick;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
+import org.bukkit.block.Barrel;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.RecipeChoice;
+import org.bukkit.inventory.ShapedRecipe;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+final class PaperWorkbench implements Listener {
+    private final PortPlugin plugin;
+    private final GlockItems guns = new GlockItems();
+    private final List<NamespacedKey> recipes = new ArrayList<>(3);
+
+    PaperWorkbench(PortPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    void register() {
+        var workbench = benchRecipe(WorkbenchCrafting.EXP3).shape("GCG", "G G", "IBI");
+        List<Material> glass = Arrays.stream(Material.values()).filter(m -> m.isItem() && !m.isLegacy())
+                .filter(m -> WorkbenchCrafting.Material.of(m.getKey().toString()) == WorkbenchCrafting.Material.GLASS).toList();
+        workbench.setIngredient('G', new RecipeChoice.MaterialChoice(glass));
+        workbench.setIngredient('I', Material.IRON_INGOT);
+        workbench.setIngredient('C', Material.REDSTONE_TORCH);
+        workbench.setIngredient('B', Material.CHEST);
+        register(workbench);
+
+        ItemStack box = item(Material.CHEST, 1, Component.translatable(WorkbenchCrafting.BOX_NAME, WorkbenchCrafting.BOX_FALLBACK));
+        register(new ShapedRecipe(new NamespacedKey("taczport", "iron_ammo_box"), box)
+                .shape("PIP", "P P", "PPP").setIngredient('P', new RecipeChoice.MaterialChoice(Tag.PLANKS))
+                .setIngredient('I', Material.IRON_INGOT));
+        register(benchRecipe(WorkbenchCrafting.AMMO_556).shape("CC", "IB")
+                .setIngredient('C', Material.COPPER_INGOT).setIngredient('I', Material.IRON_INGOT)
+                .setIngredient('B', new RecipeChoice.ExactChoice(box)));
+    }
+
+    private static ShapedRecipe benchRecipe(WorkbenchCrafting craft) {
+        var result = item(Material.BARREL, 1, Component.translatable(craft.benchName, craft.benchFallback));
+        return new ShapedRecipe(new NamespacedKey("taczport", craft.recipeId), result);
+    }
+
+    private void register(ShapedRecipe recipe) {
+        if (Bukkit.addRecipe(recipe)) {
+            recipes.add(recipe.getKey());
+        } else {
+            plugin.getLogger().warning("Could not register recipe " + recipe.getKey());
+        }
+    }
+
+    void unregister() {
+        recipes.forEach(Bukkit::removeRecipe);
+        recipes.clear();
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void use(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || block == null) {
+            return;
+        }
+        WorkbenchCrafting recipe = recipeAt(block);
+        if (recipe == null) {
+            return;
+        }
+        event.setUseInteractedBlock(Event.Result.DENY);
+        event.setUseItemInHand(Event.Result.DENY);
+        if (event.getHand() == EquipmentSlot.HAND && canUse(event.getPlayer(), block)) {
+            var menu = new Menu(block, recipe);
+            display(menu, plan(menu, event.getPlayer().getInventory().getStorageContents()));
+            event.getPlayer().openInventory(menu.inventory);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void click(InventoryClickEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof Menu) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void drag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof Menu) {
+            event.setCancelled(true);
+        }
+    }
+
+    void craft(Player player, CraftClick request) {
+        var view = player.getOpenInventory();
+        if (request == null || !(view.getTopInventory().getHolder() instanceof Menu menu)
+                || !menu.token.equals(request.token()) || !view.getCursor().isEmpty() || !canUse(player, menu.block)
+                || recipeAt(menu.block) != menu.recipe) {
+            return;
+        }
+        var inventory = player.getInventory();
+        ItemStack[] storage = inventory.getStorageContents();
+        Plan plan = plan(menu, storage);
+        menu.token = UUID.randomUUID();
+        if (plan.status() == Status.READY) {
+            for (int i = 0; i < storage.length; i++) {
+                int take = plan.take()[i];
+                int put = plan.put()[i];
+                if (put != 0) {
+                    int previous = storage[i] == null ? 0 : storage[i].getAmount();
+                    storage[i] = menu.output.asQuantity(previous - take + put);
+                } else if (take != 0) {
+                    int remaining = storage[i].getAmount() - take;
+                    storage[i] = remaining == 0 ? null : storage[i].asQuantity(remaining);
+                }
+            }
+            inventory.setStorageContents(storage);
+        }
+        player.sendActionBar(Component.text(menu.recipe.feedback(plan.status())));
+        display(menu, plan(menu, storage));
+    }
+
+    private static Plan plan(Menu menu, ItemStack[] storage) {
+        return menu.recipe.plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
+                ? new WorkbenchCrafting.Stack(null, 0, 0)
+                : new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
+                        stack.getAmount(), stack.isSimilar(menu.output) ? Math.max(0, stack.getMaxStackSize() - stack.getAmount()) : 0))
+                .toList());
+    }
+
+    private static void display(Menu menu, Plan plan) {
+        int slot = 0;
+        for (var material : menu.recipe.materials) {
+            ItemStack requirement = new ItemStack(Material.matchMaterial(material.item()), material.required());
+            var meta = requirement.getItemMeta();
+            meta.lore(List.of(Component.text("보유 " + plan.available(material) + " / 필요 " + material.required())));
+            requirement.setItemMeta(meta);
+            menu.inventory.setItem(slot++, requirement);
+        }
+        ItemStack result = item(menu.output.getType(), menu.recipe.resultCount, Component.text(menu.recipe.resultName + " 제작"));
+        var meta = result.getItemMeta();
+        var model = meta.getCustomModelDataComponent();
+        model.setStrings(List.of(CraftClick.MARKER + menu.token));
+        meta.setCustomModelDataComponent(model);
+        result.setItemMeta(meta);
+        menu.inventory.setItem(WorkbenchCrafting.RESULT_SLOT, result);
+    }
+
+    private static ItemStack item(Material type, int count, Component name) {
+        var item = new ItemStack(type, count);
+        var meta = item.getItemMeta();
+        meta.displayName(name);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static WorkbenchCrafting recipeAt(Block block) {
+        return block.getType() == Material.BARREL && block.getState() instanceof Barrel barrel
+                && barrel.customName() instanceof TranslatableComponent name ? WorkbenchCrafting.forBench(name.key()) : null;
+    }
+
+    private static boolean canUse(Player player, Block block) {
+        return !player.isDead() && player.getGameMode() != GameMode.SPECTATOR && player.getWorld().equals(block.getWorld())
+                && player.getLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) <= WorkbenchCrafting.MAX_DISTANCE_SQUARED;
+    }
+
+    private final class Menu implements InventoryHolder {
+        final Block block;
+        final WorkbenchCrafting recipe;
+        final ItemStack output;
+        final Inventory inventory;
+        UUID token = UUID.randomUUID();
+
+        Menu(Block block, WorkbenchCrafting recipe) {
+            this.block = block;
+            this.recipe = recipe;
+            output = recipe == WorkbenchCrafting.EXP3 ? guns.optic() : guns.ammo(GunType.M4A1, recipe.resultCount);
+            inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(recipe.title));
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return inventory;
+        }
+    }
+}

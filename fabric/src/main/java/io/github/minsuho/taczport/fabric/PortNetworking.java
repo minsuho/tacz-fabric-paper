@@ -26,6 +26,6 @@ public final class PortNetworking implements ModInitializer {
         var muzzleShot = PortPayloads.GunPayload.M4A1_MUZZLE_SHOT;
         outbound.register(muzzleShot, PortPayloads.GunPayload.codec(muzzleShot, GunType.M4A1));
         GlockSingleplayer.register();
-        FabricExp3Workbench.register();
+        FabricWorkbench.register();
     }
 }

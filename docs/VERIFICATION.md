@@ -236,3 +236,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Missing materials and insufficient inventory space preserved the inventory. Tests covered duplicate and closed-screen requests, reopening the menu, restarting Paper, and reopening the single-player world.
 - All twenty-three shared tests passed. The same Java 21 plugin passed the existing gun and EXP3 PDC round trips on Paper 26.4 and 1.21.4. Test automation operated the actual inventory slots and block interaction. Physical keyboard and mouse input were not tested.
 - Tested Fabric JAR SHA-256: `1104bcec4d7db42d97a325cce99ec2577bee9915129bd8bc2072ccb45c1fbb7a`. Tested Paper JAR SHA-256: `c12a0dfd52bbddf886b5d7fa8b778e4cd1b18ac0b8d3857a9472c79389c8e256`.
+
+## Ammo workbench and M4A1 reserve ammunition
+
+2026-12-15 · Baseline commit `fb1aa8e05f911a4fc41aefd1d7b311e576e32b8a`
+
+- A non-operator on Paper 26.4 and a Fabric single-player survival user crafted and placed the ammo workbench after crafting the iron ammo box. Each crafted 45 in-game M4A1 reserve rounds and loaded them into an existing M4A1. A second craft verified the 60-round stack limit and overflow into another stack.
+- Insufficient materials or inventory room preserved the inventory. Duplicate and closed-screen requests did not result in more crafting. The gun ID, mode, EXP3, and ammunition persisted across reconnects and reopening the world. Pistol reserves and the existing EXP3 recipe were also checked.
+- All twenty-six shared tests and PDC round trips on Paper 26.4 and 1.21.4 passed using the same Java 21 plugin. A test fixture exercised the actual UI and reload request path. Physical input and breaking and recovering workbenches were not tested.
+- Tested Fabric JAR SHA-256: `65c0a19cf8c96fe049756327df2051ab099f6d2b5e5b518ebd0a876d7b755c48`. Tested Paper JAR SHA-256: `c8b8adc9ec72806f6e2bcb3f843a0ed658008bbd8011d5067c980b8fc8026a89`.

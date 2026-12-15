@@ -28,7 +28,7 @@ public final class PortPlugin extends JavaPlugin implements Listener {
     private ProbeItems items;
     private GlockService glock;
     private PaperRefit refit;
-    private PaperExp3Workbench workbench;
+    private PaperWorkbench workbench;
 
     @Override
     public void onEnable() {
@@ -37,7 +37,7 @@ public final class PortPlugin extends JavaPlugin implements Listener {
         glock = new GlockService(this, serverSession);
         refit = new PaperRefit(this, new GlockItems());
         getServer().getPluginManager().registerEvents(refit, this);
-        workbench = new PaperExp3Workbench(this);
+        workbench = new PaperWorkbench(this);
         workbench.register();
         getServer().getPluginManager().registerEvents(workbench, this);
         getServer().getMessenger().registerIncomingPluginChannel(this, CraftClick.CHANNEL,

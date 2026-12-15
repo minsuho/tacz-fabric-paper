@@ -18,7 +18,7 @@ public final class RefitClient {
         if (!(menu instanceof HopperMenu)) {
             return false;
         }
-        if (Exp3CraftClient.click(menu, slot, button, input)) {
+        if (WorkbenchClient.click(menu, slot, button, input)) {
             return true;
         }
         if (!ClientPlayNetworking.canSend(PortPayloads.RefitClickPayload.TYPE)) {
