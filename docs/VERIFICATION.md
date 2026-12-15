@@ -429,3 +429,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - The final observer frame at approximately 62 ms after the shot showed the flash had cleared. Three accepted shots each showed one aligned flash. Clients without the pack retained their existing flash; the distance between the fallback weapon model and the effect was present in both builds. The original's separate smoke and wall impact visuals remain follow-up work.
 - All 53 shared tests passed. The Paper JAR was byte-identical to the prior build. The original used a test input bridge and the port used its console test path. Physical input was untested.
 - Tested Fabric JAR SHA-256: `380eec24f877f26b1c27ef9903075dcc6e24930bd98a0c88c417318c81fa8742`. Tested Paper JAR SHA-256: `082a95758f55ba90d5fb29ed2270ac62caa3013ea6cb1a23b0c88dd4dee5a3c8`.
+
+## M4A1 muzzle smoke for nearby observers
+
+2026-12-15 · Baseline commit `4df82db05e7187bfe65ed920c8e8b7e40d0ecab8`
+
+- In Paper 26.4, the external M4A1 model emitted one group of vanilla smoke particles per accepted shot for nearby Fabric observers. The smoke started at the muzzle and stayed visible briefly after the flash. Representative frames showed it at approximately 99 and 148 ms and clear by 266 ms. It appeared darker and more compact than in the earlier upstream recording.
+- Stationary, walking, and mixed-client shots were checked. The smoke was visible around 10.7 blocks and absent around 19.2 blocks. The shooter and observers without the pack received no additional smoke. The mixed-client test captured the fallback flash on the same shots.
+- All 53 shared tests passed. The Paper JAR was byte-identical to the prior build. The upstream comparison reused the previous recording. Physical input was untested.
+- Tested Fabric JAR SHA-256: `81c244c7654fc523e80eef8cbc8d9eed9350f6e61254691d4410aeee9b3f6f3e`. Tested Paper JAR SHA-256: `082a95758f55ba90d5fb29ed2270ac62caa3013ea6cb1a23b0c88dd4dee5a3c8`.

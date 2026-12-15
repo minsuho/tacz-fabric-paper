@@ -16,10 +16,13 @@ public final class GlockObserverPose {
     private final Matrix4f[] bones;
     private final Matrix4f gun;
     private final Matrix4f grip;
+    private final GlockPackRender.ObserverSmoke smoke;
 
-    GlockObserverPose(GlockPackRender.Pose frame, Matrix4f[] bones, AvatarRenderState state) {
+    GlockObserverPose(GlockPackRender.Pose frame, Matrix4f[] bones, AvatarRenderState state,
+                      GlockPackRender.ObserverSmoke smoke) {
         this.frame = frame;
         this.bones = bones;
+        this.smoke = smoke;
         float aim = frame.aim();
         float side = frame.leftHanded() ? 1f : -1f;
         float yaw = Math.clamp(state.yRot, -65f, 65f) * Mth.DEG_TO_RAD;
@@ -58,6 +61,10 @@ public final class GlockObserverPose {
 
     Matrix4f gun() {
         return gun;
+    }
+
+    GlockPackRender.ObserverSmoke smoke() {
+        return smoke;
     }
 
     public void poseArms(HumanoidModel<?> model, HumanoidArm primary) {

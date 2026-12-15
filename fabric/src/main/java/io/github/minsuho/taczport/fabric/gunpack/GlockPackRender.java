@@ -13,6 +13,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -22,8 +23,10 @@ import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -59,6 +62,7 @@ public final class GlockPackRender {
     private static final Identifier M4A1_OBSERVER_FLASH_TEXTURE = Identifier.withDefaultNamespace("textures/particle/spark_5.png");
     private static final float M4A1_OBSERVER_FLASH_SECONDS = .045f;
     private static final float M4A1_OBSERVER_FLASH_SCALE = 2.5f;
+    private static final float OBSERVER_SMOKE_RANGE_SQUARED = 16f * 16f;
     private static final float MUZZLE_RADIUS = 1.9f;
     private static final Vector3f[][] MUZZLE_PLANES = {
             {new Vector3f(-MUZZLE_RADIUS, -MUZZLE_RADIUS, 0), new Vector3f(MUZZLE_RADIUS, -MUZZLE_RADIUS, 0),
@@ -271,12 +275,14 @@ public final class GlockPackRender {
     }
 
     public static void extractObserverPose(AvatarRenderState state, boolean offHandEmpty) {
+        View view = VIEWS.get(state.id);
         Pose frame = null;
         if (offHandEmpty && !state.isSpectator && !state.isFallFlying
                 && state.swimAmount == 0f && !state.hasPose(net.minecraft.world.entity.Pose.SLEEPING)) {
-            frame = observerFrame(VIEWS.get(state.id), state.getMainHandItemStack(), state.mainArm == HumanoidArm.LEFT);
+            frame = observerFrame(view, state.getMainHandItemStack(), state.mainArm == HumanoidArm.LEFT);
         }
-        GlockObserverPose.set(state, frame == null ? null : new GlockObserverPose(frame, transforms(frame), state));
+        GlockObserverPose.set(state, frame == null ? null : new GlockObserverPose(frame, transforms(frame), state,
+                view == null ? null : view.smoke));
     }
 
     private static Pose observerFrame(View view, ItemStack stack, boolean leftHanded) {
@@ -306,8 +312,51 @@ public final class GlockPackRender {
         poses.pushPose();
         poses.scale(MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
         poses.mulPose(observer.gun());
+        emitObserverSmoke(observer, poses);
         submitGun(frame, observer.bones(), poses, collector, light, OverlayTexture.NO_OVERLAY, frame.leftHanded, false);
         poses.popPose();
+    }
+
+    private static void emitObserverSmoke(GlockObserverPose observer, PoseStack poses) {
+        ObserverSmoke smoke = observer.smoke();
+        if (smoke == null || smoke.consumed || System.nanoTime() - smoke.started >= MUZZLE_FLASH_NANOS) {
+            return;
+        }
+        smoke.consumed = true;
+
+        Minecraft client = Minecraft.getInstance();
+        ParticleStatus particles = client.options.particles().get();
+        if (particles == ParticleStatus.MINIMAL) {
+            return;
+        }
+        int muzzle = observer.frame().model.muzzleFlash();
+        var transform = new Matrix4f(poses.last().pose()).mul(observer.bones()[muzzle]);
+        var tip = transform.transformPosition(observer.frame().model.bones().get(muzzle).pivot(), new Vector3f());
+        if (tip.lengthSquared() > OBSERVER_SMOKE_RANGE_SQUARED) {
+            return;
+        }
+        var forward = transform.transformDirection(0f, 0f, -1f, new Vector3f()).normalize();
+        tip.fma(.035f, forward);
+        // Entity submission uses camera-relative translations. Particles live in world coordinates.
+        var camera = client.gameRenderer.mainCamera().position();
+        double x = camera.x + tip.x;
+        double y = camera.y + tip.y;
+        double z = camera.z + tip.z;
+        spawnSmokePuff(client, x, y, z, forward, .09f, .04f, .34f, 4);
+        if (particles == ParticleStatus.ALL) {
+            spawnSmokePuff(client, x, y, z, forward, .05f, .065f, .29f, 3);
+        }
+    }
+
+    private static void spawnSmokePuff(Minecraft client, double x, double y, double z, Vector3fc forward,
+                                       float speed, float rise, float size, int lifetime) {
+        var particle = client.particleEngine.createParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y, z, 0, 0, 0);
+        if (particle instanceof SingleQuadParticle puff) {
+            puff.setParticleSpeed(forward.x() * speed, Math.max(0f, forward.y() * speed) + rise, forward.z() * speed);
+            puff.setLifetime(lifetime);
+            puff.scale(size);
+            puff.setColor(.85f, .85f, .85f);
+        }
     }
 
     public static void clear() {
@@ -327,14 +376,16 @@ public final class GlockPackRender {
         }
         View previous = VIEWS.get(snapshot.entityId());
         if (previous == null || previous.gunType != gunType || previous.snapshot.equipment() != snapshot.equipment()) {
-            previous = new View(gunType, loaded, snapshot, "draw", now, new Aim(0f, now), false, false, now);
+            previous = new View(gunType, loaded, snapshot, "draw", now, new Aim(0f, now), false, false, null, now);
         }
         String clip = previous.clip;
         long started = previous.started;
         boolean fed = previous.fed;
+        ObserverSmoke smoke = previous.smoke;
         if (snapshot.effect() == Effect.SHOT) {
             clip = SHOOT;
             started = now;
+            smoke = gunType == GunType.M4A1 && showMuzzle && !own ? new ObserverSmoke(now) : null;
         } else if (snapshot.effect() == Effect.RELOAD) {
             boolean empty = own ? snapshot.magazine() == 0 && !snapshot.chambered() : cue == AudioCue.EMPTY_RELOAD;
             clip = empty ? "reload_empty" : "reload_tactical";
@@ -349,7 +400,7 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        VIEWS.put(snapshot.entityId(), new View(gunType, loaded, snapshot, clip, started, aim, fed, muzzle, now));
+        VIEWS.put(snapshot.entityId(), new View(gunType, loaded, snapshot, clip, started, aim, fed, muzzle, smoke, now));
     }
 
     private static Pose sample(View view, long now, boolean leftHanded, ItemStack stack) {
@@ -627,7 +678,16 @@ public final class GlockPackRender {
     private record LoadedStock(StockPackModel model, Identifier textureId, TextureResources texture) {
     }
 
+    static final class ObserverSmoke {
+        private final long started;
+        private boolean consumed;
+
+        private ObserverSmoke(long started) {
+            this.started = started;
+        }
+    }
+
     private record View(GunType gunType, LoadedModel loaded, Snapshot snapshot, String clip, long started, Aim aim, boolean fed,
-                        boolean muzzle, long received) {
+                        boolean muzzle, ObserverSmoke smoke, long received) {
     }
 }
