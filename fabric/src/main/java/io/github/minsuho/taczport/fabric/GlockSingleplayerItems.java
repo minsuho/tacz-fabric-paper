@@ -30,6 +30,7 @@ final class GlockSingleplayerItems {
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
+    private static final String HK416D_STOCK = "taczport_hk416d_stock";
     private static final String OPTIC_ITEM = "taczport_m4a1_optic_item";
     private static final String ATTACHMENT = "taczport_attachment";
 
@@ -58,6 +59,10 @@ final class GlockSingleplayerItems {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
             writeStock(item, M4A1Stock.M4SS, null);
+        } else if (state.gunType() == GunType.HK416D) {
+            CustomData.update(DataComponents.CUSTOM_DATA, item,
+                    data -> data.putString(HK416D_STOCK, GunType.HK416D_STOCK_ID));
+            writeStockMarker(item, GunType.HK416D_STOCK_ID);
         }
         return item;
     }
@@ -251,10 +256,14 @@ final class GlockSingleplayerItems {
                 data.put(STOCK_ITEM, source);
             }
         });
+        writeStockMarker(rifle, stock.id);
+    }
+
+    private static void writeStockMarker(ItemStack rifle, String stockId) {
         var model = rifle.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
         var strings = new ArrayList<>(model.strings());
-        strings.removeIf(id -> M4A1Stock.fromId(id) != null);
-        strings.add(stock.id);
+        strings.removeIf(id -> M4A1Stock.fromId(id) != null || GunType.HK416D_STOCK_ID.equals(id));
+        strings.add(stockId);
         rifle.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
                 List.copyOf(strings), model.colors()));
     }

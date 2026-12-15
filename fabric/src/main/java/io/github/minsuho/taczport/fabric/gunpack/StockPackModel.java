@@ -1,7 +1,5 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
-import io.github.minsuho.taczport.gun.GunType;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -10,12 +8,12 @@ import java.util.Set;
 
 record StockPackModel(Path texture, int width, int height, int mount, Set<Integer> replacedBones,
                       List<GunPackModel.Part> parts) {
-    static StockPackModel read(Path directory, GunPackModel gun) throws IOException {
+    static StockPackModel read(Path directory, GunPackModel gun, String stockId) throws IOException {
         Path root = directory.toRealPath();
-        var index = GunPackModel.json(GunPackModel.resource(root, "data", GunType.M4A1_STOCK_ID,
+        var index = GunPackModel.json(GunPackModel.resource(root, "data", stockId,
                 "index/attachments/", ".json"));
         if (!"stock".equals(index.get("type").getAsString())) {
-            throw new IllegalArgumentException("Expected the M4A1 stock");
+            throw new IllegalArgumentException("Expected a stock attachment");
         }
         var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/attachments/", ".json"));

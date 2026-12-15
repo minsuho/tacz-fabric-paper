@@ -11,6 +11,7 @@ public enum GunType {
 
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
     public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
+    public static final String HK416D_STOCK_ID = "tacz:stock_hk_slim_line";
 
     public final int storageTag;
     public final String name;

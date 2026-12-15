@@ -501,3 +501,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - On Paper 26.4, stationary and walking ADS tests recorded one flash each from shooter and observer for six accepted shots. The M4A1 rear sight occluded part of the flash during walking ADS. The observed M4A1 smoke and wall mark, shooter casings, and all four packless fallback flashes were present.
 - All 55 shared tests passed. The Paper JAR was byte-identical to the earlier Paper 1.21.4 PDC test build. This comparison used test requests. Physical input, automatic fire, and OpenGL were untested.
 - Tested Fabric JAR SHA-256: `aa87ab68dde7c2a728294e93622c173a692fe91cbde553d6bc2b5bd646487797`. Tested Paper JAR SHA-256: `e2a0c0f393749f4cdf5d91ea31ac6df73fc20e8a07ad9bd237c559d3b3891ef4`.
+
+## Default stock on newly crafted HK416D items
+
+2026-12-15 · Baseline commit `c3688a4ecf7033c04308d4d9d0409b09116a0eee`
+
+- Crafting an HK416D in survival on Paper 26.4 or Fabric 26.4 single-player saved `tacz:stock_hk_slim_line`. The local pack renders it at the existing stock mount. Existing equipment retained its saved item data.
+- The same item ID and attachment were restored after reconnecting or reopening the world. The Paper observer view used a test invisibility effect to expose the attachment and the first-person view was checked against render logs. A missing stock texture, previous Fabric, and no pack used the applicable existing fallback.
+- All 55 shared tests passed. The same Java 21 Paper plugin loaded on Paper 1.21.4 and passed ItemStack/PDC tests. Physical input and the 1.21.4 crafting menu were untested.
+- Tested Fabric JAR SHA-256: `8cb6e35da1a569f1a2cc16c21259c33c21afb515a80a95f7527d0a5d0a27b1fe`. Tested Paper JAR SHA-256: `30b9bf9d2775ecc257dbd1d313292621e9d71be8f9ed3739739f5ed3d7877b89`.

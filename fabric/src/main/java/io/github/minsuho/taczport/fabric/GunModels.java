@@ -32,7 +32,7 @@ public final class GunModels {
     }
 
     public static boolean hasM4A1Optic(ItemStack item) {
-        return hasM4A1Attachment(item, GunType.M4A1_OPTIC_ID);
+        return hasAttachment(item, GunType.M4A1, GunType.M4A1_OPTIC_ID);
     }
 
     public static M4A1Stock m4a1Stock(ItemStack item) {
@@ -48,8 +48,12 @@ public final class GunModels {
         return null;
     }
 
-    private static boolean hasM4A1Attachment(ItemStack item, String id) {
-        return matches(item, GunType.M4A1)
+    public static boolean hasHK416DStock(ItemStack item) {
+        return hasAttachment(item, GunType.HK416D, GunType.HK416D_STOCK_ID);
+    }
+
+    private static boolean hasAttachment(ItemStack item, GunType gunType, String id) {
+        return matches(item, gunType)
                 && item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings().contains(id);
     }
 }

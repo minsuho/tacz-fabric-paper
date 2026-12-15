@@ -30,6 +30,7 @@ final class GlockItems {
     private static final NamespacedKey B93R_FIRE_MODE = key("b93r_fire_mode");
     private static final NamespacedKey OPTIC = key("m4a1_optic");
     private static final NamespacedKey STOCK = key("m4a1_stock");
+    private static final NamespacedKey HK416D_STOCK = key("hk416d_stock");
     private static final NamespacedKey STOCK_ITEM = key("m4a1_stock_item");
     private static final NamespacedKey OPTIC_ITEM = key("m4a1_optic_item");
     private static final NamespacedKey ATTACHMENT = key("attachment");
@@ -54,6 +55,11 @@ final class GlockItems {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
             writeStock(item, M4A1Stock.M4SS, null);
+        } else if (state.gunType() == GunType.HK416D) {
+            var meta = item.getItemMeta();
+            meta.getPersistentDataContainer().set(HK416D_STOCK, PersistentDataType.STRING, GunType.HK416D_STOCK_ID);
+            writeStockMarker(meta, GunType.HK416D_STOCK_ID);
+            item.setItemMeta(meta);
         }
         return item;
     }
@@ -256,13 +262,17 @@ final class GlockItems {
         } else {
             data.set(STOCK_ITEM, PersistentDataType.BYTE_ARRAY, source);
         }
+        writeStockMarker(meta, stock.id);
+        rifle.setItemMeta(meta);
+    }
+
+    private static void writeStockMarker(ItemMeta meta, String stockId) {
         var model = meta.getCustomModelDataComponent();
         var strings = new ArrayList<>(model.getStrings());
-        strings.removeIf(id -> M4A1Stock.fromId(id) != null);
-        strings.add(stock.id);
+        strings.removeIf(id -> M4A1Stock.fromId(id) != null || GunType.HK416D_STOCK_ID.equals(id));
+        strings.add(stockId);
         model.setStrings(strings);
         meta.setCustomModelDataComponent(model);
-        rifle.setItemMeta(meta);
     }
 
     boolean installStock(PlayerInventory inventory, M4A1Stock current, int slot) {
