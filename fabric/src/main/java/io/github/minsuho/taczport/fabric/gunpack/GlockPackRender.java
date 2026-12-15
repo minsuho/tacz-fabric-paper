@@ -56,6 +56,9 @@ public final class GlockPackRender {
     private static final float ARM_LENGTH = 12f;
     private static final float RETICLE_AIM_PROGRESS = .85f;
     private static final Identifier MUZZLE_TEXTURE = Identifier.withDefaultNamespace("textures/particle/flame.png");
+    private static final Identifier M4A1_OBSERVER_FLASH_TEXTURE = Identifier.withDefaultNamespace("textures/particle/spark_5.png");
+    private static final float M4A1_OBSERVER_FLASH_SECONDS = .045f;
+    private static final float M4A1_OBSERVER_FLASH_SCALE = 2.5f;
     private static final float MUZZLE_RADIUS = 1.9f;
     private static final Vector3f[][] MUZZLE_PLANES = {
             {new Vector3f(-MUZZLE_RADIUS, -MUZZLE_RADIUS, 0), new Vector3f(MUZZLE_RADIUS, -MUZZLE_RADIUS, 0),
@@ -506,12 +509,21 @@ public final class GlockPackRender {
             poses.popPose();
         }
         if (frame.muzzle && frame.model.muzzleFlash() >= 0) {
+            LoadedModel m4a1 = MODELS.get(GunType.M4A1);
+            boolean observerFlash = !firstPerson && m4a1 != null && m4a1.model() == frame.model;
+            if (observerFlash && frame.seconds >= M4A1_OBSERVER_FLASH_SECONDS) {
+                return;
+            }
             int index = frame.model.muzzleFlash();
             Vector3f tip = frame.model.bones().get(index).pivot();
             poses.pushPose();
             poses.mulPose(transforms[index]);
             poses.translate(tip.x, tip.y, tip.z);
-            collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(MUZZLE_TEXTURE),
+            if (observerFlash) {
+                poses.scale(M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE);
+            }
+            Identifier texture = observerFlash ? M4A1_OBSERVER_FLASH_TEXTURE : MUZZLE_TEXTURE;
+            collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(texture),
                     GlockPackRender::muzzleMesh);
             poses.popPose();
         }

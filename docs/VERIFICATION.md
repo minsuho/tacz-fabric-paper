@@ -420,3 +420,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Paper 26.4 and Fabric single-player screenshots at GUI scales 2 and 3 covered the hotbar, inventory, and workbench previews. Normal items, guns, and attachments matched the baseline in the compared inventory regions. Missing icons still fell back independently.
 - All 53 shared tests passed. The Paper JAR was byte-identical to the previous build. Physical input and a matched upstream game capture were untested.
 - Tested Fabric JAR SHA-256: `229b4041cfae363ff8de4c7543fc144ce1277c89ba36e487775281ef30be95ee`. Tested Paper JAR SHA-256: `082a95758f55ba90d5fb29ed2270ac62caa3013ea6cb1a23b0c88dd4dee5a3c8`.
+
+## M4A1 muzzle flash from a separate observer
+
+2026-12-15 · Baseline commit `24f36b377db76709800a1ef7ce801df63326410d`
+
+- Stationary single shots in Forge TaCZ and Paper 26.4 were recorded with matching observer placement and field of view. The M4A1's external model now shows a larger, shorter flash for observers using a stock Minecraft spark texture. The representative crop increased from 148 to 444 brightened pixels. Motion and capture sampling affect the footprint.
+- The final observer frame at approximately 62 ms after the shot showed the flash had cleared. Three accepted shots each showed one aligned flash. Clients without the pack retained their existing flash; the distance between the fallback weapon model and the effect was present in both builds. The original's separate smoke and wall impact visuals remain follow-up work.
+- All 53 shared tests passed. The Paper JAR was byte-identical to the prior build. The original used a test input bridge and the port used its console test path. Physical input was untested.
+- Tested Fabric JAR SHA-256: `380eec24f877f26b1c27ef9903075dcc6e24930bd98a0c88c417318c81fa8742`. Tested Paper JAR SHA-256: `082a95758f55ba90d5fb29ed2270ac62caa3013ea6cb1a23b0c88dd4dee5a3c8`.
