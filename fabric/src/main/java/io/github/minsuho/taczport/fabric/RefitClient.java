@@ -15,7 +15,13 @@ public final class RefitClient {
     }
 
     public static boolean click(AbstractContainerMenu menu, int slot, int button, ContainerInput input) {
-        if (!(menu instanceof HopperMenu) || !ClientPlayNetworking.canSend(PortPayloads.RefitClickPayload.TYPE)) {
+        if (!(menu instanceof HopperMenu)) {
+            return false;
+        }
+        if (Exp3CraftClient.click(menu, slot, button, input)) {
+            return true;
+        }
+        if (!ClientPlayNetworking.canSend(PortPayloads.RefitClickPayload.TYPE)) {
             return false;
         }
         var model = menu.getSlot(RefitSession.OPTIC_SLOT).getItem().get(DataComponents.CUSTOM_MODEL_DATA);

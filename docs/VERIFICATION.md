@@ -227,3 +227,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Tests covered duplicate requests, requests from a closed screen, changing the hotbar slot or gun, and old requests after reconnecting. Restarting Paper and reopening the single-player world verified the stored EXP3, ammunition, and fire mode.
 - Shooting and saving worked with an older Fabric client and with no local pack. The same Java 21 plugin passed PDC and full EXP3 item round trips on Paper 26.4 and 1.21.4, and all nineteen shared tests passed. The test mod invoked the slot widget and used test packets. Physical Z and mouse input were not tested.
 - Tested Fabric JAR SHA-256: `df455218760e0e997303ce3c858c2b9b1d4a57b351d48473e2de7ced25e2d898`. Tested Paper JAR SHA-256: `7bfd55474e2588f3b706b6bb1f2b567521bc4116d936a7e246bf5b423d0c76d7`.
+
+## Attachment workbench and EXP3 crafting
+
+2026-12-15 · Baseline commit `8804705d408cad3d4a7425855d8a2615e9514c6e`
+
+- A non-operator on Paper 26.4 and a Fabric single-player user crafted and placed the attachment workbench using the normal 3×3 grid. Each crafted one EXP3 with the official recipe counts of fourteen iron ingots, five gold ingots, eight redstone, and four glass blocks, then installed it through the M4A1 refit screen.
+- Missing materials and insufficient inventory space preserved the inventory. Tests covered duplicate and closed-screen requests, reopening the menu, restarting Paper, and reopening the single-player world.
+- All twenty-three shared tests passed. The same Java 21 plugin passed the existing gun and EXP3 PDC round trips on Paper 26.4 and 1.21.4. Test automation operated the actual inventory slots and block interaction. Physical keyboard and mouse input were not tested.
+- Tested Fabric JAR SHA-256: `1104bcec4d7db42d97a325cce99ec2577bee9915129bd8bc2072ccb45c1fbb7a`. Tested Paper JAR SHA-256: `c12a0dfd52bbddf886b5d7fa8b778e4cd1b18ac0b8d3857a9472c79389c8e256`.

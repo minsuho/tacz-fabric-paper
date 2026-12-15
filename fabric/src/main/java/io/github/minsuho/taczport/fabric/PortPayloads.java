@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.RefitClick;
+import io.github.minsuho.taczport.protocol.CraftClick;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,6 +17,18 @@ import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
+    }
+
+    record CraftClickPayload(CraftClick request) implements CustomPacketPayload {
+        static final Type<CraftClickPayload> TYPE = new Type<>(Identifier.parse(CraftClick.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, CraftClickPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.request().encode()),
+                buffer -> new CraftClickPayload(CraftClick.decode(readBytes(buffer, CraftClick.BYTES))));
+
+        @Override
+        public Type<CraftClickPayload> type() {
+            return TYPE;
+        }
     }
 
     record RefitClickPayload(RefitClick request) implements CustomPacketPayload {

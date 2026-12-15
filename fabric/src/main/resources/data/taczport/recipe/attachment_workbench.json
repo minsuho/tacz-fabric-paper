@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["GCG", "G G", "IBI"],
+  "key": {
+    "G": "#taczport:workbench_glass",
+    "C": "minecraft:redstone_torch",
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:chest"
+  },
+  "result": {
+    "id": "minecraft:barrel",
+    "components": {
+      "minecraft:custom_name": {
+        "translate": "block.taczport.attachment_workbench",
+        "fallback": "Attachment Workbench"
+      }
+    }
+  }
+}

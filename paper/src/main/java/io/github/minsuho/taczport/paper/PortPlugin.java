@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.paper;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RefitSession;
+import io.github.minsuho.taczport.protocol.CraftClick;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
@@ -27,6 +28,7 @@ public final class PortPlugin extends JavaPlugin implements Listener {
     private ProbeItems items;
     private GlockService glock;
     private PaperRefit refit;
+    private PaperExp3Workbench workbench;
 
     @Override
     public void onEnable() {
@@ -35,6 +37,11 @@ public final class PortPlugin extends JavaPlugin implements Listener {
         glock = new GlockService(this, serverSession);
         refit = new PaperRefit(this, new GlockItems());
         getServer().getPluginManager().registerEvents(refit, this);
+        workbench = new PaperExp3Workbench(this);
+        workbench.register();
+        getServer().getPluginManager().registerEvents(workbench, this);
+        getServer().getMessenger().registerIncomingPluginChannel(this, CraftClick.CHANNEL,
+                (channel, player, data) -> workbench.craft(player, CraftClick.decode(data)));
         getServer().getMessenger().registerIncomingPluginChannel(this, RefitClick.CHANNEL,
                 (channel, player, data) -> refit.exchange(player, RefitClick.decode(data)));
         getServer().getMessenger().registerIncomingPluginChannel(this, PortProtocol.HELLO_CHANNEL,
@@ -76,6 +83,9 @@ public final class PortPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (workbench != null) {
+            workbench.unregister();
+        }
         lastHello.clear();
     }
 

@@ -11,6 +11,7 @@ public final class PortNetworking implements ModInitializer {
         inbound.register(PortPayloads.HelloPayload.TYPE, PortPayloads.HelloPayload.CODEC);
         inbound.register(PortPayloads.GlockActionPayload.TYPE, PortPayloads.GlockActionPayload.CODEC);
         inbound.register(PortPayloads.RefitClickPayload.TYPE, PortPayloads.RefitClickPayload.CODEC);
+        inbound.register(PortPayloads.CraftClickPayload.TYPE, PortPayloads.CraftClickPayload.CODEC);
         var outbound = PayloadTypeRegistry.clientboundPlay();
         outbound.register(PortPayloads.WelcomePayload.TYPE, PortPayloads.WelcomePayload.CODEC);
         outbound.register(PortPayloads.GlockStatePayload.TYPE, PortPayloads.GlockStatePayload.CODEC);
@@ -25,5 +26,6 @@ public final class PortNetworking implements ModInitializer {
         var muzzleShot = PortPayloads.GunPayload.M4A1_MUZZLE_SHOT;
         outbound.register(muzzleShot, PortPayloads.GunPayload.codec(muzzleShot, GunType.M4A1));
         GlockSingleplayer.register();
+        FabricExp3Workbench.register();
     }
 }

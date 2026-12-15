@@ -28,6 +28,8 @@ The M4A1 preview uses `tacz:m4a1`, a 30-round base magazine and separate `tacz:5
 
 Hold an M4A1 and press `Z` on the updated Fabric client, or run `/taczrefit`. Click an EXP3 in your inventory to install it. Click the center slot to return the same item to an empty inventory slot. An operator can supply a test item with `/taczport give-exp3 <player>`. In single-player, use `/taczport give-exp3`. The EXP3 HCOG (`tacz:sight_exp3`) is saved with the rifle. Fabric clients with the sight assets show the attachment and its 1.5× aiming view. Clients without the sight assets use the rifle's existing sights.
 
+Craft an Attachment Workbench at a crafting table using rows `GCG / G G / IBI`, where `G` is glass, `C` is a redstone torch, `I` is an iron ingot, and `B` is a chest. Place the resulting workbench and use it to craft one EXP3 from 14 iron ingots, 5 gold ingots, 8 redstone, and 4 glass blocks in your inventory. Clear, stained, and tinted glass blocks count. The crafted EXP3 can be installed directly in the M4A1 refit menu.
+
 ## Optional gun pack
 
 Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The client reads the Glock 17, Desert Eagle and M4A1 resources from `data/tacz` and `assets/tacz` at startup. Each viewer needs a local copy to see the upstream models. A missing model uses its development preview and unavailable audio uses server effects. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
