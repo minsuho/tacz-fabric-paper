@@ -1,0 +1,199 @@
+# TaCZ 기능 대조표
+
+[EN](FEATURE-COVERAGE.md) / **한국어**
+
+포팅판 main `011bbc2f1c9c2dccba4e1a18345ae09cc73f8421` 기준 대조표다. 원작 기준은 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1` 로컬 JAR과 소스 `4a038593b980b901941f54c397afc7854f8b017a`다. 현재 코드와 [검증 기록](VERIFICATION.ko.md)을 기존 캡처·출력·저장값과 대조했다. [공식 원작 기준판][up-release]
+
+원작 JAR의 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다.
+
+## 한눈에 보기
+
+| 범위 | 증거가 있는 범위 | 주요 남은 범위 |
+| --- | --- | --- |
+| 장비와 입력 | Paper 26.4와 Fabric 26.4 통합 서버의 Glock 17·Desert Eagle·M4A1. M4A1은 단발·연사 전환까지. | 기본 조작의 물리 입력부터 서버 승인까지, 나머지 장비와 추가 총기 조작. |
+| 개조와 게임 화면 | M4A1 EXP3·개머리판 장착, 분리, 저장과 아이템 반환. 총기 3종·탄약 3종·부품 2종의 로컬 아이콘과 3D 준비 상태에 따른 기본 호버. | 다른 부착 슬롯과 효과, 원작 전체 개조 화면, 더 넓은 렌더 조합의 검증. |
+| 제작과 월드 | 지원 품목의 생존 제작, 철 탄약함, 통 기반 제작대 세 종류의 로컬 월드 모델. 세 제작대의 설치·회수·이동·재시작. | 나머지 레시피와 원작 월드 블록, 표적·진열·진척도. |
+| 저장과 서버 | Paper 26.4 및 Fabric 싱글 게임 동작. 같은 Paper JAR의 1.21.4 로드와 PDC·제작대 복원. 시험용 인벤토리 어댑터를 쓴 Glock 17 Velocity 이동. | 추가 서버·클라이언트 조합의 전체 게임 동작과 실제 서버 간 인벤토리 연동. |
+| 팩과 외부 연동 | 고정 기본팩 일부의 로컬 모델·텍스처·선택 애니메이션·음원·아이콘 로딩. | 일반 건팩 로딩과 서버 동기화, Lua 실행, 외부 모드 호환 실측. |
+
+**증거 읽는 법** · *실게임·시험 입력*은 실제 게임에서 콘솔 주입, 시험 모드의 PLAY 패킷 또는 게임 UI·블록 상호작용 호출을 사용한 결과다. *출력 캡처*는 실제 화면·영상·게임 프로세스 디지털 음향이 남은 경우다. *서버 검사*는 전체 클라이언트 플레이를 거치지 않은 로딩, 코덱, 상태 또는 저장 왕복이다. *코드 확인*은 구현 경로를 확인했고 해당 시나리오의 실행 증거는 남아 있지 않은 경우다. *미구현*은 기준 코드에서 원작 기능의 대응 경로를 찾지 못한 경우다. *미검증*은 적힌 조건의 증거가 없는 경우다. 각 검증 결과는 당시 단계와 명시한 환경에 해당한다. 물리 마우스·키보드 입력의 종단 검증은 남아 있다.
+
+## 장비 목록과 입력·조작
+
+| 기능 | `011bbc2` 구현 | 검증과 남은 범위 |
+| --- | --- | --- |
+| Glock 17, `tacz:glock_17` | 9mm, 기본 탄창 17, 단발, 지급 및 생존 제작. | Paper 26.4와 Fabric 싱글의 실게임·시험 입력. 장착·격발·장전, 탄창과 약실 분리, 저장 ID 복원. [Paper 첫 장비][glock] · [싱글][solo] · [생존 제작][pistolcraft] |
+| Desert Eagle, `tacz:deagle` | .50 AE, 기본 탄창 7, 단발, 지급 및 생존 제작. | Paper의 실게임·시험 입력 및 본인·관전자 캡처. 싱글은 빈 장전 후 저장 복원을 확인했다. 구형 Fabric은 Glock을 계속 쓸 수 있고 새 Paper에서 Desert Eagle을 쓰려면 갱신이 필요하다. [두 권총][deagle] · [장전·음향][deaglereload] |
+| M4A1, `tacz:m4a1` | 5.56×45, 기본 탄창 30, 단발·연사, 지급 및 생존 제작. 새 소총은 연사, 모드 필드가 없는 기존 아이템은 단발로 복원한다. | 두 환경의 실게임·시험 입력. 탄수와 모드를 복원했고 M4A1을 지원하는 이전 Fabric의 단발도 확인했다. [M4A1 실게임][m4] · [모드 검증][auto] |
+| 장비 카탈로그 | 위 세 ID가 현행 `GunType` 항목이다. 지원 탄종은 9mm·.50 AE·5.56×45다. | 소스와 검증 기록이 일치한다. HK416D를 포함한 다른 항목은 원작 목록에 있다. [포팅 카탈로그][port-guns] · [원작 총기 색인][up-guns] · [고정팩 미구현 목록](#고정팩-미구현-목록) |
+| 장비 선택과 ADS | 주손 장착, 장착 지연, 핫바 전환 시 이전 요청 무효화, 사용 버튼을 누르는 동안 조준을 요청하는 경로. | 장착·슬롯 전환·조준 진입과 해제를 실게임·시험 입력으로 확인했다. 물리 버튼에서 요청으로 이어지는 경로는 미검증이다. [Glock 첫 장비][glock] · [M4A1 실게임][m4] · [입력 코드][port-client] |
+| 공격·장전·모드·개조 키 | 공격, 사용 버튼 ADS, `R` 장전·취소, `G` M4A1 모드, `Z` 개조와 `/taczrefit` 명령. | 물리 바인딩은 코드 확인이다. 후속 동작은 콘솔·PLAY 주입과 위젯 시험으로 실행했다. [Fabric 바인딩][port-client] · [모드 검증][auto] · [개조 검증][refit] |
+| 단발과 반복 사격 | 승인 요청마다 서버가 최대 한 발을 처리한다. M4A1 반복 요청에 선택 모드를 사용하며 두 권총은 단발이다. | 중복과 만료 순번, 모드 변경, 장전·슬롯 경계를 실게임·시험 입력으로 확인했다. Paper에서 승인 24발에 양 시점 표시와 재생 시작이 각각 24회였다. 물리 누르기·떼기는 미검증이다. [서버 판정][glock] · [M4A1 연사][auto] |
+| 장전과 취소 | 빈 장전·잔탄 장전 시간, 예비탄 검사, 급탄, 급탄 전후 취소, 본인 HUD. | 권총의 관전자 장전·취소와 음원 누락·신구 혼용을 실게임·시험 입력으로 확인했다. 급탄 뒤 취소해도 이미 옮긴 탄은 유지된다. 검증 범위는 구현된 탄창 장전과 취소다. [관전자 장전][reload] · [Desert Eagle][deaglereload] · [Glock 음원 폴백][cancel] |
+| 추가 조작과 장비 계열 | 점사 모드, 수동 볼트·펌프, 오픈 볼트, 탄별 장전, 수동 탄 빼기, 검사, 근접, 엎드리기, 과열과 특수 급탄·투사체 동작은 미구현이다. | 원작 조작과 팩 정의를 확인했다. 전력 질주·웅크리기와 조준·사격이 겹치는 조합은 미검증이며 포팅판 보행 시험은 일부 조합에 해당한다. [원작 입력][up-input] · [원작 조작][up-shooter] · [팩 스크립트][up-scripts] |
+| 명중과 투사체 | 양 서버에 시험용 레이 판정, 피해와 기본 탄착 효과가 있다. | Paper의 Glock 명중 시험에서 대상 체력 변화를 확인했다. 총기별 탄도·산포·낙차·관통, 헤드샷·방어구, 산탄·폭발, 표적 연동, 원작 탄피·탄착 재현은 남아 있다. [Paper 명중 검증][glock] · [Paper 코드][port-paper] · [내장 서버 코드][port-single] · [원작 투사체][up-bullet] |
+
+## 장착·시각·개조
+
+| 기능 | `011bbc2` 구현 | 검증과 남은 범위 |
+| --- | --- | --- |
+| 실제 팔과 ADS·이동 | 지원 장비 모델, 플레이어 팔·소매, 가늠쇠 정렬, 조준 전환, 보행과 반동, 개발용 모델 폴백. | Glock의 기본·슬림, 좌우 주손과 FOV 70/90 일부 조합, 보행과 정지의 출력 캡처가 있다. M4A1 주손은 앵커 정렬까지 대조했다. 손 전체의 접점은 미검증이다. 원작 영상의 장착과 보행 일부가 확인됐으며, 같은 조건의 원작 ADS·사격·장전 및 양 백엔드 전체 조합은 남아 있다. [실제 팔][arms] · [보행 사격][walk] · [M4A1 파지][flash] · [원작 렌더][up-render] |
+| 관전자 모델·장전·섬광 | 지원 장비의 별도 관전자 표시, 신형 권총 빈 장전과 잔탄 장전 구분, M4A1 건팩 총구의 섬광과 기존 효과 폴백. 탄수는 장착자에게만 표시한다. | Paper에서 Fabric 두 창의 화면과 이벤트를 대조했다. 권총 신구 혼용에서는 종전 클립이 나올 수 있다. 통합 월드 손님은 장착품 정지 자세와 일부 개머리판 변화를 확인했다. 손님 전체 조작·효과 수신은 미검증이다. [관전자 파지][observer] · [장전 클립][reload] · [M4A1 섬광][flash] · [통합 월드 관전자][stockrefit] · [원작 3인칭][up-third] |
+| HUD와 효과음 | 본인의 탄창·예비탄·모드 표시, 지원 사격·장전 큐와 건팩 음향 누락 시 서버 폴백. | Glock·Desert Eagle과 M4A1 일부 시험에서 게임 프로세스별 디지털 음향을 녹음하고 재생 시작과 취소·폴백 로그를 대조했다. 해당 장면의 출력이 확인됐다. 절대 영상·음향 지연, 주관적 청감, 전체 거리별 혼합과 원작 음향 재현은 미검증이다. [Glock 음향][audio] · [Desert Eagle 음향][deaglereload] · [M4A1 출력][auto] · [원작 HUD][up-hud] |
+| M4A1 EXP3 | `tacz:sight_exp3`, 로컬 가늠점과 1.5× 조준, 관전자 모델과 가늠쇠 폴백. 해제 시 원래 아이템을 돌려주며 재고가 가득 차면 부품을 보존한다. | 실게임·시험 입력, 화면, 직렬화, 재시작 복원을 확인했다. Paper 1.21.4는 직렬화 범위다. 물리 Z·클릭, 원작 대응 장면과 Velocity 이동은 미검증이다. [조준경][optic] · [개조 반환][refit] · [원작 개조 화면][up-refit] |
+| M4A1 개머리판 | 제작한 M4A1의 기본 `tacz:stock_m4ss`. 분리·재장착 시 부품 메타데이터가 유지되고 ID만 저장된 예전 아이템도 표준 부품을 돌려받는다. | Paper와 싱글의 실게임·시험 입력, 재시작 복원. 설치한 부품의 리소스가 없으면 기본 모델을 쓴다. 현행 클라이언트는 빈 슬롯을 비워 표시하며 예전 클라이언트에서는 기본 OEM이 보일 수 있다. [제작 기본 부품][stock] · [반환·폴백][stockrefit] |
+| 나머지 개조와 부착물 | 일반 조준경과 확대 전환, 렌즈·열화상, 총구 부품, 그립, 양각대, 레이저·색, 확장 탄창·탄약 개조, 기타 개머리판, 범용 OEM·외형 변형·잠금·슬롯 어댑터 및 부품 능력치 적용은 미구현이다. | 원작 구현과 팩 분류 확인 범위다. 현행 개조 대상은 M4A1 EXP3와 개머리판이다. [원작 개조][up-refit] · [원작 광학 렌더][up-scope] · [원작 능력치 적용][up-props] · [부착물 색인][up-attachments] |
+| 메뉴 아이콘과 아이템 이름 | 총기 제작대·인벤토리·핫바의 지원 총기, 해당 메뉴의 탄약과 두 부품 아이콘. 세 총기의 생성 기본 호버는 2D 아이콘과 독립적으로 3D 준비 상태를 반영한다. | 재접속·월드 재개, 일반 아이템, 리소스 누락과 구형 클라이언트 화면·저장값을 대조했다. 모루 이름과 설명은 보존됐으며, 기존 생성 기본 이름과 글자가 완전히 같은 사용자 이름은 현재 저장값으로 구별할 표식이 없다. [부착물][iconsatt] · [탄약][iconsammo] · [총기][iconsgun] · [기본 호버][tooltip] |
+
+## 제작과 월드
+
+| 기능 | `011bbc2` 구현 | 검증과 남은 범위 |
+| --- | --- | --- |
+| 생존 제작 | 통 기반 제작대 세 종류. 총기 제작대는 지원 총기 3종, 탄약 제작대는 해당 탄약 3종, 부착물 제작대는 EXP3와 M4A1 개머리판을 제작한다. | Paper 26.4 비운영자와 Fabric 싱글의 실게임·시험 입력. 품목별 결과·재료, 재료 부족·인벤토리 가득 참, 중복·만료·창 닫기 요청과 제작품의 탄약·저장을 단계별로 확인했다. 원작 레시피 전반, 분류·필터 및 팩 레시피 불러오기는 남아 있다. [첫 총기 레시피][guncraft] · [총기 선택][pistolcraft] · [첫 탄약 레시피][ammostart] · [탄약 선택][ammocraft] · [EXP3][expcraft] · [개머리판][stockcraft] · [원작 레시피][up-recipes] · [포팅판 레시피][port-recipes] |
+| 설치된 제작대 세 모델 | 기존 통 표식으로 설치 위치의 모델 세 종류를 선택한다. 같은 이름의 일반 통은 보존하며 포팅판은 한 칸 외형을 유지한다. | 두 환경에서 파괴·한 개 회수·인접 배치·청크 재추적·재시작의 화면과 게임 상태를 확인했다. 옮긴 뒤 M4A1·5.56·EXP3를 제작했다. 탄약 제작대 UV만 누락되면 해당 제작대만 통으로 표시되고, 무팩이면 세 제작대 모두 통으로 표시된다. 구형 조합은 총기 제작대 표시를 유지한다. 제작 요청에는 Fabric이 필요하다. [제작대 회수][relocate] · [첫 월드 모델][worldgun] · [세 월드 모델][world] · [원작 제작대 색인][up-bench-index] · [원작 블록 등록][up-blocks] · [Paper 제작대][port-workbench] |
+| 철 탄약함과 장전 공급 | 레벨 0 철 함, 보관·회수, 한 가지 탄종, 슬롯 순서에 따른 직접 급탄. 본인 예비탄은 같은 탄종의 낱탄과 함을 합산한다. 탄약 제작대는 보관품 보존을 위해 빈 철 함만 소비하는 포팅판 규칙을 사용한다. | 세 탄종, 낱탄·함 혼합, 재고 부족, 급탄 전후 취소와 저장을 실게임·시험 입력으로 검증했다. [철 함 보관][box] · [직접 급탄][boxfeed] · [원작 탄약함][up-box] |
+| 나머지 월드 기능 | 원작 다중 블록 제작대 형태와 범용 제작대 등록, 별도 철·금·다이아몬드 보관 블록 및 강화, 표적 블록·광산 수레, 조각상, 일반·발광 걸이판, 진열 케이스의 아이템·블록·메뉴 동작은 미구현이다. | 원작 등록 목록 확인 범위다. 현재 구현은 통 기반 제작대와 철 함 아이템을 다룬다. [원작 블록][up-blocks] · [아이템][up-items] · [엔티티][up-entities] · [메뉴][up-containers] · [레시피 유형][up-crafting] |
+| 전리품·진척도·관리 | 포팅판에는 상태·검사용 명령, 지급과 개발용 도구가 있다. 원작 전리품 주입, 크리에이티브 목록, 진척도 트리거, 총기 성장·경험치, 팩 리로드·목록·변환·잠금·시험탄·디버그 도구 전반은 미구현이다. | 첫 접속의 상태·PDC 검사와 지급 시험 증거가 있다. 나머지는 원작 소스 목록 범위다. [포팅 명령][port-plugin] · [원작 명령][up-commands] · [전리품][up-loot] · [진척도][up-advancement] · [원작 아이템 데이터][up-item-state] |
+
+## 저장과 서버 환경
+
+| 기능 | `011bbc2` 구현 | 검증과 남은 범위 |
+| --- | --- | --- |
+| Paper 26.4와 Fabric 26.4 접속 | PLAY HELLO/WELCOME, 세션·장착·순번 검사, 구형 불리언과 신규 제작대 종류를 포함한 선택 채널. | 서버와 Fabric 두 대의 핸드셰이크를 확인했다. 격리 월드에서 실제 게임과 선별한 혼용 조합을 시험했다. 시험 응답의 팩 지원값은 false였다. [첫 접속][connection] · [Paper 게임 검증][glock] · [제작대 호환][world] · [신규 코덱][port-world-kind] |
+| Paper 1.21.4 | 같은 플러그인 산출물, API `1.21.4`, Java 21 바이트코드. | 서버 검사에서 #232 로드, ItemStack PDC 왕복과 세 제작대 재시작 복원을 확인했다. 26.4와 같은 JAR을 썼다. 전체 클라이언트 플레이·메뉴 및 서로 다른 Minecraft 버전 연결은 미검증이다. [첫 검증][connection] · [최신 저장 검증][world] · [빌드 검사][port-ci] |
+| 아이템 저장과 재접속 | 총 ID, 탄창·약실, 모드, 지원 부착물과 반환 데이터, 구분된 탄약 및 철 함 내용. Paper는 PDC, 내장 Fabric은 아이템 커스텀 데이터와 기본 월드 저장을 쓴다. | 실게임·시험 입력과 재접속·월드 재개 및 저장 검사를 수행했다. 이미 급탄된 수량은 중단 후에도 유지됐고 해당 연결 경계에서 조준·반동·음향 임시 상태를 지웠다. 검증한 수량 정산 외의 장전 진행 타임라인 재개 규칙은 미검증이다. [총 저장][pistolcraft] · [개조][refit] · [개머리판][stockrefit] · [탄약 저장][ammocraft] · [상태 코드][port-state] |
+| Fabric 통합 서버와 LAN | 통합 서버 소유자의 전투 경로. LAN 손님의 장비 표시는 좁은 범위에 해당한다. Fabric 패키지는 클라이언트 환경으로 선언돼 있다. | 소유자의 게임과 월드 재개를 확인했다. 손님은 장착 아이템의 정지 모습과 일부 개머리판 변화를 확인했다. LAN 손님의 서버 권위 전투 전체와 Fabric 전용 서버는 미검증이며 현행 전투 수신은 소유자 조건을 사용한다. [통합 서버][solo] · [손님 표시][stockrefit] · [수신 코드][port-single] |
+| Velocity 서버 이동 | 두 Paper 26.4 백엔드 사이의 Glock 17 이동을 시험했다. 시험 어댑터가 ItemStack 전체를 전달하고 세션 초기화가 이전 조준·렌더·음향 추적을 지운다. | 격발 및 급탄 전후 인계, 재접속과 중복 정산을 시험 입력으로 확인했다. 실제 외부 인벤토리 플러그인, 새로운 M4A1 모드·부품 인계, 프록시 전역 효과와 이전 음향이 실제 청감상 멈췄는지는 미검증이다. [Velocity][velocity] · [모드 범위][auto] · [조준경 범위][optic] · [세션 코드][port-session] |
+| 렌더 백엔드 | Fabric 26.4 Vulkan과 M4A1 일부 OpenGL 장면. | OpenGL 조준 보행 단발을 포함해 모델·관전자·ADS 화면 증거가 있다. 양 백엔드에서 세 장비 모두에 같은 자세·손·조준·부품·관전자 조합을 재현하는 검증은 남아 있다. [M4A1 백엔드 증거][m4] |
+
+## 건팩·Lua·외부 연동
+
+| 기능 | `011bbc2` 구현 | 검증과 남은 범위 |
+| --- | --- | --- |
+| 공식 로컬 기본팩 | 각 Fabric 인스턴스의 `config/taczport/gunpack`에서 지원 하위 집합을 읽는다. 지원 장비의 공식 지오메트리·텍스처·선택 클립·음원, 해당 아이콘과 제작대 모델을 로컬에서 쓴다. | 한 아이콘 또는 제작대 UV 누락을 포함해 렌더·기능별 폴백을 기록했다. 시험 JAR은 원작 에셋을 제외한다. 지원 범위는 기록에 적힌 장비와 리소스 단위다. [Glock 건팩][packglock] · [총기 아이콘][iconsgun] · [제작대 모델][world] · [포팅 로더][port-models] |
+| 일반 건팩과 데이터 동기화 | 임의 팩 검색·색인, 일반 레시피·태그·부착물 해석, 팩 호환 협상·전송, 재로드, 잘못되거나 다른 정의의 교체 처리는 미구현이다. | 소스와 핸드셰이크에서 고정 로컬 하위 집합을 확인했다. 커뮤니티 건팩 조합, 서로 다른 팩을 쓰는 서버 사이의 이동과 저장품에 연결된 정의 불일치의 종단 검증은 남아 있다. [핸드셰이크][connection] · [원작 팩 로더][up-packs] · [공용 데이터][up-common] · [클라이언트 데이터][up-client] · [팩 동기화][up-sync] |
+| Lua와 설정 | 원작 Lua 동작·애니메이션 런타임, 스크립트 API, 설정 화면과 서버·공통·클라이언트 설정 전반의 동기화는 미구현이다. 지원 동작은 포팅 코드에서 처리하고 애니메이션은 선택한 클립을 로컬에서 읽는다. | 원작 규칙은 소스에서 확인했다. 포팅판에서 원작 게임·애니메이션 Lua 스크립트를 실행해 검증한 기록은 없다. [팩 스크립트][up-scripts] · [Lua 애니메이션 상태 기계][up-lua] · [원작 설정][up-config] |
+| 외부 연동 | 원작 JEI·KubeJS·Cloth Config·Oculus·OptiFine·Shoulder Surfing·PlayerAnimator·Controllable·Carry On·Accelerated Rendering 연동과 원작 모드 API 전반에 대응하는 포팅 구현은 없다. | 원작의 연동·이벤트·API 소스로 목록을 확인했다. 각 포팅판 조합은 미검증이다. Refabricated 코드와 화면은 비교 자료다. Forge 애드온 바이너리의 범용 실행은 승인 범위 밖이다. [원작 연동][up-compat] · [원작 API][up-api] · [Refabricated 비교 근거][walk] |
+
+## 고정팩 미구현 목록
+
+고정 JAR의 색인에는 총기 70종과 탄약 25종이 있다. 분류는 팩 키를 그대로 썼다. 위의 세 총기만 현행 포팅판에서 선택할 수 있다. 아래 ID는 기준 원작에 있고 포팅 구현에는 없는 항목이다.
+
+| 원작 총기 분류 | 남은 원작 ID |
+| --- | --- |
+| 권총 | `b93r`, `cz75`, `deagle_golden`, `hk_mk23`, `lonetrail`, `m1911`, `m9a4`, `p320`, `rhino357`, `taurus500`, `taurus943`, `tec_9`, `timeless50` |
+| 소총 | `ak12`, `ak47`, `ak74m`, `aug`, `fn_fal`, `g36k`, `hcar`, `hk416d`, `hk_g3`, `m16a1`, `m16a4`, `mcx_spear_lt`, `mk18`, `qbz_191`, `qbz_95`, `qr_24`, `scar_h`, `scar_l`, `type_81`, `urgi` |
+| DMR | `m1866`, `mk14`, `scar_mk20`, `sks_tactical`, `spr15hb` |
+| 기관단총 | `hk_mp5a5`, `hk_mp7a1`, `p90`, `ump45`, `uzi`, `vector45` |
+| 산탄총 | `aa12`, `db_long`, `db_short`, `m1014`, `m1897`, `m870`, `spas_12` |
+| 저격총 | `ai_awp`, `hm50b`, `kar98`, `m107`, `m700`, `m95`, `mrad`, `springfield1873`, `svd` |
+| 기관총 | `fn_evolys`, `m249`, `minigun`, `pkm`, `rpk` |
+| 발사기 | `m320`, `rpg7` |
+
+- **탄약** · 색인 25개 중 현행 탄약은 `9mm`, `50ae`, `556x45`다. 남은 ID는 `12g`, `22wmr`, `300blk`, `308`, `30_06`, `338`, `357mag`, `40mm`, `45_70`, `45acp`, `46x30`, `500mag`, `50bmg`, `545x39`, `57x28`, `58x42`, `68x51fury`, `762x25`, `762x39`, `762x54`, `792x57`, `rpg_rocket`다. [탄약 색인][up-ammo]
+- **부착물** · 원작 색인 128개는 scope 47, muzzle 22, stock 18, extended_mag 18, grip 16, laser 7이며 OEM 항목과 탄약 개조가 포함된다. 현행 M4A1에서 설치·제작 경로가 있는 부품은 `sight_exp3`와 `stock_m4ss`다. [부착물 색인][up-attachments]
+- **기타 정의** · 제작대 표시 색인은 `gun_smith_table`, `ammo_workbench`, `attachment_workbench`다. 내장팩에는 총기 레시피 70파일, 탄약 25파일, 부착물 104파일, Lua 13파일도 있다. 수치는 고정 JAR 파일 목록의 집계다. [제작대 색인][up-bench-index] · [레시피][up-recipes] · [Lua][up-scripts]
+
+## PRD 완료 기준 대조
+
+| 기준 | 확보한 증거 | 남은 확인 |
+| --- | --- | --- |
+| 1. 두 클라이언트 첫 장비 | PLAY 확인 메시지, Glock 서버 판정·탄약과 양 시점. 후속 제한된 Velocity 시험에서 서버 이동도 확인했다. | 실제 바인딩의 물리 입력 종단. |
+| 2. 서버 환경과 저장 복원 | Paper #67, Fabric 싱글, 동일 Java 21 Paper JAR의 1.21.4, 제한된 Velocity와 그래픽 백엔드 표본을 확인했다. | Vulkan·OpenGL의 동일 자세 조합, 실제 인벤토리 연동을 통한 이동, 이동 전후 팩이 다른 조합, Paper 1.21.4 전체 클라이언트 동작. |
+| 3. 원작 기능 대조표와 조작 비교 | 이 문서에 기능별 구현, 근거와 제한을 정리했다. 일부 원작 소스와 기준 프레임을 대조했다. | 표의 미구현 항목, 같은 조건의 원작 사격·관전자 장면과 나머지 기능 조합. |
+| 4. 건팩과 외부 호환 | 고정 기본팩 일부와 리소스 누락 폴백을 확인했다. | 다른 팩, 스크립트 실행, 서버 팩 동기화, 외부 모드 검증표. |
+| 5. 공개·배포 검사 | 공개 README에 원작 기준·라이선스·비공식 안내·제보처·시험 범위가 있다. 빌드 워크플로에 산출물 호환 검사가 있다. | 1.0 전체 완료 기준과 배포 후보 설치 검증. 이 표는 개발판 기준이다. [README](../README.ko.md) · [CI 정의][port-ci] |
+
+## 다음 세 작업
+
+1. **현행 세 총기의 제품 입력 경로를 종단 검증한다.** [Fabric 입력][port-client], [접속 상태][port-session], [공용 요청 판정][port-window]을 기준으로 한다. 일치하는 26.4 설치본, 물리 입력을 기록할 수 있는 시험 세션, 경계 상황을 반복할 기존 패킷 시험 경로가 필요하다. **완료 기준** — 실제 공격, 사용 버튼을 누르고 떼는 ADS, `R` 장전·취소, `G` 전환과 연사 중지, `Z` 개조와 클릭을 클라이언트·서버·관전자 로그와 대조한다. Paper 26.4와 통합 서버 소유자, 슬롯·화면·포커스·종료 경계, 같은 조건의 Vulkan/OpenGL 표본을 포함한다. 승인·탄수·효과와 물리 입력/시험 주입의 출처를 각 실행에 기록한다.
+2. **총기 식별자와 탄종을 분리하고 HK416D 한 종으로 정의 로딩을 검증한다.** [GunType][port-guns]은 총기 열거형에서 탄약을 찾고, [IronAmmoBox][port-box]도 같은 열거형으로 일치를 판단한다. 총기 ID·탄종 ID·기존 저장 태그를 분리하고, 기존 5.56×45를 공유하는 HK416D로 장비 정의 로딩과 새 탄종 비용을 분리해 확인한다. 1번 기준 시험과 지원 정의 필드·호환 처리 합의가 선행한다. **완료 기준** — 승인된 로컬 정의를 읽은 HK416D를 양 서버 권한 환경에서 제작·장착·표시하고 기존 5.56×45 낱탄과 철 함으로 단발/연사 사용을 확인한다. 저장·재접속/재개 뒤 ID·탄수·모드를 복원한다. 기존 M4A1 탄약과 세 총기 저장을 유지하고, 잘못되거나 지원 범위 밖인 정의에서는 기존 아이템을 보존한다. 동일 Java 21 Paper 산출물의 1.21.4 PDC와 로컬 에셋 경계를 확인한다. [HK416D 정의][up-hk416d] · [기존 아이템 코덱][port-items]
+3. **B93R 한 종으로 빠진 발사 모드인 점사를 구현·검증한다.** 고정 정의에 점사·단발과 기존 9mm가 있다. [GlockState][port-state], [요청 유효 범위][port-window], [기존 공용 프로토콜][port-codec]을 재사용하고 모드 확장의 혼용 호환을 확인한다. 2번 공용 탄종·정의 로딩과 1번 물리 입력 기준이 필요하다. **완료 기준** — 원작 점사·단발의 트리거 규칙을 대조하고, 두 서버 권한 환경에서 승인된 발 수, 탄수, 사수·관전자 표시와 소리, 중복·재전송 차단, 장전·슬롯·세션 변경과 종료 경계를 확인한다. 물리 트리거는 별도 기록으로 확인하고 저장 재개 뒤 모드, 기존 권총·M4A1·구형 접속을 회귀 검증한다. [B93R 정의][up-b93r] · [원작 모드 선택과 입력][up-input]
+
+[connection]: VERIFICATION.ko.md#첫-접속-검증
+[glock]: VERIFICATION.ko.md#glock-17-첫-장비-개발-검증
+[packglock]: VERIFICATION.ko.md#외부-glock-17-건팩-프로토타입
+[arms]: VERIFICATION.ko.md#glock-17의-실제-1인칭-팔과-가늠쇠
+[walk]: VERIFICATION.ko.md#glock-17-보행과-단발-사격
+[observer]: VERIFICATION.ko.md#glock-17-관전자-파지와-조준
+[reload]: VERIFICATION.ko.md#glock-17-관전자-빈-장전과-잔탄-장전
+[audio]: VERIFICATION.ko.md#glock-17-건팩-총성과-장전음
+[velocity]: VERIFICATION.ko.md#velocity에서-glock-17-서버-이동과-재접속
+[solo]: VERIFICATION.ko.md#fabric-264-싱글플레이-glock-17
+[deagle]: VERIFICATION.ko.md#desert-eagle과-기존-glock-17-동시-검증
+[deaglereload]: VERIFICATION.ko.md#desert-eagle-빈-장전과-급탄-후-취소
+[cancel]: VERIFICATION.ko.md#glock-17-음원-누락-상태의-급탄-후-취소
+[m4]: VERIFICATION.ko.md#m4a1-첫-장비-검증
+[flash]: VERIFICATION.ko.md#m4a1-관전자-총구-섬광과-팔-파지
+[auto]: VERIFICATION.ko.md#m4a1-단발연사-모드와-저장
+[optic]: VERIFICATION.ko.md#m4a1-exp3-홀로그래픽-조준경
+[refit]: VERIFICATION.ko.md#exp3-개조-화면과-인벤토리-반환
+[expcraft]: VERIFICATION.ko.md#부착물-제작대와-exp3-제작
+[ammostart]: VERIFICATION.ko.md#탄약-제작대와-m4a1-게임-예비탄
+[relocate]: VERIFICATION.ko.md#부착물탄약-제작대-회수와-재설치
+[box]: VERIFICATION.ko.md#철-탄약함-보관과-회수
+[boxfeed]: VERIFICATION.ko.md#철-탄약함에서-직접-장전
+[guncraft]: VERIFICATION.ko.md#총기-제작대와-m4a1-생존-제작
+[pistolcraft]: VERIFICATION.ko.md#총기-제작대의-glock-17desert-eagle-선택
+[ammocraft]: VERIFICATION.ko.md#탄약-제작대의-탄종-선택
+[stock]: VERIFICATION.ko.md#제작한-m4a1의-기본-개머리판
+[stockrefit]: VERIFICATION.ko.md#m4a1-개머리판-분리와-재장착
+[stockcraft]: VERIFICATION.ko.md#부착물-제작대의-m4a1-개머리판-제작
+[iconsatt]: VERIFICATION.ko.md#게임-메뉴의-로컬-부착물-아이콘
+[iconsammo]: VERIFICATION.ko.md#게임-메뉴의-로컬-탄약-아이콘
+[iconsgun]: VERIFICATION.ko.md#게임-메뉴의-로컬-총기-아이콘
+[tooltip]: VERIFICATION.ko.md#3d-모델-로드-상태에-따른-장비-기본-호버
+[worldgun]: VERIFICATION.ko.md#월드에-설치한-총기-제작대-모델
+[world]: VERIFICATION.ko.md#월드에-설치한-세-제작대-모델
+[up-release]: https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1
+[up-guns]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/index/guns
+[up-ammo]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/index/ammo
+[up-attachments]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/index/attachments
+[up-bench-index]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/index/blocks
+[up-recipes]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/recipes
+[up-scripts]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/scripts
+[up-hk416d]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/data/guns/hk416d_data.json
+[up-b93r]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/resources/assets/tacz/custom/tacz_default_gun/data/tacz/data/guns/b93r_data.json
+[up-input]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/client/input
+[up-shooter]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/entity/shooter
+[up-bullet]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/entity/EntityKineticBullet.java
+[up-render]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/client/event/FirstPersonRenderGunEvent.java
+[up-third]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/client/animation/third
+[up-hud]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/client/gui/overlay/GunHudOverlay.java
+[up-refit]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/client/gui/GunRefitScreen.java
+[up-props]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/resource/modifier
+[up-scope]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/client/renderer/scope
+[up-blocks]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/init/ModBlocks.java
+[up-items]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/init/ModItems.java
+[up-entities]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/init/ModEntities.java
+[up-containers]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/init/ModContainer.java
+[up-crafting]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/crafting
+[up-box]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/item/AmmoBoxItem.java
+[up-loot]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/loot
+[up-advancement]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/advancement
+[up-commands]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/command/sub
+[up-item-state]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/api/item/nbt/GunItemDataAccessor.java
+[up-packs]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/resource/GunPackLoader.java
+[up-common]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/resource/CommonAssetsManager.java
+[up-client]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/client/resource/ClientAssetsManager.java
+[up-sync]: https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/resource/network/GunPackSync.java
+[up-lua]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/api/client/animation/statemachine
+[up-config]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config
+[up-compat]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/compat
+[up-api]: https://github.com/MCModderAnchor/TACZ/tree/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/api
+[port-guns]: ../common/src/main/java/io/github/minsuho/taczport/gun/GunType.java
+[port-box]: ../common/src/main/java/io/github/minsuho/taczport/gun/IronAmmoBox.java
+[port-recipes]: ../common/src/main/java/io/github/minsuho/taczport/gun/WorkbenchCrafting.java
+[port-state]: ../common/src/main/java/io/github/minsuho/taczport/gun/GlockState.java
+[port-window]: ../common/src/main/java/io/github/minsuho/taczport/gun/GlockActionWindow.java
+[port-codec]: ../common/src/main/java/io/github/minsuho/taczport/protocol/GlockProtocol.java
+[port-client]: ../fabric/src/main/java/io/github/minsuho/taczport/fabric/GlockClient.java
+[port-single]: ../fabric/src/main/java/io/github/minsuho/taczport/fabric/GlockSingleplayer.java
+[port-paper]: ../paper/src/main/java/io/github/minsuho/taczport/paper/GlockService.java
+[port-items]: ../paper/src/main/java/io/github/minsuho/taczport/paper/GlockItems.java
+[port-session]: ../fabric/src/main/java/io/github/minsuho/taczport/fabric/PortClient.java
+[port-models]: ../fabric/src/main/java/io/github/minsuho/taczport/fabric/gunpack
+[port-workbench]: ../paper/src/main/java/io/github/minsuho/taczport/paper/PaperWorkbench.java
+[port-world-kind]: ../common/src/main/java/io/github/minsuho/taczport/protocol/WorkbenchKindVisual.java
+[port-plugin]: ../paper/src/main/java/io/github/minsuho/taczport/paper/PortPlugin.java
+[port-ci]: ../.github/workflows/build.yml
