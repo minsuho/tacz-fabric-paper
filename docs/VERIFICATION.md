@@ -438,3 +438,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Stationary, walking, and mixed-client shots were checked. The smoke was visible around 10.7 blocks and absent around 19.2 blocks. The shooter and observers without the pack received no additional smoke. The mixed-client test captured the fallback flash on the same shots.
 - All 53 shared tests passed. The Paper JAR was byte-identical to the prior build. The upstream comparison reused the previous recording. Physical input was untested.
 - Tested Fabric JAR SHA-256: `81c244c7654fc523e80eef8cbc8d9eed9350f6e61254691d4410aeee9b3f6f3e`. Tested Paper JAR SHA-256: `082a95758f55ba90d5fb29ed2270ac62caa3013ea6cb1a23b0c88dd4dee5a3c8`.
+
+## M4A1 block-surface impact marks
+
+2026-12-15 · Baseline commit `a17a089e0079a1a8157bf003b2a1f2b66cd64583`
+
+- Approved M4A1 block hits can leave a brief mark on the hit face for Fabric clients with the local model. The mark lasts approximately one second and fades near its end. In Paper 26.4, the shooter and observer recorded matching position and face for all 15 observed hits.
+- Paper and Fabric single-player checks covered occlusion, block replacement, and leaving the world. Older and no-pack clients retained the standard impact particles. Partial blocks and near-edge hits use the existing effect.
+- All 55 shared tests passed. The same Java 21 plugin loaded on Paper 1.21.4 and passed the existing PDC checks. Physical input, damage behavior, and the 1.21.4 visual effect were untested.
+- Tested Fabric JAR SHA-256: `35568a038b651d664822849d9e957368ab7b787c5828ad5a7ceaa7bf534829c3`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.

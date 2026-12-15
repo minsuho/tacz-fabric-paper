@@ -20,6 +20,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import io.github.minsuho.taczport.protocol.M4A1Impact;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
@@ -47,6 +48,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -319,6 +321,9 @@ public final class GlockSingleplayer {
         if (entityHit != null || blockHit.getType() != HitResult.Type.MISS) {
             Vec3 impact = entityHit == null ? end : entityHit.getLocation();
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z, 6, .12, .12, .12, .08);
+            if (entityHit == null && gun.gunType() == GunType.M4A1 && !blockHit.isInside()) {
+                sendBlockImpact(level, blockHit);
+            }
         }
         Vec3 flash = eye.add(direction.scale(.65)).add(0, -.22, 0);
         if (canUseMuzzle(player, GunPayload.CHANNELS.get(gun.gunType()))) {
@@ -333,6 +338,26 @@ public final class GlockSingleplayer {
         }
         player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         publish(player, next, Effect.SHOT, AudioCue.START);
+    }
+
+    private static void sendBlockImpact(ServerLevel level, BlockHitResult hit) {
+        var pos = hit.getBlockPos();
+        if (!level.getBlockState(pos).canOcclude()) {
+            return;
+        }
+        Vec3 point = hit.getLocation();
+        var face = M4A1Impact.Face.valueOf(hit.getDirection().name());
+        var impact = M4A1Impact.at(pos.getX(), pos.getY(), pos.getZ(), face, point.x, point.y, point.z);
+        if (impact == null) {
+            return;
+        }
+        var payload = new PortPayloads.M4A1ImpactPayload(impact);
+        for (ServerPlayer viewer : PlayerLookup.tracking(level, pos)) {
+            if (viewer.distanceToSqr(point) <= M4A1Impact.RANGE * M4A1Impact.RANGE
+                    && ServerPlayNetworking.canSend(viewer, PortPayloads.M4A1ImpactPayload.TYPE)) {
+                ServerPlayNetworking.send(viewer, payload);
+            }
+        }
     }
 
     private static boolean canUseMuzzle(ServerPlayer player, GunPayload.Channels channels) {

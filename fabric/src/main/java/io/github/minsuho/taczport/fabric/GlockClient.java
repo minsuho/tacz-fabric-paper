@@ -66,6 +66,10 @@ public final class GlockClient {
                 ClientPlayNetworking.registerGlobalReceiver(channels.state(),
                         (payload, context) -> onGunState(context.client(), gunType, payload.state(), false)));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            if (GlockPackRender.hasMuzzle(GunType.M4A1)) {
+                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M4A1ImpactPayload.TYPE,
+                        (payload, context) -> M4A1ImpactParticle.show(context.client(), payload.impact()));
+            }
             PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) -> {
                 if (channels.muzzle() != null && GlockPackRender.hasMuzzle(gunType)) {
                     ClientPlayNetworking.registerGlobalReceiver(channels.muzzle(), (payload, context) -> {

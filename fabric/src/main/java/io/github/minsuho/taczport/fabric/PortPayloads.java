@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
+import io.github.minsuho.taczport.protocol.M4A1Impact;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.CraftClick;
@@ -19,6 +20,18 @@ import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
+    }
+
+    record M4A1ImpactPayload(M4A1Impact impact) implements CustomPacketPayload {
+        static final Type<M4A1ImpactPayload> TYPE = new Type<>(Identifier.parse(M4A1Impact.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, M4A1ImpactPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.impact().encode()),
+                buffer -> new M4A1ImpactPayload(M4A1Impact.decode(readBytes(buffer, M4A1Impact.BYTES))));
+
+        @Override
+        public Type<M4A1ImpactPayload> type() {
+            return TYPE;
+        }
     }
 
     record WorkbenchVisualPayload(WorkbenchVisual visual) implements CustomPacketPayload {

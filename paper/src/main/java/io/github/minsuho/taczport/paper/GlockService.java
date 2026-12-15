@@ -11,6 +11,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import io.github.minsuho.taczport.protocol.M4A1Impact;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -61,6 +62,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.CANCEL_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.M4A1_MODE_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, M4A1Impact.CHANNEL);
         for (var channels : GlockProtocol.GUN_CHANNELS.values()) {
             messenger.registerOutgoingPluginChannel(plugin, channels.state());
             messenger.registerOutgoingPluginChannel(plugin, channels.audio());
@@ -233,7 +235,11 @@ final class GlockService implements Listener {
             }
         }
         if (hit != null) {
-            world.spawnParticle(Particle.CRIT, hit.getHitPosition().toLocation(world), 6, .12, .12, .12, .08);
+            Location point = hit.getHitPosition().toLocation(world);
+            world.spawnParticle(Particle.CRIT, point, 6, .12, .12, .12, .08);
+            if (gun.gunType() == GunType.M4A1 && hit.getHitEntity() == null) {
+                sendBlockImpact(hit, point);
+            }
         }
         if (!gun.gunType().hasFireSelector()) {
             Location flash = eye.clone().add(direction.clone().multiply(.65)).subtract(0, .22, 0);
@@ -241,6 +247,27 @@ final class GlockService implements Listener {
         }
         player.swingMainHand();
         publish(player, state, next, Effect.SHOT);
+    }
+
+    private void sendBlockImpact(RayTraceResult hit, Location point) {
+        var block = hit.getHitBlock();
+        var normal = hit.getHitBlockFace();
+        if (block == null || normal == null || !normal.isCartesian() || !block.getType().isOccluding()) {
+            return;
+        }
+        var face = M4A1Impact.Face.valueOf(normal.name());
+        var impact = M4A1Impact.at(block.getX(), block.getY(), block.getZ(), face,
+                point.getX(), point.getY(), point.getZ());
+        if (impact == null) {
+            return;
+        }
+        byte[] bytes = impact.encode();
+        for (Player viewer : block.getWorld().getPlayersSeeingChunk(block.getX() >> 4, block.getZ() >> 4)) {
+            if (viewer.getListeningPluginChannels().contains(M4A1Impact.CHANNEL)
+                    && viewer.getLocation().distanceSquared(point) <= M4A1Impact.RANGE * M4A1Impact.RANGE) {
+                viewer.sendPluginMessage(plugin, M4A1Impact.CHANNEL, bytes);
+            }
+        }
     }
 
     private void feed(Player player, PlayerState state, GlockState gun) {
