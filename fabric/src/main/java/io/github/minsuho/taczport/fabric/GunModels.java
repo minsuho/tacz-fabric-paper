@@ -29,8 +29,15 @@ public final class GunModels {
     }
 
     public static boolean hasM4A1Optic(ItemStack item) {
+        return hasM4A1Attachment(item, GunType.M4A1_OPTIC_ID);
+    }
+
+    public static boolean hasM4A1Stock(ItemStack item) {
+        return hasM4A1Attachment(item, GunType.M4A1_STOCK_ID);
+    }
+
+    private static boolean hasM4A1Attachment(ItemStack item, String id) {
         return matches(item, GunType.M4A1)
-                && item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
-                .strings().contains(GunType.M4A1_OPTIC_ID);
+                && item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings().contains(id);
     }
 }

@@ -172,7 +172,7 @@ final class PaperWorkbench implements Listener {
         }
         Plan plan = plan(menu, storage);
         if (plan.status() == Status.READY) {
-            ItemStack output = recipe.gunType == null ? menu.output : guns.create(recipe.craftGun());
+            ItemStack output = recipe.gunType == null ? menu.output : guns.createCrafted(recipe.craftGun());
             for (int i = 0; i < storage.length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];

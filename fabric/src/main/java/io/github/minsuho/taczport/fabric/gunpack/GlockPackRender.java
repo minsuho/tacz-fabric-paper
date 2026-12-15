@@ -63,6 +63,7 @@ public final class GlockPackRender {
     private static final Map<Integer, View> VIEWS = new HashMap<>();
     private static final Map<GunType, LoadedModel> MODELS = new EnumMap<>(GunType.class);
     private static LoadedOptic optic;
+    private static LoadedStock stock;
 
     private GlockPackRender() {
     }
@@ -81,6 +82,11 @@ public final class GlockPackRender {
                 optic.texture().close();
                 optic = null;
             }
+            if (stock != null) {
+                client.getTextureManager().release(stock.textureId());
+                stock.texture().close();
+                stock = null;
+            }
             GlockPackAudio.clear(client);
         });
     }
@@ -97,6 +103,7 @@ public final class GlockPackRender {
         LoadedModel rifle = MODELS.get(GunType.M4A1);
         if (rifle != null) {
             loadOptic(client, directory, rifle.model());
+            loadStock(client, directory, rifle.model());
         }
     }
 
@@ -131,12 +138,7 @@ public final class GlockPackRender {
         TextureResources texture = null;
         try {
             OpticPackModel loaded = OpticPackModel.read(directory, rifle);
-            try (var stream = new BufferedInputStream(Files.newInputStream(loaded.texture(), LinkOption.NOFOLLOW_LINKS))) {
-                checkPng(stream, loaded.width(), loaded.height(), true);
-                try (NativeImage image = NativeImage.read(stream)) {
-                    texture = TextureResources.from2dImage(() -> "TaCZ external EXP3 albedo", image);
-                }
-            }
+            texture = attachmentTexture(loaded.texture(), loaded.width(), loaded.height(), "TaCZ external EXP3 albedo");
             Identifier textureId = Identifier.parse("taczport:external_exp3_albedo");
             client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
             optic = new LoadedOptic(loaded, textureId, texture);
@@ -147,6 +149,33 @@ public final class GlockPackRender {
                 texture.close();
             }
             LOGGER.warn("Could not load the external EXP3 sight. Using M4A1 iron sights: {}", error.toString());
+        }
+    }
+
+    private static void loadStock(Minecraft client, Path directory, GunPackModel rifle) {
+        TextureResources texture = null;
+        try {
+            var loaded = StockPackModel.read(directory, rifle);
+            texture = attachmentTexture(loaded.texture(), loaded.width(), loaded.height(), "TaCZ external M4A1 stock albedo");
+            Identifier textureId = Identifier.parse("taczport:external_m4a1_stock_albedo");
+            client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
+            stock = new LoadedStock(loaded, textureId, texture);
+            LOGGER.info("Loaded external TaCZ {} on stock_pos; replacing {} built-in bones",
+                    GunType.M4A1_STOCK_ID, loaded.replacedBones().size());
+        } catch (IOException | RuntimeException error) {
+            if (texture != null) {
+                texture.close();
+            }
+            LOGGER.warn("Could not load the external M4A1 stock. Using the built-in stock: {}", error.toString());
+        }
+    }
+
+    private static TextureResources attachmentTexture(Path path, int width, int height, String label) throws IOException {
+        try (var stream = new BufferedInputStream(Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS))) {
+            checkPng(stream, width, height, true);
+            try (NativeImage image = NativeImage.read(stream)) {
+                return TextureResources.from2dImage(() -> label, image);
+            }
         }
     }
 
@@ -216,15 +245,25 @@ public final class GlockPackRender {
     }
 
     public static void extractObserverPose(AvatarRenderState state, boolean offHandEmpty) {
-        View view = VIEWS.get(state.id);
-        GlockObserverPose pose = null;
-        if (view != null && offHandEmpty && !state.isSpectator && !state.isFallFlying
-                && state.swimAmount == 0f && !state.hasPose(net.minecraft.world.entity.Pose.SLEEPING)
-                && GunModels.matches(state.getMainHandItemStack(), view.gunType)) {
-            Pose frame = sample(view, System.nanoTime(), state.mainArm == HumanoidArm.LEFT, state.getMainHandItemStack());
-            pose = new GlockObserverPose(frame, transforms(frame), state);
+        Pose frame = null;
+        if (offHandEmpty && !state.isSpectator && !state.isFallFlying
+                && state.swimAmount == 0f && !state.hasPose(net.minecraft.world.entity.Pose.SLEEPING)) {
+            frame = observerFrame(VIEWS.get(state.id), state.getMainHandItemStack(), state.mainArm == HumanoidArm.LEFT);
         }
-        GlockObserverPose.set(state, pose);
+        GlockObserverPose.set(state, frame == null ? null : new GlockObserverPose(frame, transforms(frame), state));
+    }
+
+    private static Pose observerFrame(View view, ItemStack stack, boolean leftHanded) {
+        if (view != null) {
+            return GunModels.matches(stack, view.gunType) ? sample(view, System.nanoTime(), leftHanded, stack) : null;
+        }
+        // An integrated world shares equipment with guests without publishing the owner's gun state.
+        LoadedModel rifle = MODELS.get(GunType.M4A1);
+        if (rifle == null || !GunModels.hasM4A1Stock(stack)) {
+            return null;
+        }
+        var idle = rifle.model().clips().get(IDLE);
+        return new Pose(rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack), stock);
     }
 
     public static void submitObserver(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector, int light) {
@@ -289,7 +328,7 @@ public final class GlockPackRender {
         }
         boolean muzzle = view.muzzle && SHOOT.equals(view.clip) && now - view.started < MUZZLE_FLASH_NANOS;
         return new Pose(active, view.loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
-                opticFor(stack));
+                opticFor(stack), GunModels.hasM4A1Stock(stack) ? stock : null);
     }
 
     private static float aimProgress(View view, long now) {
@@ -408,6 +447,17 @@ public final class GlockPackRender {
                                   int light, int overlay, boolean mirrored, boolean firstPerson) {
         collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.texture),
                 (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, mirrored));
+        if (frame.stock != null) {
+            StockPackModel attachment = frame.stock.model();
+            Vector3f mount = frame.model.bones().get(attachment.mount()).pivot();
+            poses.pushPose();
+            poses.mulPose(transforms[attachment.mount()]);
+            poses.translate(mount.x, mount.y, mount.z);
+            collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.stock.textureId()),
+                    (pose, vertices) -> attachmentMesh(attachment.parts(), attachment.width(), attachment.height(),
+                            pose, vertices, light, overlay, mirrored));
+            poses.popPose();
+        }
         if (frame.optic != null) {
             OpticPackModel sight = frame.optic.model();
             Vector3f mount = frame.model.bones().get(sight.mount()).pivot();
@@ -415,10 +465,10 @@ public final class GlockPackRender {
             poses.mulPose(transforms[sight.mount()]);
             poses.translate(mount.x, mount.y, mount.z);
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.optic.textureId()),
-                    (pose, vertices) -> opticMesh(sight, sight.body(), pose, vertices, light, overlay, mirrored));
+                    (pose, vertices) -> attachmentMesh(sight.body(), sight.width(), sight.height(), pose, vertices, light, overlay, mirrored));
             if (firstPerson && frame.aim >= RETICLE_AIM_PROGRESS) {
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
-                        (pose, vertices) -> opticMesh(sight, sight.reticle(), pose, vertices, 0xF000F0, overlay, mirrored));
+                        (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(), pose, vertices, 0xF000F0, overlay, mirrored));
             }
             poses.popPose();
         }
@@ -469,7 +519,8 @@ public final class GlockPackRender {
         float height = frame.model.textureHeight();
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
-            if (bone.quads().isEmpty() || (frame.optic != null && bone.ironSight())) {
+            if (bone.quads().isEmpty() || (frame.optic != null && bone.ironSight())
+                    || (frame.stock != null && frame.stock.model().replacedBones().contains(i))) {
                 continue;
             }
             PoseStack.Pose pose = root.copy();
@@ -478,12 +529,12 @@ public final class GlockPackRender {
         }
     }
 
-    private static void opticMesh(OpticPackModel sight, List<OpticPackModel.Part> parts, PoseStack.Pose root,
-                                  VertexConsumer vertices, int light, int overlay, boolean mirrored) {
+    private static void attachmentMesh(List<GunPackModel.Part> parts, int width, int height, PoseStack.Pose root,
+                                       VertexConsumer vertices, int light, int overlay, boolean mirrored) {
         for (var part : parts) {
             PoseStack.Pose pose = root.copy();
             pose.mulPose(part.transform());
-            meshQuads(part.quads(), sight.width(), sight.height(), pose, vertices, light, overlay, mirrored);
+            meshQuads(part.quads(), width, height, pose, vertices, light, overlay, mirrored);
         }
     }
 
@@ -516,7 +567,7 @@ public final class GlockPackRender {
     }
 
     record Pose(GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
-                boolean leftHanded, boolean muzzle, LoadedOptic optic) {
+                boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedStock stock) {
     }
 
     private record Aim(float from, long started) {
@@ -526,6 +577,9 @@ public final class GlockPackRender {
     }
 
     private record LoadedOptic(OpticPackModel model, Identifier textureId, TextureResources texture) {
+    }
+
+    private record LoadedStock(StockPackModel model, Identifier textureId, TextureResources texture) {
     }
 
     private record View(GunType gunType, LoadedModel loaded, Snapshot snapshot, String clip, long started, Aim aim, boolean fed,

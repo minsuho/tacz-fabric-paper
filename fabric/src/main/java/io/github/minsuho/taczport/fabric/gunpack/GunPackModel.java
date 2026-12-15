@@ -253,6 +253,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 List<Quad> quads) {
     }
 
+    record Part(List<Quad> quads, Matrix4f transform) {
+    }
+
     record Quad(Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f normal, float u, float v, float u2, float v2) {
     }
 

@@ -25,6 +25,7 @@ final class GlockSingleplayerItems {
     private static final String AMMO = "taczport_glock_ammo";
     private static final String FIRE_MODE = "taczport_m4a1_fire_mode";
     private static final String OPTIC = "taczport_m4a1_optic";
+    private static final String STOCK = "taczport_m4a1_stock";
     private static final String OPTIC_ITEM = "taczport_m4a1_optic_item";
     private static final String ATTACHMENT = "taczport_attachment";
 
@@ -42,6 +43,19 @@ final class GlockSingleplayerItems {
         item.set(DataComponents.MAX_STACK_SIZE, 1);
         item.set(DataComponents.CUSTOM_NAME, Component.literal(gunType.displayName));
         write(item, state);
+        return item;
+    }
+
+    static ItemStack createCrafted(GlockState state) {
+        ItemStack item = create(state);
+        if (state.gunType() == GunType.M4A1) {
+            CustomData.update(DataComponents.CUSTOM_DATA, item, data -> data.putString(STOCK, GunType.M4A1_STOCK_ID));
+            var model = item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+            var strings = new ArrayList<>(model.strings());
+            strings.add(GunType.M4A1_STOCK_ID);
+            item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
+                    List.copyOf(strings), model.colors()));
+        }
         return item;
     }
 

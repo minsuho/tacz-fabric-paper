@@ -8,6 +8,7 @@ public enum GunType {
     M4A1(3, "m4a1", "tacz:m4a1", "M4A1", "tacz:556x45", 60, 30, 6, 2, 28, 38, 38, 44);
 
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
+    public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
 
     public final int storageTag;
     public final String name;

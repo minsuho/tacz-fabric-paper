@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 record OpticPackModel(Path texture, int width, int height, float zoom, float modelFov, int mount,
-                      GunPackModel.Locator sightView, List<Part> body, List<Part> reticle) {
+                      GunPackModel.Locator sightView, List<GunPackModel.Part> body, List<GunPackModel.Part> reticle) {
     static OpticPackModel read(Path directory, GunPackModel gun) throws IOException {
         Path root = directory.toRealPath();
         JsonObject index = GunPackModel.json(GunPackModel.resource(root, "data", GunType.M4A1_OPTIC_ID,
@@ -43,8 +43,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var locator = new GunPackModel.Locator(sight.getTranslation(new Vector3f()),
                 sight.getNormalizedRotation(new Quaternionf()));
         int reticleRoot = GunPackModel.boneIndex(bones, "division");
-        var body = new ArrayList<Part>();
-        var reticle = new ArrayList<Part>();
+        var body = new ArrayList<GunPackModel.Part>();
+        var reticle = new ArrayList<GunPackModel.Part>();
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             if (bone.quads().isEmpty()) {
@@ -54,7 +54,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             while (parent >= 0 && parent != reticleRoot) {
                 parent = bones.get(parent).parent();
             }
-            (parent == reticleRoot ? reticle : body).add(new Part(bone.quads(), GunPackModel.bindTransform(bones, i)));
+            (parent == reticleRoot ? reticle : body).add(new GunPackModel.Part(bone.quads(), GunPackModel.bindTransform(bones, i)));
         }
         if (body.isEmpty() || reticle.isEmpty()) {
             throw new IllegalArgumentException("Missing optic body or reticle");
@@ -63,6 +63,4 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, List.copyOf(body), List.copyOf(reticle));
     }
 
-    record Part(List<GunPackModel.Quad> quads, Matrix4f transform) {
-    }
 }

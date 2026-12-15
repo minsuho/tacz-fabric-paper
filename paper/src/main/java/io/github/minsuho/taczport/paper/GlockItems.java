@@ -24,6 +24,7 @@ final class GlockItems {
     private static final NamespacedKey AMMO = key("glock_ammo");
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
     private static final NamespacedKey OPTIC = key("m4a1_optic");
+    private static final NamespacedKey STOCK = key("m4a1_stock");
     private static final NamespacedKey OPTIC_ITEM = key("m4a1_optic_item");
     private static final NamespacedKey ATTACHMENT = key("attachment");
 
@@ -35,6 +36,21 @@ final class GlockItems {
         meta.setMaxStackSize(1);
         item.setItemMeta(meta);
         write(item, state);
+        return item;
+    }
+
+    ItemStack createCrafted(GlockState state) {
+        ItemStack item = create(state);
+        if (state.gunType() == GunType.M4A1) {
+            ItemMeta meta = item.getItemMeta();
+            meta.getPersistentDataContainer().set(STOCK, PersistentDataType.STRING, GunType.M4A1_STOCK_ID);
+            var model = meta.getCustomModelDataComponent();
+            var strings = new ArrayList<>(model.getStrings());
+            strings.add(GunType.M4A1_STOCK_ID);
+            model.setStrings(strings);
+            meta.setCustomModelDataComponent(model);
+            item.setItemMeta(meta);
+        }
         return item;
     }
 

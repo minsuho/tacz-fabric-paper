@@ -106,7 +106,7 @@ final class FabricWorkbench extends HopperMenu {
         }
         Plan plan = plan(inventory);
         if (plan.status() == Status.READY) {
-            ItemStack crafted = recipe.gunType == null ? output : GlockSingleplayerItems.create(recipe.craftGun());
+            ItemStack crafted = recipe.gunType == null ? output : GlockSingleplayerItems.createCrafted(recipe.craftGun());
             for (int i = 0; i < plan.take().length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];

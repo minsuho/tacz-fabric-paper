@@ -299,3 +299,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Gun IDs, loaded rounds, and box contents persisted across reconnect or world reopen. Each box returned one stack. Wrong ammunition types, stale or duplicate requests, missing ingredients, and full inventories left the inventory intact. Older ammunition remains loadable and may stack separately when its saved stack limit differs.
 - All 38 shared tests passed. The same Java 21 plugin loaded and passed PDC round trips on Paper 1.21.4. Test code exercised the game menus and requests. Physical keyboard and mouse input and the Paper 1.21.4 crafting screen were untested.
 - Tested Fabric JAR SHA-256: `39988e3c3c31ddfd8d764a351e4804bfce9781ebab008b3ee4ada076072d0b45`. Tested Paper JAR SHA-256: `3bc26e6adc3cab88fba566da009989b44ea5078386b56a94971e716f4a9aabfa`.
+
+## Default stock on crafted M4A1 items
+
+2026-12-15 · Baseline commit `befc70dacb3a6a16357e2f56564f258c31b4db6a`
+
+- Survival crafting on Paper 26.4 and Fabric 26.4 single-player attached `tacz:stock_m4ss` to new M4A1 items. The local gun pack renders it at `stock_pos` and hides the two built-in stock bones when the replacement model and texture load. An older client or a missing stock texture showed the built-in stock. A guest in an integrated world rendered a static pose from the equipped item without receiving ammunition data.
+- Gun IDs, stock, EXP3, loaded ammunition, and automatic mode persisted across a Paper restart or a world reopen. The Paper observer view partly occludes the stock, so the captures were checked alongside geometry and render records.
+- All 38 shared tests passed, and the same Java 21 plugin passed PDC round trips on Paper 1.21.4. Physical input and the Paper 1.21.4 crafting screen were untested.
+- Tested Fabric JAR SHA-256: `c4799bcf37f3067d6917015914ff6d251fe2ac7ecc71c73a3119b7e4c4abf1fa`. Tested Paper JAR SHA-256: `f22c0a3af5e2b4c04f8ad9df7791494cdffc2ece6cccd43c057ca3ceeecfe4c4`.
