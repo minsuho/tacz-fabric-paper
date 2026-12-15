@@ -14,6 +14,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.CustomModelData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,40 +77,48 @@ public final class GunPackIcons {
     }
 
     private static Icon gunIcon(ItemStack stack, Screen screen) {
-        if (stack.getCount() != 1) {
-            return null;
-        }
-        GunType type;
-        if (GunModels.matches(stack, GunType.GLOCK_17)) {
-            type = GunType.GLOCK_17;
-        } else if (GunModels.matches(stack, GunType.DEAGLE)) {
-            type = GunType.DEAGLE;
-        } else if (GunModels.matches(stack, GunType.M4A1)) {
-            type = GunType.M4A1;
-        } else {
+        var type = gunModelType(stack);
+        if (type == null) {
             return null;
         }
         var custom = stack.get(DataComponents.CUSTOM_DATA);
-        if (custom == null) {
-            if (previewData(stack, screen, WorkbenchCrafting.M4A1) == null) {
-                return null;
-            }
-        } else {
-            var data = custom.copyTag();
-            if (data.contains("taczport_glock")) {
-                if (data.getCompoundOrEmpty("taczport_glock").getIntOr("version", 0) != type.storageTag) {
-                    return null;
-                }
-            } else if (data.getCompoundOrEmpty("PublicBukkitValues").getByteArray("taczport:glock_state")
-                    .filter(state -> state.length == PAPER_GUN_STATE_BYTES && state[0] == type.storageTag).isEmpty()) {
-                return null;
-            }
+        if (custom == null ? previewData(stack, screen, WorkbenchCrafting.M4A1) == null
+                : !matchesStoredGunType(custom, type)) {
+            return null;
         }
         return switch (type) {
             case GLOCK_17 -> Icon.GLOCK_17;
             case DEAGLE -> Icon.DEAGLE;
             case M4A1 -> Icon.M4A1;
         };
+    }
+
+    static GunType ownedGunType(ItemStack stack) {
+        var type = gunModelType(stack);
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        return type != null && custom != null && matchesStoredGunType(custom, type) ? type : null;
+    }
+
+    private static GunType gunModelType(ItemStack stack) {
+        if (!stack.is(Items.PAPER) || stack.getCount() != 1) {
+            return null;
+        }
+        if (GunModels.matches(stack, GunType.GLOCK_17)) {
+            return GunType.GLOCK_17;
+        }
+        if (GunModels.matches(stack, GunType.DEAGLE)) {
+            return GunType.DEAGLE;
+        }
+        return GunModels.matches(stack, GunType.M4A1) ? GunType.M4A1 : null;
+    }
+
+    private static boolean matchesStoredGunType(CustomData custom, GunType type) {
+        var data = custom.copyTag();
+        if (data.contains("taczport_glock")) {
+            return data.getCompoundOrEmpty("taczport_glock").getIntOr("version", 0) == type.storageTag;
+        }
+        return data.getCompoundOrEmpty("PublicBukkitValues").getByteArray("taczport:glock_state")
+                .filter(state -> state.length == PAPER_GUN_STATE_BYTES && state[0] == type.storageTag).isPresent();
     }
 
     private static Icon attachmentIcon(ItemStack stack, Screen screen) {

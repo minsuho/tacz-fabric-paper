@@ -352,3 +352,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - The new icons persisted after reconnecting or reopening the world. Removing the Desert Eagle PNG only affected that icon. The previous client and no-pack profile used the standard port icons. This check covered recipe selection and existing inventory items.
 - All 39 shared tests passed. The Paper JAR matched the earlier Paper 1.21.4 PDC test build byte for byte. Physical input was untested.
 - Tested Fabric JAR SHA-256: `65e4b05e904796e4eac30dddf48507f4a13c4fa401357b8aa40e388fc53cfcad`. Tested Paper JAR SHA-256: `8bc4f5ff701a27798f6448e59229fc5d586e13a1e5f825957fa7686e088fbfcf`.
+
+## Default tooltip for equipment with a loaded 3D model
+
+2026-12-15 · Baseline commit `f893feaf817744daaa996d2c8c0d64fd8b62b82c`
+
+- On Paper 26.4, Fabric shortened the three generated default tooltip names when the respective 3D model was ready. With only the 3D texture missing, the Paper fallback label appeared alongside the pack icon. With only the icon missing, the normal name appeared alongside the fallback icon. Fabric single-player kept its existing neutral default names.
+- Anvil names, descriptions, and 31 saved stacks matched in each environment after reconnect or world reopen. A player name identical to the old generated default cannot be distinguished by the current item data.
+- All 39 shared tests passed. The Paper JAR matched the prior Paper 1.21.4 PDC test build byte for byte. Physical input was untested.
+- Tested Fabric JAR SHA-256: `960c9931617fa0b524df514241fa45794277c735bb91a52cb28f4c6e325b3e00`. Tested Paper JAR SHA-256: `8bc4f5ff701a27798f6448e59229fc5d586e13a1e5f825957fa7686e088fbfcf`.

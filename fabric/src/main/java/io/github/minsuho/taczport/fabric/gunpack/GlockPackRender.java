@@ -11,6 +11,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -20,6 +21,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -71,6 +74,7 @@ public final class GlockPackRender {
 
     public static void register() {
         ClientLifecycleEvents.CLIENT_STARTED.register(GlockPackRender::load);
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> updateGunTooltip(stack, lines));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             clear();
             MODELS.values().forEach(loaded -> {
@@ -91,6 +95,22 @@ public final class GlockPackRender {
             GunPackIcons.close(client);
             GlockPackAudio.clear(client);
         });
+    }
+
+    private static void updateGunTooltip(ItemStack stack, List<Component> lines) {
+        if (lines.isEmpty() || !stack.has(DataComponents.CUSTOM_NAME)) {
+            return;
+        }
+        var type = GunPackIcons.ownedGunType(stack);
+        if (type == null || !MODELS.containsKey(type)) {
+            return;
+        }
+        // Existing Paper items store this literal even when the client can render the external model.
+        var defaultName = Component.literal(type.displayName + " (개발용 임시 모델)");
+        if (defaultName.equals(stack.get(DataComponents.CUSTOM_NAME))
+                && stack.getStyledHoverName().equals(lines.getFirst())) {
+            lines.set(0, Component.literal(type.displayName).withStyle(lines.getFirst().getStyle()));
+        }
     }
 
     private static void load(Minecraft client) {
