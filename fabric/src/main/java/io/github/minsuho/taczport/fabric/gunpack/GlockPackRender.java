@@ -59,9 +59,11 @@ public final class GlockPackRender {
     private static final float ARM_LENGTH = 12f;
     private static final float RETICLE_AIM_PROGRESS = .85f;
     private static final Identifier MUZZLE_TEXTURE = Identifier.withDefaultNamespace("textures/particle/flame.png");
-    private static final Identifier M4A1_OBSERVER_FLASH_TEXTURE = Identifier.withDefaultNamespace("textures/particle/spark_5.png");
+    private static final Identifier SPARK_TEXTURE = Identifier.withDefaultNamespace("textures/particle/spark_5.png");
     private static final float M4A1_OBSERVER_FLASH_SECONDS = .045f;
     private static final float M4A1_OBSERVER_FLASH_SCALE = 2.5f;
+    private static final float PISTOL_FLASH_SECONDS = .045f;
+    private static final float PISTOL_FLASH_SCALE = .8f;
     private static final float OBSERVER_SMOKE_RANGE_SQUARED = 16f * 16f;
     private static final float MUZZLE_RADIUS = 1.9f;
     private static final Vector3f[][] MUZZLE_PLANES = {
@@ -299,7 +301,7 @@ public final class GlockPackRender {
             LoadedModel hk = MODELS.get(GunType.HK416D);
             if (hk != null) {
                 var idle = hk.model().clips().get(IDLE);
-                return new Pose(hk.model(), hk.textureId(), idle, idle, 0f, 0f, leftHanded, false, null, null, false);
+                return new Pose(GunType.HK416D, hk.model(), hk.textureId(), idle, idle, 0f, 0f, leftHanded, false, null, null, false);
             }
         }
         LoadedModel rifle = MODELS.get(GunType.M4A1);
@@ -308,7 +310,7 @@ public final class GlockPackRender {
             return null;
         }
         var idle = rifle.model().clips().get(IDLE);
-        return new Pose(rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack),
+        return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack),
                 state == M4A1Stock.M4SS ? stock : null, state == M4A1Stock.EMPTY);
     }
 
@@ -430,7 +432,7 @@ public final class GlockPackRender {
         }
         boolean muzzle = view.muzzle && SHOOT.equals(view.clip) && now - view.started < MUZZLE_FLASH_NANOS;
         var state = GunModels.m4a1Stock(stack);
-        return new Pose(active, view.loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
+        return new Pose(view.gunType, active, view.loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
                 opticFor(stack), state == M4A1Stock.M4SS ? stock : null, state == M4A1Stock.EMPTY);
     }
 
@@ -579,7 +581,9 @@ public final class GlockPackRender {
         if (frame.muzzle && frame.model.muzzleFlash() >= 0) {
             LoadedModel m4a1 = MODELS.get(GunType.M4A1);
             boolean observerFlash = !firstPerson && m4a1 != null && m4a1.model() == frame.model;
-            if (observerFlash && frame.seconds >= M4A1_OBSERVER_FLASH_SECONDS) {
+            boolean pistolFlash = firstPerson && !frame.gunType.hasAutomaticFire();
+            if ((observerFlash && frame.seconds >= M4A1_OBSERVER_FLASH_SECONDS)
+                    || (pistolFlash && frame.seconds >= PISTOL_FLASH_SECONDS)) {
                 return;
             }
             int index = frame.model.muzzleFlash();
@@ -589,8 +593,10 @@ public final class GlockPackRender {
             poses.translate(tip.x, tip.y, tip.z);
             if (observerFlash) {
                 poses.scale(M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE);
+            } else if (pistolFlash) {
+                poses.scale(PISTOL_FLASH_SCALE, PISTOL_FLASH_SCALE, PISTOL_FLASH_SCALE);
             }
-            Identifier texture = observerFlash ? M4A1_OBSERVER_FLASH_TEXTURE : MUZZLE_TEXTURE;
+            Identifier texture = observerFlash || pistolFlash ? SPARK_TEXTURE : MUZZLE_TEXTURE;
             collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(texture),
                     GlockPackRender::muzzleMesh);
             poses.popPose();
@@ -679,7 +685,7 @@ public final class GlockPackRender {
                 .setNormal(pose, normal);
     }
 
-    record Pose(GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
+    record Pose(GunType gunType, GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
                 boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedStock stock, boolean emptyStock) {
     }
 

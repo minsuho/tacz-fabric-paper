@@ -35,6 +35,7 @@ import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -326,7 +327,9 @@ public final class GlockSingleplayer {
             }
         }
         Vec3 flash = eye.add(direction.scale(.65)).add(0, -.22, 0);
-        if (canUseMuzzle(player, GunPayload.CHANNELS.get(gun.gunType()))) {
+        var channels = GunPayload.CHANNELS.get(gun.gunType());
+        var muzzle = channels == null ? GunPayload.GLOCK_MUZZLE : channels.muzzle();
+        if (canUseMuzzle(player, muzzle)) {
             for (ServerPlayer other : level.players()) {
                 if (other != player) {
                     level.sendParticles(other, ParticleTypes.FLAME, false, false,
@@ -360,10 +363,10 @@ public final class GlockSingleplayer {
         }
     }
 
-    private static boolean canUseMuzzle(ServerPlayer player, GunPayload.Channels channels) {
-        return channels != null && channels.muzzle() != null
+    private static boolean canUseMuzzle(ServerPlayer player, CustomPacketPayload.Type<GunPayload> muzzle) {
+        return muzzle != null
                 && player.getOffhandItem().isEmpty() && !player.isFallFlying() && !player.isSwimming() && !player.isSleeping()
-                && ServerPlayNetworking.canSend(player, channels.muzzle());
+                && ServerPlayNetworking.canSend(player, muzzle);
     }
 
     private void publish(ServerPlayer player, GlockState gun, Effect effect, AudioCue cue) {
@@ -381,7 +384,7 @@ public final class GlockSingleplayer {
                 return;
             }
             boolean audio = cue != null && ServerPlayNetworking.canSend(player, channels.audio());
-            boolean muzzle = effect == Effect.SHOT && canUseMuzzle(player, channels);
+            boolean muzzle = effect == Effect.SHOT && canUseMuzzle(player, channels.muzzle());
             var channel = muzzle ? channels.muzzle() : audio ? channels.audio() : channels.state();
             ServerPlayNetworking.send(player, new GunPayload(channel, new AudioState(snapshot, muzzle && !audio ? null : cue)));
             if (b93r) {
@@ -391,6 +394,13 @@ public final class GlockSingleplayer {
                 return;
             }
             ownerPlaysAudio = audio;
+        } else if (hasGun && effect == Effect.SHOT && canUseMuzzle(player, GunPayload.GLOCK_MUZZLE)) {
+            ownerPlaysAudio = cue != null && ServerPlayNetworking.canSend(player, GlockAudioPayload.TYPE);
+            ServerPlayNetworking.send(player,
+                    new GunPayload(GunPayload.GLOCK_MUZZLE, new AudioState(snapshot, ownerPlaysAudio ? cue : null)));
+            if (ownerPlaysAudio) {
+                return;
+            }
         } else if (hasGun && cue != null && ServerPlayNetworking.canSend(player, GlockAudioPayload.TYPE)) {
             ServerPlayNetworking.send(player, new GlockAudioPayload(new AudioState(snapshot, cue)));
             return;

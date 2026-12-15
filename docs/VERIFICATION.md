@@ -474,3 +474,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Three B93R bursts on Paper produced nine accepted shots and nine casings. A slot switch after the first accepted shot left one shot and one casing. Leaving the world cleared the active casings. The observer and no-pack profiles used their existing effects, and both earlier gun implementations passed casing checks.
 - All 55 shared tests passed. The Paper JAR matched the earlier Paper 1.21.4 test build byte for byte. Physical input was untested.
 - Tested Fabric JAR SHA-256: `0756cf0826e3e76edc74f0fcbc1f46b2a1bfc30931afa713b1abf930d37661ed`. Tested Paper JAR SHA-256: `0812ab9eba6f6ffc9a84f19649e05f8d23d860922054bdb621f79796de87ecbd`.
+
+## First-person muzzle flash alignment for the three pistols
+
+2026-12-15 · Baseline commit `fa462abd8689bcd591a20442ed3420234f2ed25f`
+
+- On Paper 26.4 and Fabric single-player, the first-person Glock 17, Desert Eagle, and B93R flash followed each local model's muzzle. The Paper shooter received 10 muzzle effects for 10 accepted shots and no duplicate world flames. A B93R burst was checked across three consecutive frames.
+- Separate observers retained their existing effects. A missing pack, missing muzzle bone, or previous Fabric client used its existing fallback. The port uses a vanilla spark and its shape and brightness differ from the recorded upstream flash.
+- All 55 shared tests passed. The same Java 21 Paper plugin loaded and passed PDC checks on Paper 1.21.4. Physical input and camera switching were untested.
+- Tested Fabric JAR SHA-256: `04c1d5ffdebc15fcd98d748a334a82923fe13a02c61a1b955f84e54000360a99`. Tested Paper JAR SHA-256: `e2a0c0f393749f4cdf5d91ea31ac6df73fc20e8a07ad9bd237c559d3b3891ef4`.

@@ -15,13 +15,15 @@ public final class GlockProtocol {
     public static final String AUDIO_STATE_CHANNEL = PortProtocol.NAMESPACE + ":glock_audio_state";
     public static final String DEAGLE_STATE_CHANNEL = PortProtocol.NAMESPACE + ":deagle_state";
     public static final String DEAGLE_AUDIO_CHANNEL = PortProtocol.NAMESPACE + ":deagle_audio_state";
+    public static final String GLOCK_MUZZLE_SHOT_CHANNEL = PortProtocol.NAMESPACE + ":glock_muzzle_shot";
+    public static final String DEAGLE_MUZZLE_SHOT_CHANNEL = PortProtocol.NAMESPACE + ":deagle_muzzle_shot";
     public static final String M4A1_MUZZLE_SHOT_CHANNEL = PortProtocol.NAMESPACE + ":m4a1_muzzle_shot";
     public static final String HK416D_STATE_CHANNEL = PortProtocol.NAMESPACE + ":hk416d_state";
     public static final String B93R_STATE_CHANNEL = PortProtocol.NAMESPACE + ":b93r_state";
     // The existing mode payload describes the currently equipped item by its equipment number.
     public static final String M4A1_MODE_CHANNEL = PortProtocol.NAMESPACE + ":m4a1_mode";
     public static final Map<GunType, GunChannels> GUN_CHANNELS = Map.of(
-            GunType.DEAGLE, new GunChannels(DEAGLE_STATE_CHANNEL, DEAGLE_AUDIO_CHANNEL, null),
+            GunType.DEAGLE, new GunChannels(DEAGLE_STATE_CHANNEL, DEAGLE_AUDIO_CHANNEL, DEAGLE_MUZZLE_SHOT_CHANNEL),
             GunType.M4A1, new GunChannels(PortProtocol.NAMESPACE + ":m4a1_state",
                     PortProtocol.NAMESPACE + ":m4a1_audio_state", M4A1_MUZZLE_SHOT_CHANNEL),
             GunType.HK416D, new GunChannels(HK416D_STATE_CHANNEL, PortProtocol.NAMESPACE + ":hk416d_audio_state",

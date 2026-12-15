@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.EntityHitResult;
@@ -70,14 +71,14 @@ public final class GlockClient {
                 ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M4A1ImpactPayload.TYPE,
                         (payload, context) -> M4A1ImpactParticle.show(context.client(), payload.impact()));
             }
+            if (GlockPackRender.hasMuzzle(GunType.GLOCK_17)) {
+                ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GunPayload.GLOCK_MUZZLE,
+                        (payload, context) -> onMuzzleShot(context.client(), GunType.GLOCK_17, payload.state()));
+            }
             PortPayloads.GunPayload.CHANNELS.forEach((gunType, channels) -> {
                 if (channels.muzzle() != null && GlockPackRender.hasMuzzle(gunType)) {
-                    ClientPlayNetworking.registerGlobalReceiver(channels.muzzle(), (payload, context) -> {
-                        var packet = payload.state();
-                        if (packet != null && packet.snapshot().equipped() && packet.snapshot().effect() == Effect.SHOT) {
-                            onState(context.client(), gunType, packet.snapshot(), packet.cue(), packet.cue() != null, true);
-                        }
-                    });
+                    ClientPlayNetworking.registerGlobalReceiver(channels.muzzle(),
+                            (payload, context) -> onMuzzleShot(context.client(), gunType, payload.state()));
                 }
                 if (GlockPackAudio.isReady(gunType)) {
                     ClientPlayNetworking.registerGlobalReceiver(channels.audio(),
@@ -186,6 +187,34 @@ public final class GlockClient {
             nextAim = ticks + 4;
             send(held ? Action.AIM : Action.LOWER);
         }
+    }
+
+    private void onMuzzleShot(Minecraft client, GunType gunType, AudioState packet) {
+        if (packet == null || !packet.snapshot().equipped() || packet.snapshot().effect() != Effect.SHOT) {
+            return;
+        }
+        Snapshot snapshot = packet.snapshot();
+        boolean showMuzzle = true;
+        if (!gunType.hasFireSelector()) {
+            var player = client.player;
+            if (player == null || client.level == null || player.getId() != snapshot.entityId()
+                    || !snapshot.session().equals(session)) {
+                return;
+            }
+            showMuzzle = client.options.getCameraType().isFirstPerson() && client.getCameraEntity() == player
+                    && GunModels.matches(player.getMainHandItem(), gunType);
+            if (!showMuzzle) {
+                var flash = player.getEyePosition().add(player.getLookAngle().scale(.65)).add(0, -.22, 0);
+                var random = player.getRandom();
+                for (int i = 0; i < 3; i++) {
+                    client.level.addParticle(ParticleTypes.FLAME,
+                            flash.x + random.nextGaussian() * .04, flash.y + random.nextGaussian() * .04,
+                            flash.z + random.nextGaussian() * .04, random.nextGaussian() * .01,
+                            random.nextGaussian() * .01, random.nextGaussian() * .01);
+                }
+            }
+        }
+        onState(client, gunType, snapshot, packet.cue(), packet.cue() != null, showMuzzle);
     }
 
     private void onGunState(Minecraft client, GunType gunType, AudioState audio, boolean playSound) {
