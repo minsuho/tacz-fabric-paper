@@ -411,3 +411,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Survival crafting, duplicate requests, semi fire, one and two rounds remaining, slot cancellation and box-fed reloading passed on Paper 26.4 and Fabric single-player. Reloads drew 20 loose 9mm rounds and then 40 from an existing 9mm box. After restart/reopen, B93R was still 18+1 in burst with the same ID. The four previous guns retained their IDs, loaded counts and modes. Paper and integrated-world spectators received the matching 20 and 41 shot events during their capture runs.
 - Previous Fabric with the new Paper plugin and new Fabric with the previous Paper plugin retained the four previous gun choices. The previous Paper server saved and preserved the B93R's ID, rounds and mode. New Fabric without a local pack showed the crossbow fallback and processed a three-shot burst. The same Java 21 Paper plugin round-tripped B93R PDC on Paper 1.21.4. All 53 shared tests passed.
 - Fabric SHA-256 `c72105709121d29b1577b3ed147196fc26e80d272d0d2e7b0f44ca19bfd5fc5c`. Paper SHA-256 `082a95758f55ba90d5fb29ed2270ac62caa3013ea6cb1a23b0c88dd4dee5a3c8`.
+
+## Ammunition icon size and stack counts
+
+2026-12-15 · Baseline commit `db2302e9a894464e75e9cbd67eb5fcb82010f7b1`
+
+- Ammunition uses a 16×16 GUI icon at every stack size. For stacks larger than one, the art is drawn two GUI pixels higher to leave room for the regular item count. The pinned upstream 16×16 size was checked against source.
+- Paper 26.4 and Fabric single-player screenshots at GUI scales 2 and 3 covered the hotbar, inventory, and workbench previews. Normal items, guns, and attachments matched the baseline in the compared inventory regions. Missing icons still fell back independently.
+- All 53 shared tests passed. The Paper JAR was byte-identical to the previous build. Physical input and a matched upstream game capture were untested.
+- Tested Fabric JAR SHA-256: `229b4041cfae363ff8de4c7543fc144ce1277c89ba36e487775281ef30be95ee`. Tested Paper JAR SHA-256: `082a95758f55ba90d5fb29ed2270ac62caa3013ea6cb1a23b0c88dd4dee5a3c8`.
