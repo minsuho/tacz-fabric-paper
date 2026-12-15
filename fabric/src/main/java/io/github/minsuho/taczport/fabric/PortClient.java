@@ -2,6 +2,8 @@ package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.fabric.PortPayloads.HelloPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
+import io.github.minsuho.taczport.fabric.gunpack.GunWorkbenchPackModel;
+import io.github.minsuho.taczport.fabric.gunpack.WorkbenchRenderData;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
@@ -11,6 +13,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,6 +36,15 @@ public final class PortClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        GunWorkbenchPackModel.register();
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.WorkbenchVisualPayload.TYPE, (payload, context) -> {
+            var visual = payload.visual();
+            var level = context.client().level;
+            if (level != null && level.getBlockEntity(new BlockPos(visual.x(), visual.y(), visual.z()))
+                    instanceof BarrelBlockEntity barrel) {
+                ((WorkbenchRenderData) barrel).taczport$setGunWorkbench(visual.gunWorkbench());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(WelcomePayload.TYPE,
                 (payload, context) -> onWelcome(context.client().getConnection(), payload.welcome()));
         ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> reset(listener));

@@ -202,7 +202,7 @@ public final class GlockPackRender {
         }
     }
 
-    private static int checkPng(BufferedInputStream stream, int width, int height, boolean allowScaledAtlas) throws IOException {
+    static int checkPng(BufferedInputStream stream, int width, int height, boolean allowScaledAtlas) throws IOException {
         stream.mark(24);
         byte[] bytes = stream.readNBytes(24);
         stream.reset();

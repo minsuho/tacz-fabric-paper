@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.CraftClick;
+import io.github.minsuho.taczport.protocol.WorkbenchVisual;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -17,6 +18,18 @@ import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
+    }
+
+    record WorkbenchVisualPayload(WorkbenchVisual visual) implements CustomPacketPayload {
+        static final Type<WorkbenchVisualPayload> TYPE = new Type<>(Identifier.parse(WorkbenchVisual.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, WorkbenchVisualPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.visual().encode()),
+                buffer -> new WorkbenchVisualPayload(WorkbenchVisual.decode(readBytes(buffer, WorkbenchVisual.BYTES))));
+
+        @Override
+        public Type<WorkbenchVisualPayload> type() {
+            return TYPE;
+        }
     }
 
     record CraftClickPayload(CraftClick request) implements CustomPacketPayload {

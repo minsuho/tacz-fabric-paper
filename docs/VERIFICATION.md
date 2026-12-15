@@ -361,3 +361,12 @@ Fabric reads the fixed TaCZ 1.2.0 hotfix Glock 17 from the `data/tacz` and `asse
 - Anvil names, descriptions, and 31 saved stacks matched in each environment after reconnect or world reopen. A player name identical to the old generated default cannot be distinguished by the current item data.
 - All 39 shared tests passed. The Paper JAR matched the prior Paper 1.21.4 PDC test build byte for byte. Physical input was untested.
 - Tested Fabric JAR SHA-256: `960c9931617fa0b524df514241fa45794277c735bb91a52cb28f4c6e325b3e00`. Tested Paper JAR SHA-256: `8bc4f5ff701a27798f6448e59229fc5d586e13a1e5f825957fa7686e088fbfcf`.
+
+## Gun workbench model in the world
+
+2026-12-15 · Baseline commit `516edfdf512884437201ec0f66f9711ac0ef77da`
+
+- Paper 26.4 and Fabric 26.4 single-player displayed the local gun workbench model at an existing workbench. An ordinary barrel with the same visible name retained its appearance and inventory. The original model proportions were preserved within the existing one-block footprint.
+- Breaking the workbench dropped one item. Placing it elsewhere, retracking its chunk, and restarting the world preserved its model and menu. Older Fabric and clients without the pack could still use the barrel appearance and menu. A vanilla client opened the menu through a test event. Crafting requests use the existing Fabric channel.
+- All 41 shared tests passed. The same Java 21 plugin loaded on Paper 1.21.4 and passed PDC and workbench restart checks. Physical input was untested.
+- Tested Fabric JAR SHA-256: `c10f79e11d3f774a5671d5937fbaf6158a28f686ba884e4d4cb1529d439eda15`. Tested Paper JAR SHA-256: `bf43d6483d13b5a4b1b4f0f680db0573d4824437889634dabf7a86ec3909b9f2`.

@@ -1,13 +1,16 @@
 package io.github.minsuho.taczport.paper;
 
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
 import io.github.minsuho.taczport.gun.WorkbenchSelection;
 import io.github.minsuho.taczport.protocol.CraftClick;
+import io.github.minsuho.taczport.protocol.WorkbenchVisual;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -22,11 +25,13 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerRegisterChannelEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -53,6 +58,7 @@ final class PaperWorkbench implements Listener {
     }
 
     void register() {
+        Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, WorkbenchVisual.CHANNEL);
         var workbench = benchRecipe(WorkbenchCrafting.EXP3).shape("GCG", "G G", "IBI");
         List<Material> glass = Arrays.stream(Material.values()).filter(m -> m.isItem() && !m.isLegacy())
                 .filter(m -> WorkbenchCrafting.Material.of(m.getKey().toString()) == WorkbenchCrafting.Material.GLASS).toList();
@@ -89,6 +95,7 @@ final class PaperWorkbench implements Listener {
     }
 
     void unregister() {
+        Bukkit.getMessenger().unregisterOutgoingPluginChannel(plugin, WorkbenchVisual.CHANNEL);
         recipes.forEach(Bukkit::removeRecipe);
         recipes.clear();
         openMenus.clear();
@@ -117,6 +124,9 @@ final class PaperWorkbench implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
+        if (recipeAt(event.getBlock()) == WorkbenchCrafting.M4A1) {
+            updateAppearanceAfterChange(event.getBlock());
+        }
         Set<Menu> menus = openMenus.remove(event.getBlock());
         if (menus == null) {
             return;
@@ -125,6 +135,61 @@ final class PaperWorkbench implements Listener {
         for (Menu menu : menus) {
             List.copyOf(menu.inventory.getViewers()).forEach(HumanEntity::closeInventory);
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (event.getBlockPlaced().getType() == Material.BARREL) {
+            updateAppearanceAfterChange(event.getBlockPlaced());
+        }
+    }
+
+    @EventHandler
+    public void onChunkSent(PlayerChunkLoadEvent event) {
+        if (supportsAppearance(event.getPlayer())) {
+            sendChunkAppearance(event.getPlayer(), event.getChunk());
+        }
+    }
+
+    @EventHandler
+    public void onAppearanceChannel(PlayerRegisterChannelEvent event) {
+        if (WorkbenchVisual.CHANNEL.equals(event.getChannel())) {
+            var player = event.getPlayer();
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (player.isOnline() && supportsAppearance(player)) {
+                    player.getSentChunks().forEach(chunk -> sendChunkAppearance(player, chunk));
+                }
+            });
+        }
+    }
+
+    private void updateAppearanceAfterChange(Block block) {
+        // The client must receive the vanilla block update before the marker.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)) {
+                return;
+            }
+            var visual = new WorkbenchVisual(block.getX(), block.getY(), block.getZ(),
+                    recipeAt(block) == WorkbenchCrafting.M4A1);
+            for (var viewer : block.getChunk().getPlayersSeeingChunk()) {
+                if (supportsAppearance(viewer)) {
+                    viewer.sendPluginMessage(plugin, WorkbenchVisual.CHANNEL, visual.encode());
+                }
+            }
+        });
+    }
+
+    private void sendChunkAppearance(Player player, Chunk chunk) {
+        for (var state : chunk.getTileEntities(block -> block.getType() == Material.BARREL, false)) {
+            if (state instanceof Barrel barrel && recipeFor(barrel) == WorkbenchCrafting.M4A1) {
+                var visual = new WorkbenchVisual(state.getX(), state.getY(), state.getZ(), true);
+                player.sendPluginMessage(plugin, WorkbenchVisual.CHANNEL, visual.encode());
+            }
+        }
+    }
+
+    private static boolean supportsAppearance(Player player) {
+        return player.getListeningPluginChannels().contains(WorkbenchVisual.CHANNEL);
     }
 
     @EventHandler
@@ -240,7 +305,11 @@ final class PaperWorkbench implements Listener {
 
     private static WorkbenchCrafting recipeAt(Block block) {
         return block.getType() == Material.BARREL && block.getState() instanceof Barrel barrel
-                && barrel.customName() instanceof TranslatableComponent name ? WorkbenchCrafting.forBench(name.key()) : null;
+                ? recipeFor(barrel) : null;
+    }
+
+    private static WorkbenchCrafting recipeFor(Barrel barrel) {
+        return barrel.customName() instanceof TranslatableComponent name ? WorkbenchCrafting.forBench(name.key()) : null;
     }
 
     private static boolean canUse(Player player, Block block) {
