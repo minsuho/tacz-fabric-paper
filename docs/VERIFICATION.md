@@ -510,3 +510,12 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - The same item ID and attachment were restored after reconnecting or reopening the world. The Paper observer view used a test invisibility effect to expose the attachment and the first-person view was checked against render logs. A missing stock texture, previous Fabric, and no pack used the applicable existing fallback.
 - All 55 shared tests passed. The same Java 21 Paper plugin loaded on Paper 1.21.4 and passed ItemStack/PDC tests. Physical input and the 1.21.4 crafting menu were untested.
 - Tested Fabric JAR SHA-256: `8cb6e35da1a569f1a2cc16c21259c33c21afb515a80a95f7527d0a5d0a27b1fe`. Tested Paper JAR SHA-256: `30b9bf9d2775ecc257dbd1d313292621e9d71be8f9ed3739739f5ed3d7877b89`.
+
+## HK416D stock removal and reinstallation
+
+2026-12-15 · baseline commit `8388f64a4b667f4e1661030bc06797bb32396f25`
+
+- A non-operator on Paper 26.4 and a survival player in Fabric 26.4 singleplayer each removed one factory stock from the HK416D. After reinstalling and removing a renamed stock, its name, lore and custom tag were preserved. Reconnecting and reopening the world preserved the saved equipment and inventory.
+- A full inventory, an incompatible part, and duplicate or stale menu requests left the items and attachment state intact. Paper and LAN observers saw the stock attach and detach. The earlier Fabric build retained its existing official stock rendering. Pack-free and vanilla clients showed the fallback item.
+- All 57 common tests passed. The same Java 21 plugin JAR passed PDC round trips on Paper 1.21.4. The game tests used internal requests. Physical keyboard and mouse input and the Paper 1.21.4 refit screen remain unverified.
+- Tested Fabric JAR SHA-256: `894cfc7d9f0a4916412b175a783dda3c5fdcbaa2461c8c3f240714126781f9c0`. Tested Paper JAR SHA-256: `56c5697566c1e9982960a21ffd2cb8286a42b86bf96da174cb62b38a3527e3b4`.

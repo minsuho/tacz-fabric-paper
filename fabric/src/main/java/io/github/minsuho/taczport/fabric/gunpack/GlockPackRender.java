@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.gun.GunType;
-import io.github.minsuho.taczport.gun.M4A1Stock;
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
@@ -318,7 +318,7 @@ public final class GlockPackRender {
         }
         var idle = rifle.model().clips().get(IDLE);
         return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack),
-                state == M4A1Stock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == M4A1Stock.EMPTY);
+                state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == RifleStock.EMPTY);
     }
 
     private static LoadedStock hkStockFor(ItemStack stack) {
@@ -444,9 +444,9 @@ public final class GlockPackRender {
         boolean muzzle = view.muzzle && SHOOT.equals(view.clip) && now - view.started < MUZZLE_FLASH_NANOS;
         var state = GunModels.m4a1Stock(stack);
         LoadedStock stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
-                : state == M4A1Stock.M4SS ? STOCKS.get(GunType.M4A1) : null;
+                : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null;
         return new Pose(view.gunType, active, view.loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
-                opticFor(stack), stock, state == M4A1Stock.EMPTY);
+                opticFor(stack), stock, state == RifleStock.EMPTY);
     }
 
     private static float aimProgress(View view, long now) {

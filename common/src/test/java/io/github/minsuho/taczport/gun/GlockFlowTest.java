@@ -281,19 +281,46 @@ class GlockFlowTest {
     @Test
     void refitAcceptsOnlyOneExchangeForTheIdentifiedRifleAndSlot() {
         var rifle = new GlockState(id, 11, true, GunType.M4A1, FireMode.SEMI);
-        var session = new RefitSession(4, rifle, M4A1Stock.M4SS);
-        assertTrue(session.accepts(4, rifle, M4A1Stock.M4SS));
-        assertFalse(session.accepts(4, rifle, M4A1Stock.EMPTY));
-        assertFalse(session.accepts(4, rifle, M4A1Stock.OEM));
-        assertFalse(session.accepts(3, rifle, M4A1Stock.M4SS));
-        assertFalse(session.accepts(4, GunType.M4A1.newItem(), M4A1Stock.M4SS));
-        assertFalse(session.accepts(4, rifle.withOptic(true), M4A1Stock.M4SS));
+        var session = new RefitSession(4, rifle, RifleStock.M4SS);
+        assertTrue(session.accepts(4, rifle, RifleStock.M4SS));
+        assertFalse(session.accepts(4, rifle, RifleStock.EMPTY));
+        assertFalse(session.accepts(4, rifle, RifleStock.OEM));
+        assertFalse(session.accepts(3, rifle, RifleStock.M4SS));
+        assertFalse(session.accepts(4, GunType.M4A1.newItem(), RifleStock.M4SS));
+        assertFalse(session.accepts(4, rifle.withOptic(true), RifleStock.M4SS));
         session.used();
-        assertFalse(session.accepts(4, rifle, M4A1Stock.M4SS));
-        assertFalse(session.accepts(4, rifle.withOptic(true), M4A1Stock.M4SS));
+        assertFalse(session.accepts(4, rifle, RifleStock.M4SS));
+        assertFalse(session.accepts(4, rifle.withOptic(true), RifleStock.M4SS));
         assertTrue(session.sameGun(4, rifle.withOptic(true)));
         session.invalidate();
         assertFalse(session.sameGun(4, rifle.withOptic(true)));
+    }
+
+    @Test
+    void hk416dStockRecoversLegacyIdAndRejectsForeignOrOrphanedData() {
+        assertEquals(RifleStock.HK_SLIM_LINE, RifleStock.readState(GunType.HK416D, GunType.HK416D_STOCK_ID, false));
+        assertEquals(RifleStock.HK_SLIM_LINE, RifleStock.readState(GunType.HK416D, GunType.HK416D_STOCK_ID, true));
+        assertEquals(RifleStock.EMPTY, RifleStock.readState(GunType.HK416D, null, false));
+        assertNull(RifleStock.readState(GunType.HK416D, null, true));
+        assertNull(RifleStock.readState(GunType.HK416D, GunType.M4A1_STOCK_ID, false));
+        assertNull(RifleStock.readState(GunType.HK416D, RifleStock.OEM.id, false));
+        assertEquals(RifleStock.OEM, RifleStock.readState(GunType.M4A1, null, false));
+        assertEquals(RifleStock.EMPTY, RifleStock.readState(GunType.M4A1, RifleStock.EMPTY.id, false));
+        assertEquals(RifleStock.M4SS, RifleStock.readState(GunType.M4A1, GunType.M4A1_STOCK_ID, true));
+        assertNull(RifleStock.readState(GunType.M4A1, GunType.HK416D_STOCK_ID, false));
+    }
+
+    @Test
+    void refitSessionKeepsHk416dGunTypeAndSelectedSlot() {
+        var hk = new GlockState(id, 11, true, GunType.HK416D, FireMode.SEMI);
+        var m4 = new GlockState(id, 11, true, GunType.M4A1, FireMode.SEMI);
+        var session = new RefitSession(4, hk, RifleStock.HK_SLIM_LINE);
+        assertTrue(session.accepts(4, hk, RifleStock.HK_SLIM_LINE));
+        assertFalse(session.accepts(4, hk, RifleStock.EMPTY));
+        assertFalse(session.sameGun(4, m4));
+        assertFalse(session.sameGun(3, hk));
+        session.used();
+        assertFalse(session.accepts(4, hk, RifleStock.HK_SLIM_LINE));
     }
 
     @Test

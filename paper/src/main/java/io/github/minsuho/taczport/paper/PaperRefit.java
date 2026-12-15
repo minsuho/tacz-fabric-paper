@@ -2,7 +2,7 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
-import io.github.minsuho.taczport.gun.M4A1Stock;
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import net.kyori.adventure.text.Component;
@@ -34,12 +34,12 @@ final class PaperRefit implements Listener {
 
     void open(Player player) {
         GlockState gun = held(player);
-        if (gun == null || gun.gunType() != GunType.M4A1) {
-            player.sendMessage("주 손에 M4A1이 있어야 합니다.");
+        if (gun == null || RifleStock.supportedPart(gun.gunType()) == null) {
+            player.sendMessage("주 손에 M4A1 또는 HK416D가 있어야 합니다.");
             return;
         }
         var inventory = player.getInventory();
-        var holder = new Menu(new RefitSession(inventory.getHeldItemSlot(), gun, items.stockState(inventory.getItemInMainHand())));
+        var holder = new Menu(new RefitSession(inventory.getHeldItemSlot(), gun, items.stockState(inventory.getItemInMainHand(), gun.gunType())), gun.gunType());
         for (int i = 0; i < holder.inventory.getSize(); i++) {
             holder.inventory.setItem(i, tile(Material.GRAY_STAINED_GLASS_PANE, Component.empty()));
         }
@@ -49,18 +49,21 @@ final class PaperRefit implements Listener {
 
     private void updateSlots(Menu holder, Player player, GlockState gun) {
         var held = player.getInventory().getItemInMainHand();
-        var state = items.stockState(held);
-        ItemStack stock = state == M4A1Stock.M4SS ? items.installedStock(held) : null;
+        var state = items.stockState(held, gun.gunType());
+        boolean m4a1 = gun.gunType() == GunType.M4A1;
+        ItemStack stock = state != null && state.itemName != null
+                ? items.installedStock(held, gun.gunType(), state) : null;
         if (stock != null) {
             addHint(stock, "클릭하여 개머리판 해제");
-        } else if (state == M4A1Stock.OEM) {
+        } else if (state == RifleStock.OEM) {
             stock = tile(Material.GRAY_STAINED_GLASS_PANE, Component.text("가상 OEM 개머리판"));
             addHint(stock, "클릭하여 비우기");
         } else {
             stock = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE, Component.text(
-                    state == M4A1Stock.EMPTY ? "개머리판 슬롯" : M4A1Stock.INVALID));
-            if (state == M4A1Stock.EMPTY) {
-                addHint(stock, "클릭하여 가상 OEM 장착 · 인벤토리의 개머리판도 장착 가능");
+                    state == RifleStock.EMPTY ? "개머리판 슬롯" : RifleStock.INVALID));
+            if (state == RifleStock.EMPTY) {
+                addHint(stock, m4a1 ? "클릭하여 가상 OEM 장착 · 인벤토리의 개머리판도 장착 가능"
+                        : RefitSession.HK_STOCK_HINT);
             }
         }
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
@@ -69,7 +72,7 @@ final class PaperRefit implements Listener {
             addHint(optic, "클릭하여 EXP3 해제");
         } else {
             optic = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE, Component.text(
-                    gun.optic() ? "저장된 EXP3를 읽을 수 없습니다." : RefitSession.EMPTY_SLOT));
+                    m4a1 ? (gun.optic() ? "저장된 EXP3를 읽을 수 없습니다." : RefitSession.EMPTY_SLOT) : RefitSession.NO_OPTIC));
         }
         var meta = optic.getItemMeta();
         var model = meta.getCustomModelDataComponent();
@@ -103,12 +106,15 @@ final class PaperRefit implements Listener {
         }
         var inventory = player.getInventory();
         GlockState gun = held(player);
-        var stock = items.stockState(inventory.getItemInMainHand());
+        if (gun == null) {
+            return;
+        }
+        var stock = items.stockState(inventory.getItemInMainHand(), gun.gunType());
         if (!menu.session.accepts(inventory.getHeldItemSlot(), gun, stock)) {
             return;
         }
         if (request.slot() == RefitSession.STOCK_SLOT || (gun.optic() && request.slot() == RefitSession.OPTIC_SLOT)) {
-            String error = request.slot() == RefitSession.STOCK_SLOT ? items.changeStock(inventory, stock)
+            String error = request.slot() == RefitSession.STOCK_SLOT ? items.changeStock(inventory, gun.gunType(), stock)
                     : items.removeOptic(inventory, gun);
             if (error != null) {
                 player.sendActionBar(Component.text(error));
@@ -117,14 +123,14 @@ final class PaperRefit implements Listener {
         } else {
             int slot = view.convertSlot(request.slot());
             if (request.slot() < view.getTopInventory().getSize() || slot < 0 || slot >= 36
-                    || (!items.installOptic(inventory, gun, slot) && !items.installStock(inventory, stock, slot))) {
+                    || (!(gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot)) && !items.installStock(inventory, gun.gunType(), stock, slot))) {
                 return;
             }
         }
         menu.session.used();
         ItemStack updated = inventory.getItemInMainHand();
         GlockState state = items.read(updated);
-        menu.session = new RefitSession(inventory.getHeldItemSlot(), state, items.stockState(updated));
+        menu.session = new RefitSession(inventory.getHeldItemSlot(), state, items.stockState(updated, state.gunType()));
         updateSlots(menu, player, state);
     }
 
@@ -165,9 +171,9 @@ final class PaperRefit implements Listener {
         RefitSession session;
         final Inventory inventory;
 
-        Menu(RefitSession session) {
+        Menu(RefitSession session, GunType gunType) {
             this.session = session;
-            inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(RefitSession.TITLE));
+            inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(gunType.displayName + " · 개조"));
         }
 
         @Override

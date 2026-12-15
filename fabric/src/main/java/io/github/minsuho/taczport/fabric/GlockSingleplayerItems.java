@@ -4,7 +4,7 @@ import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
-import io.github.minsuho.taczport.gun.M4A1Stock;
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.RefitSession;
 import net.minecraft.core.component.DataComponents;
@@ -31,6 +31,7 @@ final class GlockSingleplayerItems {
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
     private static final String HK416D_STOCK = "taczport_hk416d_stock";
+    private static final String HK416D_STOCK_ITEM = "taczport_hk416d_stock_item";
     private static final String OPTIC_ITEM = "taczport_m4a1_optic_item";
     private static final String ATTACHMENT = "taczport_attachment";
 
@@ -58,11 +59,9 @@ final class GlockSingleplayerItems {
     static ItemStack createCrafted(GlockState state) {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
-            writeStock(item, M4A1Stock.M4SS, null);
+            writeStock(item, state.gunType(), RifleStock.M4SS, null);
         } else if (state.gunType() == GunType.HK416D) {
-            CustomData.update(DataComponents.CUSTOM_DATA, item,
-                    data -> data.putString(HK416D_STOCK, GunType.HK416D_STOCK_ID));
-            writeStockMarker(item, GunType.HK416D_STOCK_ID);
+            writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
         }
         return item;
     }
@@ -223,60 +222,83 @@ final class GlockSingleplayerItems {
         return null;
     }
 
-    static M4A1Stock stockState(ItemStack rifle) {
+    static RifleStock stockState(ItemStack rifle, GunType gunType) {
         var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        M4A1Stock stock = data.contains(STOCK) ? M4A1Stock.fromId(data.getStringOr(STOCK, "")) : M4A1Stock.OEM;
-        return stock != M4A1Stock.M4SS && data.contains(STOCK_ITEM) ? null : stock;
+        String key = stockKey(gunType);
+        String id = data.contains(key) ? data.getStringOr(key, "") : null;
+        return RifleStock.readState(gunType, id, data.contains(stockItemKey(gunType)));
+    }
+
+    private static String stockKey(GunType gunType) {
+        return gunType == GunType.HK416D ? HK416D_STOCK : STOCK;
+    }
+
+    private static String stockItemKey(GunType gunType) {
+        return gunType == GunType.HK416D ? HK416D_STOCK_ITEM : STOCK_ITEM;
     }
 
     static ItemStack stockItem() {
+        return stockItem(RifleStock.M4SS);
+    }
+
+    private static ItemStack stockItem(RifleStock stock) {
         var item = new ItemStack(Items.BRICK);
-        item.set(DataComponents.CUSTOM_NAME, Component.literal(M4A1Stock.ITEM_NAME));
+        item.set(DataComponents.CUSTOM_NAME, Component.literal(stock.itemName));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
-        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, M4A1Stock.M4SS.id));
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, stock.id));
         return item;
     }
 
-    static ItemStack installedStock(ServerPlayer player, ItemStack rifle) {
+    static ItemStack installedStock(ServerPlayer player, ItemStack rifle, GunType gunType, RifleStock stock) {
         var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        var saved = data.get(STOCK_ITEM);
+        var saved = data.get(stockItemKey(gunType));
         if (saved == null) {
-            return stockItem();
+            return stockItem(stock);
         }
         return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
-                .result().filter(item -> isAttachment(item, Items.BRICK, M4A1Stock.M4SS.id)).orElse(ItemStack.EMPTY);
+                .result().filter(item -> isAttachment(item, Items.BRICK, stock.id)).orElse(ItemStack.EMPTY);
     }
 
-    private static void writeStock(ItemStack rifle, M4A1Stock stock, Tag source) {
+    private static void writeStock(ItemStack rifle, GunType gunType, RifleStock stock, Tag source) {
+        String id = gunType == GunType.HK416D && stock == RifleStock.EMPTY ? null : stock.id;
+        String key = stockKey(gunType);
+        String itemKey = stockItemKey(gunType);
         CustomData.update(DataComponents.CUSTOM_DATA, rifle, data -> {
-            data.putString(STOCK, stock.id);
-            if (source == null) {
-                data.remove(STOCK_ITEM);
+            if (id == null) {
+                data.remove(key);
             } else {
-                data.put(STOCK_ITEM, source);
+                data.putString(key, id);
+            }
+            if (source == null) {
+                data.remove(itemKey);
+            } else {
+                data.put(itemKey, source);
             }
         });
-        writeStockMarker(rifle, stock.id);
+        writeStockMarker(rifle, id);
     }
 
     private static void writeStockMarker(ItemStack rifle, String stockId) {
         var model = rifle.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
         var strings = new ArrayList<>(model.strings());
-        strings.removeIf(id -> M4A1Stock.fromId(id) != null || GunType.HK416D_STOCK_ID.equals(id));
-        strings.add(stockId);
+        strings.removeIf(id -> RifleStock.fromId(id) != null);
+        if (stockId != null) {
+            strings.add(stockId);
+        }
         rifle.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
                 List.copyOf(strings), model.colors()));
     }
 
-    static boolean installStock(ServerPlayer player, M4A1Stock current, int slot) {
+    static boolean installStock(ServerPlayer player, GunType gunType, RifleStock current, int slot) {
         var inventory = player.getInventory();
         var source = inventory.getItem(slot);
-        if (current == null || !isAttachment(source, Items.BRICK, M4A1Stock.M4SS.id)) {
+        RifleStock part = RifleStock.supportedPart(gunType);
+        if (part == null || current == null || !isAttachment(source, Items.BRICK, part.id)) {
             return false;
         }
         var held = player.getMainHandItem();
-        var previous = current == M4A1Stock.M4SS ? installedStock(player, held) : ItemStack.EMPTY;
-        if (current == M4A1Stock.M4SS && previous.isEmpty()) {
+        var previous = current == part ? installedStock(player, held, gunType, part) : ItemStack.EMPTY;
+        if (current == part && previous.isEmpty()) {
             return false;
         }
         var saved = ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), source)
@@ -285,29 +307,32 @@ final class GlockSingleplayerItems {
             return false;
         }
         var updated = held.copy();
-        writeStock(updated, M4A1Stock.M4SS, saved.get());
+        writeStock(updated, gunType, part, saved.get());
         inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setItem(slot, previous);
         inventory.setChanged();
         return true;
     }
 
-    static String changeStock(ServerPlayer player, M4A1Stock current) {
+    static String changeStock(ServerPlayer player, GunType gunType, RifleStock current) {
         if (current == null) {
-            return M4A1Stock.INVALID;
+            return RifleStock.INVALID;
         }
         var inventory = player.getInventory();
         var held = player.getMainHandItem();
+        if (gunType == GunType.HK416D && current == RifleStock.EMPTY) {
+            return "인벤토리에서 HK416D 기본 개머리판을 클릭하세요.";
+        }
         var updated = held.copy();
-        writeStock(updated, current == M4A1Stock.EMPTY ? M4A1Stock.OEM : M4A1Stock.EMPTY, null);
-        if (current == M4A1Stock.M4SS) {
+        writeStock(updated, gunType, current == RifleStock.EMPTY ? RifleStock.OEM : RifleStock.EMPTY, null);
+        if (current.itemName != null) {
             int destination = inventory.getFreeSlot();
             if (destination < 0) {
-                return M4A1Stock.NO_SPACE;
+                return RifleStock.NO_SPACE;
             }
-            var previous = installedStock(player, held);
+            var previous = installedStock(player, held, gunType, current);
             if (previous.isEmpty()) {
-                return M4A1Stock.INVALID;
+                return RifleStock.INVALID;
             }
             inventory.setItem(destination, previous);
         }

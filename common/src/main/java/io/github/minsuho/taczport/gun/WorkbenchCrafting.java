@@ -10,7 +10,7 @@ public enum WorkbenchCrafting {
     EXP3("attachment_workbench", "Attachment Workbench", "부착물 제작대", "EXP3 HCOG", 1,
             List.of(new Requirement(IRON, 14), new Requirement(GOLD, 5),
                     new Requirement(REDSTONE, 8), new Requirement(GLASS, 4))),
-    M4A1_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, M4A1Stock.ITEM_NAME, 1,
+    M4A1_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.M4SS.itemName, 1,
             List.of(new Requirement(IRON, 8), new Requirement(LEATHER, 5))),
     AMMO_556(AmmoType.NATO_556, "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),

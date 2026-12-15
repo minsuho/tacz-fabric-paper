@@ -1,7 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.GunType;
-import io.github.minsuho.taczport.gun.M4A1Stock;
+import io.github.minsuho.taczport.gun.RifleStock;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -35,13 +35,13 @@ public final class GunModels {
         return hasAttachment(item, GunType.M4A1, GunType.M4A1_OPTIC_ID);
     }
 
-    public static M4A1Stock m4a1Stock(ItemStack item) {
+    public static RifleStock m4a1Stock(ItemStack item) {
         if (!matches(item, GunType.M4A1)) {
             return null;
         }
         for (String id : item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()) {
-            var stock = M4A1Stock.fromId(id);
-            if (stock != null) {
+            var stock = RifleStock.fromId(id);
+            if (stock != null && stock != RifleStock.HK_SLIM_LINE) {
                 return stock;
             }
         }
