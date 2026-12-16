@@ -93,12 +93,12 @@ public final class GunPackCatalog {
     private final List<Product> externalRecipes;
     private final Set<String> scopes;
     private final Map<String, Set<String>> scopeSlots;
-    private final Map<ExtendedMagazine.Part, ExtendedMagazine> magazines;
+    private final Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines;
 
     private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
                            Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes,
                            Set<String> scopes, Map<String, Set<String>> scopeSlots,
-                           Map<ExtendedMagazine.Part, ExtendedMagazine> magazines) {
+                           Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
@@ -140,12 +140,11 @@ public final class GunPackCatalog {
     }
 
     public boolean hasMagazineSlot(GunType gun) {
-        return ExtendedMagazine.GUN_ID.equals(gun.packId) && gun.capacity == ExtendedMagazine.BASE_CAPACITY
-                && !magazines.isEmpty();
+        return gun.capacity == ExtendedMagazine.baseCapacity(gun.packId) && magazines.containsKey(gun.packId);
     }
 
     public ExtendedMagazine extendedMagazine(GunType gun, ExtendedMagazine.Part part) {
-        return part != null && hasMagazineSlot(gun) ? magazines.get(part) : null;
+        return part != null && hasMagazineSlot(gun) ? magazines.get(gun.packId).get(part) : null;
     }
 
     boolean hasPackRecipe(WorkbenchCrafting entry) {
@@ -384,7 +383,18 @@ public final class GunPackCatalog {
                     externalGuns.put(id, GunType.external(id, type, definition.capacity, definition.rpm, base, singleShell));
                 }
             });
-            var magazines = magazines(externalGuns.get(ExtendedMagazine.GUN_ID));
+            var magazines = new HashMap<String, Map<ExtendedMagazine.Part, ExtendedMagazine>>();
+            var magazineParts = EnumSet.noneOf(ExtendedMagazine.Part.class);
+            for (var id : List.of(ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID)) {
+                var gun = externalGuns.get(id);
+                if (gun != null) {
+                    var profiles = magazines(gun);
+                    if (!profiles.isEmpty()) {
+                        magazines.put(id, Map.copyOf(profiles));
+                        magazineParts.addAll(profiles.keySet());
+                    }
+                }
+            }
             var scopes = new HashSet<String>();
             for (String id : List.of(CONTENDER_ID, GunType.M4A1_OPTIC_ID, KAR98_SCOPE_ID)) {
                 var index = documents.get(new Resource(ATTACHMENT_INDEX, id));
@@ -417,7 +427,7 @@ public final class GunPackCatalog {
                     boolean scopeRecipe = KAR98_SCOPE_ID.equals(id)
                             && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id);
                     if (!kind.equals("gun") && !kind.equals("ammo")
-                            && !(kind.equals("attachment") && (scopeRecipe || part != null && magazines.containsKey(part)))) {
+                            && !(kind.equals("attachment") && (scopeRecipe || part != null && magazineParts.contains(part)))) {
                         return;
                     }
                     var entry = WorkbenchCrafting.forPackResult(kind, id);
@@ -616,14 +626,15 @@ public final class GunPackCatalog {
 
         private Map<ExtendedMagazine.Part, ExtendedMagazine> magazines(GunType gun) {
             var profiles = new EnumMap<ExtendedMagazine.Part, ExtendedMagazine>(ExtendedMagazine.Part.class);
-            if (gun == null || gun.capacity != ExtendedMagazine.BASE_CAPACITY) {
+            if (gun.capacity != ExtendedMagazine.baseCapacity(gun.packId)) {
                 return profiles;
             }
             var definition = gunData(gun.packId);
             if (!hasSlot(definition, "extended_mag")) {
                 return profiles;
             }
-            var parts = ExtendedMagazine.Part.values();
+            var parts = ExtendedMagazine.GUN_ID.equals(gun.packId)
+                    ? List.of(ExtendedMagazine.Part.values()) : List.of(ExtendedMagazine.Part.LEVEL_1);
             var ids = new HashSet<String>();
             for (var part : parts) {
                 ids.add(part.id);
@@ -643,9 +654,10 @@ public final class GunPackCatalog {
                     require(levels instanceof JsonArray values && values.size() >= part.level, "missing capacity level");
                     int capacity = exactInteger(levels.getAsJsonArray().get(part.level - 1),
                             gun.capacity + 1, GunType.MAX_PACK_CAPACITY);
-                    profiles.put(part, new ExtendedMagazine(part, capacity, magazineTiming(definition, "_xmag_" + part.level)));
+                    profiles.put(part, new ExtendedMagazine(gun.packId, part, capacity,
+                            magazineTiming(definition, "_xmag_" + part.level)));
                 } catch (IllegalArgumentException | IllegalStateException failure) {
-                    warning.accept("TaCZ pack SCAR Mk20 attachment " + part.id + " ignored: " + failure.getMessage());
+                    warning.accept("TaCZ pack " + gun.packId + " attachment " + part.id + " ignored: " + failure.getMessage());
                 }
             }
             return profiles;

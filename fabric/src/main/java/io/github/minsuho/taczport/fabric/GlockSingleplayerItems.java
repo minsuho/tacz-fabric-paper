@@ -192,7 +192,7 @@ final class GlockSingleplayerItems {
             item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
                     List.copyOf(strings), model.colors()));
         }
-        if (ExtendedMagazine.GUN_ID.equals(state.gunType().packId)) {
+        if (ExtendedMagazine.usesCapacityMarker(state.gunType().packId)) {
             var model = item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
             String marker = ExtendedMagazine.CAPACITY_MARKER + state.capacity();
             if (!model.strings().contains(marker)) {

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ExtendedMagazineTest {
     private final GunType scar = GunType.external(ExtendedMagazine.GUN_ID, AmmoType.external("tacz:308", 48), 10, 250);
-    private final ExtendedMagazine extension = new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_1, 12, new ExtendedMagazine.Timing(26, 44, 43, 52));
+    private final ExtendedMagazine extension = new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_1, 12, new ExtendedMagazine.Timing(26, 44, 43, 52));
 
     @Test
     void capacityAndChamberAreIndependentAcrossGameReloadAndExchange() {
@@ -39,9 +39,9 @@ class ExtendedMagazineTest {
     @Test
     void pendingFeedAndRecoveryBothBlockAChange() {
         verifyReloadTiming(extension, 43, 52, 26, 44);
-        verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_2, 15,
+        verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_2, 15,
                 new ExtendedMagazine.Timing(28, 46, 45, 57)), 45, 57, 28, 46);
-        verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_3, 20,
+        verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_3, 20,
                 new ExtendedMagazine.Timing(34, 50, 49, 59)), 49, 59, 34, 50);
     }
 

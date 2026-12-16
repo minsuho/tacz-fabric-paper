@@ -1,7 +1,7 @@
 package io.github.minsuho.taczport.gun;
 
 /** A supported fixed-pack magazine profile and its game inventory settlement. */
-public record ExtendedMagazine(Part part, int capacity, Timing timing) {
+public record ExtendedMagazine(String gunId, Part part, int capacity, Timing timing) {
     public static final String GUN_ID = "tacz:scar_mk20";
     public static final int BASE_CAPACITY = 10;
     public static final String CAPACITY_MARKER = "taczport:mag_capacity/";
@@ -39,8 +39,21 @@ public record ExtendedMagazine(Part part, int capacity, Timing timing) {
         }
     }
 
+    static int baseCapacity(String id) {
+        return switch (id) {
+            case GUN_ID -> BASE_CAPACITY;
+            case GunType.AK12_ID, GunType.AK74M_ID -> 30;
+            case null, default -> 0;
+        };
+    }
+
+    public static boolean usesCapacityMarker(String id) {
+        return baseCapacity(id) > 0;
+    }
+
     public boolean supports(GunType gun) {
-        return GUN_ID.equals(gun.packId) && gun.capacity == BASE_CAPACITY
+        return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId)
+                && (GUN_ID.equals(gunId) || part == Part.LEVEL_1)
                 && capacity > gun.capacity && capacity <= GunType.MAX_PACK_CAPACITY;
     }
 

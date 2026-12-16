@@ -349,7 +349,7 @@ class GunPackCatalogTest {
 
 
     @Test
-    void akPairUsesOnlyTheOfficialScriptBaseMagazineRules() throws IOException {
+    void akPairUsesItsOwnLevelOneProfilesAndKeepsTheBaseRules() throws IOException {
         var definition = """
                 {"ammo":"tacz:545x39","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
                  "rpm":660,"draw_time":0.48,"script":"tacz:xmag_reload_logic",
@@ -359,10 +359,29 @@ class GunPackCatalogTest {
                  "reload_xmag_1_feed":1.33,"reload_xmag_1_cooldown":2.27,"empty_xmag_1_feed":2.1,"empty_xmag_1_cooldown":2.57,
                  "reload_xmag_2_feed":1.57,"reload_xmag_2_cooldown":2.45,"empty_xmag_2_feed":2.22,"empty_xmag_2_cooldown":2.8,
                  "reload_xmag_3_feed":1.78,"reload_xmag_3_cooldown":2.78,"empty_xmag_3_feed":2.37,"empty_xmag_3_cooldown":3.02},
-                 "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[45,50,60]}
+                 "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[40,50,60]}
                 """;
-        var ak74m = definition.replace("2.02", "2.3").replace("1.9,", "2.6,").replace("2.32", "3.1");
+        var ak74m = definition.replace("2.02", "2.3").replace("1.9,", "2.6,").replace("2.32", "3.1")
+                .replace("1.33", "1.50").replace("2.27", "2.45").replace("2.1,", "2.47,").replace("2.57", "3.5");
         put("sample", "data/tacz/index/ammo/545x39.json", "{\"stack_size\":60}");
+        for (var part : ExtendedMagazine.Part.values()) {
+            String name = "extended_mag_" + part.level;
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"data\":\"tacz:" + name + "_data\",\"type\":\"extended_mag\"}");
+            put("sample", "data/tacz/data/attachments/" + name + "_data.json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json",
+                "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
+        for (String id : List.of("ak12", "ak74m")) {
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + id + ".json",
+                    "[\"#tacz:extended_mag\"]");
+        }
+        put("sample", "data/tacz/recipes/attachments/extended_mag_1.json", """
+                {"type":"tacz:gun_smith_table_crafting","materials":[
+                  {"item":{"tag":"forge:ingots/iron"},"count":16},{"item":{"tag":"forge:ingots/gold"},"count":4}],
+                 "result":{"type":"attachment","id":"tacz:extended_mag_1"}}
+                """);
         for (String id : List.of("ak12", "ak74m", "ak12_other")) {
             put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
             put("sample", "data/tacz/data/guns/" + id + ".json", id.equals("ak74m") ? ak74m : definition);
@@ -385,9 +404,9 @@ class GunPackCatalogTest {
             assertEquals(FireMode.AUTO, base.fireMode());
             assertEquals(FireMode.SEMI, base.selectFireMode().fireMode());
             assertEquals(base, base.selectFireMode().selectFireMode());
-            for (var tier : ExtendedMagazine.Part.values()) {
-                assertNull(catalog.extendedMagazine(gun, tier));
-            }
+            assertTrue(catalog.hasMagazineSlot(gun));
+            assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_2));
+            assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_3));
             var window = new GlockActionWindow(0, gun);
             window.beginReload(10, base);
             assertFalse(window.takeFeed(10 + gun.emptyFeed - 1));
@@ -401,6 +420,23 @@ class GunPackCatalogTest {
             assertFalse(window.takeFeed(100 + gun.tacticalFeed));
             assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
         }
+
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.EXTENDED_MAG_1));
+        assertFalse(catalog.hasPackRecipe(WorkbenchCrafting.EXTENDED_MAG_2));
+        var ak12Magazine = catalog.extendedMagazine(ak12, ExtendedMagazine.Part.LEVEL_1);
+        var ak74Magazine = catalog.extendedMagazine(ak74, ExtendedMagazine.Part.LEVEL_1);
+        assertEquals(40, ak12Magazine.capacity());
+        assertEquals(40, ak74Magazine.capacity());
+        assertEquals(new ExtendedMagazine.Timing(27, 46, 42, 52), ak12Magazine.timing());
+        assertEquals(new ExtendedMagazine.Timing(30, 49, 50, 70), ak74Magazine.timing());
+        assertThrows(IllegalArgumentException.class, () -> ak74.craftItem().exchangeMagazine(ak12Magazine));
+        assertThrows(IllegalArgumentException.class, () -> ak12.craftItem().exchangeMagazine(ak74Magazine));
+        assertEquals(40, ak12.craftItem().selectFireMode().exchangeMagazine(ak12Magazine).capacity());
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/ak74m.json", "[]");
+        var ak12Only = GunPackCatalog.load(packs, message -> fail(message));
+        assertNotNull(ak12Only.extendedMagazine(ak12, ExtendedMagazine.Part.LEVEL_1));
+        assertNull(ak12Only.extendedMagazine(ak74, ExtendedMagazine.Part.LEVEL_1));
+        assertTrue(ak12Only.hasPackRecipe(WorkbenchCrafting.EXTENDED_MAG_1));
 
         put("sample", "data/tacz/data/guns/ak12.json", definition.replace("tacz:xmag_reload_logic", "other:xmag_reload_logic"));
         put("sample", "data/tacz/data/guns/ak74m.json", ak74m.replace("\"empty_xmag_3_cooldown\":3.02", "\"unused\":3.02"));
@@ -664,7 +700,7 @@ class GunPackCatalogTest {
         put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/scar_mk20.json", "[\"#tacz:extended_mag\"]");
         put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json", "[\"tacz:extended_mag_1\"]");
         var loaded = GunPackCatalog.load(packs, message -> fail(message));
-        assertEquals(new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_1, 12, new ExtendedMagazine.Timing(26, 44, 43, 52)), loaded.extendedMagazine(type, ExtendedMagazine.Part.LEVEL_1));
+        assertEquals(new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_1, 12, new ExtendedMagazine.Timing(26, 44, 43, 52)), loaded.extendedMagazine(type, ExtendedMagazine.Part.LEVEL_1));
         assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 16),
                         new WorkbenchCrafting.Requirement(Material.GOLD, 4)),
                 loaded.recipe(WorkbenchCrafting.EXTENDED_MAG_1).materials());
@@ -683,9 +719,9 @@ class GunPackCatalogTest {
                     """.formatted(part.id));
         }
         var complete = GunPackCatalog.load(packs, message -> fail(message));
-        assertEquals(new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_2, 15, new ExtendedMagazine.Timing(28, 46, 45, 57)),
+        assertEquals(new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_2, 15, new ExtendedMagazine.Timing(28, 46, 45, 57)),
                 complete.extendedMagazine(type, ExtendedMagazine.Part.LEVEL_2));
-        assertEquals(new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_3, 20, new ExtendedMagazine.Timing(34, 50, 49, 59)),
+        assertEquals(new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_3, 20, new ExtendedMagazine.Timing(34, 50, 49, 59)),
                 complete.extendedMagazine(type, ExtendedMagazine.Part.LEVEL_3));
         assertTrue(complete.hasPackRecipe(WorkbenchCrafting.EXTENDED_MAG_2));
         assertTrue(complete.hasPackRecipe(WorkbenchCrafting.EXTENDED_MAG_3));

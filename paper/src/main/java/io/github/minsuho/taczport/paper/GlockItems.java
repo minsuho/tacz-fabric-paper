@@ -178,7 +178,7 @@ final class GlockItems {
                 meta.setCustomModelDataComponent(model);
             }
         }
-        if (ExtendedMagazine.GUN_ID.equals(state.gunType().packId)) {
+        if (ExtendedMagazine.usesCapacityMarker(state.gunType().packId)) {
             var model = meta.getCustomModelDataComponent();
             String marker = ExtendedMagazine.CAPACITY_MARKER + state.capacity();
             if (!model.getStrings().contains(marker)) {

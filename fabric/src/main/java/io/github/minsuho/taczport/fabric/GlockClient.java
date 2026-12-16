@@ -439,7 +439,7 @@ public final class GlockClient {
             String status = own.reloading() ? "장전 중" : own.aiming() ? "조준" : fireMode != null ? "장착" : "단발";
             String name = ownGunType != null ? ownGunType.displayName : client.player.getMainHandItem().getHoverName().getString();
             String limit = "";
-            if (ExtendedMagazine.GUN_ID.equals(ownPackGun)) {
+            if (ExtendedMagazine.usesCapacityMarker(ownPackGun)) {
                 var model = client.player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
                 for (String marker : model.strings()) {
                     if (marker.startsWith(ExtendedMagazine.CAPACITY_MARKER)) {
