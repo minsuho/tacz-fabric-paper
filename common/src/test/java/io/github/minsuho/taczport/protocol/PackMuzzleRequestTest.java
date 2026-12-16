@@ -22,6 +22,19 @@ class PackMuzzleRequestTest {
     }
 
     @Test
+    void repeatRouteUsesTheSameBytesButRequiresItsOwnAdvertisedChannel() {
+        var action = new GlockProtocol.Request(SESSION, 4, 14, GlockProtocol.Action.AUTO_FIRE);
+        var repeat = new PackMuzzleRequest(action, "tacz:aug");
+        assertNotEquals(PackMuzzleRequest.CHANNEL, PackMuzzleRequest.AUTO_CHANNEL);
+        assertArrayEquals(GlockProtocol.encode(action), Arrays.copyOf(repeat.encode(), GlockProtocol.ACTION_BYTES));
+        assertEquals(repeat, PackMuzzleRequest.decodeAuto(repeat.encode()));
+        assertNull(PackMuzzleRequest.decode(repeat.encode()));
+        assertNull(PackMuzzleRequest.decodeAuto(new PackMuzzleRequest(
+                new GlockProtocol.Request(SESSION, 4, 15, GlockProtocol.Action.FIRE), "tacz:aug").encode()));
+        assertNull(PackMuzzleRequest.decodeAuto(new PackMuzzleRequest(action, "aug").encode()));
+    }
+
+    @Test
     void optionalFireRouteRejectsOtherActionsAndMalformedIdentities() {
         var reload = new GlockProtocol.Request(SESSION, 4, 12, GlockProtocol.Action.RELOAD);
         assertNull(PackMuzzleRequest.decode(new PackMuzzleRequest(reload, "tacz:scar_mk20").encode()));

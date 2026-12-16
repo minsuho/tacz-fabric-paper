@@ -243,15 +243,18 @@ final class PortPayloads {
         }
     }
 
-    record PackMuzzlePayload(PackMuzzleRequest request) implements CustomPacketPayload {
+    record PackMuzzlePayload(Type<PackMuzzlePayload> type, PackMuzzleRequest request) implements CustomPacketPayload {
         static final Type<PackMuzzlePayload> TYPE = new Type<>(Identifier.parse(PackMuzzleRequest.CHANNEL));
-        static final StreamCodec<RegistryFriendlyByteBuf, PackMuzzlePayload> CODEC = StreamCodec.of(
-                (buffer, payload) -> buffer.writeBytes(payload.request().encode()),
-                buffer -> new PackMuzzlePayload(PackMuzzleRequest.decode(readBytes(buffer, PackMuzzleRequest.MAX_BYTES))));
+        static final Type<PackMuzzlePayload> AUTO = new Type<>(Identifier.parse(PackMuzzleRequest.AUTO_CHANNEL));
 
-        @Override
-        public Type<PackMuzzlePayload> type() {
-            return TYPE;
+        static StreamCodec<RegistryFriendlyByteBuf, PackMuzzlePayload> codec(Type<PackMuzzlePayload> type) {
+            return StreamCodec.of(
+                    (buffer, payload) -> buffer.writeBytes(payload.request().encode()),
+                    buffer -> {
+                        byte[] bytes = readBytes(buffer, PackMuzzleRequest.MAX_BYTES);
+                        return new PackMuzzlePayload(type, type == AUTO
+                                ? PackMuzzleRequest.decodeAuto(bytes) : PackMuzzleRequest.decode(bytes));
+                    });
         }
     }
 

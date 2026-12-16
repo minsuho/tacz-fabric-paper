@@ -47,6 +47,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -107,6 +108,7 @@ public final class GlockPackRender {
     private static final Vector3f MUZZLE_NORMAL = new Vector3f(0, 0, 1);
     private static final Map<Integer, View> VIEWS = new HashMap<>();
     private static final Map<Integer, List<ObserverFlash>> OBSERVER_FLASHES = new HashMap<>();
+    private static final List<AugFlash> AUG_FLASHES = new ArrayList<>();
     private static final Map<GunType, Loaded> MODELS = new HashMap<>();
     private static LoadedOptic optic;
     private static final Map<GunType, LoadedStock> STOCKS = new HashMap<>();
@@ -181,11 +183,12 @@ public final class GlockPackRender {
 
     public static void endFrame() {
         PackDisplayAssets.endFrame();
-        if (OBSERVER_FLASHES.isEmpty()) {
+        if (OBSERVER_FLASHES.isEmpty() && AUG_FLASHES.isEmpty()) {
             return;
         }
         var client = Minecraft.getInstance();
         long now = System.nanoTime();
+        AUG_FLASHES.removeIf(flash -> finishAugFrame(client, flash, now));
         OBSERVER_FLASHES.values().removeIf(flashes -> {
             flashes.removeIf(flash -> finishObserverFrame(client, flash, now));
             return flashes.isEmpty();
@@ -213,11 +216,28 @@ public final class GlockPackRender {
     }
 
     private static void spawnObserverFallback(Minecraft client, PackObserverShot shot) {
-        var random = client.level.getRandom();
+        spawnWorldMuzzle(client.level, shot.x(), shot.y(), shot.z());
+    }
+
+    private static boolean finishAugFrame(Minecraft client, AugFlash flash, long now) {
+        if (client.level != flash.level) {
+            return true;
+        }
+        if (flash.until == 0) {
+            // Receipt could precede a slot or camera change in the same client frame.
+            var pos = flash.fallback;
+            spawnWorldMuzzle(flash.level, pos.x, pos.y, pos.z);
+            return true;
+        }
+        flash.submitted = false;
+        return now >= flash.until;
+    }
+
+    private static void spawnWorldMuzzle(ClientLevel level, double x, double y, double z) {
+        var random = level.getRandom();
         for (int i = 0; i < 3; i++) {
-            client.level.addParticle(ParticleTypes.FLAME,
-                    shot.x() + random.nextGaussian() * .04, shot.y() + random.nextGaussian() * .04,
-                    shot.z() + random.nextGaussian() * .04,
+            level.addParticle(ParticleTypes.FLAME, x + random.nextGaussian() * .04,
+                    y + random.nextGaussian() * .04, z + random.nextGaussian() * .04,
                     random.nextGaussian() * .01, random.nextGaussian() * .01, random.nextGaussian() * .01);
         }
     }
@@ -528,6 +548,7 @@ public final class GlockPackRender {
     public static void clear() {
         VIEWS.clear();
         OBSERVER_FLASHES.clear();
+        AUG_FLASHES.clear();
         GunPackShellRender.clear();
     }
 
@@ -560,8 +581,15 @@ public final class GlockPackRender {
         boolean scar = ExtendedMagazine.GUN_ID.equals(id);
         var held = player.getMainHandItem();
         int tier = scar && id.equals(GunPackIcons.ownedPackGun(held)) ? ScarMagazineRig.equippedTier(held) : 0;
+        int slot = player.getInventory().getSelectedSlot();
+        var level = Minecraft.getInstance().level;
+        if (level != null && GunType.AUG_ID.equals(id) && showMuzzle && snapshot.effect() == Effect.SHOT) {
+            Vec3 fallback = player.getEyePosition().add(player.getLookAngle().scale(.65)).add(0, -.22, 0);
+            AUG_FLASHES.add(new AugFlash(level, snapshot.equipment(), slot, fallback));
+            showMuzzle = false;
+        }
         accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
-                player.getInventory().getSelectedSlot(), tier, clip);
+                slot, tier, clip);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
@@ -737,6 +765,7 @@ public final class GlockPackRender {
         placeFirstPerson(frame, poses);
         submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded, true);
         if (loaded != null) {
+            submitAugFlashes(view, frame.model, transforms, poses, collector, now);
             String shellId = frame.gunType == null ? view.packId : frame.gunType.packId;
             GunPackShellRender.render(shellId, frame.model, transforms, poses, collector, light, !frame.leftHanded, now);
         }
@@ -752,6 +781,25 @@ public final class GlockPackRender {
         }
         poses.popPose();
         return true;
+    }
+
+    private static void submitAugFlashes(View view, GunPackModel model, Matrix4f[] bones, PoseStack poses,
+                                        SubmitNodeCollector collector, long now) {
+        if (AUG_FLASHES.isEmpty() || !GunType.AUG_ID.equals(view.packId) || model.packMuzzle() == null) {
+            return;
+        }
+        var display = model.packMuzzle();
+        var level = Minecraft.getInstance().level;
+        for (var flash : AUG_FLASHES) {
+            if (flash.level == level && flash.equipment == view.snapshot.equipment() && flash.slot == view.slot
+                    && !flash.submitted && (flash.until == 0 || now < flash.until)) {
+                submitMuzzle(model, bones, poses, collector, display.scale(), true, false);
+                if (flash.until == 0) {
+                    flash.until = now + (long) (display.seconds() * 1_000_000_000L);
+                }
+                flash.submitted = true;
+            }
+        }
     }
 
     private static void applyFirstPersonKick(PoseStack poses, float strength) {
@@ -1051,6 +1099,22 @@ public final class GlockPackRender {
 
     private static final class PackFlash {
         private boolean shown;
+    }
+
+    private static final class AugFlash {
+        private final ClientLevel level;
+        private final long equipment;
+        private final int slot;
+        private final Vec3 fallback;
+        private long until;
+        private boolean submitted;
+
+        private AugFlash(ClientLevel level, long equipment, int slot, Vec3 fallback) {
+            this.level = level;
+            this.equipment = equipment;
+            this.slot = slot;
+            this.fallback = fallback;
+        }
     }
 
     private static final class ObserverFlash {

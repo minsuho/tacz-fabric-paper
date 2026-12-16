@@ -416,9 +416,14 @@ public final class GlockClient {
 
     private void sendRequest(Request request) {
         var client = Minecraft.getInstance();
-        if (request.action() == Action.FIRE && ClientPlayNetworking.canSend(PortPayloads.PackMuzzlePayload.TYPE)
+        var route = switch (request.action()) {
+            case FIRE -> PortPayloads.PackMuzzlePayload.TYPE;
+            case AUTO_FIRE -> GunType.AUG_ID.equals(ownPackGun) ? PortPayloads.PackMuzzlePayload.AUTO : null;
+            default -> null;
+        };
+        if (route != null && ClientPlayNetworking.canSend(route)
                 && GlockPackRender.canRenderPackMuzzle(client, client.player, ownPackGun)) {
-            ClientPlayNetworking.send(new PortPayloads.PackMuzzlePayload(new PackMuzzleRequest(request, ownPackGun)));
+            ClientPlayNetworking.send(new PortPayloads.PackMuzzlePayload(route, new PackMuzzleRequest(request, ownPackGun)));
         } else {
             ClientPlayNetworking.send(new PortPayloads.GlockActionPayload(request));
         }

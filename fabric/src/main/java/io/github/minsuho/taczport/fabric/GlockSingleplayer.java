@@ -116,6 +116,12 @@ public final class GlockSingleplayer {
                             world.handle(context.player(), request.action(), request.id());
                         }
                     });
+                    ServerPlayNetworking.registerReceiver(handler, PortPayloads.PackMuzzlePayload.AUTO, (payload, context) -> {
+                        var request = payload.request();
+                        if (request != null) {
+                            world.handle(context.player(), request.action(), GunType.AUG_ID.equals(request.id()) ? request.id() : null);
+                        }
+                    });
                 }
             }
         });

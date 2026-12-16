@@ -77,6 +77,12 @@ final class GlockService implements Listener {
                 handle(player, request.action(), request.id());
             }
         });
+        messenger.registerIncomingPluginChannel(plugin, PackMuzzleRequest.AUTO_CHANNEL, (channel, player, data) -> {
+            var request = PackMuzzleRequest.decodeAuto(data);
+            if (request != null) {
+                handle(player, request.action(), GunType.AUG_ID.equals(request.id()) ? request.id() : null);
+            }
+        });
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.SCAR_CANCEL_CHANNEL);
