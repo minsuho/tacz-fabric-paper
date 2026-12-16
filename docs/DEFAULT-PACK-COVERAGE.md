@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the AK-12 and AK-74M level-1 extended-magazine pass following public main `98feb9e` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the AK-12 and AK-74M level-2 and level-3 extended-magazine pass following public main `0848963` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 25 guns and 25 ammo types, including `tacz:ak12` and `tacz:ak74m`.
 
@@ -50,9 +50,22 @@ Both environments made two batches of 45. An empty AK-12 reached 29 in the magaz
 
 ### AK-12 and AK-74M level-1 extended magazine
 
-Both guns accept the fixed pack's `#tacz:extended_mag` tag. This pass supports `tacz:extended_mag_1` for these two guns. The attachment workbench uses the official recipe of 16 iron ingots and four gold ingots for one part. The magazine holds 40 rounds instead of 30, and the chamber is counted separately. On the 20-tick server clock, the level-1 feed and finish points are 42/52 ticks when empty and 27/46 with a round chambered on AK-12, and 50/70 and 30/49 on AK-74M. The server selects the profile by both full gun ID and attachment ID.
+Both guns accept the fixed pack's `#tacz:extended_mag` tag. The level-1 pass added `tacz:extended_mag_1` for these two guns. The attachment workbench uses the official recipe of 16 iron ingots and four gold ingots for one part. The magazine holds 40 rounds instead of 30, and the chamber is counted separately. On the 20-tick server clock, the level-1 feed and finish points are 42/52 ticks when empty and 27/46 with a round chambered on AK-12, and 50/70 and 30/49 on AK-74M. The server selects the profile by both full gun ID and attachment ID.
 
-On Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival, both level-1 parts were crafted, attached to existing items, and showed a capacity of 40 in the HUD. An empty reload reached 39 in the magazine plus one chambered, then a tactical reload reached 40 plus one. Both saved items retained their IDs, SEMI mode and loaded rounds at reconnect or world reopen. Detaching returned all 40 magazine rounds and the part with its custom name, lore and tag, and preserved the chambered round and other ammunition. A full inventory, a level-2 part and duplicate requests left inventory unchanged. A previously saved SCAR Mk20 with level 1 still reloaded to 12 plus one. The previous Fabric build and a Fabric singleplayer client without local display assets each submitted one approved shot per gun. When the Paper server pack was removed, neither gun was equipped for use and the saved item data remained intact. Restoring the pack recovered the attachments and allowed new inputs. The test used isolated input callbacks and existing menus. Dedicated AK reload animation and AK levels 2–3 remain open. Physical input and fixed Forge gameplay were outside this pass.
+On Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival, both level-1 parts were crafted, attached to existing items, and showed a capacity of 40 in the HUD. An empty reload reached 39 in the magazine plus one chambered, then a tactical reload reached 40 plus one. Both saved items retained their IDs, SEMI mode and loaded rounds at reconnect or world reopen. Detaching returned all 40 magazine rounds and the part with its custom name, lore and tag, and preserved the chambered round and other ammunition. In that level-1 build, a full inventory, the then unsupported level-2 part and duplicate requests left inventory unchanged. A previously saved SCAR Mk20 with level 1 still reloaded to 12 plus one. The previous Fabric build and a Fabric singleplayer client without local display assets each submitted one approved shot per gun. When the Paper server pack was removed, neither gun was equipped for use and the saved item data remained intact. Restoring the pack recovered the attachments and allowed new inputs. The test used isolated input callbacks and existing menus. Dedicated AK reload animations remain open. Physical input and fixed Forge gameplay were outside this pass.
+
+### AK-12 and AK-74M level-2 and level-3 extended magazines
+
+The same fixed `#tacz:extended_mag` allow-list includes `tacz:extended_mag_2` and `tacz:extended_mag_3`. The workbench produces one level-2 part from 20 iron ingots, eight gold ingots and eight lapis lazuli, or one level-3 part from 32 iron ingots, 12 gold ingots and three diamonds. Both guns hold 50 and 60 rounds in their respective magazines with the chamber counted separately.
+
+| Gun | Level 2 empty / tactical feed and finish | Level 3 empty / tactical feed and finish |
+| --- | --- | --- |
+| AK-12 | 45/56 · 32/49 ticks | 48/61 · 36/56 ticks |
+| AK-74M | 50/70 · 30/49 ticks | 50/70 · 30/49 ticks |
+
+The full gun and attachment IDs select the fixed-pack game profile. The existing workbench, refit, inventory settlement, storage and HUD paths are shared with other supported levels. Dedicated AK 3D and reload animation changes are still open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified recipe output, 1 → 2 → 3 → 1 exchanges, empty reloads to 49/59 plus one chambered, and tactical reloads to 50/60 plus one. Reconnect or world reopen preserved both IDs, SEMI mode, ammunition, and the fitted parts. Recovery returned the original part with its name, lore and custom tag, and all rounds from the magazine while preserving the chamber. Full-inventory craft and detach, a level-3 part offered to M16A1, and stale or replayed requests left inventory unchanged. The saved SCAR Mk20 level-1 item reloaded to 12 plus one. The same Java 21 Paper JAR loaded in 1.21.4 and round-tripped the three tiers in both modes for each AK. The baseline Fabric client and a client without local display assets both kept the fitted item and submitted one approved shot per sampled gun. With the Paper server pack absent, both guns retained their full item tags and neither approved a shot. Restoring the pack brought back the fitted parts and one-shot approvals. The runtime check used isolated input callbacks and existing menus.
 
 ## Remaining blockers
 
@@ -66,9 +79,9 @@ On Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival, both 
 | --- | --- | --- | --- |
 | `tacz:aa12` | Definition read | `tacz:gun/aa12` | Open bolt · Modes needed for new item: semi / auto |
 | `tacz:ai_awp` | Definition read | `tacz:gun/ai_awp` | Manual action · Factory attachment `tacz:scope_contender` |
-| `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–1 · Higher magazine tiers and other script behavior remain open |
+| `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · Dedicated animations and other script behavior remain open |
 | `tacz:ak47` | Definition read | `tacz:gun/ak47` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–1 · Higher magazine tiers and OEM stock unverified |
+| `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · Dedicated animations and OEM stock unverified |
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
 | `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:cz75` | Definition read | `tacz:gun/cz75` | Modes needed for new item: auto |

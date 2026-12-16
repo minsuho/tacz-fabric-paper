@@ -633,8 +633,7 @@ public final class GunPackCatalog {
             if (!hasSlot(definition, "extended_mag")) {
                 return profiles;
             }
-            var parts = ExtendedMagazine.GUN_ID.equals(gun.packId)
-                    ? List.of(ExtendedMagazine.Part.values()) : List.of(ExtendedMagazine.Part.LEVEL_1);
+            var parts = ExtendedMagazine.Part.values();
             var ids = new HashSet<String>();
             for (var part : parts) {
                 ids.add(part.id);

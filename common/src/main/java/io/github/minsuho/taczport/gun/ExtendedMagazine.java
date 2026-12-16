@@ -53,7 +53,6 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
 
     public boolean supports(GunType gun) {
         return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId)
-                && (GUN_ID.equals(gunId) || part == Part.LEVEL_1)
                 && capacity > gun.capacity && capacity <= GunType.MAX_PACK_CAPACITY;
     }
 
