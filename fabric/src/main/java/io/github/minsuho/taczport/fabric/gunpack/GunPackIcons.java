@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchSelection;
 import io.github.minsuho.taczport.protocol.CraftClick;
@@ -63,7 +64,27 @@ public final class GunPackIcons {
     }
 
     public static Identifier textureFor(ItemStack stack, Screen screen) {
-        if (TEXTURES.isEmpty() || stack.isEmpty()) {
+        if (stack.isEmpty()) {
+            return null;
+        }
+        String packGun = ownedPackGun(stack);
+        if (packGun != null) {
+            return PackDisplayAssets.icon(packGun, false);
+        }
+        if (stack.is(Items.PAPER) && stack.getCount() == 1 && !stack.has(DataComponents.CUSTOM_DATA)) {
+            var preview = previewData(stack, screen, WorkbenchCrafting.M4A1);
+            String id = preview == null ? null : idFromMarker(preview.getString(2), GunType.PACK_MODEL_PREFIX);
+            if (id != null && GunModels.matchesPack(stack, id)) {
+                return PackDisplayAssets.icon(id, false);
+            }
+        }
+        if (stack.is(Items.IRON_NUGGET)) {
+            String id = packAmmo(stack, screen);
+            if (id != null) {
+                return PackDisplayAssets.icon(id, true);
+            }
+        }
+        if (TEXTURES.isEmpty()) {
             return null;
         }
         Icon icon;
@@ -94,6 +115,51 @@ public final class GunPackIcons {
             case HK416D -> Icon.HK416D;
             case B93R -> Icon.B93R;
         };
+    }
+
+    static String ownedPackGun(ItemStack stack) {
+        if (!stack.is(Items.PAPER) || stack.getCount() != 1) {
+            return null;
+        }
+        var model = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+        String id = model == null ? null : idFromMarker(model.getString(0), GunType.PACK_MODEL_PREFIX);
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (id == null || custom == null || !GunModels.matchesPack(stack, id)) {
+            return null;
+        }
+        var data = custom.copyTag();
+        if (data.contains("taczport_glock")) {
+            var saved = data.getCompoundOrEmpty("taczport_glock");
+            return saved.getIntOr("version", -1) == 0 && id.equals(saved.getStringOr("pack_id", "")) ? id : null;
+        }
+        var pdc = data.getCompoundOrEmpty("PublicBukkitValues");
+        return id.equals(pdc.getStringOr("taczport:pack_gun", ""))
+                && pdc.getByteArray("taczport:glock_state")
+                        .filter(state -> state.length == PAPER_GUN_STATE_BYTES && state[0] == 0).isPresent() ? id : null;
+    }
+
+    private static String packAmmo(ItemStack stack, Screen screen) {
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null) {
+            var preview = previewData(stack, screen, WorkbenchCrafting.AMMO_556);
+            String id = preview == null ? null : idFromMarker(preview.getString(2), WorkbenchSelection.AMMO_PREVIEW_MARKER);
+            return AmmoType.fromPackId(id) == null ? id : null;
+        }
+        var data = custom.copyTag();
+        var pdc = data.getCompoundOrEmpty("PublicBukkitValues");
+        if (data.contains("taczport_glock_ammo") || pdc.contains("taczport:glock_ammo")) {
+            return null;
+        }
+        String id = data.getString("taczport_pack_ammo").orElseGet(() -> pdc.getStringOr("taczport:pack_ammo", ""));
+        return GunPackCatalog.validId(id) ? id : null;
+    }
+
+    private static String idFromMarker(String marker, String prefix) {
+        if (marker == null || !marker.startsWith(prefix)) {
+            return null;
+        }
+        String id = marker.substring(prefix.length());
+        return GunPackCatalog.validId(id) ? id : null;
     }
 
     static GunType ownedGunType(ItemStack stack) {

@@ -62,6 +62,7 @@ public final class GlockClient {
             var player = context.client().player;
             if (value != null && player != null && value.snapshot().session().equals(session)
                     && value.snapshot().entityId() == player.getId()) {
+                GlockPackRender.acceptPack(value.id(), value.snapshot(), System.nanoTime());
                 updateOwn(value.snapshot(), null, value.id());
             }
         });

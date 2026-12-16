@@ -15,6 +15,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,8 +38,18 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     static GunPackModel read(Path directory, GunType gunType) throws IOException {
         Path root = directory.toRealPath();
         JsonObject index = json(resource(root, "data", gunType.packId, "index/guns/", ".json"));
-        JsonObject definition = json(resource(root, "data", index.get("data").getAsString(), "data/guns/", ".json"));
         JsonObject display = json(resource(root, "assets", index.get("display").getAsString(), "display/guns/", ".json"));
+        return readDisplay(root, index, display, gunType);
+    }
+
+    static GunPackModel readDisplay(Path root, JsonObject index, JsonObject display) throws IOException {
+        return readDisplay(root, index, display, null);
+    }
+
+    private static GunPackModel readDisplay(Path root, JsonObject index, JsonObject display, GunType gunType) throws IOException {
+        boolean external = gunType == null;
+        JsonObject definition = external ? OptionalDisplay.definition(root, index)
+                : json(resource(root, "data", index.get("data").getAsString(), "data/guns/", ".json"));
         JsonObject geo = json(resource(root, "assets", display.get("model").getAsString(), "geo_models/", ".json"))
                 .getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
         JsonObject info = geo.getAsJsonObject("description");
@@ -48,37 +59,73 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             throw new IllegalArgumentException("Unsupported gun texture dimensions");
         }
         List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of());
-        JsonObject animations = json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
-                .getAsJsonObject("animations");
+        JsonObject animations = external ? OptionalDisplay.animations(root, display)
+                : json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
+                        .getAsJsonObject("animations");
         Map<String, PackAnimation> clips = new LinkedHashMap<>();
         for (String id : List.of("static_idle", "draw", "shoot", "reload_tactical", "reload_empty")) {
-            clips.put(id, PackAnimation.read(animations.getAsJsonObject(id), id.equals("static_idle")));
+            var clip = animations.getAsJsonObject(id);
+            clips.put(id, external && clip == null
+                    ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
+                    : PackAnimation.read(clip, id.equals("static_idle")));
         }
-        float aim = number(definition.get("aim_time"));
-        float zoom = number(display.get("iron_zoom"));
-        float modelFov = number(display.get("model_fov"));
-        float aimFov = number(display.get("zoom_model_fov"));
-        float scale = vector(display.getAsJsonObject("transform").getAsJsonObject("scale").get("thirdperson")).x;
+        float aim = external && !definition.has("aim_time") ? .16f : number(definition.get("aim_time"));
+        float zoom = external && !display.has("iron_zoom") ? 1f : number(display.get("iron_zoom"));
+        float modelFov = external && !display.has("model_fov") ? 65f : number(display.get("model_fov"));
+        float aimFov = external && !display.has("zoom_model_fov") ? modelFov : number(display.get("zoom_model_fov"));
+        float scale = external ? OptionalDisplay.thirdScale(display)
+                : vector(display.getAsJsonObject("transform").getAsJsonObject("scale").get("thirdperson")).x;
         if (aim <= 0 || zoom <= 0 || modelFov <= 0 || modelFov >= 180 || aimFov <= 0 || aimFov >= 180
                 || scale <= 0) {
             throw new IllegalArgumentException("Invalid gun display settings");
         }
         // Reload can turn the lower receiver independently of the positioning locator.
-        int thirdGrip = boneIndex(bones, switch (gunType.kind()) {
+        int thirdHandIndex = external ? findBone(bones, "thirdperson_hand") : boneIndex(bones, "thirdperson_hand");
+        int thirdGrip = external ? thirdHandIndex : boneIndex(bones, switch (gunType.kind()) {
             case GLOCK_17 -> "g17";
             case DEAGLE -> "Deagle";
             case M4A1 -> "m4";
             case HK416D -> "hk416a5";
             case B93R -> "B93R";
         });
-        int foregrip = gunType.hasAutomaticFire() ? boneIndex(bones, "grip_pos") : -1;
+        int foregrip = external ? findBone(bones, "grip_pos") : gunType.hasAutomaticFire() ? boneIndex(bones, "grip_pos") : -1;
         int muzzleFlash = findBone(bones, "muzzle_flash");
+        var idle = locator(bones, boneIndex(bones, "idle_view"));
+        int iron = external ? findBone(bones, "iron_view") : boneIndex(bones, "iron_view");
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
-                width, height, aim, zoom, modelFov, aimFov, locator(bones, boneIndex(bones, "idle_view")),
-                locator(bones, boneIndex(bones, "iron_view")), boneIndex(bones, "lefthand_pos"),
-                boneIndex(bones, "righthand_pos"), bones.get(boneIndex(bones, "thirdperson_hand")).pivot, scale, thirdGrip,
+                width, height, aim, zoom, modelFov, aimFov, idle,
+                iron < 0 ? idle : locator(bones, iron), boneIndex(bones, "lefthand_pos"),
+                boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
                 foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of());
+    }
+
+    private static final class OptionalDisplay {
+        static JsonObject definition(Path root, JsonObject index) throws IOException {
+            return index.has("data") ? optional(root, "data", index.get("data").getAsString(), "data/guns/", ".json") : new JsonObject();
+        }
+
+        static JsonObject animations(Path root, JsonObject display) throws IOException {
+            if (!display.has("animation")) {
+                return new JsonObject();
+            }
+            var file = optional(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json");
+            return file.has("animations") ? file.getAsJsonObject("animations") : new JsonObject();
+        }
+
+        static float thirdScale(JsonObject display) {
+            var transform = display.getAsJsonObject("transform");
+            var scale = transform == null ? null : transform.getAsJsonObject("scale");
+            return scale != null && scale.has("thirdperson") ? vector(scale.get("thirdperson")).x : .6f;
+        }
+
+        private static JsonObject optional(Path root, String folder, String id, String prefix, String suffix) throws IOException {
+            try {
+                return json(resource(root, folder, id, prefix, suffix));
+            } catch (NoSuchFileException absent) {
+                return new JsonObject();
+            }
+        }
     }
 
     private static Set<Integer> branch(List<Bone> bones, String name) {

@@ -32,15 +32,19 @@ Craft an Attachment Workbench at a crafting table using rows `GCG / G G / IBI`, 
 
 ## Optional gun pack
 
-Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The client reads the Glock 17, Desert Eagle and M4A1 resources from `data/tacz` and `assets/tacz` at startup. Each viewer needs a local copy to see the upstream models. A missing model uses its development preview and unavailable audio uses server effects. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
+Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The five built-in guns continue to use this path. Each viewer needs a local copy to see the upstream models. A missing built-in model uses its development preview and unavailable audio uses server effects. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
+
+For newly crafted pack guns and ammo, place a ZIP with `data/` and `assets/` at its root in `config/taczport/gunpack-zips/` on each Fabric client. This separate folder also accepts the local TaCZ 1.2.0 hotfix JAR. Use one local index entry per full item ID across the directory and archives.
+
+Fabric resolves the gun or ammo index's `display` reference and the display's `slot` PNG for the workbench preview and inventory. Gun displays also support `model`, `texture`, and optional `animation`. A missing icon keeps the base inventory icon. A missing hand model keeps the crossbow display. Other players can see the idle pose when the held item is synced and the model includes a third-person grip locator.
 
 ## Optional server-side pack recipes
 
 Place an unpacked pack directory containing `data/`, a ZIP with `data/` at its root, or the official TaCZ 1.2.0 hotfix JAR in `plugins/TaCZFabricPaper/server-packs/` on Paper. In Fabric single-player, use `saves/<world>/taczport/server-packs/`. The server reads this directory at startup or when the single-player world opens. Client models, textures and sounds still use the client path above.
 
-The loader reads TaCZ gun and ammo indexes and workstation recipes. The existing gun and ammo workbenches also list supported pack items on updated Fabric clients. Cycle the result with right-click and craft it with left-click. Crafted items appear in the normal inventory. Pack guns currently support closed-bolt semi-automatic fire and loose ammo, using the crossbow preview and the server's basic effects. Use one recipe per supported result and ingredients the workbench recognizes.
+The loader reads TaCZ gun and ammo indexes and workstation recipes. The existing gun and ammo workbenches also list supported pack items on updated Fabric clients. Cycle the result with right-click and craft it with left-click. Crafted items appear in the normal inventory. Pack guns currently support closed-bolt semi-automatic fire and loose ammo, using the local hand model when available and the server's basic effects. Use one recipe per supported result and ingredients the workbench recognizes.
 
-Built-in items keep their existing recipes if pack entries are missing, invalid or conflicting. New items keep their full pack IDs and saved state if a server or world lacks compatible definitions. Equip a pack gun with a compatible definition to use it. The server logs rejected inputs. Pack-specific models, pack ammo in iron boxes, scripted behavior and pack synchronization remain outside this slice.
+Built-in items keep their existing recipes if pack entries are missing, invalid or conflicting. New items keep their full pack IDs and saved state if a server or world lacks compatible definitions. Equip a pack gun with a compatible definition to use it. The server logs rejected inputs. Pack ammo in iron boxes, scripted behavior and pack synchronization remain outside this slice.
 
 ## Upstream and licensing
 

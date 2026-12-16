@@ -557,3 +557,13 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - On Paper 26.4, the pinned official pack supplied the `tacz:m9a4` recipe. The new equipment used the existing 9mm ammunition and fired one approved round. The preceding Fabric client continued to show the five built-in gun choices and crafted a Glock 17. The server kept new items in inventory and showed an upgrade notice when that client held one.
 - Gradle build and 65 common tests passed. The same Java 21 Paper JAR loaded on Paper 1.21.4 #232, where the eight legacy checks and both external gun-and-ammo PDC checks passed. In-game checks used internal test input. Physical input, pack-specific models, scripted behavior and other upstream equipment combinations remain unverified.
 - Tested Fabric JAR SHA-256 `42db3c0349a55ede14ff2028752577aecc9e5c12b13ae3ab9e0b3c6cbc543514`. Tested Paper JAR SHA-256 `1b991e2cb536125b2580724360df15d6b3f9221a6d9a5e1c6fae06e28fa9117e`.
+
+## Local pack inventory icons and held models
+
+2026-12-16 · tested baseline `3560a993df2f5c1825e3e89f58c9d76208bdd7d3`
+
+- Paper 26.4 and Fabric 26.4 singleplayer displayed locally installed icons and first-person models for the official M9A4 and an independent ZIP. Inventory and workbench previews distinguished items with the same short name in two namespaces. A separate Paper viewer saw the held models in their idle pose. Remote aiming and reload poses remain unverified.
+- An absent icon used the default icon while retaining the model. An absent model texture used the crossbow fallback while retaining the icon. The older client, older server, pack-free client and five existing equipment types were checked separately. Saved item identity and loaded ammunition survived reconnect and world reopen.
+- The Paper actor and viewer each requested 65 models and 176 icons in sequence. Late entries and the first evicted entry rendered again within the 48-model and 160-icon limits. The visible actor and observer assets stayed available during replacement. The synthetic ZIP's arm pose was adjusted in its fixture, and the official M9A4 comparison retained its original pose.
+- The full build and 65 common tests passed. The Paper JAR matched the previous Paper 1.21.4 PDC test artifact. The game checks used internal test input. Physical controls remain unverified.
+- Tested Fabric JAR SHA-256 `e2958620d35bdb65994f9f6f7c016855fdcc405f5f66e529f88740e12687bfe1`. Tested Paper JAR SHA-256 `1b991e2cb536125b2580724360df15d6b3f9221a6d9a5e1c6fae06e28fa9117e`.
