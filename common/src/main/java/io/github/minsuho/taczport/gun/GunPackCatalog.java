@@ -45,7 +45,7 @@ public final class GunPackCatalog {
     private static final String ATTACHMENT_INDEX = "index/attachments";
     private static final String ATTACHMENT_TAGS = "tacz_tags/attachments";
     private static final Pattern RESOURCE = Pattern.compile(
-            "data/([^/]+)/(index/guns|index/ammo|index/attachments|data/guns|recipes|tacz_tags/attachments)/(.*)\\.json");
+            "data/([^/]+)/(index/guns|index/ammo|index/attachments|data/guns|data/attachments|recipes|tacz_tags/attachments)/(.*)\\.json");
     private static final Pattern JSON_STRING_OR_COMMENT =
             Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"|//[^\\r\\n]*|/\\*(?s:.*?)\\*/");
     private static final Pattern NON_NEWLINE = Pattern.compile("[^\\r\\n]");
@@ -58,7 +58,7 @@ public final class GunPackCatalog {
     public static final String M107_ID = "tacz:m107";
     public static final String CONTENDER_ID = "tacz:scope_contender";
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            List.of(), Set.of(), Map.of());
+            List.of(), Set.of(), Map.of(), null);
 
     public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
         public Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
@@ -92,10 +92,11 @@ public final class GunPackCatalog {
     private final List<Product> externalRecipes;
     private final Set<String> scopes;
     private final Map<String, Set<String>> scopeSlots;
+    private final ExtendedMagazine magazine;
 
     private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
                            Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes,
-                           Set<String> scopes, Map<String, Set<String>> scopeSlots) {
+                           Set<String> scopes, Map<String, Set<String>> scopeSlots, ExtendedMagazine magazine) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
@@ -104,6 +105,7 @@ public final class GunPackCatalog {
         this.externalRecipes = List.copyOf(externalRecipes);
         this.scopes = Set.copyOf(scopes);
         this.scopeSlots = Map.copyOf(scopeSlots);
+        this.magazine = magazine;
     }
 
     public static GunPackCatalog empty() {
@@ -133,6 +135,14 @@ public final class GunPackCatalog {
 
     public boolean knowsScope(String id) {
         return id != null && scopes.contains(id);
+    }
+
+    public ExtendedMagazine extendedMagazine(GunType gun) {
+        return magazine != null && magazine.supports(gun) ? magazine : null;
+    }
+
+    public boolean hasMagazineRecipe() {
+        return recipes.containsKey(WorkbenchCrafting.EXTENDED_MAG_1);
     }
 
     public boolean hasScopeSlot(GunType gun) {
@@ -204,7 +214,7 @@ public final class GunPackCatalog {
             }
             String id = match.group(1) + ":" + match.group(3);
             String kind = match.group(2);
-            return validId(id) && (!kind.equals(ATTACHMENT_INDEX) || supportedScope(id))
+            return validId(id) && (!kind.equals(ATTACHMENT_INDEX) || supportedScope(id) || ExtendedMagazine.ITEM_ID.equals(id))
                     ? new Resource(kind, id) : null;
         }
     }
@@ -327,9 +337,12 @@ public final class GunPackCatalog {
                 }
                 if (type != null && (!documents.containsKey(new Resource("index/ammo", type.packId))
                         || Integer.valueOf(type.stackSize).equals(ammo.get(type.packId)))) {
-                    externalGuns.put(id, GunType.external(id, type, definition.capacity, definition.rpm));
+                    ExtendedMagazine.Timing base = ExtendedMagazine.GUN_ID.equals(id) ? scarBaseTiming() : null;
+                    externalGuns.put(id, base == null ? GunType.external(id, type, definition.capacity, definition.rpm)
+                            : GunType.external(id, type, definition.capacity, definition.rpm, base));
                 }
             });
+            ExtendedMagazine magazine = magazine(externalGuns.get(ExtendedMagazine.GUN_ID));
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
             var recipes = new EnumMap<WorkbenchCrafting, Recipe>(WorkbenchCrafting.class);
@@ -344,10 +357,11 @@ public final class GunPackCatalog {
                     }
                     var result = object(json, "result");
                     String kind = string(result, "type");
-                    if (!kind.equals("gun") && !kind.equals("ammo")) {
+                    String id = id(result, "id");
+                    if (!kind.equals("gun") && !kind.equals("ammo")
+                            && !(kind.equals("attachment") && ExtendedMagazine.ITEM_ID.equals(id) && magazine != null)) {
                         return;
                     }
-                    String id = id(result, "id");
                     var entry = WorkbenchCrafting.forPackResult(kind, id);
                     if (entry != null) {
                         if (recipes.put(entry, recipe(entry, entry.gunType, entry.ammoType, json, guns, ammo)) != null) {
@@ -390,14 +404,70 @@ public final class GunPackCatalog {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
-            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots);
+            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazine);
         }
 
         private boolean hasScopeSlot(String gunId) {
+            return hasSlot(gunData(gunId), "scope");
+        }
+
+        private JsonObject gunData(String gunId) {
             var index = documents.get(new Resource("index/guns", gunId));
-            var gunData = documents.get(new Resource("data/guns", id(index, "data")));
-            return gunData != null && gunData.get("allow_attachment_types") instanceof JsonArray slots
-                    && slots.contains(new JsonPrimitive("scope"));
+            return index == null ? null : documents.get(new Resource("data/guns", id(index, "data")));
+        }
+
+        private static boolean hasSlot(JsonObject gun, String slot) {
+            return gun != null && gun.get("allow_attachment_types") instanceof JsonArray slots
+                    && slots.contains(new JsonPrimitive(slot));
+        }
+
+        private ExtendedMagazine.Timing scarBaseTiming() {
+            try {
+                return magazineTiming(gunData(ExtendedMagazine.GUN_ID), "");
+            } catch (IllegalArgumentException | IllegalStateException failure) {
+                return null;
+            }
+        }
+
+        private ExtendedMagazine magazine(GunType gun) {
+            var index = documents.get(new Resource(ATTACHMENT_INDEX, ExtendedMagazine.ITEM_ID));
+            if (gun == null || index == null) {
+                return null;
+            }
+            try {
+                var definition = gunData(gun.packId);
+                var attachment = documents.get(new Resource("data/attachments", id(index, "data")));
+                require(gun.capacity == ExtendedMagazine.BASE_CAPACITY && "extended_mag".equals(string(index, "type"))
+                        && attachment != null && integer(attachment, "extended_mag_level", 1, 1) == 1
+                        && hasSlot(definition, "extended_mag")
+                        && allowedScopes(gun.packId, Set.of(ExtendedMagazine.ITEM_ID)).contains(ExtendedMagazine.ITEM_ID),
+                        "incompatible SCAR Mk20 extended magazine");
+                var levels = definition.get("extended_mag_ammo_amount");
+                require(levels instanceof JsonArray && levels.getAsJsonArray().size() >= 3, "missing capacity levels");
+                int capacity = exactInteger(levels.getAsJsonArray().get(0), gun.capacity + 1, GunType.MAX_PACK_CAPACITY);
+                return new ExtendedMagazine(capacity, magazineTiming(definition, "_xmag_1"));
+            } catch (IllegalArgumentException | IllegalStateException failure) {
+                warning.accept("TaCZ pack SCAR Mk20 extended magazine ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
+        private static ExtendedMagazine.Timing magazineTiming(JsonObject gun, String level) {
+            require(gun != null && "tacz:xmag_reload_logic".equals(string(gun, "script"))
+                    && "magazine".equals(string(object(gun, "reload"), "type")), "unsupported SCAR Mk20 reload rules");
+            var time = object(gun, "script_param");
+            return new ExtendedMagazine.Timing(toTicks(time, "reload" + level + "_feed"),
+                    toTicks(time, "reload" + level + "_cooldown"), toTicks(time, "empty" + level + "_feed"),
+                    toTicks(time, "empty" + level + "_cooldown"));
+        }
+
+        private static int toTicks(JsonObject time, String key) {
+            var value = time.get(key);
+            require(value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber(), "invalid " + key);
+            double seconds = value.getAsDouble();
+            require(seconds > 0 && seconds <= 10, "invalid " + key);
+            return value.getAsBigDecimal().multiply(java.math.BigDecimal.valueOf(20))
+                    .setScale(0, java.math.RoundingMode.CEILING).intValueExact();
         }
 
         private Set<String> allowedScopes(String gunId, Set<String> scopes) {
@@ -449,8 +519,11 @@ public final class GunPackCatalog {
                         && gun.modes.getFirst() == type.defaultMode() && gun.modes.contains(FireMode.SEMI)
                         && gun.modes.size() == (type.hasFireSelector() ? 2 : 1), "gun data differs from " + type.packId);
             }
-            require(!documents.containsKey(new Resource("index/ammo", caliber.packId))
-                    || Integer.valueOf(caliber.stackSize).equals(ammo.get(caliber.packId)), "ammo data differs from " + caliber.packId);
+            if (caliber != null) {
+                require(!documents.containsKey(new Resource("index/ammo", caliber.packId))
+                                || Integer.valueOf(caliber.stackSize).equals(ammo.get(caliber.packId)),
+                        "ammo data differs from " + caliber.packId);
+            }
             var attachments = result.has("attachments") ? object(result, "attachments") : new JsonObject();
             String stock = entry == WorkbenchCrafting.M4A1 ? GunType.M4A1_STOCK_ID
                     : entry == WorkbenchCrafting.HK416D ? GunType.HK416D_STOCK_ID : null;
@@ -519,6 +592,11 @@ public final class GunPackCatalog {
     private static int integer(JsonObject json, String key, int min, int max) {
         var value = json.get(key);
         require(value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber(), "expected integer " + key);
+        return exactInteger(value, min, max);
+    }
+
+    private static int exactInteger(JsonElement value, int min, int max) {
+        require(value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber(), "expected a number");
         try {
             int number = value.getAsBigDecimal().intValueExact();
             if (number >= min && number <= max) {
@@ -527,7 +605,7 @@ public final class GunPackCatalog {
         } catch (ArithmeticException ignored) {
             // Rejected below along with integers outside the supported range.
         }
-        throw new IllegalArgumentException("expected " + key + " between " + min + " and " + max);
+        throw new IllegalArgumentException("expected integer between " + min + " and " + max);
     }
 
     private static String id(JsonObject json, String key) {

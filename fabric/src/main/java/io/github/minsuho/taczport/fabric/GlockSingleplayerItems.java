@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.AmmoType;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.FireMode;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -31,6 +33,9 @@ final class GlockSingleplayerItems {
     private static final String PACK_AMMO = "taczport_pack_ammo";
     private static final String PACK_SCOPE = "taczport_pack_scope";
     private static final String PACK_SCOPE_ITEM = "taczport_pack_scope_item";
+    private static final String MAGAZINE_ITEM = "taczport_extended_magazine_item";
+    private static final String MAGAZINE_ID = "taczport_extended_magazine_id";
+    private static final String MAGAZINE_CAPACITY = "taczport_extended_magazine_capacity";
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
@@ -126,7 +131,16 @@ final class GlockSingleplayerItems {
         int chamber = tag.getByte("chamber").orElse((byte) -1);
         var most = tag.getLong("id_most");
         var least = tag.getLong("id_least");
-        if (most.isEmpty() || least.isEmpty() || magazine < 0 || magazine > gunType.capacity
+        ExtendedMagazine extension = null;
+        if (root.contains(MAGAZINE_ID) || root.contains(MAGAZINE_ITEM) || root.contains(MAGAZINE_CAPACITY)) {
+            extension = catalog.extendedMagazine(gunType);
+            if (extension == null || !ExtendedMagazine.ITEM_ID.equals(root.getStringOr(MAGAZINE_ID, ""))
+                    || root.getIntOr(MAGAZINE_CAPACITY, 0) != extension.capacity()
+                    || !(root.get(MAGAZINE_ITEM) instanceof CompoundTag)) {
+                return null;
+            }
+        }
+        if (most.isEmpty() || least.isEmpty() || magazine < 0 || magazine > (extension == null ? gunType.capacity : extension.capacity())
                 || (chamber != 0 && chamber != 1)) {
             return null;
         }
@@ -137,7 +151,7 @@ final class GlockSingleplayerItems {
         if (!gunType.supportsMode(mode) || (optic && !GunType.M4A1_OPTIC_ID.equals(root.getStringOr(OPTIC, "")))) {
             return null;
         }
-        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode, optic);
+        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode, optic, extension);
     }
 
     static void write(ItemStack item, GlockState state) {
@@ -175,6 +189,17 @@ final class GlockSingleplayerItems {
             }
             item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
                     List.copyOf(strings), model.colors()));
+        }
+        if (ExtendedMagazine.GUN_ID.equals(state.gunType().packId)) {
+            var model = item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+            String marker = ExtendedMagazine.CAPACITY_MARKER + state.capacity();
+            if (!model.strings().contains(marker)) {
+                var strings = new ArrayList<>(model.strings());
+                strings.removeIf(value -> value.startsWith(ExtendedMagazine.CAPACITY_MARKER));
+                strings.add(marker);
+                item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
+                        List.copyOf(strings), model.colors()));
+            }
         }
     }
 
@@ -234,6 +259,98 @@ final class GlockSingleplayerItems {
         inventory.setItem(sourceSlot, ItemStack.EMPTY);
         inventory.setChanged();
         return true;
+    }
+
+    static ItemStack magazineItem() {
+        var item = new ItemStack(Items.NETHER_BRICK);
+        item.set(DataComponents.CUSTOM_NAME, Component.literal(ExtendedMagazine.NAME));
+        item.set(DataComponents.MAX_STACK_SIZE, 1);
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, ExtendedMagazine.ITEM_ID));
+        return item;
+    }
+
+    static boolean isMagazine(ItemStack item) {
+        return isAttachment(item, Items.NETHER_BRICK, ExtendedMagazine.ITEM_ID);
+    }
+
+    static ItemStack installedMagazine(ServerPlayer player, ItemStack held) {
+        var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        var saved = data.get(MAGAZINE_ITEM);
+        if (saved == null) {
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
+                .result().filter(GlockSingleplayerItems::isMagazine).orElse(ItemStack.EMPTY);
+    }
+
+    private static void writeMagazine(ItemStack held, ExtendedMagazine extension, Tag payload) {
+        CustomData.update(DataComponents.CUSTOM_DATA, held, data -> {
+            if (extension == null) {
+                data.remove(MAGAZINE_ID);
+                data.remove(MAGAZINE_CAPACITY);
+                data.remove(MAGAZINE_ITEM);
+            } else {
+                data.putString(MAGAZINE_ID, ExtendedMagazine.ITEM_ID);
+                data.putInt(MAGAZINE_CAPACITY, extension.capacity());
+                data.put(MAGAZINE_ITEM, payload);
+            }
+        });
+    }
+
+    static String exchangeMagazine(ServerPlayer player, GlockState gun, ExtendedMagazine offered, int slot) {
+        var inventory = player.getInventory();
+        var held = player.getMainHandItem();
+        var previous = installedMagazine(player, held);
+        if (gun.extendedMagazine() != null && previous.isEmpty()) {
+            return RefitSession.MAGAZINE_INVALID;
+        }
+        boolean detach = slot < 0;
+        int destination = detach ? inventory.getFreeSlot() : slot;
+        if (destination < 0) {
+            return RefitSession.MAGAZINE_NO_SPACE;
+        }
+        Tag incoming = detach ? null : ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE),
+                inventory.getItem(slot)).result().orElse(null);
+        if (!detach && incoming == null) {
+            return RefitSession.MAGAZINE_INVALID;
+        }
+        var updated = held.copy();
+        write(updated, gun.exchangeMagazine(offered));
+        writeMagazine(updated, offered, incoming);
+        var before = List.copyOf(inventory.getNonEquipmentItems());
+        var storage = new ArrayList<>(before);
+        storage.set(inventory.getSelectedSlot(), updated);
+        storage.set(destination, previous);
+        if (gun.magazine() > 0) {
+            var ammo = ammo(gun.gunType().ammoType, 1);
+            int[] slots = new int[storage.size()];
+            for (int i = 0; i < slots.length; i++) {
+                var item = storage.get(i);
+                slots[i] = item.isEmpty() ? 0 : ItemStack.isSameItemSameComponents(item, ammo) ? item.getCount() : -1;
+            }
+            var returned = ExtendedMagazine.returnRounds(gun.magazine(), ammo.getMaxStackSize(), slots);
+            for (int i = 0; i < slots.length; i++) {
+                if (returned.put()[i] > 0) {
+                    storage.set(i, ammo.copyWithCount(slots[i] + returned.put()[i]));
+                }
+            }
+            if (returned.overflow() > 0) {
+                var level = player.level();
+                var drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), ammo.copyWithCount(returned.overflow()));
+                drop.setDefaultPickUpDelay();
+                if (!level.addFreshEntity(drop) || !ItemStack.listMatches(before, inventory.getNonEquipmentItems())) {
+                    drop.discard();
+                    return RefitSession.MAGAZINE_OVERFLOW_FAILED;
+                }
+            }
+        }
+        for (int i = 0; i < storage.size(); i++) {
+            if (storage.get(i) != before.get(i)) {
+                inventory.setItem(i, storage.get(i));
+            }
+        }
+        inventory.setChanged();
+        return null;
     }
 
     static String removeOptic(ServerPlayer player, GlockState gun) {

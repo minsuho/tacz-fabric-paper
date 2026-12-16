@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.AmmoType;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
@@ -231,7 +232,8 @@ final class PackDisplayAssets {
                 Kind category = switch (kind) {
                     case "guns" -> builtInGun(id) ? null : Kind.GUN;
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
-                    case "attachments" -> GunPackCatalog.supportedScope(id) ? Kind.ATTACHMENT : null;
+                    case "attachments" -> GunPackCatalog.supportedScope(id) || ExtendedMagazine.ITEM_ID.equals(id)
+                            ? Kind.ATTACHMENT : null;
                     default -> null;
                 };
                 if (category == null || !GunPackCatalog.validId(id)) {
@@ -282,7 +284,7 @@ final class PackDisplayAssets {
         GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display) : null;
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
-        int base = asset.entry.kind == Kind.AMMO ? 32 : 64;
+        int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.ITEM_ID.equals(asset.entry.id) ? 32 : 64;
         return new Decoded(model, null, readImage(texture, model == null ? base : model.textureWidth(),
                 model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
     }

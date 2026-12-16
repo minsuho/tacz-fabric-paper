@@ -93,6 +93,17 @@ public final class FabricRefitMenu extends HopperMenu {
         optic.set(DataComponents.CUSTOM_MODEL_DATA,
                 new CustomModelData(List.of(), List.of(), List.of(RefitClick.MARKER + session.token()), List.of()));
         getSlot(RefitSession.OPTIC_SLOT).set(optic);
+        if (catalog.extendedMagazine(gun.gunType()) != null) {
+            var part = gun.extendedMagazine() == null ? ItemStack.EMPTY : GlockSingleplayerItems.installedMagazine(player, held);
+            if (part.isEmpty()) {
+                part = tile(Items.STAINED_GLASS_PANE.lightGray(),
+                        Component.literal(gun.extendedMagazine() == null ? "인벤토리에서 확장 탄창을 클릭하세요" : RefitSession.MAGAZINE_INVALID));
+            } else {
+                addHint(part, "클릭하여 확장 탄창 해제");
+            }
+            addHint(part, "현재 탄창 한도 " + gun.capacity());
+            getSlot(RefitSession.MAGAZINE_SLOT).set(part);
+        }
     }
 
     private static void addHint(ItemStack item, String hint) {
@@ -135,6 +146,24 @@ public final class FabricRefitMenu extends HopperMenu {
             return;
         }
         boolean packGun = gun.gunType().external();
+        var selected = getSlot(slot);
+        boolean detachMagazine = slot == RefitSession.MAGAZINE_SLOT;
+        boolean magazineSource = selected.container == inventory && GlockSingleplayerItems.isMagazine(selected.getItem());
+        if (detachMagazine || magazineSource) {
+            var profile = catalog.extendedMagazine(gun.gunType());
+            if (profile == null || (detachMagazine && gun.extendedMagazine() == null)) {
+                return;
+            }
+            String error = GlockSingleplayer.magazineExchangeBlocked(player, gun.id()) ? RefitSession.MAGAZINE_RELOADING
+                    : GlockSingleplayerItems.exchangeMagazine(player, gun, detachMagazine ? null : profile,
+                            detachMagazine ? -1 : selected.getContainerSlot());
+            if (error != null) {
+                player.sendSystemMessage(Component.literal(error), true);
+                return;
+            }
+            completeExchange(player);
+            return;
+        }
         if (slot == RefitSession.STOCK_SLOT && packGun) {
             return;
         }
@@ -163,6 +192,10 @@ public final class FabricRefitMenu extends HopperMenu {
                 return;
             }
         }
+        completeExchange(player);
+    }
+
+    private void completeExchange(ServerPlayer player) {
         session.used();
         GlockState state = held(player, catalog);
         session = session(player, state);

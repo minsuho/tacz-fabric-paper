@@ -14,6 +14,7 @@ public enum WorkbenchCrafting {
             List.of(new Requirement(IRON, 8), new Requirement(LEATHER, 5))),
     HK416D_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.HK_SLIM_LINE.itemName, 1,
             List.of(new Requirement(IRON, 16), new Requirement(LEATHER, 5))),
+    EXTENDED_MAG_1(EXP3.recipeId, EXP3.benchFallback, EXP3.title, ExtendedMagazine.NAME, 1, List.of()),
     AMMO_556(AmmoType.NATO_556, "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
     AMMO_9MM(AmmoType.NINE_MM, "9mm 예비탄", 50,
@@ -83,6 +84,9 @@ public enum WorkbenchCrafting {
     }
 
     static WorkbenchCrafting forPackResult(String kind, String id) {
+        if (kind.equals("attachment") && ExtendedMagazine.ITEM_ID.equals(id)) {
+            return EXTENDED_MAG_1;
+        }
         for (var entry : values()) {
             if (kind.equals("gun") && entry.gunType != null && entry.gunType.packId.equals(id)
                     || kind.equals("ammo") && entry.ammoType != null && entry.ammoType.packId.equals(id)) {
@@ -109,6 +113,7 @@ public enum WorkbenchCrafting {
             case EXP3 -> M4A1_STOCK;
             case M4A1_STOCK -> HK416D_STOCK;
             case HK416D_STOCK -> EXP3;
+            case EXTENDED_MAG_1 -> EXP3;
         };
     }
 

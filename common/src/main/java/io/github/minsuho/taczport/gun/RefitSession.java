@@ -6,6 +6,7 @@ import java.util.UUID;
 public final class RefitSession {
     public static final int OPTIC_SLOT = 2;
     public static final int STOCK_SLOT = 3;
+    public static final int MAGAZINE_SLOT = 4;
     public static final String COMMAND = "taczrefit";
     public static final String NO_OPTIC = "지원하는 조준경 없음";
     public static final String HK_STOCK_HINT = "인벤토리에서 HK416D 기본 개머리판을 클릭하세요";
@@ -14,6 +15,10 @@ public final class RefitSession {
     public static final String PACK_SCOPE_HINT = "인벤토리에서 호환 조준경을 클릭하세요";
     public static final String PACK_SCOPE_UNAVAILABLE = "저장된 조준경을 확인할 수 없어 장착 상태를 유지했습니다.";
     public static final String PACK_SCOPE_NO_SPACE = "조준경을 돌려받을 빈 인벤토리 칸이 필요합니다.";
+    public static final String MAGAZINE_INVALID = "저장된 확장 탄창을 확인할 수 없어 아이템을 보존했습니다.";
+    public static final String MAGAZINE_NO_SPACE = "확장 탄창을 돌려받을 빈 인벤토리 칸이 필요합니다.";
+    public static final String MAGAZINE_OVERFLOW_FAILED = "반환할 탄약을 떨어뜨릴 수 없어 교환을 취소했습니다.";
+    public static final String MAGAZINE_RELOADING = "장전이 끝난 뒤 확장 탄창을 교환하세요.";
 
     private final int slot;
     private final UUID token = UUID.randomUUID();
@@ -22,6 +27,7 @@ public final class RefitSession {
     private final boolean installed;
     private final RifleStock stock;
     private final String scope;
+    private final ExtendedMagazine magazine;
     private boolean used;
     private boolean invalidated;
 
@@ -36,6 +42,7 @@ public final class RefitSession {
         installed = gun.optic();
         this.stock = stock;
         this.scope = scope;
+        magazine = gun.extendedMagazine();
     }
 
     public boolean sameGun(int selected, GlockState gun) {
@@ -48,11 +55,12 @@ public final class RefitSession {
 
     public boolean accepts(int selected, GlockState gun, RifleStock stock, String scope) {
         return !used && sameGun(selected, gun) && gun.optic() == installed && this.stock == stock
-                && Objects.equals(this.scope, scope);
+                && Objects.equals(this.scope, scope) && Objects.equals(magazine, gun.extendedMagazine());
     }
 
     public static boolean supports(GlockState gun, GunPackCatalog catalog) {
-        return gun != null && (RifleStock.supportedPart(gun.gunType()) != null || catalog.hasScopeSlot(gun.gunType()));
+        return gun != null && (RifleStock.supportedPart(gun.gunType()) != null || catalog.hasScopeSlot(gun.gunType())
+                || catalog.extendedMagazine(gun.gunType()) != null);
     }
 
     public UUID token() {

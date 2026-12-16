@@ -56,8 +56,13 @@ public final class GunType {
     }
 
     static GunType external(String id, AmmoType ammo, int capacity, int rpm) {
+        return external(id, ammo, capacity, rpm, new ExtendedMagazine.Timing(21, 30, 33, 38));
+    }
+
+    static GunType external(String id, AmmoType ammo, int capacity, int rpm, ExtendedMagazine.Timing timing) {
         int shotTicks = (1200 + rpm - 1) / rpm;
-        return new GunType(null, 0, id, id, id, ammo, capacity, 7, shotTicks, 21, 30, 33, 38, 0);
+        return new GunType(null, 0, id, id, id, ammo, capacity, 7, shotTicks,
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0);
     }
 
     public boolean external() {

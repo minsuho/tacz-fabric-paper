@@ -2,7 +2,11 @@ package io.github.minsuho.taczport.gun;
 
 import java.util.UUID;
 
-public record GlockState(UUID id, int magazine, boolean chambered, GunType gunType, FireMode fireMode, boolean optic) {
+public record GlockState(UUID id, int magazine, boolean chambered, GunType gunType, FireMode fireMode, boolean optic,
+                         ExtendedMagazine extendedMagazine) {
+    public GlockState(UUID id, int magazine, boolean chambered, GunType gunType, FireMode fireMode, boolean optic) {
+        this(id, magazine, chambered, gunType, fireMode, optic, null);
+    }
     public GlockState(UUID id, int magazine, boolean chambered) {
         this(id, magazine, chambered, GunType.GLOCK_17);
     }
@@ -16,7 +20,8 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     public GlockState {
-        if (id == null || gunType == null || magazine < 0 || magazine > gunType.capacity
+        if (id == null || gunType == null || (extendedMagazine != null && !extendedMagazine.supports(gunType))
+                || magazine < 0 || magazine > (extendedMagazine == null ? gunType.capacity : extendedMagazine.capacity())
                 || !gunType.supportsMode(fireMode) || (gunType != GunType.M4A1 && optic)) {
             throw new IllegalArgumentException("Invalid gun item state");
         }
@@ -26,21 +31,29 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         return magazine + (chambered ? 1 : 0);
     }
 
+    public int capacity() {
+        return extendedMagazine == null ? gunType.capacity : extendedMagazine.capacity();
+    }
+
+    public GlockState exchangeMagazine(ExtendedMagazine next) {
+        return new GlockState(id, 0, chambered, gunType, fireMode, optic, next);
+    }
+
     public GlockState fire() {
         if (total() == 0) {
             return this;
         }
         int remaining = magazine - (chambered ? 0 : 1);
-        return new GlockState(id, Math.max(0, remaining - 1), remaining > 0, gunType, fireMode, optic);
+        return new GlockState(id, Math.max(0, remaining - 1), remaining > 0, gunType, fireMode, optic, extendedMagazine);
     }
 
     public GlockState load(int rounds) {
-        if (rounds < 0 || rounds > gunType.capacity - magazine) {
+        if (rounds < 0 || rounds > capacity() - magazine) {
             throw new IllegalArgumentException("Invalid reload amount");
         }
         int filled = magazine + rounds;
         boolean feedChamber = total() == 0 && filled > 0;
-        return new GlockState(id, filled - (feedChamber ? 1 : 0), chambered || feedChamber, gunType, fireMode, optic);
+        return new GlockState(id, filled - (feedChamber ? 1 : 0), chambered || feedChamber, gunType, fireMode, optic, extendedMagazine);
     }
 
     public GlockState selectFireMode() {
@@ -48,10 +61,10 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
             return this;
         }
         return new GlockState(id, magazine, chambered, gunType,
-                fireMode == FireMode.SEMI ? gunType.defaultMode() : FireMode.SEMI, optic);
+                fireMode == FireMode.SEMI ? gunType.defaultMode() : FireMode.SEMI, optic, extendedMagazine);
     }
 
     public GlockState withOptic(boolean installed) {
-        return optic == installed ? this : new GlockState(id, magazine, chambered, gunType, fireMode, installed);
+        return optic == installed ? this : new GlockState(id, magazine, chambered, gunType, fireMode, installed, extendedMagazine);
     }
 }

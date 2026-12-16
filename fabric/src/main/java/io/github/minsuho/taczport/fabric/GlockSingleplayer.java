@@ -171,7 +171,7 @@ public final class GlockSingleplayer {
         }
         if (equipped.window().takeFeed(tick)) {
             int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType,
-                    gun.gunType().capacity - gun.magazine());
+                    gun.capacity() - gun.magazine());
             if (used > 0) {
                 GlockState loaded = gun.load(used);
                 writeHeld(player, loaded);
@@ -233,6 +233,11 @@ public final class GlockSingleplayer {
         return gun;
     }
 
+    static boolean magazineExchangeBlocked(ServerPlayer player, UUID item) {
+        return active != null && active.equipped != null && active.equipped.player() == player
+                && item.equals(active.equipped.item()) && active.equipped.window().blocksMagazineExchange(active.tick);
+    }
+
     public static void heldSlotChanged(ServerPlayer player) {
         if (active != null && active.equipped != null && active.equipped.player() == player
                 && active.equipped.gunType() == GunType.B93R
@@ -279,10 +284,10 @@ public final class GlockSingleplayer {
                 publish(player, gun, Effect.NONE, null);
             }
             case RELOAD -> {
-                if (window.canReload(tick) && gun.magazine() < gun.gunType().capacity
+                if (window.canReload(tick) && gun.magazine() < gun.capacity()
                         && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0) {
                     boolean empty = gun.total() == 0;
-                    window.beginReload(tick, empty);
+                    window.beginReload(tick, empty, gun.extendedMagazine());
                     publish(player, gun, Effect.RELOAD, empty ? AudioCue.EMPTY_RELOAD : AudioCue.START);
                 }
             }

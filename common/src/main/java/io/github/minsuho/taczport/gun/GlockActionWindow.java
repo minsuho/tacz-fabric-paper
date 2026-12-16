@@ -95,10 +95,24 @@ public final class GlockActionWindow {
     }
 
     public void beginReload(long tick, boolean empty) {
+        beginReload(tick, empty, null);
+    }
+
+    public void beginReload(long tick, boolean empty, ExtendedMagazine extension) {
         cancelBurst();
         aiming = false;
-        feedAt = tick + (empty ? gunType.emptyFeed : gunType.tacticalFeed);
-        readyAt = tick + (empty ? gunType.emptyReady : gunType.tacticalReady);
+        if (extension == null) {
+            feedAt = tick + (empty ? gunType.emptyFeed : gunType.tacticalFeed);
+            readyAt = tick + (empty ? gunType.emptyReady : gunType.tacticalReady);
+        } else {
+            var timing = extension.timing();
+            feedAt = tick + (empty ? timing.emptyFeed() : timing.tacticalFeed());
+            readyAt = tick + (empty ? timing.emptyReady() : timing.tacticalReady());
+        }
+    }
+
+    public boolean blocksMagazineExchange(long tick) {
+        return feedAt != 0 || reloading(tick);
     }
 
     public boolean takeFeed(long tick) {

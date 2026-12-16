@@ -194,9 +194,9 @@ final class GlockService implements Listener {
                 publish(player, state, gun, Effect.NONE);
             }
             case RELOAD -> {
-                if (window.canReload(tick) && gun.magazine() < gun.gunType().capacity
+                if (window.canReload(tick) && gun.magazine() < gun.capacity()
                         && items.reserve(player.getInventory(), gun.gunType().ammoType) > 0) {
-                    window.beginReload(tick, gun.total() == 0);
+                    window.beginReload(tick, gun.total() == 0, gun.extendedMagazine());
                     publish(player, state, gun, Effect.RELOAD);
                 }
             }
@@ -285,7 +285,7 @@ final class GlockService implements Listener {
     private void feed(Player player, PlayerState state, GlockState gun) {
         PlayerInventory inventory = player.getInventory();
         ItemStack[] contents = inventory.getContents();
-        int used = items.consume(contents, gun.gunType().ammoType, gun.gunType().capacity - gun.magazine());
+        int used = items.consume(contents, gun.gunType().ammoType, gun.capacity() - gun.magazine());
         if (used == 0) {
             publish(player, state, gun, Effect.NONE);
             return;
@@ -568,6 +568,11 @@ final class GlockService implements Listener {
         ItemStack persisted = ItemStack.deserializeBytes(mounted.serializeAsBytes());
         boolean itemPreserved = scoped.equals(items.read(persisted)) && optic.equals(items.installedOptic(persisted));
         sender.sendMessage("M4A1 stored EXP3 round trip " + (itemPreserved ? "PASS" : "FAIL"));
+    }
+
+    boolean magazineExchangeBlocked(Player player, UUID item) {
+        var state = players.get(player.getUniqueId());
+        return state != null && item.equals(state.itemId) && state.window.blocksMagazineExchange(tick);
     }
 
     private static final class PlayerState {

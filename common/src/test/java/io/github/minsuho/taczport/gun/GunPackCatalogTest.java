@@ -167,6 +167,43 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void extendedMagazineRecipeRequiresCompatibleDefinitions() throws IOException {
+        put("sample", "data/tacz/index/guns/scar_mk20.json", "{\"data\":\"tacz:scar_data\"}");
+        put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
+        put("sample", "data/tacz/data/guns/scar_data.json",
+                """
+                {"ammo":"tacz:308","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[12,15,20],
+                 "reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic","script_param":{
+                   "reload_feed":1.2,"reload_cooldown":2.03,"empty_feed":2.05,"empty_cooldown":2.53,
+                   "reload_xmag_1_feed":1.30,"reload_xmag_1_cooldown":2.17,
+                   "empty_xmag_1_feed":2.15,"empty_xmag_1_cooldown":2.6}}
+                """);
+        put("sample", "data/tacz/index/attachments/extended_mag_1.json",
+                "{\"type\":\"extended_mag\",\"data\":\"tacz:extended_mag_1_data\"}");
+        put("sample", "data/tacz/data/attachments/extended_mag_1_data.json", "{\"extended_mag_level\":1}");
+        put("sample", "data/tacz/recipes/attachments/extended_mag_1.json",
+                """
+                {"type":"tacz:gun_smith_table_crafting","result":{"id":"tacz:extended_mag_1","type":"attachment"},
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":16},
+                              {"item":{"tag":"forge:ingots/gold"},"count":4}]}
+                """);
+        var warnings = new ArrayList<String>();
+        var missing = GunPackCatalog.load(packs, warnings::add);
+        var type = missing.externalGun(ExtendedMagazine.GUN_ID);
+        assertNotNull(type);
+        assertNull(missing.extendedMagazine(type));
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/scar_mk20.json", "[\"#tacz:extended_mag\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json", "[\"tacz:extended_mag_1\"]");
+        var loaded = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(new ExtendedMagazine(12, new ExtendedMagazine.Timing(26, 44, 43, 52)), loaded.extendedMagazine(type));
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 16),
+                        new WorkbenchCrafting.Requirement(Material.GOLD, 4)),
+                loaded.recipe(WorkbenchCrafting.EXTENDED_MAG_1).materials());
+        assertNull(loaded.extendedMagazine(GunType.M4A1));
+    }
+
+    @Test
     void scopeSlotAndNestedAllowListAreIndependentOfTheCraftRecipe() throws IOException {
         put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
         put("sample", "data/tacz/index/attachments/scope_contender.json", "{\"type\":\"scope\"}");

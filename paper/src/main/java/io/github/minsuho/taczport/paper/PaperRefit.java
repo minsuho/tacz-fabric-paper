@@ -29,11 +29,13 @@ final class PaperRefit implements Listener {
     private final PortPlugin plugin;
     private final GlockItems items;
     private final CompletableFuture<GunPackCatalog> packs;
+    private final GlockService glock;
 
-    PaperRefit(PortPlugin plugin, GlockItems items, CompletableFuture<GunPackCatalog> packs) {
+    PaperRefit(PortPlugin plugin, GlockItems items, CompletableFuture<GunPackCatalog> packs, GlockService glock) {
         this.plugin = plugin;
         this.items = items;
         this.packs = packs;
+        this.glock = glock;
     }
 
     void open(Player player) {
@@ -98,6 +100,17 @@ final class PaperRefit implements Listener {
         meta.setCustomModelDataComponent(model);
         optic.setItemMeta(meta);
         holder.inventory.setItem(RefitSession.OPTIC_SLOT, optic);
+        if (catalog.extendedMagazine(gun.gunType()) != null) {
+            var part = gun.extendedMagazine() == null ? null : items.installedMagazine(held);
+            if (part == null) {
+                part = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE,
+                        Component.text(gun.extendedMagazine() == null ? "인벤토리에서 확장 탄창을 클릭하세요" : RefitSession.MAGAZINE_INVALID));
+            } else {
+                addHint(part, "클릭하여 확장 탄창 해제");
+            }
+            addHint(part, "현재 탄창 한도 " + gun.capacity());
+            holder.inventory.setItem(RefitSession.MAGAZINE_SLOT, part);
+        }
     }
 
     private static void addHint(ItemStack item, String hint) {
@@ -135,6 +148,22 @@ final class PaperRefit implements Listener {
             return;
         }
         int clicked = request.slot();
+        int sourceSlot = clicked < view.getTopInventory().getSize() ? -1 : view.convertSlot(clicked);
+        boolean detachMagazine = clicked == RefitSession.MAGAZINE_SLOT;
+        if (detachMagazine || (sourceSlot >= 0 && sourceSlot < 36 && items.isMagazine(inventory.getItem(sourceSlot)))) {
+            var profile = catalog.extendedMagazine(gun.gunType());
+            if (profile == null || (detachMagazine && gun.extendedMagazine() == null)) {
+                return;
+            }
+            String error = glock.magazineExchangeBlocked(player, gun.id()) ? RefitSession.MAGAZINE_RELOADING
+                    : items.exchangeMagazine(player, gun, detachMagazine ? null : profile, sourceSlot);
+            if (error != null) {
+                player.sendActionBar(Component.text(error));
+                return;
+            }
+            completeExchange(player, menu, catalog);
+            return;
+        }
         boolean packGun = gun.gunType().external();
         if (clicked == RefitSession.STOCK_SLOT && packGun) {
             return;
@@ -162,6 +191,10 @@ final class PaperRefit implements Listener {
                 return;
             }
         }
+        completeExchange(player, menu, catalog);
+    }
+
+    private void completeExchange(Player player, Menu menu, GunPackCatalog catalog) {
         menu.session.used();
         GlockState state = held(player, catalog);
         menu.session = session(player, state);

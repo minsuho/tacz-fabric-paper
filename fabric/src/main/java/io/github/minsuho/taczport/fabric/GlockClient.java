@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RefitSession;
@@ -22,9 +23,11 @@ import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.EntityHitResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -307,7 +310,17 @@ public final class GlockClient {
         if (controlsActive && own != null && hasModel(client)) {
             String status = own.reloading() ? "장전 중" : own.aiming() ? "조준" : fireMode != null ? "장착" : "단발";
             String name = ownGunType != null ? ownGunType.displayName : client.player.getMainHandItem().getHoverName().getString();
-            String label = name + "  " + own.magazine() + " + " + (own.chambered() ? 1 : 0)
+            String limit = "";
+            if (ExtendedMagazine.GUN_ID.equals(ownPackGun)) {
+                var model = client.player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+                for (String marker : model.strings()) {
+                    if (marker.startsWith(ExtendedMagazine.CAPACITY_MARKER)) {
+                        limit = "/" + marker.substring(ExtendedMagazine.CAPACITY_MARKER.length());
+                        break;
+                    }
+                }
+            }
+            String label = name + "  " + own.magazine() + limit + " + " + (own.chambered() ? 1 : 0)
                     + "  |  예비 " + own.reserve() + "  |  " + status;
             if (fireMode != null) {
                 label += "  |  " + Component.translatable(switch (fireMode) {

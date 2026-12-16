@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.gun.AmmoType;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
@@ -91,6 +92,14 @@ public final class GunPackIcons {
                 if (icon != null) {
                     return icon;
                 }
+            }
+        }
+        if (stack.is(Items.NETHER_BRICK) && stack.getCount() == 1) {
+            var preview = previewData(stack, screen, WorkbenchCrafting.EXP3);
+            if (ExtendedMagazine.ITEM_ID.equals(storedAttachment(stack))
+                    || (preview != null && (WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + ExtendedMagazine.ITEM_ID)
+                        .equals(preview.getString(2)))) {
+                return PackDisplayAssets.scopeIcon(ExtendedMagazine.ITEM_ID);
             }
         }
         if (TEXTURES.isEmpty()) {

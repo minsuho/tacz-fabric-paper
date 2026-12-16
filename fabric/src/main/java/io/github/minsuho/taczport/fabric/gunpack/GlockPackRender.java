@@ -288,11 +288,15 @@ public final class GlockPackRender {
 
     private static LoadedOptic opticFor(ItemStack gun, Loaded loaded) {
         var model = gun.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
-        String scopeId = model.getString(1);
-        if (loaded != null && GunPackCatalog.supportedScope(scopeId)) {
-            String gunId = GunPackIcons.ownedPackGun(gun);
-            if (gunId != null) {
-                return PackDisplayAssets.scope(gunId, scopeId, loaded.model());
+        if (loaded != null) {
+            for (String scopeId : model.strings()) {
+                if (GunPackCatalog.supportedScope(scopeId)) {
+                    String gunId = GunPackIcons.ownedPackGun(gun);
+                    if (gunId != null) {
+                        return PackDisplayAssets.scope(gunId, scopeId, loaded.model());
+                    }
+                    break;
+                }
             }
         }
         return GunModels.hasM4A1Optic(gun) ? optic : null;
