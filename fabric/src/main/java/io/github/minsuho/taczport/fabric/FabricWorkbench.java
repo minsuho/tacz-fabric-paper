@@ -155,9 +155,16 @@ final class FabricWorkbench extends HopperMenu {
     private Plan plan(Inventory inventory) {
         var product = selection.product();
         return product.recipe().plan(inventory.getNonEquipmentItems().stream().map(stack ->
-                new WorkbenchCrafting.Stack(stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
-                        : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
+                new WorkbenchCrafting.Stack(ingredient(stack),
                         stack.getCount(), product.gun() == null && ItemStack.isSameItemSameComponents(stack, output))).toList());
+    }
+
+    private static WorkbenchCrafting.Material ingredient(ItemStack stack) {
+        if (stack.is(Items.IRON_NUGGET) && !stack.getComponentsPatch().isEmpty()) {
+            return null;
+        }
+        return stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
+                : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
     }
 
     private void display(Plan plan) {

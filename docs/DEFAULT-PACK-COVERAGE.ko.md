@@ -2,9 +2,11 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-기준은 공개 main `dd4765d`와 건팩 조준경 개조 변경, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+기준은 공개 main `ee4daf3`와 SVD·12g 제작 변경, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
-공식 JAR의 전체 ID를 읽어 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`을 실행했다. 색인은 총기 70종·탄종 25종, 해석된 정의는 69종·25종, 제작대 선택은 총기 14종·탄종 24종이다. 직전 선택은 13종·24종이었다. 두 환경에서 제작·장착·장전·저장 복원을 확인한 공식 총기는 누적 6종이며, 그중 5종에서 단발도 확인했다. 공식 탄종은 누적 8종의 제작·저장을 확인했고, 그중 6종을 표본 장전에 사용했다. 이번에는 제작한 50 BMG를 M107에 장전했다.
+공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 총기 14종·탄종 24종에서 15종·25종으로 늘었다. 추가된 품목은 SVD와 12g다.
+
+양 환경에서 제작·장착·장전·저장 복원까지 확인한 공식 총기는 누적 7종이며, 그중 6종은 단발도 확인했다. 누적 10종의 공식 탄종은 제작·저장을 확인했고 7종을 표본 장전에 사용했다. 이번에는 762x54를 제작해 SVD에 장전했다.
 
 제작대 목록은 기본 게임 판정에 들어오는 품목을 말한다. 목록에 있더라도 공식 스크립트·부착 효과·탄도·조작 전체는 별도 검증 대상이다. `gun/…`과 `ammo/…` 경로는 팩의 `data/tacz/recipes/` 아래에 있다.
 
@@ -14,7 +16,7 @@
 
 - 개조 및 기본 부착물. 범용 `stock`과 추가 조준경 정의, 어댑터, Contender의 원작 스텐실·별도 렌즈 합성을 확인한다. 건팩 조준경 개조는 이번에 검증한 EXP3와 Contender 두 품목을 지원한다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
 - 조작. Kar98·M870의 수동 작동, Rhino의 오픈 볼트, M1014의 한 발씩 채우는 장전과 산탄, Minigun의 열·별도 공급을 각각 재현해야 한다. 신규 팩 총기의 AUTO·BURST를 기존 특정 총기와 동일한 기능으로 계산하지 않는다.
-- 제작대. `tacz:12g`는 철 조각 재료 태그가 필요하다. SVD의 5재료 레시피는 현재 제작 목록 밖이다. 다섯 번째 재료 툴팁은 이번 M107 경로에서 검증했다.
+- 제작대. 색인에 있으나 제작대에 없는 총기 55종은 아래 표에 표시했다. 지원되는 발사 모드·작동 방식·기본 부품·재료에 따라 목록이 제한된다. Minigun 정의는 별도 탄약 용량 처리도 필요하다. 원작의 `tacz:misc/blood_strike_1` 부품 레시피는 별도 결과 형식을 쓴다.
 
 ## 총기
 
@@ -45,7 +47,7 @@
 | `tacz:hm50b` | 정의만 인식 | `tacz:gun/hm50b` | 수동 작동 · 기본 부착물 `tacz:scope_contender` |
 | `tacz:kar98` | 정의만 인식 | `tacz:gun/kar98` | 수동 작동 · 원작 스크립트 `tacz:kar98_gun_logic` |
 | `tacz:lonetrail` | 정의만 인식 | `tacz:gun/lonetrail` | 오픈 볼트 · 기본 부착물 `tacz:scope_contender` |
-| `tacz:m1014` | 제작대 목록 | `tacz:gun/m1014` | 원작 스크립트 `tacz:m1014_gun_logic` · 제작대 탄종 없음 `tacz:12g` |
+| `tacz:m1014` | 제작대 목록 | `tacz:gun/m1014` | `tacz:12g` 제작 가능 · 한 발씩 채우는 원작 장전과 산탄 효과는 후속 |
 | `tacz:m107` | 양 환경 제작·장착·장전·저장 | `tacz:gun/m107` | 제작 기본 Contender 회수·재장착 및 EXP3 교체 · 원작 렌즈 합성·확장 탄창 미검증 |
 | `tacz:m16a1` | 정의만 인식 | `tacz:gun/m16a1` | 신규 품목의 모드 지원 auto / semi |
 | `tacz:m16a4` | 정의만 인식 | `tacz:gun/m16a4` | 신규 품목의 모드 지원 burst / semi |
@@ -80,7 +82,7 @@
 | `tacz:spas_12` | 정의만 인식 | `tacz:gun/spas_12` | 수동 작동 · 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | 정의만 인식 | `tacz:gun/spr15hb` | 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:springfield1873` | 정의만 인식 | `tacz:gun/springfield1873` | 오픈 볼트 |
-| `tacz:svd` | 정의 인식, 제작 목록 제외 | `tacz:gun/svd` | 재료 5종, 현재 표시 칸 4개 |
+| `tacz:svd` | 양 환경 제작·장착·장전·단발·복원 · 1개 | `tacz:gun/svd` | 다섯 재료 중 청금석은 결과 툴팁에 표시 · `tacz:762x54` 사용 |
 | `tacz:taurus500` | 정의만 인식 | `tacz:gun/taurus500` | 오픈 볼트 |
 | `tacz:taurus943` | 정의만 인식 | `tacz:gun/taurus943` | 오픈 볼트 · 원작 스크립트 `tacz:taurus943_gun_logic` |
 | `tacz:tec_9` | 정의만 인식 | `tacz:gun/tec_9` | 오픈 볼트 · 신규 품목의 모드 지원 auto · 원작 스크립트 `tacz:xmag_reload_logic` |
@@ -95,7 +97,7 @@
 
 | 전체 ID | 상태 | 공식 레시피 ID | 남은 조건 또는 참고 |
 | --- | --- | --- | --- |
-| `tacz:12g` | 정의 인식, 제작 목록 제외 | `tacz:ammo/12g` | 일반 철 조각 재료와 탄약 아이템의 구분 필요 `forge:nuggets/iron` |
+| `tacz:12g` | 양 환경 제작·저장 · 18개 | `tacz:ammo/12g` | 스택 한도 36개 · `forge:nuggets/iron`은 일반 철 조각에 대응 · 산탄총 조작과 효과는 후속 |
 | `tacz:22wmr` | 양 환경 제작·저장 · 100개 | `tacz:ammo/22wmr` | 빈 결과 칸에 64+36 |
 | `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:308` | 양 환경 제작·장전·저장 · 60개 | `tacz:ammo/308` | 빈 결과 칸에 48+12 · SCAR Mk20 사용 |
@@ -116,7 +118,7 @@
 | `tacz:68x51fury` | 제작대 목록 · 40개 | `tacz:ammo/68x51fury` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:762x25` | 제작대 목록 · 45개 | `tacz:ammo/762x25` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:762x39` | 양 환경 실게임 · 35개 | `tacz:ammo/762x39` | — |
-| `tacz:762x54` | 제작대 목록 · 60개 | `tacz:ammo/762x54` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
+| `tacz:762x54` | 양 환경 제작·장전·저장 · 60개 | `tacz:ammo/762x54` | 제작한 탄약을 SVD에 장전 |
 | `tacz:792x57` | 양 환경 제작·저장 · 48개 | `tacz:ammo/792x57` | 빈 결과 칸에 36+12 |
 | `tacz:9mm` | 양 환경 실게임 · 50개 | `tacz:ammo/9mm` | — |
 | `tacz:rpg_rocket` | 제작대 목록 · 3개 | `tacz:ammo/rpg_rocket` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |

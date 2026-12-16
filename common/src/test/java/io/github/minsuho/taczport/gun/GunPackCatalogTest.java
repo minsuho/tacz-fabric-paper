@@ -104,6 +104,70 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void unscopedGunRecipeCountsTheFifthIngredientInTheResultTooltipAndPlan() throws IOException {
+        put("sample", "data/tacz/index/guns/svd.json", "{\"data\":\"tacz:svd_data\"}");
+        put("sample", "data/tacz/data/guns/svd_data.json",
+                """
+                {"ammo":"tacz:762x54","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"]}
+                """);
+        put("sample", "data/tacz/index/ammo/762x54.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/recipes/gun/svd.json",
+                """
+                {"type":"tacz:gun_smith_table_crafting","materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":98},
+                 {"item":{"tag":"forge:ingots/gold"},"count":18},
+                 {"item":{"tag":"forge:gems/diamond"},"count":3},
+                 {"item":{"tag":"forge:rods/blaze"},"count":5},
+                 {"item":{"tag":"forge:gems/lapis"},"count":2}],
+                 "result":{"type":"gun","id":"tacz:svd"}}
+                """);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var product = catalog.externalRecipes().getFirst();
+        assertEquals("tacz:svd", product.id());
+        assertEquals("tacz:762x54", product.gun().ammoType.packId);
+        var recipe = product.recipe();
+        assertNull(recipe.defaultScope());
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.LAPIS, 2)), recipe.extraMaterials());
+        var storage = new ArrayList<>(List.of(new Stack(Material.IRON, 64, false), new Stack(Material.IRON, 35, false),
+                new Stack(Material.GOLD, 18, false), new Stack(Material.DIAMOND, 3, false),
+                new Stack(Material.BLAZE_ROD, 5, false)));
+        assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, recipe.plan(storage).status());
+        storage.add(new Stack(Material.LAPIS, 2, false));
+        var plan = recipe.plan(storage);
+        assertEquals(WorkbenchCrafting.Status.READY, plan.status());
+        assertArrayEquals(new int[]{64, 34, 18, 3, 5, 2}, plan.take());
+        assertArrayEquals(new int[]{1, 0, 0, 0, 0, 0}, plan.put());
+    }
+
+    @Test
+    void ironNuggetTagConsumesOnlyTheIngredientAndKeepsThePackAmmoLimit() throws IOException {
+        put("sample", "data/tacz/index/ammo/12g.json", "{\"stack_size\":36}");
+        put("sample", "data/tacz/recipes/ammo/12g.json",
+                """
+                {"type":"tacz:gun_smith_table_crafting","materials":[
+                 {"item":{"tag":"forge:ingots/copper"},"count":15},
+                 {"item":{"tag":"forge:gunpowder"},"count":6},
+                 {"item":{"tag":"forge:nuggets/iron"},"count":18}],
+                 "result":{"type":"ammo","group":"shotgun_shells","id":"tacz:12g","count":18}}
+                """);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var product = catalog.externalRecipes().getFirst();
+        assertEquals("tacz:12g", product.id());
+        var recipe = product.recipe();
+        assertEquals(36, recipe.resultStackLimit());
+        assertEquals(18, recipe.previewCount());
+        var storage = new ArrayList<>(List.of(new Stack(Material.COPPER, 15, false), new Stack(Material.GUNPOWDER, 6, false),
+                new Stack(null, 18, true), new Stack(Material.IRON_NUGGET, 17, false)));
+        var missing = recipe.plan(storage);
+        assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, missing.status());
+        storage.add(new Stack(Material.IRON_NUGGET, 1, false));
+        var plan = recipe.plan(storage);
+        assertEquals(WorkbenchCrafting.Status.READY, plan.status());
+        assertArrayEquals(new int[]{15, 6, 0, 17, 1}, plan.take());
+        assertArrayEquals(new int[]{0, 0, 18, 0, 0}, plan.put());
+    }
+
+    @Test
     void m107RequiresTheDeclaredScopeAndChargesAllFiveIngredients() throws IOException {
         put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
         put("sample", "data/tacz/data/guns/m107_data.json",

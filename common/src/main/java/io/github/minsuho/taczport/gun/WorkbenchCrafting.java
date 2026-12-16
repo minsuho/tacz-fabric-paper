@@ -161,7 +161,8 @@ public enum WorkbenchCrafting {
         DIAMOND("minecraft:diamond"),
         BLAZE_ROD("minecraft:blaze_rod"),
         QUARTZ("minecraft:quartz"),
-        NETHERITE("minecraft:netherite_ingot");
+        NETHERITE("minecraft:netherite_ingot"),
+        IRON_NUGGET("minecraft:iron_nugget");
 
         private final String item;
 
@@ -176,6 +177,7 @@ public enum WorkbenchCrafting {
         public static Material of(String item) {
             return switch (item) {
                 case "minecraft:iron_ingot" -> IRON;
+                case "minecraft:iron_nugget" -> IRON_NUGGET;
                 case "minecraft:leather" -> LEATHER;
                 case "minecraft:gold_ingot" -> GOLD;
                 case "minecraft:netherite_ingot" -> NETHERITE;

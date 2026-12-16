@@ -56,6 +56,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 final class PaperWorkbench implements Listener {
+    private static final ItemStack PLAIN_IRON_NUGGET = new ItemStack(Material.IRON_NUGGET);
     private final PortPlugin plugin;
     private final CompletableFuture<GunPackCatalog> packs;
     private final GlockItems guns = new GlockItems();
@@ -293,10 +294,18 @@ final class PaperWorkbench implements Listener {
         var product = menu.selection.product();
         return product.recipe().plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
                 ? new WorkbenchCrafting.Stack(null, 0, false)
-                : new WorkbenchCrafting.Stack(Tag.LOGS.isTagged(stack.getType()) ? WorkbenchCrafting.Material.LOG
-                        : WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
+                : new WorkbenchCrafting.Stack(ingredient(stack),
                         stack.getAmount(), product.gun() == null && stack.isSimilar(menu.output)))
                 .toList());
+    }
+
+    private static WorkbenchCrafting.Material ingredient(ItemStack stack) {
+        var type = stack.getType();
+        if (type == Material.IRON_NUGGET && !stack.isSimilar(PLAIN_IRON_NUGGET)) {
+            return null;
+        }
+        return Tag.LOGS.isTagged(type) ? WorkbenchCrafting.Material.LOG
+                : WorkbenchCrafting.Material.of(type.getKey().toString());
     }
 
     private static void display(Menu menu, Plan plan) {

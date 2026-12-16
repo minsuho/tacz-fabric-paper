@@ -571,7 +571,8 @@ public final class GunPackCatalog {
             var materialsJson = json.get("materials");
             require(materialsJson != null && materialsJson.isJsonArray(), "missing ingredients");
             var ingredients = materialsJson.getAsJsonArray();
-            require(!ingredients.isEmpty() && ingredients.size() <= WorkbenchCrafting.RESULT_SLOT + (scope == null ? 0 : 1),
+            // The fifth ingredient uses the existing result tooltip, independent of attachments.
+            require(!ingredients.isEmpty() && ingredients.size() <= WorkbenchCrafting.RESULT_SLOT + 1,
                     "unsupported number of ingredients");
             for (JsonElement element : ingredients) {
                 var ingredient = element.getAsJsonObject();
@@ -598,6 +599,7 @@ public final class GunPackCatalog {
         }
         return switch (id(value, "tag")) {
             case "forge:ingots/iron" -> Material.IRON;
+            case "forge:nuggets/iron" -> Material.IRON_NUGGET;
             case "forge:ingots/gold" -> Material.GOLD;
             case "forge:ingots/netherite" -> Material.NETHERITE;
             case "forge:ingots/copper" -> Material.COPPER;
