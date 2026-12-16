@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.paper;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.github.minsuho.taczport.gun.RifleStock;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchKind;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
@@ -50,15 +51,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 final class PaperWorkbench implements Listener {
     private final PortPlugin plugin;
+    private final CompletableFuture<GunPackCatalog> packs;
     private final GlockItems guns = new GlockItems();
     private final List<NamespacedKey> recipes = new ArrayList<>(4);
     private final Map<Block, Set<Menu>> openMenus = new HashMap<>();
 
     PaperWorkbench(PortPlugin plugin) {
         this.plugin = plugin;
+        packs = GunPackCatalog.loadAsync(plugin.getDataFolder().toPath().resolve("server-packs"),
+                plugin.getLogger()::info, plugin.getLogger()::warning);
     }
 
     void register() {
@@ -120,7 +125,12 @@ final class PaperWorkbench implements Listener {
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);
         if (event.getHand() == EquipmentSlot.HAND && canUse(event.getPlayer(), block)) {
-            var menu = new Menu(block, recipe, event.getPlayer());
+            var catalog = packs.getNow(null);
+            if (catalog == null) {
+                event.getPlayer().sendActionBar(Component.text("제작 정의를 불러오는 중입니다."));
+                return;
+            }
+            var menu = new Menu(block, recipe, event.getPlayer(), catalog);
             display(menu, plan(menu, event.getPlayer().getInventory().getStorageContents()));
             if (event.getPlayer().openInventory(menu.inventory) != null) {
                 openMenus.computeIfAbsent(block, ignored -> new HashSet<>()).add(menu);
@@ -253,7 +263,7 @@ final class PaperWorkbench implements Listener {
         ItemStack[] storage = inventory.getStorageContents();
         var recipe = menu.selection.recipe();
         if (action == WorkbenchSelection.Action.SELECT) {
-            menu.output = outputFor(recipe);
+            menu.output = outputFor(recipe, menu.catalog.recipe(recipe).resultCount());
             display(menu, plan(menu, storage));
             return;
         }
@@ -273,12 +283,12 @@ final class PaperWorkbench implements Listener {
             }
             inventory.setStorageContents(storage);
         }
-        player.sendActionBar(Component.text(recipe.feedback(plan.status())));
+        player.sendActionBar(Component.text(recipe.feedback(plan.status(), menu.catalog.recipe(recipe).resultCount())));
         display(menu, plan(menu, storage));
     }
 
     private static Plan plan(Menu menu, ItemStack[] storage) {
-        return menu.selection.recipe().plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
+        return menu.catalog.recipe(menu.selection.recipe()).plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
                 ? new WorkbenchCrafting.Stack(null, 0, 0)
                 : new WorkbenchCrafting.Stack(Tag.LOGS.isTagged(stack.getType()) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
@@ -290,7 +300,8 @@ final class PaperWorkbench implements Listener {
     private static void display(Menu menu, Plan plan) {
         var recipe = menu.selection.recipe();
         int slot = 0;
-        for (var requirement : recipe.materials) {
+        var definition = menu.catalog.recipe(recipe);
+        for (var requirement : definition.materials()) {
             var stack = new ItemStack(Material.matchMaterial(requirement.material().item()), requirement.count());
             var meta = stack.getItemMeta();
             meta.lore(List.of(Component.text("보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count())));
@@ -302,7 +313,7 @@ final class PaperWorkbench implements Listener {
         }
         // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
         Material preview = recipe == WorkbenchCrafting.HK416D_STOCK ? Material.NETHER_BRICK : menu.output.getType();
-        ItemStack result = item(preview, recipe.resultCount, Component.text(recipe.resultName + " 제작"));
+        ItemStack result = item(preview, definition.resultCount(), Component.text(recipe.resultName + " 제작"));
         var meta = result.getItemMeta();
         if (recipe.gunType != null) {
             meta.setItemModel(NamespacedKey.fromString(recipe.gunType.itemModelId()));
@@ -341,12 +352,12 @@ final class PaperWorkbench implements Listener {
                 && player.getLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) <= WorkbenchCrafting.MAX_DISTANCE_SQUARED;
     }
 
-    private ItemStack outputFor(WorkbenchCrafting recipe) {
+    private ItemStack outputFor(WorkbenchCrafting recipe, int count) {
         return switch (recipe) {
             case EXP3 -> guns.optic();
             case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
-            case AMMO_556, AMMO_9MM, AMMO_50AE -> guns.ammo(recipe.ammoType, recipe.resultCount);
+            case AMMO_556, AMMO_9MM, AMMO_50AE -> guns.ammo(recipe.ammoType, count);
             case M4A1, GLOCK_17, DEAGLE, HK416D, B93R -> new ItemStack(Material.PAPER);
         };
     }
@@ -355,15 +366,17 @@ final class PaperWorkbench implements Listener {
         final Block block;
         final WorkbenchCrafting bench;
         final WorkbenchSelection selection;
+        final GunPackCatalog catalog;
         ItemStack output;
         final Inventory inventory;
 
-        Menu(Block block, WorkbenchCrafting recipe, Player player) {
+        Menu(Block block, WorkbenchCrafting recipe, Player player, GunPackCatalog catalog) {
+            this.catalog = catalog;
             this.block = block;
             this.bench = recipe;
             selection = new WorkbenchSelection(recipe, gun -> player.getListeningPluginChannels()
                     .contains(GlockProtocol.GUN_CHANNELS.get(gun).state()));
-            output = outputFor(recipe);
+            output = outputFor(recipe, catalog.recipe(recipe).resultCount());
             inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(recipe.title));
         }
 

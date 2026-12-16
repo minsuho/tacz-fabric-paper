@@ -34,6 +34,12 @@ Craft an Attachment Workbench at a crafting table using rows `GCG / G G / IBI`, 
 
 Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are permitted to use under `config/taczport/gunpack` in each Fabric instance. The client reads the Glock 17, Desert Eagle and M4A1 resources from `data/tacz` and `assets/tacz` at startup. Each viewer needs a local copy to see the upstream models. A missing model uses its development preview and unavailable audio uses server effects. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
 
+## Optional server-side pack recipes
+
+Place an unpacked pack directory containing `data/`, a ZIP with `data/` at its root, or the official TaCZ 1.2.0 hotfix JAR in `plugins/TaCZFabricPaper/server-packs/` on Paper. In Fabric single-player, use `saves/<world>/taczport/server-packs/`. The server reads this directory at startup or when the single-player world opens. Client models, textures and sounds still use the client path above.
+
+The loader reads TaCZ gun and ammo indexes and workstation recipes. It can apply ingredient amounts and the ammunition output count for the five existing guns and three ammunition types. Use one recipe per supported result and only ingredients the workbenches already recognize. Missing, invalid or conflicting entries use the built-in recipes and the server logs rejected entries. Additional equipment IDs, arbitrary tags, Lua, and pack synchronization are pending.
+
 ## Upstream and licensing
 
 The port targets MCModderAnchor and the TaCZ contributors' `1.2.0-hotfix-forge-mc1.20.1` release at commit `4a038593b980b901941f54c397afc7854f8b017a`. [Upstream TaCZ release](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)

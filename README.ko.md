@@ -34,6 +34,12 @@ M4A1은 기본팩의 `tacz:m4a1`이며 기본 탄창은 30발이고 `tacz:556x45
 
 사용할 권한이 있는 TaCZ 1.2.0 hotfix 기본 건팩의 원본 사본을 각 Fabric 인스턴스의 `config/taczport/gunpack`에 둡니다. 클라이언트는 시작할 때 `data/tacz`와 `assets/tacz`에서 Glock 17, Desert Eagle, M4A1을 읽습니다. 원작 모델은 각 인스턴스에 건팩이 있어야 표시됩니다. 모델이 없으면 개발용 표시를, 음원 경로를 읽을 수 없으면 서버 기본음을 사용합니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)
 
+## 서버 제작 레시피 선택 설치
+
+Paper의 `plugins/TaCZFabricPaper/server-packs/`에 `data/`가 들어 있는 팩 폴더, 최상위에 `data/`가 있는 ZIP 또는 공식 TaCZ 1.2.0 hotfix JAR을 둡니다. Fabric 싱글플레이에서는 `saves/<월드>/taczport/server-packs/`를 사용합니다. 서버를 시작하거나 싱글 월드를 열면 읽습니다. 모델·텍스처·음원은 위의 클라이언트 경로에서 읽습니다.
+
+TaCZ 총기·탄약 색인과 제작대 레시피를 읽습니다. 기존 총기 다섯 종과 탄종 세 종류의 제작 재료 수량과 탄약 결과 수량을 적용할 수 있습니다. 지원 품목마다 레시피를 한 개만 두고, 기존 제작대가 처리하는 재료를 사용하세요. 정의가 없거나 잘못됐거나 충돌하면 기본 레시피를 사용하며, 거부된 입력은 서버 로그에 남습니다. 새 장비 ID의 게임 사용, 임의 태그, Lua, 서버와 클라이언트의 팩 동기화는 후속 범위입니다.
+
 ## 원작과 라이선스
 
 기준판은 MCModderAnchor와 TaCZ 기여자의 `1.2.0-hotfix-forge-mc1.20.1` 커밋 `4a038593b980b901941f54c397afc7854f8b017a`입니다. [TaCZ 기준 릴리스](https://github.com/MCModderAnchor/TACZ/releases/tag/1.2.0-hotfix-forge-mc1.20.1)

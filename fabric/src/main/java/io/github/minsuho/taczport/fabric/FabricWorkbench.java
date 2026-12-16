@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
+import com.mojang.logging.LogUtils;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
@@ -7,6 +9,7 @@ import io.github.minsuho.taczport.gun.WorkbenchCrafting.Status;
 import io.github.minsuho.taczport.gun.WorkbenchSelection;
 import io.github.minsuho.taczport.gun.WorkbenchSelection.Action;
 import io.github.minsuho.taczport.protocol.CraftClick;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -16,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -32,27 +36,39 @@ import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 final class FabricWorkbench extends HopperMenu {
+    private static final Map<MinecraftServer, CompletableFuture<GunPackCatalog>> PACKS = new ConcurrentHashMap<>();
+    private final GunPackCatalog catalog;
     private final ServerLevel level;
     private final BlockPos anchor;
     private final WorkbenchCrafting bench;
     private final WorkbenchSelection selection;
     private ItemStack output;
 
-    private FabricWorkbench(int id, Inventory player, ServerLevel level, BlockPos anchor, WorkbenchCrafting recipe) {
+    private FabricWorkbench(int id, Inventory player, ServerLevel level, BlockPos anchor,
+                            WorkbenchCrafting recipe, GunPackCatalog catalog) {
         super(id, player, new SimpleContainer(5));
         this.level = level;
+        this.catalog = catalog;
         this.anchor = anchor;
         this.bench = recipe;
         selection = new WorkbenchSelection(recipe);
-        output = outputFor(recipe);
+        output = outputFor(recipe, catalog.recipe(recipe).resultCount());
         display(plan(player));
     }
 
     static void register() {
+        var logger = LogUtils.getLogger();
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> PACKS.put(server, GunPackCatalog.loadAsync(
+                server.getWorldPath(LevelResource.ROOT).resolve("taczport/server-packs"), logger::info, logger::warn)));
+        ServerLifecycleEvents.SERVER_STOPPED.register(PACKS::remove);
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer owner)) {
                 return InteractionResult.PASS;
@@ -64,8 +80,14 @@ final class FabricWorkbench extends HopperMenu {
             }
             if (hand == InteractionHand.MAIN_HAND && !owner.isSpectator() && owner.isAlive()
                     && server.mayInteract(owner, anchor)) {
-                owner.openMenu(new SimpleMenuProvider((id, inventory, user) ->
-                        new FabricWorkbench(id, inventory, server, anchor, recipe), Component.literal(recipe.title)));
+                var packs = PACKS.get(server.getServer());
+                var catalog = packs == null ? null : packs.getNow(null);
+                if (catalog == null) {
+                    owner.sendSystemMessage(Component.literal("제작 정의를 불러오는 중입니다."), true);
+                } else {
+                    owner.openMenu(new SimpleMenuProvider((id, inventory, user) ->
+                            new FabricWorkbench(id, inventory, server, anchor, recipe, catalog), Component.literal(recipe.title)));
+                }
             }
             return InteractionResult.SUCCESS;
         });
@@ -100,7 +122,7 @@ final class FabricWorkbench extends HopperMenu {
         Inventory inventory = player.getInventory();
         var recipe = selection.recipe();
         if (action == Action.SELECT) {
-            output = outputFor(recipe);
+            output = outputFor(recipe, catalog.recipe(recipe).resultCount());
             display(plan(inventory));
             broadcastChanges();
             return;
@@ -118,13 +140,13 @@ final class FabricWorkbench extends HopperMenu {
             }
             inventory.setChanged();
         }
-        player.sendSystemMessage(Component.literal(recipe.feedback(plan.status())), true);
+        player.sendSystemMessage(Component.literal(recipe.feedback(plan.status(), catalog.recipe(recipe).resultCount())), true);
         display(plan(inventory));
         broadcastChanges();
     }
 
     private Plan plan(Inventory inventory) {
-        return selection.recipe().plan(inventory.getNonEquipmentItems().stream().map(stack ->
+        return catalog.recipe(selection.recipe()).plan(inventory.getNonEquipmentItems().stream().map(stack ->
                 new WorkbenchCrafting.Stack(stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
                         stack.getCount(), selection.recipe().gunType == null && ItemStack.isSameItemSameComponents(stack, output)
@@ -134,7 +156,8 @@ final class FabricWorkbench extends HopperMenu {
     private void display(Plan plan) {
         var recipe = selection.recipe();
         int slot = 0;
-        for (var requirement : recipe.materials) {
+        var definition = catalog.recipe(recipe);
+        for (var requirement : definition.materials()) {
             var material = BuiltInRegistries.ITEM.getValue(Identifier.parse(requirement.material().item()));
             var stack = new ItemStack(material, requirement.count());
             stack.set(DataComponents.LORE, new ItemLore(List.of(
@@ -146,7 +169,7 @@ final class FabricWorkbench extends HopperMenu {
         }
         // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
         var preview = recipe == WorkbenchCrafting.HK416D_STOCK ? Items.NETHER_BRICK : output.getItem();
-        var result = new ItemStack(preview, recipe.resultCount);
+        var result = new ItemStack(preview, definition.resultCount());
         if (recipe.gunType != null) {
             result.set(DataComponents.ITEM_MODEL, GunModels.id(recipe.gunType));
         }
@@ -161,12 +184,12 @@ final class FabricWorkbench extends HopperMenu {
         getSlot(WorkbenchCrafting.RESULT_SLOT).set(result);
     }
 
-    private static ItemStack outputFor(WorkbenchCrafting recipe) {
+    private static ItemStack outputFor(WorkbenchCrafting recipe, int count) {
         return switch (recipe) {
             case EXP3 -> GlockSingleplayerItems.optic();
             case M4A1_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.HK_SLIM_LINE);
-            case AMMO_556, AMMO_9MM, AMMO_50AE -> GlockSingleplayerItems.ammo(recipe.ammoType, recipe.resultCount);
+            case AMMO_556, AMMO_9MM, AMMO_50AE -> GlockSingleplayerItems.ammo(recipe.ammoType, count);
             case M4A1, GLOCK_17, DEAGLE, HK416D, B93R -> new ItemStack(Items.PAPER);
         };
     }

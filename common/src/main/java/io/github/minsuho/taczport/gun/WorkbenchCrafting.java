@@ -39,6 +39,7 @@ public enum WorkbenchCrafting {
     public final List<Requirement> materials;
     public final GunType gunType;
     public final AmmoType ammoType;
+    private final Recipe defaultRecipe;
 
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
                       List<Requirement> materials) {
@@ -64,6 +65,7 @@ public enum WorkbenchCrafting {
         this.materials = materials;
         this.gunType = gunType;
         this.ammoType = ammoType;
+        this.defaultRecipe = new Recipe(materials, resultCount);
     }
 
     public static WorkbenchCrafting forBench(String key) {
@@ -77,6 +79,20 @@ public enum WorkbenchCrafting {
 
     public GlockState craftGun() {
         return new GlockState(UUID.randomUUID(), 0, false, gunType, gunType.defaultMode());
+    }
+
+    static WorkbenchCrafting forPackResult(String kind, String id) {
+        for (var entry : values()) {
+            if (kind.equals("gun") && entry.gunType != null && entry.gunType.packId.equals(id)
+                    || kind.equals("ammo") && entry.ammoType != null && entry.ammoType.packId.equals(id)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    public Recipe defaultRecipe() {
+        return defaultRecipe;
     }
 
     WorkbenchCrafting nextRecipe(Predicate<GunType> available) {
@@ -96,8 +112,12 @@ public enum WorkbenchCrafting {
     }
 
     public String feedback(Status status) {
+        return feedback(status, resultCount);
+    }
+
+    public String feedback(Status status, int count) {
         return switch (status) {
-            case READY -> resultName + " ×" + resultCount + " 제작 완료";
+            case READY -> resultName + " ×" + count + " 제작 완료";
             case MISSING_MATERIALS -> "제작에 필요한 재료가 부족합니다.";
             case NO_SPACE -> "제작 결과를 받을 인벤토리 공간이 부족합니다.";
         };
@@ -160,6 +180,20 @@ public enum WorkbenchCrafting {
     }
 
     public Plan plan(List<Stack> storage) {
+        return defaultRecipe.plan(storage);
+    }
+
+    public record Recipe(List<Requirement> materials, int resultCount) {
+        public Recipe {
+            materials = List.copyOf(materials);
+        }
+
+        public Plan plan(List<Stack> storage) {
+            return WorkbenchCrafting.plan(storage, materials, resultCount);
+        }
+    }
+
+    private static Plan plan(List<Stack> storage, List<Requirement> materials, int resultCount) {
         int[] remaining = new int[Material.values().length];
         int[] available = new int[remaining.length];
         for (Requirement requirement : materials) {
