@@ -64,6 +64,7 @@ public final class GlockClient {
     private int triggerSlot;
     private int nextTriggerTick;
     private int rhinoCooldown;
+    private int rhinoChargeTicks;
 
     void register() {
         GlockPackRender.register();
@@ -143,7 +144,6 @@ public final class GlockClient {
                     if (!own.reloading()) {
                         triggerEquipment = own.equipment();
                         triggerSlot = player.getInventory().getSelectedSlot();
-                        nextTriggerTick = ticks + Math.max(0, rhinoCooldown - ticks) + GunType.RHINO_357_CHARGE_TICKS;
                     }
                 } else {
                     send(Action.FIRE);
@@ -178,6 +178,7 @@ public final class GlockClient {
         fireMode = null;
         triggerEquipment = 0;
         rhinoCooldown = ticks;
+        rhinoChargeTicks = 0;
         nextAim = ticks;
     }
 
@@ -204,18 +205,25 @@ public final class GlockClient {
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;
+            rhinoChargeTicks = 0;
             return;
         }
         boolean inGame = client.gui.screen() == null && client.isWindowActive();
         if (inGame && refitPressed && (ownGunType == GunType.M4A1 || ownGunType == GunType.HK416D || ownPackGun != null)
                 && RefitClient.available()) {
             triggerEquipment = 0;
+            rhinoChargeTicks = 0;
             client.getConnection().sendCommand(RefitSession.COMMAND);
             return;
         }
-        if (reloadPressed || modePressed || !inGame || !client.options.keyAttack.isDown() || own.reloading()
+        if (reloadPressed || modePressed || !inGame || own.reloading()
                 || triggerSlot != client.player.getInventory().getSelectedSlot()) {
             triggerEquipment = 0;
+            rhinoChargeTicks = 0;
+        } else if (!client.options.keyAttack.isDown()) {
+            triggerEquipment = 0;
+            // The fixed Rhino profile loses one of its three charge steps per released tick.
+            rhinoChargeTicks = Math.max(0, rhinoChargeTicks - 1);
         }
         if (inGame) {
             if (modePressed && fireMode != null) {
@@ -225,11 +233,16 @@ public final class GlockClient {
                 send(own.reloading() ? Action.CANCEL : Action.RELOAD);
             }
             // An AUTO request can authorize at most one shot. Releasing attack sends no further requests.
-            if (triggerEquipment == own.equipment() && ticks - nextTriggerTick >= 0) {
+            if (triggerEquipment == own.equipment()) {
                 if (GunType.RHINO_357_ID.equals(ownPackGun)) {
-                    triggerEquipment = 0;
-                    send(Action.FIRE);
-                } else if (fireMode == FireMode.AUTO && (own.magazine() > 0 || own.chambered())) {
+                    if (ticks - rhinoCooldown >= 0 && ++rhinoChargeTicks == GunType.RHINO_357_CHARGE_TICKS) {
+                        rhinoChargeTicks = 0;
+                        triggerEquipment = 0;
+                        rhinoCooldown = ticks + GunType.RHINO_357_SHOT_TICKS;
+                        send(Action.FIRE);
+                    }
+                } else if (fireMode == FireMode.AUTO && ticks - nextTriggerTick >= 0
+                        && (own.magazine() > 0 || own.chambered())) {
                     send(Action.AUTO_FIRE);
                 }
             }
@@ -356,9 +369,11 @@ public final class GlockClient {
             fireMode = null;
             triggerEquipment = 0;
             rhinoCooldown = ticks;
+            rhinoChargeTicks = 0;
         }
         if (value.reloading()) {
             triggerEquipment = 0;
+            rhinoChargeTicks = 0;
         }
         if (GunType.RHINO_357_ID.equals(packGun) && value.effect() == Effect.SHOT) {
             rhinoCooldown = ticks + GunType.RHINO_357_SHOT_TICKS;
