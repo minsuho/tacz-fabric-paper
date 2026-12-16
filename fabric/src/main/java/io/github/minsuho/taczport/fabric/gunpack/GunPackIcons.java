@@ -84,6 +84,15 @@ public final class GunPackIcons {
                 return PackDisplayAssets.icon(id, true);
             }
         }
+        if (stack.is(Items.AMETHYST_SHARD) && stack.getCount() == 1) {
+            String id = storedAttachment(stack);
+            if (GunPackCatalog.supportedScope(id)) {
+                var icon = PackDisplayAssets.scopeIcon(id);
+                if (icon != null) {
+                    return icon;
+                }
+            }
+        }
         if (TEXTURES.isEmpty()) {
             return null;
         }
@@ -213,14 +222,17 @@ public final class GunPackIcons {
         if (custom == null) {
             return previewData(stack, screen, WorkbenchCrafting.EXP3) != null ? icon : null;
         }
-        var data = custom.copyTag();
-        String attachment = data.contains("taczport_attachment")
-                ? data.getStringOr("taczport_attachment", "")
-                : data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:attachment", "");
+        String attachment = storedAttachment(stack);
         if (stack.is(Items.BRICK) && GunType.HK416D_STOCK_ID.equals(attachment)) {
             return Icon.HK_STOCK;
         }
         return icon.assetId.equals(attachment) ? icon : null;
+    }
+
+    private static String storedAttachment(ItemStack stack) {
+        var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return data.contains("taczport_attachment") ? data.getStringOr("taczport_attachment", "")
+                : data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:attachment", "");
     }
 
     private static Icon ammoIcon(ItemStack stack, Screen screen) {

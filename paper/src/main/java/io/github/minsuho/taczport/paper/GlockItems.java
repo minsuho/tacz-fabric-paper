@@ -30,6 +30,7 @@ final class GlockItems {
     private static final NamespacedKey PACK_RULES = key("pack_rules");
     private static final NamespacedKey PACK_AMMO = key("pack_ammo");
     private static final NamespacedKey PACK_SCOPE = key("pack_scope");
+    private static final NamespacedKey PACK_SCOPE_ITEM = key("pack_scope_item");
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
     private static final NamespacedKey HK416D_FIRE_MODE = key("hk416d_fire_mode");
     private static final NamespacedKey B93R_FIRE_MODE = key("b93r_fire_mode");
@@ -66,14 +67,7 @@ final class GlockItems {
             writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
         }
         if (scope != null) {
-            var meta = item.getItemMeta();
-            meta.getPersistentDataContainer().set(PACK_SCOPE, PersistentDataType.STRING, scope);
-            var model = meta.getCustomModelDataComponent();
-            var strings = new ArrayList<>(model.getStrings());
-            strings.add(scope);
-            model.setStrings(strings);
-            meta.setCustomModelDataComponent(model);
-            item.setItemMeta(meta);
+            writePackScope(item, scope, null);
         }
         return item;
     }
@@ -164,11 +158,15 @@ final class GlockItems {
     }
 
     ItemStack optic() {
+        return scopeItem(GunType.M4A1_OPTIC_ID);
+    }
+
+    private static ItemStack scopeItem(String id) {
         ItemStack item = new ItemStack(Material.AMETHYST_SHARD);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text("EXP3 HCOG"));
+        meta.displayName(Component.text(GunPackCatalog.CONTENDER_ID.equals(id) ? "Contender" : "EXP3 HCOG"));
         meta.setMaxStackSize(1);
-        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, GunType.M4A1_OPTIC_ID);
+        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, id);
         item.setItemMeta(meta);
         return item;
     }
@@ -209,6 +207,91 @@ final class GlockItems {
         } catch (IllegalArgumentException error) {
             return null;
         }
+    }
+
+    String packScope(ItemStack gun) {
+        var data = gun.getPersistentDataContainer();
+        if (data.has(PACK_SCOPE, PersistentDataType.STRING)) {
+            return data.get(PACK_SCOPE, PersistentDataType.STRING);
+        }
+        return data.has(PACK_SCOPE) || data.has(PACK_SCOPE_ITEM) ? "" : null;
+    }
+
+    ItemStack installedPackScope(ItemStack held, GunType gun, GunPackCatalog catalog) {
+        String id = packScope(held);
+        if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)) {
+            return null;
+        }
+        if (!held.getPersistentDataContainer().has(PACK_SCOPE_ITEM)) {
+            return catalog.factoryScope(gun, id) ? scopeItem(id) : null;
+        }
+        var stored = readAttachment(held, PACK_SCOPE_ITEM);
+        return isAttachment(stored, Material.AMETHYST_SHARD, id) ? stored : null;
+    }
+
+    private static void writePackScope(ItemStack held, String id, byte[] saved) {
+        var meta = held.getItemMeta();
+        var data = meta.getPersistentDataContainer();
+        var model = meta.getCustomModelDataComponent();
+        var markers = new ArrayList<>(model.getStrings());
+        markers.removeIf(GunPackCatalog::supportedScope);
+        if (id == null) {
+            data.remove(PACK_SCOPE);
+        } else {
+            data.set(PACK_SCOPE, PersistentDataType.STRING, id);
+            markers.add(id);
+        }
+        if (saved == null) {
+            data.remove(PACK_SCOPE_ITEM);
+        } else {
+            data.set(PACK_SCOPE_ITEM, PersistentDataType.BYTE_ARRAY, saved);
+        }
+        model.setStrings(markers);
+        meta.setCustomModelDataComponent(model);
+        held.setItemMeta(meta);
+    }
+
+    boolean installPackScope(PlayerInventory inventory, GunType gun, GunPackCatalog catalog, int slot) {
+        var source = inventory.getItem(slot);
+        if (source == null || source.getType() != Material.AMETHYST_SHARD || source.getAmount() != 1) {
+            return false;
+        }
+        var data = source.getPersistentDataContainer();
+        String id = data.has(ATTACHMENT, PersistentDataType.STRING) ? data.get(ATTACHMENT, PersistentDataType.STRING) : null;
+        if (!catalog.allowsScope(gun, id)) {
+            return false;
+        }
+        var held = inventory.getItemInMainHand();
+        var previous = installedPackScope(held, gun, catalog);
+        if (packScope(held) != null && previous == null) {
+            return false;
+        }
+        byte[] saved = source.serializeAsBytes();
+        if (saved.length > MAX_ATTACHMENT_BYTES) {
+            return false;
+        }
+        var updated = held.clone();
+        writePackScope(updated, id, saved);
+        inventory.setItemInMainHand(updated);
+        inventory.setItem(slot, previous);
+        return true;
+    }
+
+    String removePackScope(PlayerInventory inventory, GunType gun, GunPackCatalog catalog) {
+        var held = inventory.getItemInMainHand();
+        var previous = installedPackScope(held, gun, catalog);
+        if (previous == null) {
+            return RefitSession.PACK_SCOPE_UNAVAILABLE;
+        }
+        int destination = inventory.firstEmpty();
+        if (destination < 0) {
+            return RefitSession.PACK_SCOPE_NO_SPACE;
+        }
+        var updated = held.clone();
+        writePackScope(updated, null, null);
+        inventory.setItemInMainHand(updated);
+        inventory.setItem(destination, previous);
+        return null;
     }
 
     boolean installOptic(PlayerInventory inventory, GlockState gun, int sourceSlot) {

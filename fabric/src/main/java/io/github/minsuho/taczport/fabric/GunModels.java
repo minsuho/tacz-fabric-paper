@@ -1,6 +1,5 @@
 package io.github.minsuho.taczport.fabric;
 
-import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import net.minecraft.core.component.DataComponents;
@@ -42,12 +41,6 @@ public final class GunModels {
 
     public static boolean hasM4A1Optic(ItemStack item) {
         return hasAttachment(item, GunType.M4A1, GunType.M4A1_OPTIC_ID);
-    }
-
-    public static boolean hasM107Scope(ItemStack item) {
-        return matchesPack(item, GunPackCatalog.M107_ID)
-                && item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()
-                .contains(GunPackCatalog.CONTENDER_ID);
     }
 
     public static RifleStock m4a1Stock(ItemStack item) {

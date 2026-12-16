@@ -324,6 +324,19 @@ class GlockFlowTest {
     }
 
     @Test
+    void refitTokenRejectsThePreviousPackScopeState() {
+        var type = GunType.external("north:trainer", AmmoType.NINE_MM, 5, 300);
+        var gun = type.newItem();
+        var session = new RefitSession(4, gun, null, GunPackCatalog.CONTENDER_ID);
+        assertTrue(session.accepts(4, gun, null, GunPackCatalog.CONTENDER_ID));
+        assertFalse(session.accepts(4, gun, null, null));
+        assertFalse(session.accepts(4, gun, null, GunType.M4A1_OPTIC_ID));
+        assertFalse(session.accepts(5, gun, null, GunPackCatalog.CONTENDER_ID));
+        session.used();
+        assertFalse(session.accepts(4, gun, null, GunPackCatalog.CONTENDER_ID));
+    }
+
+    @Test
     void refitClickRoundTripsWithoutAllowingExtraPayloadOrAnInvalidSlot() {
         var click = new io.github.minsuho.taczport.protocol.RefitClick(id, 40);
         assertEquals(click, io.github.minsuho.taczport.protocol.RefitClick.decode(click.encode()));

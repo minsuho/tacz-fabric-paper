@@ -604,3 +604,16 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Both environments preserved the five existing gun states, M4A1 EXP3 and both stocks and checked independent ZIP gun and ammo crafting. Paper 1.21.4 #232 loaded the same Java 21 Paper JAR and passed PDC round trips for the five built-ins, independent ZIP, crafted M107 with its scope, and older M107 without a scope marker. Gradle build and 70 shared tests passed.
 - Tests used internal game requests and the server console. Physical input and M107 firing were outside this pass. Original assets were read from the local pack installation.
 - Fabric JAR SHA-256 `09a9c49b00865c014a621a7a28fd59741c2772991520f5edf9c012a76edb80db`. Paper JAR SHA-256 `f19a3223c9ff5129c8c9feca6027fed1ec89da93d6f63e246ef9d2bb185cf9e9`.
+
+
+## Pack-scope refit and persistence
+
+2026-12-16 · Public main baseline `dd4765d`
+
+- The pinned game checks slot type and the gun’s individual allow list. The M107 recipe specifies Contender, and `tacz:scope_lowsight` allows direct reinstallation. Both M107 and SCAR Mk20 allow EXP3 through `tacz:scope`. SCAR Mk20 rejects Contender. An older M107 with only its factory scope ID can return one physical part when the active pack recipe confirms provenance. [Full-ID audit](DEFAULT-PACK-COVERAGE.md)
+- Paper 26.4 #67 non-operator survival and Fabric 26.4 singleplayer detached the factory Contender, replaced it with EXP3 and reinstalled it using the existing refit screen. SCAR Mk20 mounted and removed EXP3 and showed both ADS states. Returned parts retained their name, lore and custom tag. Reconnect or world reopen preserved the saved inventory and five existing guns. A full inventory, an incompatible Contender and a replayed token left inventory unchanged.
+- The previously saved independent ZIP gun `north:trainer` had no gun crafting recipe in this test pack. With a declared scope slot and allow list it still mounted, rendered and returned the real EXP3. The saved M4A1 EXP3 and both stock items were checked for regression.
+- The older `dd4765d` Fabric client kept the saved SCAR Mk20 attachment ID and used its iron-sight fallback. Its existing refit screen returned and reinstalled the same EXP3. Removing only the Contender UV in singleplayer restored iron sights and preserved the M107 body, scope data and refit access.
+- The identical Java 21 Paper JAR passed PDC tests on Paper 1.21.4 #232 for the five existing guns, independent ZIP, M107 factory scope and the real EXP3 stored on SCAR Mk20. Gradle build and 72 shared tests passed.
+- Tests used internal game requests and server console input. Physical keyboard and mouse, adapters, upstream lens compositing and extended magazines were outside this pass. Original assets were read from the local pack installation.
+- Fabric JAR SHA-256 `1e001d0bfa78e1f81ad389ea63e7421bc7d428556d59e431d7063dc477d87c3e`. Paper JAR SHA-256 `f698d64d1150d8d760fb1789b1dfa5dcaf1af21c8d67e67728b60533ecb38685`.

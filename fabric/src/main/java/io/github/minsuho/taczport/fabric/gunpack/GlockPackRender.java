@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.fabric.gunpack.PackDisplayAssets.Loaded;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -32,6 +33,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -285,8 +287,13 @@ public final class GlockPackRender {
     }
 
     private static LoadedOptic opticFor(ItemStack gun, Loaded loaded) {
-        if (loaded != null && GunModels.hasM107Scope(gun)) {
-            return PackDisplayAssets.contender(loaded.model());
+        var model = gun.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+        String scopeId = model.getString(1);
+        if (loaded != null && GunPackCatalog.supportedScope(scopeId)) {
+            String gunId = GunPackIcons.ownedPackGun(gun);
+            if (gunId != null) {
+                return PackDisplayAssets.scope(gunId, scopeId, loaded.model());
+            }
         }
         return GunModels.hasM4A1Optic(gun) ? optic : null;
     }

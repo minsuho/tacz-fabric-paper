@@ -3,7 +3,7 @@
   "block.taczport.attachment_workbench": "Attachment Workbench",
   "key.taczport.reload": "Reload / cancel reload",
   "key.taczport.fire_mode": "Switch M4A1 fire mode",
-  "key.taczport.refit": "Open M4A1 refit",
+  "key.taczport.refit": "Open gun refit",
   "message.taczport.mode_auto": "Auto",
   "message.taczport.mode_burst": "Burst",
   "message.taczport.mode_semi": "Semi",

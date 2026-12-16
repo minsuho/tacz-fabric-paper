@@ -170,7 +170,8 @@ public final class GlockClient {
             return;
         }
         boolean inGame = client.gui.screen() == null && client.isWindowActive();
-        if (inGame && refitPressed && ownGunType == GunType.M4A1 && RefitClient.available()) {
+        if (inGame && refitPressed && (ownGunType == GunType.M4A1 || ownGunType == GunType.HK416D || ownPackGun != null)
+                && RefitClient.available()) {
             triggerEquipment = 0;
             client.getConnection().sendCommand(RefitSession.COMMAND);
             return;

@@ -2,7 +2,7 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-기준은 공개 main `bf5a566`와 M107 기본 조준경 변경, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+기준은 공개 main `dd4765d`와 건팩 조준경 개조 변경, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
 공식 JAR의 전체 ID를 읽어 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`을 실행했다. 색인은 총기 70종·탄종 25종, 해석된 정의는 69종·25종, 제작대 선택은 총기 14종·탄종 24종이다. 직전 선택은 13종·24종이었다. 두 환경에서 제작·장착·장전·저장 복원을 확인한 공식 총기는 누적 6종이며, 그중 5종에서 단발도 확인했다. 공식 탄종은 누적 8종의 제작·저장을 확인했고, 그중 6종을 표본 장전에 사용했다. 이번에는 제작한 50 BMG를 M107에 장전했다.
 
@@ -10,7 +10,7 @@
 
 ## 다음 차단 항목
 
-- 개조 및 기본 부착물. 범용 `stock`·`scope` 호환 및 부착 상태, Contender의 원작 스텐실과 별도 렌즈 합성을 확인한다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
+- 개조 및 기본 부착물. 범용 `stock`과 추가 조준경 정의, 어댑터, Contender의 원작 스텐실·별도 렌즈 합성을 확인한다. 건팩 조준경 개조는 이번에 검증한 EXP3와 Contender 두 품목을 지원한다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
 - 조작. Kar98·M870의 수동 작동, Rhino의 오픈 볼트, M1014의 한 발씩 채우는 장전과 산탄, Minigun의 열·별도 공급을 각각 재현해야 한다. 신규 팩 총기의 AUTO·BURST를 기존 특정 총기와 동일한 기능으로 계산하지 않는다.
 - 제작대. `tacz:12g`는 철 조각 재료 태그가 필요하다. SVD의 5재료 레시피는 현재 제작 목록 밖이다. 다섯 번째 재료 툴팁은 이번 M107 경로에서 검증했다.
 
@@ -44,7 +44,7 @@
 | `tacz:kar98` | 정의만 인식 | `tacz:gun/kar98` | 수동 작동 · 원작 스크립트 `tacz:kar98_gun_logic` |
 | `tacz:lonetrail` | 정의만 인식 | `tacz:gun/lonetrail` | 오픈 볼트 · 기본 부착물 `tacz:scope_contender` |
 | `tacz:m1014` | 제작대 목록 | `tacz:gun/m1014` | 원작 스크립트 `tacz:m1014_gun_logic` · 제작대 탄종 없음 `tacz:12g` |
-| `tacz:m107` | 양 환경 제작·장착·장전·저장 | `tacz:gun/m107` | 기본 `tacz:scope_contender`와 기본 ADS 확인 · 원작 렌즈 합성·개조·확장 탄창 미검증 |
+| `tacz:m107` | 양 환경 제작·장착·장전·저장 | `tacz:gun/m107` | 제작 기본 Contender 회수·재장착 및 EXP3 교체 · 원작 렌즈 합성·확장 탄창 미검증 |
 | `tacz:m16a1` | 정의만 인식 | `tacz:gun/m16a1` | 신규 품목의 모드 지원 auto / semi |
 | `tacz:m16a4` | 정의만 인식 | `tacz:gun/m16a4` | 신규 품목의 모드 지원 burst / semi |
 | `tacz:m1866` | 정의만 인식 | `tacz:gun/m1866` | 수동 작동 · 신규 품목의 모드 지원 auto · 원작 스크립트 `tacz:m1866_gun_logic` |
@@ -73,7 +73,7 @@
 | `tacz:rpk` | 정의만 인식 | `tacz:gun/rpk` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | 정의만 인식 | `tacz:gun/scar_h` | 신규 품목의 모드 지원 semi / auto · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | 정의만 인식 | `tacz:gun/scar_l` | 신규 품목의 모드 지원 auto / burst / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` · EXP3 호환·회수 확인 |
 | `tacz:sks_tactical` | 양 환경 실게임 | `tacz:gun/sks_tactical` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | 정의만 인식 | `tacz:gun/spas_12` | 수동 작동 · 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | 정의만 인식 | `tacz:gun/spr15hb` | 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:xmag_reload_logic` |
@@ -95,7 +95,7 @@
 | --- | --- | --- | --- |
 | `tacz:12g` | 정의 인식, 제작 목록 제외 | `tacz:ammo/12g` | 일반 철 조각 재료와 탄약 아이템의 구분 필요 `forge:nuggets/iron` |
 | `tacz:22wmr` | 양 환경 제작·저장 · 100개 | `tacz:ammo/22wmr` | 빈 결과 칸에 64+36 |
-| `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | 양 환경에서 제작한 탄약으로 M107 장전 |
+| `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:308` | 양 환경 제작·장전·저장 · 60개 | `tacz:ammo/308` | 빈 결과 칸에 48+12 · SCAR Mk20 사용 |
 | `tacz:30_06` | 제작대 목록 · 32개 | `tacz:ammo/30_06` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:338` | 제작대 목록 · 18개 | `tacz:ammo/338` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
@@ -106,7 +106,7 @@
 | `tacz:46x30` | 제작대 목록 · 48개 | `tacz:ammo/46x30` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:500mag` | 제작대 목록 · 32개 | `tacz:ammo/500mag` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:50ae` | 양 환경 실게임 · 36개 | `tacz:ammo/50ae` | — |
-| `tacz:50bmg` | 양 환경 제작·저장 · 24개 | `tacz:ammo/50bmg` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
+| `tacz:50bmg` | 양 환경 제작·저장 · 24개 | `tacz:ammo/50bmg` | 양 환경에서 제작한 탄약으로 M107 장전 |
 | `tacz:545x39` | 제작대 목록 · 45개 | `tacz:ammo/545x39` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:556x45` | 기존 제작 품목 · 45개 | `tacz:ammo/556x45` | — |
 | `tacz:57x28` | 제작대 목록 · 48개 | `tacz:ammo/57x28` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |

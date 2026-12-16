@@ -22,10 +22,12 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,7 +42,10 @@ import java.util.zip.ZipFile;
 public final class GunPackCatalog {
     private static final Gson JSON = new Gson();
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_-][a-z0-9_.-]*(/[a-z0-9_-][a-z0-9_.-]*)*");
-    private static final Pattern RESOURCE = Pattern.compile("data/([^/]+)/(index/guns|index/ammo|index/attachments|data/guns|recipes)/(.*)\\.json");
+    private static final String ATTACHMENT_INDEX = "index/attachments";
+    private static final String ATTACHMENT_TAGS = "tacz_tags/attachments";
+    private static final Pattern RESOURCE = Pattern.compile(
+            "data/([^/]+)/(index/guns|index/ammo|index/attachments|data/guns|recipes|tacz_tags/attachments)/(.*)\\.json");
     private static final Pattern JSON_STRING_OR_COMMENT =
             Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"|//[^\\r\\n]*|/\\*(?s:.*?)\\*/");
     private static final Pattern NON_NEWLINE = Pattern.compile("[^\\r\\n]");
@@ -52,7 +57,8 @@ public final class GunPackCatalog {
     public static final int MAX_ID_LENGTH = 128;
     public static final String M107_ID = "tacz:m107";
     public static final String CONTENDER_ID = "tacz:scope_contender";
-    private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
+    private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
+            List.of(), Set.of(), Map.of());
 
     public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
         public Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
@@ -84,15 +90,20 @@ public final class GunPackCatalog {
     private final Map<String, GunType> externalGuns;
     private final Map<String, AmmoType> externalAmmo;
     private final List<Product> externalRecipes;
+    private final Set<String> scopes;
+    private final Map<String, Set<String>> scopeSlots;
 
     private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
-                           Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes) {
+                           Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes,
+                           Set<String> scopes, Map<String, Set<String>> scopeSlots) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
         this.externalGuns = Map.copyOf(externalGuns);
         this.externalAmmo = Map.copyOf(externalAmmo);
         this.externalRecipes = List.copyOf(externalRecipes);
+        this.scopes = Set.copyOf(scopes);
+        this.scopeSlots = Map.copyOf(scopeSlots);
     }
 
     public static GunPackCatalog empty() {
@@ -114,6 +125,27 @@ public final class GunPackCatalog {
 
     public List<Product> externalRecipes() {
         return externalRecipes;
+    }
+
+    public static boolean supportedScope(String id) {
+        return CONTENDER_ID.equals(id) || GunType.M4A1_OPTIC_ID.equals(id);
+    }
+
+    public boolean knowsScope(String id) {
+        return id != null && scopes.contains(id);
+    }
+
+    public boolean hasScopeSlot(GunType gun) {
+        return scopeSlots.containsKey(gun.packId);
+    }
+
+    public boolean allowsScope(GunType gun, String id) {
+        return id != null && scopeSlots.getOrDefault(gun.packId, Set.of()).contains(id);
+    }
+
+    public boolean factoryScope(GunType gun, String id) {
+        return M107_ID.equals(gun.packId) && CONTENDER_ID.equals(id)
+                && externalRecipes.stream().anyMatch(product -> product.gun == gun && id.equals(product.recipe.defaultScope()));
     }
 
     Product product(WorkbenchCrafting entry) {
@@ -172,7 +204,7 @@ public final class GunPackCatalog {
             }
             String id = match.group(1) + ":" + match.group(3);
             String kind = match.group(2);
-            return validId(id) && (!kind.equals("index/attachments") || CONTENDER_ID.equals(id))
+            return validId(id) && (!kind.equals(ATTACHMENT_INDEX) || supportedScope(id))
                     ? new Resource(kind, id) : null;
         }
     }
@@ -181,6 +213,7 @@ public final class GunPackCatalog {
         private final Consumer<String> warning;
         // Retain null for invalid or duplicate IDs so a later file cannot supply that ID.
         private final Map<Resource, JsonObject> documents = new HashMap<>();
+        private final Map<String, Set<String>> attachmentTags = new HashMap<>();
 
         Inputs(Consumer<String> warning) {
             this.warning = warning;
@@ -217,12 +250,15 @@ public final class GunPackCatalog {
             if (resource == null) {
                 return;
             }
-            if (documents.containsKey(resource)) {
+            boolean tag = ATTACHMENT_TAGS.equals(resource.kind);
+            if (!tag && documents.containsKey(resource)) {
                 documents.put(resource, null);
                 warning.accept("TaCZ pack duplicate " + resource);
                 return;
             }
-            documents.put(resource, null);
+            if (!tag) {
+                documents.put(resource, null);
+            }
             try (InputStream input = open.stream()) {
                 byte[] bytes = input.readNBytes(MAX_JSON + 1);
                 require(bytes.length <= MAX_JSON, "JSON exceeds " + MAX_JSON + " bytes");
@@ -234,11 +270,23 @@ public final class GunPackCatalog {
                 });
                 try (var reader = new JsonReader(new StringReader(jsonSource))) {
                     JsonElement json = JSON.getAdapter(JsonElement.class).read(reader);
-                    require(json.isJsonObject() && reader.peek() == JsonToken.END_DOCUMENT, "expected one JSON object");
-                    documents.put(resource, json.getAsJsonObject());
+                    require(json != null && reader.peek() == JsonToken.END_DOCUMENT, "expected one JSON value");
+                    if (tag) {
+                        require(json.isJsonArray(), "expected an attachment tag array");
+                        var ids = new HashSet<String>();
+                        for (var element : json.getAsJsonArray()) {
+                            require(element.isJsonPrimitive() && element.getAsJsonPrimitive().isString(), "invalid tag entry");
+                            String id = element.getAsString();
+                            require(validId(id.startsWith("#") ? id.substring(1) : id), "invalid tag resource ID");
+                            ids.add(id);
+                        }
+                        attachmentTags.computeIfAbsent(resource.id, ignored -> new HashSet<>()).addAll(ids);
+                    } else {
+                        require(json.isJsonObject(), "expected a JSON object");
+                        documents.put(resource, json.getAsJsonObject());
+                    }
                 }
             } catch (IOException | JsonParseException | IllegalArgumentException | IllegalStateException failure) {
-                documents.put(resource, null);
                 warning.accept("TaCZ pack invalid " + resource + ": " + failure.getMessage());
             }
         }
@@ -329,7 +377,47 @@ public final class GunPackCatalog {
                 warning.accept("TaCZ pack has multiple recipes for " + key);
             }
             var sorted = products.values().stream().sorted(Comparator.comparing(Product::id)).toList();
-            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted);
+            var scopes = new HashSet<String>();
+            for (String id : List.of(CONTENDER_ID, GunType.M4A1_OPTIC_ID)) {
+                var index = documents.get(new Resource(ATTACHMENT_INDEX, id));
+                if (index != null && new JsonPrimitive("scope").equals(index.get("type"))) {
+                    scopes.add(id);
+                }
+            }
+            var scopeSlots = new HashMap<String, Set<String>>();
+            for (String gunId : externalGuns.keySet()) {
+                if (hasScopeSlot(gunId)) {
+                    scopeSlots.put(gunId, allowedScopes(gunId, scopes));
+                }
+            }
+            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots);
+        }
+
+        private boolean hasScopeSlot(String gunId) {
+            var index = documents.get(new Resource("index/guns", gunId));
+            var gunData = documents.get(new Resource("data/guns", id(index, "data")));
+            return gunData != null && gunData.get("allow_attachment_types") instanceof JsonArray slots
+                    && slots.contains(new JsonPrimitive("scope"));
+        }
+
+        private Set<String> allowedScopes(String gunId, Set<String> scopes) {
+            int colon = gunId.indexOf(':');
+            String root = gunId.substring(0, colon + 1) + "allow_attachments/" + gunId.substring(colon + 1);
+            var found = new HashSet<String>();
+            var visited = new HashSet<String>();
+            var pending = new ArrayDeque<>(attachmentTags.getOrDefault(root, Set.of()));
+            while (!pending.isEmpty() && !found.equals(scopes)) {
+                String member = pending.removeFirst();
+                if (member.startsWith("#")) {
+                    String tag = member.substring(1);
+                    if (visited.add(tag) && !tag.substring(tag.indexOf(':') + 1).startsWith("allow_attachments/")) {
+                        pending.addAll(attachmentTags.getOrDefault(tag, Set.of()));
+                    }
+                } else if (scopes.contains(member)) {
+                    found.add(member);
+                }
+            }
+            return Set.copyOf(found);
         }
 
         private Gun gun(JsonObject index) {
@@ -371,13 +459,11 @@ public final class GunPackCatalog {
                 require(attachments.size() == 1 && CONTENDER_ID.equals(id(attachments, "scope")),
                         "M107 recipe requires its Contender scope");
                 scope = id(attachments, "scope");
-                var index = documents.get(new Resource("index/attachments", scope));
-                var gunIndex = documents.get(new Resource("index/guns", type.packId));
-                var gunData = documents.get(new Resource("data/guns", id(gunIndex, "data")));
-                // The original recipe writes the fixed default directly. Its normal refit list omits the Contender.
-                require(index != null && "scope".equals(string(index, "type")) && gunData != null
-                        && gunData.get("allow_attachment_types") instanceof JsonArray slots
-                        && slots.contains(new JsonPrimitive("scope")), "missing or incompatible M107 scope definition");
+                var index = documents.get(new Resource(ATTACHMENT_INDEX, scope));
+                // The recipe chooses the default; the original builder still validates the installation.
+                require(index != null && "scope".equals(string(index, "type")) && hasScopeSlot(type.packId)
+                                && allowedScopes(type.packId, Set.of(scope)).contains(scope),
+                        "missing or incompatible M107 scope definition");
             } else {
                 require(stock == null ? attachments.isEmpty() : attachments.size() == 1 && stock.equals(id(attachments, "stock")),
                         "unsupported crafted attachments");

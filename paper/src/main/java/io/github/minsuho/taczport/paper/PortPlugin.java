@@ -38,7 +38,7 @@ public final class PortPlugin extends JavaPlugin implements Listener {
         var packs = GunPackCatalog.loadAsync(getDataFolder().toPath().resolve("server-packs"),
                 getLogger()::info, getLogger()::warning);
         glock = new GlockService(this, serverSession, packs);
-        refit = new PaperRefit(this, new GlockItems());
+        refit = new PaperRefit(this, new GlockItems(), packs);
         getServer().getPluginManager().registerEvents(refit, this);
         workbench = new PaperWorkbench(this, packs);
         workbench.register();

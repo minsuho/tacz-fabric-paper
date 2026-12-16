@@ -32,7 +32,6 @@ final class PackDisplayAssets {
     private static final int PENDING_PER_KIND = 2;
     private static final int MODEL_LIMIT = 48;
     private static final int ICON_LIMIT = 160;
-    private static final Asset CONTENDER = new Asset(new Entry(GunPackCatalog.CONTENDER_ID, false), true, true);
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
@@ -53,16 +52,21 @@ final class PackDisplayAssets {
     }
 
     static Identifier icon(String id, boolean ammo) {
-        var asset = find(new Asset(new Entry(id, ammo), false, false), null);
+        var asset = find(new Asset(new Entry(id, ammo ? Kind.AMMO : Kind.GUN), false, null), null);
         return asset == null ? null : asset.textureId;
     }
 
     static Loaded model(String id) {
-        return find(new Asset(new Entry(id, false), true, false), null);
+        return find(new Asset(new Entry(id, Kind.GUN), true, null), null);
     }
 
-    static LoadedOptic contender(GunPackModel gun) {
-        var asset = find(CONTENDER, gun);
+    static Identifier scopeIcon(String id) {
+        var asset = find(new Asset(new Entry(id, Kind.ATTACHMENT), false, null), null);
+        return asset == null ? null : asset.textureId;
+    }
+
+    static LoadedOptic scope(String gunId, String scopeId, GunPackModel gun) {
+        var asset = find(new Asset(new Entry(scopeId, Kind.ATTACHMENT), true, gunId), gun);
         return asset == null ? null : asset.optic;
     }
 
@@ -75,8 +79,7 @@ final class PackDisplayAssets {
         if (!PENDING.containsKey(asset) && !MISSING.contains(asset)
                 && PENDING.keySet().stream().filter(pending -> pending.model == asset.model).count() < PENDING_PER_KIND) {
             Map<Entry, Source> sources = catalog.getNow(null);
-            Entry sourceEntry = asset.attachment ? new Entry(GunPackCatalog.M107_ID, false) : asset.entry;
-            Source source = sources == null ? null : sources.get(sourceEntry);
+            Source source = sources == null ? null : sources.get(asset.entry);
             if (source != null) {
                 PENDING.put(asset, CompletableFuture.supplyAsync(() -> decode(source, asset, mount)));
             }
@@ -111,7 +114,7 @@ final class PackDisplayAssets {
             it.remove();
             uploaded++;
             try (var image = decoded.image) {
-                String prefix = asset.model ? "model" : asset.entry.ammo ? "ammo_icon" : "gun_icon";
+                String prefix = asset.model ? "model" : asset.entry.kind.folder + " icon";
                 // Reuse slot identifiers so Minecraft's memoized RenderTypes are bounded too.
                 int index = victim == null ? (asset.model ? models : icons) : LOADED.get(victim).index;
                 var textureId = Identifier.fromNamespaceAndPath("taczport",
@@ -221,15 +224,20 @@ final class PackDisplayAssets {
                 }
                 String kind = path.getName(2).toString();
                 String name = path.subpath(3, path.getNameCount()).toString().replace('\\', '/');
-                if ((!kind.equals("guns") && !kind.equals("ammo")) || !name.endsWith(".json")) {
+                if (!name.endsWith(".json")) {
                     continue;
                 }
                 String id = path.getName(0) + ":" + name.substring(0, name.length() - 5);
-                boolean ammo = kind.equals("ammo");
-                if (!GunPackCatalog.validId(id) || (ammo ? AmmoType.fromPackId(id) != null : builtInGun(id))) {
+                Kind category = switch (kind) {
+                    case "guns" -> builtInGun(id) ? null : Kind.GUN;
+                    case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
+                    case "attachments" -> GunPackCatalog.supportedScope(id) ? Kind.ATTACHMENT : null;
+                    default -> null;
+                };
+                if (category == null || !GunPackCatalog.validId(id)) {
                     continue;
                 }
-                var key = new Entry(id, ammo);
+                var key = new Entry(id, category);
                 if (!duplicates.contains(key) && entries.putIfAbsent(key, source) != null) {
                     entries.remove(key);
                     duplicates.add(key);
@@ -263,18 +271,18 @@ final class PackDisplayAssets {
     }
 
     private static Decoded decode(Path root, Asset asset, GunPackModel mount) throws IOException {
-        if (asset.attachment) {
+        if (asset.mountGunId != null) {
             var optic = OpticPackModel.read(root, mount, asset.entry.id);
             return new Decoded(null, optic, readImage(optic.texture(), optic.width(), optic.height(), 1024));
         }
-        String kind = asset.entry.ammo ? "ammo/" : "guns/";
+        String kind = asset.entry.kind.folder;
         var index = GunPackModel.json(GunPackModel.resource(root, "data", asset.entry.id, "index/" + kind, ".json"));
         var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/" + kind, ".json"));
         GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display) : null;
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
-        int base = asset.entry.ammo ? 32 : 64;
+        int base = asset.entry.kind == Kind.AMMO ? 32 : 64;
         return new Decoded(model, null, readImage(texture, model == null ? base : model.textureWidth(),
                 model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
     }
@@ -310,10 +318,20 @@ final class PackDisplayAssets {
     private record Source(Path file, String archiveRoot) {
     }
 
-    private record Entry(String id, boolean ammo) {
+    private enum Kind {
+        GUN("guns/"), AMMO("ammo/"), ATTACHMENT("attachments/");
+
+        private final String folder;
+
+        Kind(String folder) {
+            this.folder = folder;
+        }
     }
 
-    private record Asset(Entry entry, boolean model, boolean attachment) {
+    private record Entry(String id, Kind kind) {
+    }
+
+    private record Asset(Entry entry, boolean model, String mountGunId) {
     }
 
     private record Decoded(GunPackModel model, OpticPackModel optic, NativeImage image) {

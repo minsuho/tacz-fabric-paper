@@ -30,6 +30,7 @@ final class GlockSingleplayerItems {
     private static final String AMMO = "taczport_glock_ammo";
     private static final String PACK_AMMO = "taczport_pack_ammo";
     private static final String PACK_SCOPE = "taczport_pack_scope";
+    private static final String PACK_SCOPE_ITEM = "taczport_pack_scope_item";
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
@@ -67,12 +68,7 @@ final class GlockSingleplayerItems {
             writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
         }
         if (scope != null) {
-            CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(PACK_SCOPE, scope));
-            var model = item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
-            var strings = new ArrayList<>(model.strings());
-            strings.add(scope);
-            item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
-                    List.copyOf(strings), model.colors()));
+            writePackScope(item, scope, null);
         }
         return item;
     }
@@ -183,10 +179,14 @@ final class GlockSingleplayerItems {
     }
 
     static ItemStack optic() {
+        return scopeItem(GunType.M4A1_OPTIC_ID);
+    }
+
+    private static ItemStack scopeItem(String id) {
         var item = new ItemStack(Items.AMETHYST_SHARD);
-        item.set(DataComponents.CUSTOM_NAME, Component.literal("EXP3 HCOG"));
+        item.set(DataComponents.CUSTOM_NAME, Component.literal(GunPackCatalog.CONTENDER_ID.equals(id) ? "Contender" : "EXP3 HCOG"));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
-        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, GunType.M4A1_OPTIC_ID));
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, id));
         return item;
     }
 
@@ -251,6 +251,98 @@ final class GlockSingleplayerItems {
         write(updated, gun.withOptic(false));
         inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setItem(destination, optic);
+        inventory.setChanged();
+        return null;
+    }
+
+    static String packScope(ItemStack held) {
+        return packScope(held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
+    }
+
+    private static String packScope(CompoundTag data) {
+        return data.contains(PACK_SCOPE) || data.contains(PACK_SCOPE_ITEM) ? data.getStringOr(PACK_SCOPE, "") : null;
+    }
+
+    static ItemStack installedPackScope(ServerPlayer player, ItemStack held, GunType gun, GunPackCatalog catalog) {
+        var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        String id = packScope(data);
+        if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)) {
+            return ItemStack.EMPTY;
+        }
+        var saved = data.get(PACK_SCOPE_ITEM);
+        if (saved == null) {
+            return catalog.factoryScope(gun, id) ? scopeItem(id) : ItemStack.EMPTY;
+        }
+        return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
+                .result().filter(item -> isAttachment(item, Items.AMETHYST_SHARD, id)).orElse(ItemStack.EMPTY);
+    }
+
+    private static void writePackScope(ItemStack held, String id, Tag saved) {
+        CustomData.update(DataComponents.CUSTOM_DATA, held, data -> {
+            if (id == null) {
+                data.remove(PACK_SCOPE);
+            } else {
+                data.putString(PACK_SCOPE, id);
+            }
+            if (saved == null) {
+                data.remove(PACK_SCOPE_ITEM);
+            } else {
+                data.put(PACK_SCOPE_ITEM, saved);
+            }
+        });
+        var model = held.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+        var strings = new ArrayList<>(model.strings());
+        strings.removeIf(GunPackCatalog::supportedScope);
+        if (id != null) {
+            strings.add(id);
+        }
+        held.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
+                List.copyOf(strings), model.colors()));
+    }
+
+    static boolean installPackScope(ServerPlayer player, GunType gun, GunPackCatalog catalog, int slot) {
+        var inventory = player.getInventory();
+        var source = inventory.getItem(slot);
+        if (!source.is(Items.AMETHYST_SHARD) || source.getCount() != 1) {
+            return false;
+        }
+        String id = source.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
+                .getStringOr(ATTACHMENT, "");
+        if (!catalog.allowsScope(gun, id)) {
+            return false;
+        }
+        var held = player.getMainHandItem();
+        var previous = installedPackScope(player, held, gun, catalog);
+        if (packScope(held) != null && previous.isEmpty()) {
+            return false;
+        }
+        var saved = ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), source).result();
+        if (saved.isEmpty()) {
+            return false;
+        }
+        var updated = held.copy();
+        writePackScope(updated, id, saved.get());
+        inventory.setItem(inventory.getSelectedSlot(), updated);
+        inventory.setItem(slot, previous);
+        inventory.setChanged();
+        return true;
+    }
+
+    static String removePackScope(ServerPlayer player, GunType gun, GunPackCatalog catalog) {
+        var held = player.getMainHandItem();
+        var previous = installedPackScope(player, held, gun, catalog);
+        if (previous.isEmpty()) {
+            return RefitSession.PACK_SCOPE_UNAVAILABLE;
+        }
+        var inventory = player.getInventory();
+        int destination = inventory.getFreeSlot();
+        if (destination < 0) {
+            return RefitSession.PACK_SCOPE_NO_SPACE;
+        }
+        var updated = held.copy();
+        writePackScope(updated, null, null);
+        inventory.setItem(inventory.getSelectedSlot(), updated);
+        inventory.setItem(destination, previous);
         inventory.setChanged();
         return null;
     }

@@ -132,9 +132,13 @@ class GunPackCatalogTest {
         put("sample", scopeIndex, "{\"type\":\"stock\"}");
         assertTrue(GunPackCatalog.load(packs, warnings::add).externalRecipes().isEmpty());
         put("sample", scopeIndex, "{\"type\":\"scope\"}");
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m107.json", "[\"#tacz:scope_lowsight\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/scope_lowsight.json", "[\"tacz:scope_contender\"]");
         var catalog = GunPackCatalog.load(packs, message -> fail(message));
         var product = catalog.externalRecipes().getFirst();
         assertEquals("tacz:scope_contender", product.recipe().defaultScope());
+        assertTrue(catalog.allowsScope(product.gun(), "tacz:scope_contender"));
+        assertTrue(catalog.factoryScope(product.gun(), "tacz:scope_contender"));
         assertEquals(existing.packRules, product.gun().packRules);
         assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.BLAZE_ROD, 5)),
                 product.recipe().extraMaterials());
@@ -152,6 +156,42 @@ class GunPackCatalogTest {
         var duplicate = GunPackCatalog.load(packs, warnings::add);
         assertTrue(duplicate.externalRecipes().isEmpty());
         assertNotNull(duplicate.resolveGun(existing.packId, existing.packRules));
+
+        Files.delete(packs.resolve("duplicate").resolve(scopeIndex));
+        Files.delete(packs.resolve("sample/data/tacz/recipes/gun/m107.json"));
+        var withoutRecipe = GunPackCatalog.load(packs, message -> fail(message));
+        var restored = withoutRecipe.resolveGun(existing.packId, existing.packRules);
+        assertNotNull(restored);
+        assertTrue(withoutRecipe.allowsScope(restored, GunPackCatalog.CONTENDER_ID));
+        assertFalse(withoutRecipe.factoryScope(restored, GunPackCatalog.CONTENDER_ID));
+    }
+
+    @Test
+    void scopeSlotAndNestedAllowListAreIndependentOfTheCraftRecipe() throws IOException {
+        put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        put("sample", "data/tacz/index/attachments/scope_contender.json", "{\"type\":\"scope\"}");
+        put("sample", "data/north/index/guns/trainer.json", "{\"data\":\"north:trainer\"}");
+        put("sample", "data/north/data/guns/trainer.json",
+                """
+                {"ammo":"tacz:9mm","ammo_amount":5,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/north/tacz_tags/attachments/allow_attachments/trainer.json",
+                "[\"#north:optics\",\"north:scope_contender\"]");
+        put("sample", "data/north/tacz_tags/attachments/optics.json", "[\"#north:cycle\"]");
+        put("sample", "data/north/tacz_tags/attachments/cycle.json", "[\"#north:optics\",\"tacz:sight_exp3\"]");
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var gun = catalog.externalGun("north:trainer");
+        assertTrue(catalog.externalRecipes().isEmpty());
+        assertTrue(catalog.hasScopeSlot(gun));
+        assertTrue(catalog.allowsScope(gun, "tacz:sight_exp3"));
+        assertFalse(catalog.allowsScope(gun, "tacz:scope_contender"));
+        assertFalse(catalog.factoryScope(gun, "tacz:sight_exp3"));
+
+        put("duplicate", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        var blocked = GunPackCatalog.load(packs, message -> {});
+        assertTrue(blocked.hasScopeSlot(blocked.externalGun("north:trainer")));
+        assertFalse(blocked.allowsScope(blocked.externalGun("north:trainer"), "tacz:sight_exp3"));
     }
 
     @Test
