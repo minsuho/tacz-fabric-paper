@@ -334,8 +334,9 @@ public final class GunPackCatalog {
             var externalGuns = new HashMap<String, GunType>();
             guns.forEach((id, definition) -> {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
+                boolean rhino = GunType.RHINO_357_ID.equals(id);
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
-                        || !definition.bolt.equals(kar98 ? "manual_action" : "closed_bolt")
+                        || !definition.bolt.equals(kar98 ? "manual_action" : rhino ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(List.of(FireMode.SEMI)) || definition.capacity > GunType.MAX_PACK_CAPACITY
                         || definition.rpm < 1 || definition.rpm > 1200) {
                     return;
@@ -350,6 +351,13 @@ public final class GunPackCatalog {
                         var timing = kar98Timing(definition, type);
                         if (timing != null) {
                             externalGuns.put(id, GunType.kar98(type, definition.rpm, timing));
+                        }
+                        return;
+                    }
+                    if (rhino) {
+                        var profile = rhino357(definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
                         }
                         return;
                     }
@@ -464,6 +472,33 @@ public final class GunPackCatalog {
                         toTicks(timing, "ending"));
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack Kar98 ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
+        private GunType rhino357(Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(GunType.RHINO_357_ID);
+                require("tacz:357mag".equals(ammo.packId) && ammo.stackSize == 48
+                                && definition.capacity == GunType.RHINO_357_CAPACITY && definition.rpm == 200
+                                && !gun.has("script"), "unsupported Rhino 357 rules");
+                var reload = object(gun, "reload");
+                require("magazine".equals(string(reload, "type")), "unsupported Rhino 357 reload");
+                var charge = object(object(gun, "charging"), "semi");
+                var step = new JsonPrimitive(.1);
+                var maximum = new JsonPrimitive(.3);
+                require("auto".equals(string(charge, "type")) && step.equals(charge.get("increase_per_tick"))
+                                && step.equals(charge.get("decrease_per_tick")) && maximum.equals(charge.get("max_charge"))
+                                && maximum.equals(charge.get("fire_threshold")) && maximum.equals(charge.get("decrease_on_fire"))
+                                && new JsonPrimitive(false).equals(charge.get("charge_during_cooldown")),
+                        "unsupported Rhino 357 trigger timing");
+                var feed = object(reload, "feed");
+                var ready = object(reload, "cooldown");
+                var timing = new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
+                        toTicks(feed, "empty"), toTicks(ready, "empty"));
+                return GunType.rhino357(ammo, toTicks(gun, "draw_time"), timing);
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack Rhino 357 ignored: " + failure.getMessage());
                 return null;
             }
         }
@@ -586,7 +621,7 @@ public final class GunPackCatalog {
                 var gun = guns.get(type.packId);
                 require(!documents.containsKey(new Resource("index/guns", type.packId)) || gun != null
                         && gun.ammoId.equals(caliber.packId) && gun.capacity == type.capacity
-                        && gun.bolt.equals(type.kar98 == null ? "closed_bolt" : "manual_action")
+                        && gun.bolt.equals(type.kar98 != null ? "manual_action" : type.openBolt() ? "open_bolt" : "closed_bolt")
                         && gun.modes.getFirst() == type.defaultMode() && gun.modes.contains(FireMode.SEMI)
                         && gun.modes.size() == (type.hasFireSelector() ? 2 : 1), "gun data differs from " + type.packId);
             }

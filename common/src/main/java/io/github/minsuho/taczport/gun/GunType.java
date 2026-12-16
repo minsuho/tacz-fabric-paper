@@ -12,6 +12,10 @@ public final class GunType {
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
     public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
     public static final String HK416D_STOCK_ID = "tacz:stock_hk_slim_line";
+    public static final String RHINO_357_ID = "tacz:rhino357";
+    public static final int RHINO_357_CAPACITY = 6;
+    public static final int RHINO_357_SHOT_TICKS = 6;
+    public static final int RHINO_357_CHARGE_TICKS = 3;
 
     public enum Kind { GLOCK_17, DEAGLE, M4A1, HK416D, B93R }
     public static final String PACK_MODEL_PREFIX = "taczport:pack_gun/";
@@ -47,8 +51,11 @@ public final class GunType {
            M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98) {
         this.kind = kind;
         this.storageTag = storageTag;
-        this.packRules = kind != null ? null : (kar98 == null ? "1/" : "2/kar98/") + ammoType.packId + "/"
-                + ammoType.stackSize + "/" + capacity + "/" + shotTicks + (kar98 == null ? "" : "/" + kar98.storageRules());
+        String ammoRules = ammoType.packId + "/" + ammoType.stackSize + "/" + capacity + "/" + shotTicks;
+        this.packRules = kind != null ? null : RHINO_357_ID.equals(packId)
+                ? "2/rhino357/" + ammoRules + "/" + drawTicks + "/" + tacticalFeed + "/" + tacticalReady
+                        + "/" + emptyFeed + "/" + emptyReady + "/" + RHINO_357_CHARGE_TICKS
+                : kar98 != null ? "2/kar98/" + ammoRules + "/" + kar98.storageRules() : "1/" + ammoRules;
         this.name = name;
         this.packId = packId;
         this.displayName = displayName;
@@ -83,6 +90,15 @@ public final class GunType {
         String id = Kar98Action.GUN_ID;
         return new GunType(null, 0, id, id, id, ammo, Kar98Action.CAPACITY, timing.draw(), (1200 + rpm - 1) / rpm,
                 0, 0, 0, 0, 0, null, timing);
+    }
+
+    static GunType rhino357(AmmoType ammo, int draw, ExtendedMagazine.Timing timing) {
+        return new GunType(null, 0, RHINO_357_ID, RHINO_357_ID, RHINO_357_ID, ammo, RHINO_357_CAPACITY, draw, RHINO_357_SHOT_TICKS,
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0, null, null);
+    }
+
+    public boolean openBolt() {
+        return RHINO_357_ID.equals(packId);
     }
 
     public boolean external() {
@@ -145,6 +161,6 @@ public final class GunType {
     }
 
     public GlockState newItem() {
-        return new GlockState(UUID.randomUUID(), capacity - 1, true, this, defaultMode());
+        return new GlockState(UUID.randomUUID(), capacity - (openBolt() ? 0 : 1), !openBolt(), this, defaultMode());
     }
 }

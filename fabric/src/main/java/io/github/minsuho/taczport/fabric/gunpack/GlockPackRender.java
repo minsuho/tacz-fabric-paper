@@ -604,7 +604,7 @@ public final class GlockPackRender {
         } else if (snapshot.effect() == Effect.FED) {
             fed = true;
         } else if (clip.startsWith("reload_") && !clip.equals("reload_end") && (cue == AudioCue.CANCEL_RELOAD
-                || (previous.snapshot.reloading() && !snapshot.reloading() && !fed))) {
+                || (previous.snapshot.reloading() && !snapshot.reloading() && (!fed || GunType.RHINO_357_ID.equals(packId))))) {
             clip = IDLE;
             started = now;
         }

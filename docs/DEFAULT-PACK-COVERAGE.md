@@ -2,17 +2,19 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the Kar98 scope changes based on public main `49495a2` and compares them with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the Rhino 357 changes based on public main `daea978` and compares them with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 16 guns and 25 ammo types. This pass adds `tacz:scope_98k` to the attachment workbench.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 17 guns and 25 ammo types. This pass adds `tacz:rhino357` to the gun workbench.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring nine official guns, with a single shot verified for eight. Ten official ammo types have verified crafting and persistence, and nine were used in the sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 uses crafted 12g from loose stacks and compatible iron boxes.
+Across runtime passes, both environments have verified crafting, equipping, loading and restoring ten official guns, with a single shot verified for nine. Eleven official ammo types have verified crafting and persistence, and ten were used in the sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 uses crafted 12g from loose stacks and compatible iron boxes.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
 Both environments verified crafting one `tacz:scope_98k` from 10 iron ingots and one amethyst shard, fitting it to a Kar98 and recovering the named part with its lore and custom tag after saving. The dedicated part uses the Kar98 allow-list. Scoped empty reload uses individual insertions, and Fabric samples the pack's `shoot_scope` and `bolt_scope` clips. The local optic renderer uses the official model, ring, division geometry, 4.25 zoom and 30° model FOV. Upstream stencil and separate lens composition, physical input and upstream scoped runtime comparison remain open.
 
-The 98k capture shows the black aperture and reticle, with the foreground gun mesh still visible inside the aperture. Removing only the scope UV texture left the icon and attachment save intact and returned the view to the Kar98 iron sights in both environments.
+Since D-069, the 98k aperture clears the foreground gun mesh so the target and reticle remain visible. Removing only the scope UV texture left the icon and attachment save intact and returned the view to the Kar98 iron sights in both environments.
+
+A non-operator on Paper 26.4 and a survival player in Fabric 26.4 singleplayer each crafted one Rhino 357 from eight lapis lazuli, four gold ingots, 32 iron ingots and five logs, plus 48 game rounds from 25 copper ingots and six gunpowder. Empty reload, one shot and tactical reload gave 6→5→6 loaded with 42→42→41 in reserve. The updated client sends one shot request after a three-tick hold, and the server uses the existing approval and inventory paths. The runtime checks sent those approved actions through the test driver. Physical input, the upstream charge animation and Lua state machine, and a full upstream runtime comparison remain open.
 
 Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
 
@@ -21,8 +23,8 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
-- Controls. Verify manual cycling for the remaining pack guns, including M870, open-bolt behavior on Rhino, pellet handling on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
-- Workbench. The 54 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Controls. Verify manual cycling for the remaining pack guns, including M870, remaining open-bolt guns, pellet handling on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
+- Workbench. The 53 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -78,7 +80,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:qbz_191` | Definition read | `tacz:gun/qbz_191` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:qbz_95` | Definition read | `tacz:gun/qbz_95` | Modes needed for new item: auto / semi / burst |
 | `tacz:qr_24` | Definition read | `tacz:gun/qr_24` | Modes needed for new item: auto / burst / semi |
-| `tacz:rhino357` | Definition read | `tacz:gun/rhino357` | Open bolt |
+| `tacz:rhino357` | Crafted, equipped, fired, loaded and restored on both | `tacz:gun/rhino357` | Open-bolt game state · Six loaded rounds · No separate chamber count · Charge animations and physical input unverified |
 | `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
 | `tacz:rpk` | Definition read | `tacz:gun/rpk` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | Definition read | `tacz:gun/scar_h` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
@@ -109,7 +111,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 |
 | `tacz:30_06` | Workbench entry · 32 per craft | `tacz:ammo/30_06` | No matching gun in the current workbench list |
 | `tacz:338` | Workbench entry · 18 per craft | `tacz:ammo/338` | No matching gun in the current workbench list |
-| `tacz:357mag` | Workbench entry · 48 per craft | `tacz:ammo/357mag` | — |
+| `tacz:357mag` | Crafted, loaded and restored on both · 48 per craft | `tacz:ammo/357mag` | Loose game ammo for the Rhino 357 · Stack limit 48 |
 | `tacz:40mm` | Workbench entry · 6 per craft | `tacz:ammo/40mm` | No matching gun in the current workbench list |
 | `tacz:45_70` | Workbench entry · 36 per craft | `tacz:ammo/45_70` | No matching gun in the current workbench list |
 | `tacz:45acp` | Game verified on both · 30 per craft | `tacz:ammo/45acp` | — |

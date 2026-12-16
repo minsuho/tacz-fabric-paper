@@ -280,7 +280,7 @@ public final class GlockSingleplayer {
     public static void heldSlotChanged(ServerPlayer player) {
         if (active != null && active.equipped != null && active.equipped.player() == player
                 && (active.equipped.gunType() == GunType.B93R || active.equipped.gunType().m1014Reload != null
-                        || active.equipped.gunType().kar98 != null)
+                        || active.equipped.gunType().kar98 != null || active.equipped.gunType().openBolt())
                 && active.equipped.slot() != player.getInventory().getSelectedSlot()) {
             active.clearB93RObservers(player);
             active.equipped = null;

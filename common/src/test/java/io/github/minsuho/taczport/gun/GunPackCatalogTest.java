@@ -140,6 +140,72 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void rhino357UsesTheVerifiedOpenBoltProfileAndTimedInventoryFeed() throws IOException {
+        String definition = """
+                {"ammo":"tacz:357mag","ammo_amount":6,"bolt":"open_bolt","fire_mode":["semi"],"rpm":200,
+                 "draw_time":0.53,"reload":{"type":"magazine","feed":{"empty":3.35,"tactical":2.65},
+                 "cooldown":{"empty":3.7,"tactical":2.9}},
+                 "charging":{"semi":{"type":"auto","increase_per_tick":0.1,"decrease_per_tick":0.1,"max_charge":0.3,
+                 "fire_threshold":0.3,"decrease_on_fire":0.3,"charge_during_cooldown":false}}}
+                """;
+        put("sample", "data/tacz/index/ammo/357mag.json", "{\"stack_size\":48}");
+        put("sample", "data/tacz/index/guns/rhino357.json", "{\"data\":\"tacz:rhino357_data\"}");
+        put("sample", "data/tacz/data/guns/rhino357_data.json", definition);
+        put("sample", "data/sample/index/guns/rhino357.json", "{\"data\":\"tacz:rhino357_data\"}");
+        put("sample", "data/tacz/recipes/gun/rhino357.json", """
+                {"type":"tacz:gun_smith_table_crafting",
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":32}],
+                 "result":{"type":"gun","id":"tacz:rhino357"}}
+                """);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var rhino = catalog.externalGun(GunType.RHINO_357_ID);
+        assertSame(rhino, catalog.externalRecipes().getFirst().gun());
+        assertNull(catalog.externalGun("sample:rhino357"));
+        assertSame(rhino, catalog.resolveGun(rhino.packId, rhino.packRules));
+        assertNull(GunPackCatalog.empty().resolveGun(rhino.packId, rhino.packRules));
+
+        var empty = rhino.craftItem();
+        var window = new GlockActionWindow(100, rhino);
+        assertFalse(window.canReload(110));
+        assertTrue(window.canReload(111));
+        window.beginReload(111, empty);
+        assertFalse(window.takeFeed(177));
+        assertTrue(window.takeFeed(178));
+        assertFalse(window.takeFeed(178));
+        assertFalse(window.ready(184));
+        assertTrue(window.ready(185));
+        var loaded = empty.load(6);
+        assertEquals(6, loaded.magazine());
+        assertFalse(loaded.chambered());
+        assertEquals(empty.id(), loaded.id());
+        assertEquals(6, rhino.newItem().magazine());
+        assertFalse(rhino.newItem().chambered());
+        assertThrows(IllegalArgumentException.class, () -> new GlockState(empty.id(), 1, true, rhino));
+        assertTrue(window.tryShot(185, loaded, false));
+        assertFalse(window.tryShot(190, loaded, false));
+        var afterShot = loaded.fire();
+        assertEquals(5, afterShot.magazine());
+        assertFalse(afterShot.chambered());
+        assertEquals(1, afterShot.roundsToFeed(M1014Reload.Step.NONE));
+        window.beginReload(191, afterShot);
+        assertFalse(window.takeFeed(243));
+        window.cancelReload();
+        assertFalse(window.takeFeed(244));
+        window.beginReload(250, afterShot);
+        assertTrue(window.takeFeed(303));
+        assertFalse(window.ready(307));
+        assertTrue(window.ready(308));
+
+        put("sample", "data/tacz/data/guns/rhino357_data.json", definition.replace("3.35", "3.4"));
+        var changed = GunPackCatalog.load(packs, message -> fail(message));
+        assertNull(changed.resolveGun(rhino.packId, rhino.packRules));
+        put("sample", "data/tacz/data/guns/rhino357_data.json", definition.replace("0.1", "0.2"));
+        var unsupported = GunPackCatalog.load(packs, ignored -> {});
+        assertNull(unsupported.externalGun(rhino.packId));
+        assertTrue(unsupported.externalRecipes().isEmpty());
+    }
+
+    @Test
     void kar98OnlyUsesTheVerifiedManualProfileAndRejectsOtherSavedRules() throws IOException {
         String definition = """
                 {"ammo":"tacz:792x57","ammo_amount":4,"bolt":"manual_action","rpm":250,"fire_mode":["semi"],

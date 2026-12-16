@@ -107,7 +107,7 @@ final class GlockItems {
         UUID id = new UUID(data.getLong(), data.getLong());
         int magazine = Byte.toUnsignedInt(data.get());
         byte chamber = data.get();
-        if (gunType == null || (chamber != 0 && chamber != 1)) {
+        if (gunType == null || (chamber != 0 && (chamber != 1 || gunType.openBolt()))) {
             return null;
         }
         ExtendedMagazine extension = null;

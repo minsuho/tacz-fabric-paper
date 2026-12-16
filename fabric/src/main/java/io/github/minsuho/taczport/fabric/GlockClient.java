@@ -62,7 +62,8 @@ public final class GlockClient {
     private FireMode fireMode;
     private long triggerEquipment;
     private int triggerSlot;
-    private int nextAutoTick;
+    private int nextTriggerTick;
+    private int rhinoCooldown;
 
     void register() {
         GlockPackRender.register();
@@ -138,11 +139,19 @@ public final class GlockClient {
                 return false;
             }
             if (presses > 0 && client.gui.screen() == null && client.isWindowActive()) {
-                send(Action.FIRE);
+                if (GunType.RHINO_357_ID.equals(ownPackGun)) {
+                    if (!own.reloading()) {
+                        triggerEquipment = own.equipment();
+                        triggerSlot = player.getInventory().getSelectedSlot();
+                        nextTriggerTick = ticks + Math.max(0, rhinoCooldown - ticks) + GunType.RHINO_357_CHARGE_TICKS;
+                    }
+                } else {
+                    send(Action.FIRE);
+                }
                 if (fireMode == FireMode.AUTO && !own.reloading()) {
                     triggerEquipment = own.equipment();
                     triggerSlot = player.getInventory().getSelectedSlot();
-                    nextAutoTick = ticks + 2;
+                    nextTriggerTick = ticks + 2;
                 }
             }
             return true;
@@ -168,6 +177,7 @@ public final class GlockClient {
         desiredAim = false;
         fireMode = null;
         triggerEquipment = 0;
+        rhinoCooldown = ticks;
         nextAim = ticks;
     }
 
@@ -215,9 +225,13 @@ public final class GlockClient {
                 send(own.reloading() ? Action.CANCEL : Action.RELOAD);
             }
             // An AUTO request can authorize at most one shot. Releasing attack sends no further requests.
-            if (fireMode == FireMode.AUTO && triggerEquipment == own.equipment() && ticks - nextAutoTick >= 0
-                    && (own.magazine() > 0 || own.chambered())) {
-                send(Action.AUTO_FIRE);
+            if (triggerEquipment == own.equipment() && ticks - nextTriggerTick >= 0) {
+                if (GunType.RHINO_357_ID.equals(ownPackGun)) {
+                    triggerEquipment = 0;
+                    send(Action.FIRE);
+                } else if (fireMode == FireMode.AUTO && (own.magazine() > 0 || own.chambered())) {
+                    send(Action.AUTO_FIRE);
+                }
             }
         }
         boolean held = client.gui.screen() == null && client.options.keyUse.isDown();
@@ -341,9 +355,13 @@ public final class GlockClient {
             desiredAim = false;
             fireMode = null;
             triggerEquipment = 0;
+            rhinoCooldown = ticks;
         }
         if (value.reloading()) {
             triggerEquipment = 0;
+        }
+        if (GunType.RHINO_357_ID.equals(packGun) && value.effect() == Effect.SHOT) {
+            rhinoCooldown = ticks + GunType.RHINO_357_SHOT_TICKS;
         }
         own = value;
         ownGunType = value.equipped() ? gunType : null;
@@ -396,7 +414,9 @@ public final class GlockClient {
                     }
                 }
             }
-            String label = name + "  " + own.magazine() + limit + " + " + (own.chambered() ? 1 : 0)
+            String rounds = GunType.RHINO_357_ID.equals(ownPackGun) ? own.magazine() + "/" + GunType.RHINO_357_CAPACITY
+                    : own.magazine() + limit + " + " + (own.chambered() ? 1 : 0);
+            String label = name + "  " + rounds
                     + "  |  예비 " + own.reserve() + "  |  " + status;
             if (fireMode != null) {
                 label += "  |  " + Component.translatable(switch (fireMode) {

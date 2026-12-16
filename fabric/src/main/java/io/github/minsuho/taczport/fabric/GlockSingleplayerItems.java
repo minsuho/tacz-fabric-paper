@@ -143,7 +143,7 @@ final class GlockSingleplayerItems {
             }
         }
         if (most.isEmpty() || least.isEmpty() || magazine < 0 || magazine > (extension == null ? gunType.capacity : extension.capacity())
-                || (chamber != 0 && chamber != 1)) {
+                || (chamber != 0 && (chamber != 1 || gunType.openBolt()))) {
             return null;
         }
         String modeKey = modeKey(gunType);

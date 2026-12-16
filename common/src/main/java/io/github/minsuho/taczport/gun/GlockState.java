@@ -22,7 +22,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     public GlockState {
         if (id == null || gunType == null || (extendedMagazine != null && !extendedMagazine.supports(gunType))
                 || magazine < 0 || magazine > (extendedMagazine == null ? gunType.capacity : extendedMagazine.capacity())
-                || !gunType.supportsMode(fireMode) || (gunType != GunType.M4A1 && optic)) {
+                || (gunType.openBolt() && chambered) || !gunType.supportsMode(fireMode) || (gunType != GunType.M4A1 && optic)) {
             throw new IllegalArgumentException("Invalid gun item state");
         }
     }
@@ -46,6 +46,9 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         if (total() == 0) {
             return this;
         }
+        if (gunType.openBolt()) {
+            return withAmmo(magazine - 1, false);
+        }
         int remaining = magazine - (chambered ? 0 : 1);
         return withAmmo(Math.max(0, remaining - 1), remaining > 0);
     }
@@ -67,7 +70,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
             throw new IllegalArgumentException("Invalid reload amount");
         }
         int filled = magazine + rounds;
-        boolean feedChamber = total() == 0 && filled > 0;
+        boolean feedChamber = !gunType.openBolt() && total() == 0 && filled > 0;
         return withAmmo(filled - (feedChamber ? 1 : 0), chambered || feedChamber);
     }
 
