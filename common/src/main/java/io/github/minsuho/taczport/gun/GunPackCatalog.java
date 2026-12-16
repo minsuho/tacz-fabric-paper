@@ -541,7 +541,10 @@ public final class GunPackCatalog {
             try {
                 var gun = gunData(id);
                 boolean p90 = GunType.P90_ID.equals(id);
+                boolean akBaseReload = GunType.AK12_ID.equals(id) || GunType.AK74M_ID.equals(id);
                 boolean supportedProfile = switch (id) {
+                    case GunType.AK12_ID, GunType.AK74M_ID ->
+                            "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.AUG_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 30;
                     case GunType.P90_ID -> "tacz:57x28".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 50;
                     case GunType.QBZ_95_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
@@ -549,13 +552,8 @@ public final class GunPackCatalog {
                     case GunType.MK14_ID -> "tacz:308".equals(ammo.packId) && ammo.stackSize == 48 && definition.capacity == 10;
                     default -> false;
                 };
-                require(supportedProfile && !gun.has("script") && !gun.has("charging"), "unsupported selector rules");
-                var reload = object(gun, "reload");
-                require("magazine".equals(string(reload, "type")), "unsupported selector reload");
-                var feed = object(reload, "feed");
-                var ready = object(reload, "cooldown");
-                var timing = new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
-                        toTicks(feed, "empty"), toTicks(ready, "empty"));
+                require(supportedProfile && !gun.has("charging"), "unsupported selector rules");
+                var timing = akBaseReload ? akBaseTiming(gun) : selectorReloadTiming(gun);
                 GunType.BurstProfile burst = null;
                 if (definition.modes.contains(FireMode.BURST)) {
                     var data = object(gun, "burst_data");
@@ -575,6 +573,27 @@ public final class GunPackCatalog {
                 warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
                 return null;
             }
+        }
+
+        private static ExtendedMagazine.Timing akBaseTiming(JsonObject gun) {
+            var reload = object(gun, "reload");
+            require(!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite")),
+                    "unsupported AK infinite reload");
+            var base = magazineTiming(gun, "");
+            // The official script checks all tier parameters before it selects the default tier.
+            for (int level = 1; level <= 3; level++) {
+                magazineTiming(gun, "_xmag_" + level);
+            }
+            return base;
+        }
+
+        private static ExtendedMagazine.Timing selectorReloadTiming(JsonObject gun) {
+            var reload = object(gun, "reload");
+            require(!gun.has("script") && "magazine".equals(string(reload, "type")), "unsupported selector reload");
+            var feed = object(reload, "feed");
+            var ready = object(reload, "cooldown");
+            return new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
+                    toTicks(feed, "empty"), toTicks(ready, "empty"));
         }
 
         private M1014Reload.Timing m1014Timing() {
@@ -634,7 +653,7 @@ public final class GunPackCatalog {
 
         private static ExtendedMagazine.Timing magazineTiming(JsonObject gun, String level) {
             require(gun != null && "tacz:xmag_reload_logic".equals(string(gun, "script"))
-                    && "magazine".equals(string(object(gun, "reload"), "type")), "unsupported SCAR Mk20 reload rules");
+                    && "magazine".equals(string(object(gun, "reload"), "type")), "unsupported scripted magazine reload rules");
             var time = object(gun, "script_param");
             return new ExtendedMagazine.Timing(toTicks(time, "reload" + level + "_feed"),
                     toTicks(time, "reload" + level + "_cooldown"), toTicks(time, "empty" + level + "_feed"),

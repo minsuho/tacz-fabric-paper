@@ -15,6 +15,8 @@ public final class GunType {
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
     public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
     public static final String HK416D_STOCK_ID = "tacz:stock_hk_slim_line";
+    public static final String AK12_ID = "tacz:ak12";
+    public static final String AK74M_ID = "tacz:ak74m";
     public static final String AUG_ID = "tacz:aug";
     public static final String P90_ID = "tacz:p90";
     public static final String QBZ_95_ID = "tacz:qbz_95";
@@ -226,7 +228,7 @@ public final class GunType {
 
     public static List<FireMode> packModes(String id) {
         return switch (id) {
-            case AUG_ID, M16A1_ID -> List.of(FireMode.AUTO, FireMode.SEMI);
+            case AK12_ID, AK74M_ID, AUG_ID, M16A1_ID -> List.of(FireMode.AUTO, FireMode.SEMI);
             case MK14_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case P90_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);

@@ -347,6 +347,70 @@ class GunPackCatalogTest {
         assertNull(GunPackCatalog.load(packs, message -> fail(message)).resolveGun(GunType.MK14_ID, mk14Type.packRules));
     }
 
+
+    @Test
+    void akPairUsesOnlyTheOfficialScriptBaseMagazineRules() throws IOException {
+        var definition = """
+                {"ammo":"tacz:545x39","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                 "rpm":660,"draw_time":0.48,"script":"tacz:xmag_reload_logic",
+                 "reload":{"type":"magazine","infinite":false,"feed":{"empty":2.6,"tactical":1.17},
+                 "cooldown":{"empty":3.1,"tactical":2.3}},
+                 "script_param":{"reload_feed":1.17,"reload_cooldown":2.02,"empty_feed":1.9,"empty_cooldown":2.32,
+                 "reload_xmag_1_feed":1.33,"reload_xmag_1_cooldown":2.27,"empty_xmag_1_feed":2.1,"empty_xmag_1_cooldown":2.57,
+                 "reload_xmag_2_feed":1.57,"reload_xmag_2_cooldown":2.45,"empty_xmag_2_feed":2.22,"empty_xmag_2_cooldown":2.8,
+                 "reload_xmag_3_feed":1.78,"reload_xmag_3_cooldown":2.78,"empty_xmag_3_feed":2.37,"empty_xmag_3_cooldown":3.02},
+                 "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[45,50,60]}
+                """;
+        var ak74m = definition.replace("2.02", "2.3").replace("1.9,", "2.6,").replace("2.32", "3.1");
+        put("sample", "data/tacz/index/ammo/545x39.json", "{\"stack_size\":60}");
+        for (String id : List.of("ak12", "ak74m", "ak12_other")) {
+            put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
+            put("sample", "data/tacz/data/guns/" + id + ".json", id.equals("ak74m") ? ak74m : definition);
+            put("sample", "data/tacz/recipes/gun/" + id + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":28}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(id));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(List.of(GunType.AK12_ID, GunType.AK74M_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).sorted().toList());
+        var ak12 = catalog.externalGun(GunType.AK12_ID);
+        var ak74 = catalog.externalGun(GunType.AK74M_ID);
+        assertSame(ak12.ammoType, ak74.ammoType);
+        assertEquals("tacz:545x39", ak12.ammoType.packId);
+        assertEquals(List.of(24, 41, 38, 47), List.of(ak12.tacticalFeed, ak12.tacticalReady, ak12.emptyFeed, ak12.emptyReady));
+        assertEquals(List.of(24, 46, 52, 62), List.of(ak74.tacticalFeed, ak74.tacticalReady, ak74.emptyFeed, ak74.emptyReady));
+        for (var gun : List.of(ak12, ak74)) {
+            var base = gun.craftItem();
+            assertEquals(FireMode.AUTO, base.fireMode());
+            assertEquals(FireMode.SEMI, base.selectFireMode().fireMode());
+            assertEquals(base, base.selectFireMode().selectFireMode());
+            for (var tier : ExtendedMagazine.Part.values()) {
+                assertNull(catalog.extendedMagazine(gun, tier));
+            }
+            var window = new GlockActionWindow(0, gun);
+            window.beginReload(10, base);
+            assertFalse(window.takeFeed(10 + gun.emptyFeed - 1));
+            assertTrue(window.takeFeed(10 + gun.emptyFeed));
+            assertFalse(window.takeFeed(10 + gun.emptyFeed));
+            assertTrue(window.reloading(10 + gun.emptyReady - 1));
+            assertFalse(window.reloading(10 + gun.emptyReady));
+            window.beginReload(100, base.load(15));
+            assertFalse(window.takeFeed(100 + gun.tacticalFeed - 1));
+            window.cancelReload();
+            assertFalse(window.takeFeed(100 + gun.tacticalFeed));
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+        }
+
+        put("sample", "data/tacz/data/guns/ak12.json", definition.replace("tacz:xmag_reload_logic", "other:xmag_reload_logic"));
+        put("sample", "data/tacz/data/guns/ak74m.json", ak74m.replace("\"empty_xmag_3_cooldown\":3.02", "\"unused\":3.02"));
+        var warnings = new java.util.ArrayList<String>();
+        var unsupported = GunPackCatalog.load(packs, warnings::add);
+        assertNull(unsupported.externalGun(GunType.AK12_ID));
+        assertNull(unsupported.externalGun(GunType.AK74M_ID));
+        assertEquals(2, warnings.size());
+    }
+
     @Test
     void rhino357UsesTheVerifiedOpenBoltProfileAndTimedInventoryFeed() throws IOException {
         String definition = """
