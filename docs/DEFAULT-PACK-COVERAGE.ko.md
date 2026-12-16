@@ -2,9 +2,9 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-기준은 공개 main `495b03d`와 재료 합산 수정, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+기준은 공개 main `93ad43b`와 탄약 결과 분배 수정, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
-공식 JAR의 전체 ID를 읽어 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`을 실행했다. 색인은 총기 70종·탄종 25종, 해석된 정의는 69종·25종, 제작대 선택은 13종·21종이다. 코드 변경 전의 선택은 12종·20종이었다. 양 환경에서 제작·장착·저장을 확인한 것은 공식 총기 5종이다. M9A4를 포함한 4종은 장전·단발까지, SCAR Mk20은 장착까지 확인했다. 공식 탄종 5종의 제작·저장을 확인했고, 그중 4종을 표본 장전에 사용했다. 50 BMG는 제작·보관까지 확인했다.
+공식 JAR의 전체 ID를 읽어 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`을 실행했다. 색인은 총기 70종·탄종 25종, 해석된 정의는 69종·25종, 제작대 선택은 13종·24종이다. 직전 선택은 13종·21종이었다. 두 환경에서 제작·장착·장전·단발·저장을 확인한 공식 총기는 누적 5종이다. 공식 탄종은 누적 8종의 제작·저장을 확인했고, 그중 5종을 표본 장전에 사용했다. 이번에는 .308, .22 WMR, 7.92×57을 추가하고 SCAR Mk20에 제작한 .308을 사용했다.
 
 제작대 목록은 기본 게임 판정에 들어오는 품목을 말한다. 목록에 있더라도 공식 스크립트·부착 효과·탄도·조작 전체는 별도 검증 대상이다. `gun/…`과 `ammo/…` 경로는 팩의 `data/tacz/recipes/` 아래에 있다.
 
@@ -12,7 +12,7 @@
 
 - 개조 및 기본 부착물. M107의 기본 `tacz:scope_contender` 보존, 범용 `stock`·`scope` 호환 및 부착 상태를 먼저 확인한다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
 - 조작. Kar98·M870의 수동 작동, Rhino의 오픈 볼트, M1014의 한 발씩 채우는 장전과 산탄, Minigun의 열·별도 공급을 각각 재현해야 한다. 신규 팩 총기의 AUTO·BURST를 기존 특정 총기와 동일한 기능으로 계산하지 않는다.
-- 제작대. `tacz:308`, `tacz:22wmr`, `tacz:792x57`는 원작 결과 수량을 보존하는 다중 스택 출력과 재고 공간 검증이 필요하다. `tacz:12g`는 철 조각 재료 태그, SVD는 재료 5종 표시가 남았다.
+- 제작대. `tacz:12g`는 철 조각 재료 태그, SVD는 재료 5종 표시가 남았다.
 
 ## 총기
 
@@ -73,7 +73,7 @@
 | `tacz:rpk` | 정의만 인식 | `tacz:gun/rpk` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | 정의만 인식 | `tacz:gun/scar_h` | 신규 품목의 모드 지원 semi / auto · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | 정의만 인식 | `tacz:gun/scar_l` | 신규 품목의 모드 지원 auto / burst / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:scar_mk20` | 양 환경 제작·장착·복원 | `tacz:gun/scar_mk20` | 원작 스크립트 `tacz:xmag_reload_logic` · 제작대 탄종 없음 `tacz:308` |
+| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:sks_tactical` | 양 환경 실게임 | `tacz:gun/sks_tactical` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | 정의만 인식 | `tacz:gun/spas_12` | 수동 작동 · 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | 정의만 인식 | `tacz:gun/spr15hb` | 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:xmag_reload_logic` |
@@ -94,9 +94,9 @@
 | 전체 ID | 상태 | 공식 레시피 ID | 남은 조건 또는 참고 |
 | --- | --- | --- | --- |
 | `tacz:12g` | 정의 인식, 제작 목록 제외 | `tacz:ammo/12g` | 일반 철 조각 재료와 탄약 아이템의 구분 필요 `forge:nuggets/iron` |
-| `tacz:22wmr` | 정의 인식, 제작 목록 제외 | `tacz:ammo/22wmr` | 결과 100개, 스택 상한 64 |
+| `tacz:22wmr` | 양 환경 제작·저장 · 100개 | `tacz:ammo/22wmr` | 빈 결과 칸에 64+36 |
 | `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
-| `tacz:308` | 정의 인식, 제작 목록 제외 | `tacz:ammo/308` | 결과 60개, 스택 상한 48 |
+| `tacz:308` | 양 환경 제작·장전·저장 · 60개 | `tacz:ammo/308` | 빈 결과 칸에 48+12 · SCAR Mk20 사용 |
 | `tacz:30_06` | 제작대 목록 · 32개 | `tacz:ammo/30_06` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:338` | 제작대 목록 · 18개 | `tacz:ammo/338` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:357mag` | 제작대 목록 · 48개 | `tacz:ammo/357mag` | — |
@@ -115,6 +115,6 @@
 | `tacz:762x25` | 제작대 목록 · 45개 | `tacz:ammo/762x25` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:762x39` | 양 환경 실게임 · 35개 | `tacz:ammo/762x39` | — |
 | `tacz:762x54` | 제작대 목록 · 60개 | `tacz:ammo/762x54` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
-| `tacz:792x57` | 정의 인식, 제작 목록 제외 | `tacz:ammo/792x57` | 결과 48개, 스택 상한 36 |
+| `tacz:792x57` | 양 환경 제작·저장 · 48개 | `tacz:ammo/792x57` | 빈 결과 칸에 36+12 |
 | `tacz:9mm` | 양 환경 실게임 · 50개 | `tacz:ammo/9mm` | — |
 | `tacz:rpg_rocket` | 제작대 목록 · 3개 | `tacz:ammo/rpg_rocket` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |

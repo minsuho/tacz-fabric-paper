@@ -74,8 +74,8 @@ class B93rTest {
         assertEquals(25, encoded.length);
         assertEquals(2, encoded[24]);
         assertEquals(mode, GlockProtocol.modeState(encoded));
-        assertArrayEquals(new int[]{21, 5, 2}, recipe.plan(List.of(new WorkbenchCrafting.Stack(IRON, 21, 0),
-                new WorkbenchCrafting.Stack(LOG, 5, 0), new WorkbenchCrafting.Stack(LAPIS, 2, 0))).take());
+        assertArrayEquals(new int[]{21, 5, 2}, recipe.plan(List.of(new WorkbenchCrafting.Stack(IRON, 21, false),
+                new WorkbenchCrafting.Stack(LOG, 5, false), new WorkbenchCrafting.Stack(LAPIS, 2, false))).take());
 
         var legacy = new WorkbenchSelection(WorkbenchCrafting.M4A1, type -> type == GunType.HK416D);
         for (int i = 0; i < 4; i++) {

@@ -45,7 +45,7 @@ public final class GunPackCatalog {
     private static final String EMBEDDED_DEFAULT = "assets/tacz/custom/tacz_default_gun/";
     private static final int MAX_JSON = 128 * 1024;
     // Ingredients are counted across the player's 36 storage slots.
-    private static final int MAX_INGREDIENT_COUNT = 36 * 64;
+    private static final int MAX_INGREDIENT_COUNT = WorkbenchCrafting.STORAGE_SLOTS * 64;
 
     public static final int MAX_ID_LENGTH = 128;
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
@@ -66,6 +66,11 @@ public final class GunPackCatalog {
 
         public boolean external() {
             return builtIn == null;
+        }
+
+        public String previewName() {
+            String label = name + " 제작";
+            return recipe.resultCount() > recipe.previewCount() ? label + " · 총 " + recipe.resultCount() + "개" : label;
         }
     }
 
@@ -357,7 +362,9 @@ public final class GunPackCatalog {
                     : entry == WorkbenchCrafting.HK416D ? GunType.HK416D_STOCK_ID : null;
             require(stock == null ? attachments.isEmpty() : attachments.size() == 1 && stock.equals(id(attachments, "stock")),
                     "unsupported crafted attachments");
-            int count = result.has("count") ? integer(result, "count", 1, outputAmmo == null ? 1 : caliber.stackSize) : 1;
+            int stackLimit = outputAmmo == null ? 1 : outputAmmo.stackSize;
+            int maxCount = outputAmmo == null ? 1 : WorkbenchCrafting.STORAGE_SLOTS * stackLimit;
+            int count = result.has("count") ? integer(result, "count", 1, maxCount) : 1;
             var materials = new ArrayList<Requirement>();
             var seen = EnumSet.noneOf(Material.class);
             var materialsJson = json.get("materials");
@@ -373,7 +380,7 @@ public final class GunPackCatalog {
                 int countNeeded = ingredient.has("count") ? integer(ingredient, "count", 1, MAX_INGREDIENT_COUNT) : 1;
                 materials.add(new Requirement(material, countNeeded));
             }
-            return new Recipe(materials, count);
+            return new Recipe(materials, count, stackLimit);
         }
     }
 

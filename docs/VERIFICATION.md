@@ -579,3 +579,15 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - The independent ZIP’s gun and ammo passed crafting, loading, firing and restoration on both platforms. The old Fabric client retained existing equipment and showed the fallback for a newly crafted M1911. All five older gun types were present in the Paper reconnect check. Singleplayer kept the M1911’s UUID and loaded count when the pack was removed, and resolved the same item after the server-side pack was restored.
 - The Gradle build and 66 shared tests passed. The same Java 21 plugin JAR loaded on Paper 1.21.4 and passed built-in and external ItemStack/PDC checks. Gameplay used internal game requests and a server console. Physical input, observer rendering, and upstream advanced actions remain unverified in this stage.
 - Tested Fabric JAR SHA-256 `65f3eff48121c81c568c76bad7d04fdcbd8e7f7412edac3ccb189f7465e67975`. Tested Paper JAR SHA-256 `5d45237a6ad727fe00140c80c39b9efcc7823250cfb64dea85cea61e50e8c3c4`.
+
+
+## Crafting ammunition across stacks
+
+2026-12-16 · tested changes based on `93ad43b`
+
+- The official workbench still lists 13 guns and now lists 24 ammo types, up from 21. Paper 26.4 and Fabric 26.4 singleplayer preserved the original batch sizes for .308 (60, in stacks of 48+12), .22 WMR (100, in stacks of 64+36), and 7.92×57 (48, in stacks of 36+12). The preview count fits one stack and the tooltip name gives the total.
+- Both environments placed .22 WMR into the two slots freed by consuming the ingredients in a full inventory. A .308 trial with room for 59 rounds left all 36 slots intact. With room for 12 in a matching partial stack and 48 in a freed slot, a full 60-round batch succeeded. Replaying the same approval tokens left every slot intact.
+- SCAR Mk20 loaded 10 crafted official .308 rounds and fired one approved game shot in both environments. The same equipment UUID, magazine 8 plus one chambered, and 86 loose .308 rounds were recovered after reconnecting or reopening. The other ammo stacks, 50 BMG, EXP3 and independent ZIP recipe results were preserved. The pre-change `93ad43b` Fabric client produced a second .22 WMR batch on the new Paper server, leaving 200 rounds across four legal stacks.
+- Cumulatively, both environments have crafted, equipped, fired and restored five official guns and crafted and saved eight official ammo types. Five of those ammo types fed sampled guns. [Full-ID audit](DEFAULT-PACK-COVERAGE.md)
+- Gradle build and 69 shared tests passed. The same Java 21 plugin JAR loaded on Paper 1.21.4 and passed PDC round trips for existing items, the three split outputs and SCAR Mk20. Runtime actions used internal test requests and a server console. Physical controls remain unverified.
+- Tested Fabric JAR SHA-256 `2f0868a566482e634eff0bc15e1ac2691504655b58bbe0647ef675cc39f34cce`. Tested Paper JAR SHA-256 `8dc6f871b38f0cc4238a1095ebc45b8f78ab0c1944e3c81a2c5b8eced8f1e317`.

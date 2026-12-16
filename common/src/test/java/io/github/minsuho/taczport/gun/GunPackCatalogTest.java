@@ -45,7 +45,7 @@ class GunPackCatalogTest {
                 catalog.guns().get("example:practice"));
         assertEquals(32, catalog.ammoStackSizes().get("example:practice"));
         var recipe = catalog.recipe(WorkbenchCrafting.AMMO_9MM);
-        var plan = recipe.plan(List.of(new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.COPPER, 2, 0)));
+        var plan = recipe.plan(List.of(new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.COPPER, 2, false)));
         assertEquals(WorkbenchCrafting.Status.READY, plan.status());
         assertArrayEquals(new int[]{2}, plan.take());
         assertArrayEquals(new int[]{11}, plan.put());
@@ -57,11 +57,11 @@ class GunPackCatalogTest {
         put("sample", "data/example/recipes/cartridges.json", RECIPE.replace("\"count\":2", "\"count\":110"));
         var recipe = GunPackCatalog.load(packs, message -> fail(message)).recipe(WorkbenchCrafting.AMMO_9MM);
         var copper = WorkbenchCrafting.Material.COPPER;
-        var full = new WorkbenchCrafting.Stack(copper, 64, 0);
-        var shortOfRequirement = new WorkbenchCrafting.Stack(copper, 45, 0);
-        var empty = new WorkbenchCrafting.Stack(null, 0, 0);
+        var full = new WorkbenchCrafting.Stack(copper, 64, false);
+        var shortOfRequirement = new WorkbenchCrafting.Stack(copper, 45, false);
+        var empty = new WorkbenchCrafting.Stack(null, 0, false);
         assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, recipe.plan(List.of(full, shortOfRequirement, empty)).status());
-        var plan = recipe.plan(List.of(full, new WorkbenchCrafting.Stack(copper, 47, 0), empty));
+        var plan = recipe.plan(List.of(full, new WorkbenchCrafting.Stack(copper, 47, false), empty));
         assertEquals(WorkbenchCrafting.Status.READY, plan.status());
         assertArrayEquals(new int[]{64, 46, 0}, plan.take());
         assertArrayEquals(new int[]{11, 0, 0}, plan.put());
@@ -74,7 +74,7 @@ class GunPackCatalogTest {
         put("sample", "data/example/recipes/comment.json", "// missing JSON\n");
         put("sample", "data/example/recipes/wrong_shape.json", RECIPE.replace("\"result\":{", "\"result\":[{").replace("11}}", "11}]}"));
         put("sample", "data/example/recipes/unknown.json", RECIPE.replace("tacz:9mm", "example:unknown"));
-        put("sample", "data/example/recipes/oversized_stack.json", RECIPE.replace("\"count\":11", "\"count\":61"));
+        put("sample", "data/example/recipes/oversized_batch.json", RECIPE.replace("\"count\":11", "\"count\":2161"));
         put("sample", "data/example/recipes/wrong_ingredient.json", RECIPE.replace("forge:ingots/copper", "example:ore"));
         put("sample", "data/example/index/guns/missing.json", "{\"data\":\"example:missing\"}");
         var warnings = new ArrayList<String>();
@@ -82,6 +82,23 @@ class GunPackCatalogTest {
         assertDefaults(catalog);
         assertTrue(catalog.guns().isEmpty());
         assertEquals(6, warnings.size(), warnings.toString());
+    }
+
+    @Test
+    void packAmmoKeepsTheFullRecipeCountAndTheCaliberStackLimit() throws IOException {
+        put("sample", "data/example/index/ammo/round.json", "{\"stack_size\":48}");
+        put("sample", "data/example/recipes/cartridges.json",
+                RECIPE.replace("tacz:9mm", "example:round").replace("\"count\":11", "\"count\":60"));
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var product = catalog.externalRecipes().getFirst();
+        assertEquals("example:round", product.id());
+        assertEquals(60, product.recipe().resultCount());
+        assertEquals(48, product.recipe().previewCount());
+        assertEquals("example:round 제작 · 총 60개", product.previewName());
+        var plan = product.recipe().plan(List.of(new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.COPPER, 3, false),
+                new WorkbenchCrafting.Stack(null, 0, false), new WorkbenchCrafting.Stack(null, 0, false)));
+        assertEquals(WorkbenchCrafting.Status.READY, plan.status());
+        assertArrayEquals(new int[]{0, 48, 12}, plan.put());
     }
 
     @Test
@@ -151,7 +168,7 @@ class GunPackCatalogTest {
         }
         assertEquals("north:round", selection.product().id());
         assertEquals(8, selection.product().recipe().resultCount());
-        var plan = selection.product().recipe().plan(List.of(new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.COPPER, 5, 0)));
+        var plan = selection.product().recipe().plan(List.of(new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.COPPER, 5, false)));
         assertEquals(WorkbenchCrafting.Status.NO_SPACE, plan.status());
 
         var legacy = new WorkbenchSelection(WorkbenchCrafting.AMMO_556, ignored -> true, catalog, false);

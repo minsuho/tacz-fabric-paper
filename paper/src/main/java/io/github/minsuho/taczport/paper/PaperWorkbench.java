@@ -291,11 +291,10 @@ final class PaperWorkbench implements Listener {
     private static Plan plan(Menu menu, ItemStack[] storage) {
         var product = menu.selection.product();
         return product.recipe().plan(Arrays.stream(storage).map(stack -> stack == null || stack.isEmpty()
-                ? new WorkbenchCrafting.Stack(null, 0, 0)
+                ? new WorkbenchCrafting.Stack(null, 0, false)
                 : new WorkbenchCrafting.Stack(Tag.LOGS.isTagged(stack.getType()) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(stack.getType().getKey().toString()),
-                        stack.getAmount(), product.gun() == null && stack.isSimilar(menu.output)
-                                ? Math.max(0, stack.getMaxStackSize() - stack.getAmount()) : 0))
+                        stack.getAmount(), product.gun() == null && stack.isSimilar(menu.output)))
                 .toList());
     }
 
@@ -316,7 +315,7 @@ final class PaperWorkbench implements Listener {
         }
         // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
         Material preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK ? Material.NETHER_BRICK : menu.output.getType();
-        ItemStack result = item(preview, definition.resultCount(), Component.text(product.name() + " 제작"));
+        ItemStack result = item(preview, definition.previewCount(), Component.text(product.previewName()));
         var meta = result.getItemMeta();
         if (product.gun() != null) {
             meta.setItemModel(NamespacedKey.fromString(product.gun().itemModelId()));
@@ -360,7 +359,7 @@ final class PaperWorkbench implements Listener {
             return new ItemStack(Material.PAPER);
         }
         if (product.ammo() != null) {
-            return guns.ammo(product.ammo(), product.recipe().resultCount());
+            return guns.ammo(product.ammo(), 1);
         }
         return switch (product.builtIn()) {
             case EXP3 -> guns.optic();

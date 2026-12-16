@@ -54,7 +54,7 @@ class WorkbenchCraftingTest {
     @Test
     void makesOneBatchAndMergesOnlyWhereCapacityWasConfirmed() {
         var plan = AMMO_556.plan(List.of(stack(COPPER, 16), stack(GUNPOWDER, 4),
-                new WorkbenchCrafting.Stack(null, 40, 20), stack(null, 32), stack(null, 0)));
+                new WorkbenchCrafting.Stack(null, 40, true), stack(null, 32), stack(null, 0)));
         assertEquals(READY, plan.status());
         assertArrayEquals(new int[]{15, 3, 0, 0, 0}, plan.take());
         assertArrayEquals(new int[]{0, 0, 20, 0, 25}, plan.put());
@@ -63,7 +63,7 @@ class WorkbenchCraftingTest {
     @Test
     void makesOneBatchInFullInventoryWhenTheMatchingStacksCanHoldIt() {
         var plan = AMMO_556.plan(List.of(stack(COPPER, 16), stack(GUNPOWDER, 4),
-                new WorkbenchCrafting.Stack(null, 15, 45), stack(null, 20)));
+                new WorkbenchCrafting.Stack(null, 15, true), stack(null, 20)));
         assertEquals(READY, plan.status());
         assertArrayEquals(new int[]{0, 0, 45, 0}, plan.put());
     }
@@ -71,12 +71,34 @@ class WorkbenchCraftingTest {
     @Test
     void refusesPartialOutputAndIgnoresIngredientsFromTheOtherWorkbench() {
         var storage = List.of(stack(COPPER, 16), stack(GUNPOWDER, 4),
-                new WorkbenchCrafting.Stack(null, 16, 44), stack(IRON, 64));
+                new WorkbenchCrafting.Stack(null, 16, true), stack(IRON, 64));
         var plan = AMMO_556.plan(storage);
         assertEquals(NO_SPACE, plan.status());
         assertArrayEquals(new int[4], plan.take());
         assertArrayEquals(new int[4], plan.put());
         assertEquals(MISSING_MATERIALS, EXP3.plan(storage).status());
+    }
+
+    @Test
+    void fillsAMatchingStackThenSplitsAcrossSlotsEmptiedByTheRecipe() {
+        var recipe = new WorkbenchCrafting.Recipe(List.of(new WorkbenchCrafting.Requirement(COPPER, 30),
+                new WorkbenchCrafting.Requirement(GUNPOWDER, 10), new WorkbenchCrafting.Requirement(LAPIS, 1)), 60, 48);
+        var plan = recipe.plan(List.of(stack(COPPER, 30), stack(GUNPOWDER, 11), stack(LAPIS, 1),
+                new WorkbenchCrafting.Stack(null, 47, true), stack(null, 0)));
+        assertEquals(READY, plan.status());
+        assertArrayEquals(new int[]{30, 10, 1, 0, 0}, plan.take());
+        assertArrayEquals(new int[]{48, 0, 11, 1, 0}, plan.put());
+    }
+
+    @Test
+    void rejectsTheWholeBatchWhenASpaceReleasedByCraftingLeavesOneItemUnplaced() {
+        var recipe = new WorkbenchCrafting.Recipe(List.of(new WorkbenchCrafting.Requirement(COPPER, 30),
+                new WorkbenchCrafting.Requirement(GUNPOWDER, 10), new WorkbenchCrafting.Requirement(LAPIS, 1)), 60, 48);
+        var plan = recipe.plan(List.of(stack(COPPER, 30), stack(GUNPOWDER, 11), stack(LAPIS, 2),
+                new WorkbenchCrafting.Stack(null, 37, true), stack(null, 1)));
+        assertEquals(NO_SPACE, plan.status());
+        assertArrayEquals(new int[5], plan.take());
+        assertArrayEquals(new int[5], plan.put());
     }
 
     @Test
@@ -244,16 +266,16 @@ class WorkbenchCraftingTest {
         var nine = WorkbenchCrafting.AMMO_9MM;
         var fifty = WorkbenchCrafting.AMMO_50AE;
         var ninePlan = nine.plan(List.of(stack(COPPER, 11), stack(GUNPOWDER, 3),
-                new WorkbenchCrafting.Stack(null, 50, 10), stack(null, 0)));
+                new WorkbenchCrafting.Stack(null, 50, true), stack(null, 0)));
         assertArrayEquals(new int[]{10, 2, 0, 0}, ninePlan.take());
         assertArrayEquals(new int[]{0, 0, 10, 40}, ninePlan.put());
         var fiftyPlan = fifty.plan(List.of(stack(COPPER, 31), stack(GUNPOWDER, 8), stack(LAPIS, 6),
-                new WorkbenchCrafting.Stack(null, 36, 12), stack(null, 0)));
+                new WorkbenchCrafting.Stack(null, 36, true), stack(null, 0)));
         assertArrayEquals(new int[]{30, 7, 5, 0, 0}, fiftyPlan.take());
         assertArrayEquals(new int[]{0, 0, 0, 12, 24}, fiftyPlan.put());
         assertEquals(MISSING_MATERIALS, fifty.plan(List.of(stack(COPPER, 31), stack(GUNPOWDER, 8))).status());
         var full = fifty.plan(List.of(stack(COPPER, 31), stack(GUNPOWDER, 8),
-                stack(LAPIS, 6), new WorkbenchCrafting.Stack(null, 36, 12)));
+                stack(LAPIS, 6), new WorkbenchCrafting.Stack(null, 36, true)));
         assertEquals(NO_SPACE, full.status());
         assertArrayEquals(new int[4], full.take());
         assertEquals(60, nine.ammoType.stackSize);
@@ -265,6 +287,6 @@ class WorkbenchCraftingTest {
     }
 
     private static WorkbenchCrafting.Stack stack(WorkbenchCrafting.Material material, int count) {
-        return new WorkbenchCrafting.Stack(material, count, 0);
+        return new WorkbenchCrafting.Stack(material, count, false);
     }
 }

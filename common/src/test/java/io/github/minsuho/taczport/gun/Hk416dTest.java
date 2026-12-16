@@ -33,8 +33,8 @@ class Hk416dTest {
     @Test
     void usesTheGameRecipeAndRetainsTheThreeChoiceMenuForOldClients() {
         var recipe = WorkbenchCrafting.HK416D;
-        var storage = List.of(new WorkbenchCrafting.Stack(GOLD, 16, 0),
-                new WorkbenchCrafting.Stack(IRON, 64, 0), new WorkbenchCrafting.Stack(QUARTZ, 8, 0));
+        var storage = List.of(new WorkbenchCrafting.Stack(GOLD, 16, false),
+                new WorkbenchCrafting.Stack(IRON, 64, false), new WorkbenchCrafting.Stack(QUARTZ, 8, false));
         var plan = recipe.plan(storage);
         assertEquals(WorkbenchCrafting.Status.READY, plan.status());
         assertArrayEquals(new int[]{16, 64, 8}, plan.take());

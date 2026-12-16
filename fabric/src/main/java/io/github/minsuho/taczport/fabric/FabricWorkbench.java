@@ -155,8 +155,7 @@ final class FabricWorkbench extends HopperMenu {
         return product.recipe().plan(inventory.getNonEquipmentItems().stream().map(stack ->
                 new WorkbenchCrafting.Stack(stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
-                        stack.getCount(), product.gun() == null && ItemStack.isSameItemSameComponents(stack, output)
-                                ? Math.max(0, stack.getMaxStackSize() - stack.getCount()) : 0)).toList());
+                        stack.getCount(), product.gun() == null && ItemStack.isSameItemSameComponents(stack, output))).toList());
     }
 
     private void display(Plan plan) {
@@ -176,7 +175,7 @@ final class FabricWorkbench extends HopperMenu {
         }
         // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
         var preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK ? Items.NETHER_BRICK : output.getItem();
-        var result = new ItemStack(preview, definition.resultCount());
+        var result = new ItemStack(preview, definition.previewCount());
         if (product.gun() != null) {
             result.set(DataComponents.ITEM_MODEL, GunModels.id(product.gun()));
         }
@@ -185,7 +184,7 @@ final class FabricWorkbench extends HopperMenu {
             result.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("좌클릭으로 제작"),
                     Component.literal("우클릭으로 선택 변경 · " + next))));
         }
-        result.set(DataComponents.CUSTOM_NAME, Component.literal(product.name() + " 제작"));
+        result.set(DataComponents.CUSTOM_NAME, Component.literal(product.previewName()));
         result.set(DataComponents.CUSTOM_MODEL_DATA,
                 new CustomModelData(List.of(), List.of(), selection.markers(), List.of()));
         getSlot(WorkbenchCrafting.RESULT_SLOT).set(result);
@@ -196,7 +195,7 @@ final class FabricWorkbench extends HopperMenu {
             return new ItemStack(Items.PAPER);
         }
         if (product.ammo() != null) {
-            return GlockSingleplayerItems.ammo(product.ammo(), product.recipe().resultCount());
+            return GlockSingleplayerItems.ammo(product.ammo(), 1);
         }
         return switch (product.builtIn()) {
             case EXP3 -> GlockSingleplayerItems.optic();

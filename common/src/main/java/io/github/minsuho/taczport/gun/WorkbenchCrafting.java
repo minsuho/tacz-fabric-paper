@@ -28,6 +28,7 @@ public enum WorkbenchCrafting {
     B93R(GunType.B93R, List.of(new Requirement(IRON, 21), new Requirement(LOG, 5), new Requirement(LAPIS, 2)));
 
     public static final int RESULT_SLOT = 4;
+    static final int STORAGE_SLOTS = 36;
     public static final double MAX_DISTANCE_SQUARED = 64;
 
     public final String recipeId;
@@ -65,7 +66,7 @@ public enum WorkbenchCrafting {
         this.materials = materials;
         this.gunType = gunType;
         this.ammoType = ammoType;
-        this.defaultRecipe = new Recipe(materials, resultCount);
+        this.defaultRecipe = new Recipe(materials, resultCount, ammoType == null ? 1 : ammoType.stackSize);
     }
 
     public static WorkbenchCrafting forBench(String key) {
@@ -172,7 +173,7 @@ public enum WorkbenchCrafting {
     public record Requirement(Material material, int count) {
     }
 
-    public record Stack(Material material, int count, int outputRoom) {
+    public record Stack(Material material, int count, boolean matchesOutput) {
     }
 
     public enum Status { READY, MISSING_MATERIALS, NO_SPACE }
@@ -187,17 +188,21 @@ public enum WorkbenchCrafting {
         return defaultRecipe.plan(storage);
     }
 
-    public record Recipe(List<Requirement> materials, int resultCount) {
+    public record Recipe(List<Requirement> materials, int resultCount, int resultStackLimit) {
         public Recipe {
             materials = List.copyOf(materials);
         }
 
         public Plan plan(List<Stack> storage) {
-            return WorkbenchCrafting.plan(storage, materials, resultCount);
+            return WorkbenchCrafting.plan(storage, materials, resultCount, resultStackLimit);
+        }
+
+        public int previewCount() {
+            return Math.min(resultCount, resultStackLimit);
         }
     }
 
-    private static Plan plan(List<Stack> storage, List<Requirement> materials, int resultCount) {
+    private static Plan plan(List<Stack> storage, List<Requirement> materials, int resultCount, int resultStackLimit) {
         int[] remaining = new int[Material.values().length];
         int[] available = new int[remaining.length];
         for (Requirement requirement : materials) {
@@ -221,19 +226,21 @@ public enum WorkbenchCrafting {
         int[] put = new int[storage.size()];
         int unplaced = resultCount;
         for (int slot = 0; slot < storage.size() && unplaced > 0; slot++) {
-            put[slot] = Math.min(storage.get(slot).outputRoom(), unplaced);
-            unplaced -= put[slot];
-        }
-        if (unplaced == 0) {
-            return new Plan(Status.READY, take, put, available);
-        }
-        for (int slot = 0; slot < storage.size(); slot++) {
-            if (storage.get(slot).count() == take[slot]) {
-                put[slot] = unplaced;
-                return new Plan(Status.READY, take, put, available);
+            Stack stack = storage.get(slot);
+            int count = stack.count() - take[slot];
+            if (stack.matchesOutput() && count > 0) {
+                put[slot] = Math.min(Math.max(0, resultStackLimit - count), unplaced);
+                unplaced -= put[slot];
             }
         }
-        return failed(Status.NO_SPACE, storage.size(), available);
+        for (int slot = 0; slot < storage.size() && unplaced > 0; slot++) {
+            if (storage.get(slot).count() == take[slot]) {
+                put[slot] = Math.min(resultStackLimit, unplaced);
+                unplaced -= put[slot];
+            }
+        }
+        return unplaced == 0 ? new Plan(Status.READY, take, put, available)
+                : failed(Status.NO_SPACE, storage.size(), available);
     }
 
     private static Plan failed(Status status, int size, int[] available) {

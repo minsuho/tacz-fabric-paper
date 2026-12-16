@@ -2,9 +2,9 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit compares public main `495b03d` plus the ingredient-count fix with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit compares public main `93ad43b` plus the split-output change with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog read 69 and 25 definitions and offered 13 and 21 workbench choices, up from 12 and 20. Both environments crafted, equipped and restored five official guns. Four including the M9A4 completed loading and one shot. SCAR Mk20 was equipped and saved. Five official ammo types were crafted and saved. Four fed the sampled guns, with 50 BMG verified through crafting and persistence.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog read 69 and 25 definitions and offered 13 gun and 24 ammo choices, up from 13 and 21. Across the runtime passes, both environments crafted, equipped, loaded, fired and restored five official guns. Eight official ammo types were crafted and saved, and five fed the sampled guns. This pass added .308, .22 WMR and 7.92×57 and used the crafted .308 in SCAR Mk20.
 
 Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
 
@@ -12,7 +12,7 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 
 - Refit and factory attachments. Preserve the M107’s `tacz:scope_contender` and establish general stock/scope compatibility and saved attachment state. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling on Kar98 and M870, open-bolt behavior on Rhino, per-shell loading and pellets on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
-- Workbench. `tacz:308`, `tacz:22wmr`, and `tacz:792x57` need multi-stack output with capacity checks to retain the original yield. `tacz:12g` needs the iron-nugget ingredient tag and SVD needs five ingredient previews.
+- Workbench. `tacz:12g` needs the iron-nugget ingredient tag and SVD needs five ingredient previews.
 
 ## Guns
 
@@ -73,7 +73,7 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 | `tacz:rpk` | Definition read | `tacz:gun/rpk` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | Definition read | `tacz:gun/scar_h` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | Definition read | `tacz:gun/scar_l` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:scar_mk20` | Craft, equip and restore on both | `tacz:gun/scar_mk20` | Upstream script `tacz:xmag_reload_logic` · No selectable ammo recipe for `tacz:308` |
+| `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | Definition read | `tacz:gun/spr15hb` | Modes needed for new item: semi / burst · Upstream script `tacz:xmag_reload_logic` |
@@ -94,9 +94,9 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 | Full ID | Status | Official recipe ID | Boundary or dependency |
 | --- | --- | --- | --- |
 | `tacz:12g` | Definition read, recipe unavailable | `tacz:ammo/12g` | Needs plain iron-nugget ingredient matching for `forge:nuggets/iron` |
-| `tacz:22wmr` | Definition read, recipe unavailable | `tacz:ammo/22wmr` | Output 100, stack limit 64 |
+| `tacz:22wmr` | Craft and restore on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 into empty destination slots |
 | `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | No matching gun in the current workbench list |
-| `tacz:308` | Definition read, recipe unavailable | `tacz:ammo/308` | Output 60, stack limit 48 |
+| `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 |
 | `tacz:30_06` | Workbench entry · 32 per craft | `tacz:ammo/30_06` | No matching gun in the current workbench list |
 | `tacz:338` | Workbench entry · 18 per craft | `tacz:ammo/338` | No matching gun in the current workbench list |
 | `tacz:357mag` | Workbench entry · 48 per craft | `tacz:ammo/357mag` | — |
@@ -115,6 +115,6 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 | `tacz:762x25` | Workbench entry · 45 per craft | `tacz:ammo/762x25` | No matching gun in the current workbench list |
 | `tacz:762x39` | Game verified on both · 35 per craft | `tacz:ammo/762x39` | — |
 | `tacz:762x54` | Workbench entry · 60 per craft | `tacz:ammo/762x54` | No matching gun in the current workbench list |
-| `tacz:792x57` | Definition read, recipe unavailable | `tacz:ammo/792x57` | Output 48, stack limit 36 |
+| `tacz:792x57` | Craft and restore on both · 48 per craft | `tacz:ammo/792x57` | 36+12 into empty destination slots |
 | `tacz:9mm` | Game verified on both · 50 per craft | `tacz:ammo/9mm` | — |
 | `tacz:rpg_rocket` | Workbench entry · 3 per craft | `tacz:ammo/rpg_rocket` | No matching gun in the current workbench list |
