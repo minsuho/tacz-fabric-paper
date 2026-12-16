@@ -8,6 +8,7 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
+import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -74,6 +75,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.SCAR_CANCEL_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.MUZZLE_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, PackObserverShot.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.GLOCK_MUZZLE_SHOT_CHANNEL);
@@ -362,6 +364,18 @@ final class GlockService implements Listener {
             Location flash = player.getEyeLocation();
             flash.add(flash.getDirection().multiply(.65)).subtract(0, .22, 0);
             var world = flash.getWorld();
+            if (gunType.external() && localMuzzle != null) {
+                var visual = new PackObserverShot(player.getEntityId(), gunType.packId, flash.getX(), flash.getY(), flash.getZ());
+                byte[] payload = visual.encode();
+                for (Player viewer : player.getTrackedBy()) {
+                    if (!viewer.equals(player) && viewer.getWorld() == world && viewer.canSee(player)
+                            && viewer.getLocation().distanceSquared(flash) <= PackObserverShot.RANGE * PackObserverShot.RANGE
+                            && viewer.getListeningPluginChannels().contains(PackObserverShot.CHANNEL)) {
+                        viewer.sendPluginMessage(plugin, PackObserverShot.CHANNEL, payload);
+                        localMuzzle.add(viewer);
+                    }
+                }
+            }
             if (localMuzzle == null || localMuzzle.isEmpty()) {
                 world.spawnParticle(Particle.FLAME, flash, 3, .04, .04, .04, .01);
             } else {

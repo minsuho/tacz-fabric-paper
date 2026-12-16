@@ -11,6 +11,7 @@ import io.github.minsuho.taczport.protocol.WorkbenchVisual;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
+import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,6 +23,18 @@ import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
+    }
+
+    record PackObserverShotPayload(PackObserverShot shot) implements CustomPacketPayload {
+        static final Type<PackObserverShotPayload> TYPE = new Type<>(Identifier.parse(PackObserverShot.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, PackObserverShotPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.shot().encode()),
+                buffer -> new PackObserverShotPayload(PackObserverShot.decode(readBytes(buffer, PackObserverShot.MAX_BYTES))));
+
+        @Override
+        public Type<PackObserverShotPayload> type() {
+            return TYPE;
+        }
     }
 
     record M4A1ImpactPayload(M4A1Impact impact) implements CustomPacketPayload {

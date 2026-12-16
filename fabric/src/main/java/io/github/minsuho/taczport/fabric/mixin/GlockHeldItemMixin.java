@@ -35,7 +35,7 @@ abstract class GlockHeldItemMixin extends ItemInHandLayer<AvatarRenderState, Pla
         if (pose != null) {
             poses.pushPose();
             getParentModel().root().translateAndRotate(poses);
-            GlockPackRender.submitObserver(pose, poses, collector, light);
+            GlockPackRender.submitObserver(pose, poses, collector, light, state.id, stack);
             poses.popPose();
             ci.cancel();
         }

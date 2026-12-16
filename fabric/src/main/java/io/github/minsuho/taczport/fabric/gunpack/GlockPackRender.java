@@ -13,9 +13,11 @@ import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import io.github.minsuho.taczport.protocol.PackObserverShot;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -48,6 +50,7 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +82,7 @@ public final class GlockPackRender {
     };
     private static final Vector3f MUZZLE_NORMAL = new Vector3f(0, 0, 1);
     private static final Map<Integer, View> VIEWS = new HashMap<>();
+    private static final Map<Integer, List<ObserverFlash>> OBSERVER_FLASHES = new HashMap<>();
     private static final Map<GunType, Loaded> MODELS = new HashMap<>();
     private static LoadedOptic optic;
     private static final Map<GunType, LoadedStock> STOCKS = new HashMap<>();
@@ -153,6 +157,45 @@ public final class GlockPackRender {
 
     public static void endFrame() {
         PackDisplayAssets.endFrame();
+        if (OBSERVER_FLASHES.isEmpty()) {
+            return;
+        }
+        var client = Minecraft.getInstance();
+        long now = System.nanoTime();
+        OBSERVER_FLASHES.values().removeIf(flashes -> {
+            flashes.removeIf(flash -> finishObserverFrame(client, flash, now));
+            return flashes.isEmpty();
+        });
+    }
+
+    public static void acceptObserverShot(Minecraft client, PackObserverShot shot) {
+        if (client.level != null) {
+            OBSERVER_FLASHES.computeIfAbsent(shot.entityId(), ignored -> new ArrayList<>())
+                    .add(new ObserverFlash(client.level, shot));
+        }
+    }
+
+    private static boolean finishObserverFrame(Minecraft client, ObserverFlash flash, long now) {
+        if (client.level != flash.level) {
+            return true;
+        }
+        if (flash.until == 0) {
+            // No matching model was actually submitted this frame, including off-screen or unsupported poses.
+            spawnObserverFallback(client, flash.shot);
+            return true;
+        }
+        flash.submitted = false;
+        return now >= flash.until;
+    }
+
+    private static void spawnObserverFallback(Minecraft client, PackObserverShot shot) {
+        var random = client.level.getRandom();
+        for (int i = 0; i < 3; i++) {
+            client.level.addParticle(ParticleTypes.FLAME,
+                    shot.x() + random.nextGaussian() * .04, shot.y() + random.nextGaussian() * .04,
+                    shot.z() + random.nextGaussian() * .04,
+                    random.nextGaussian() * .01, random.nextGaussian() * .01, random.nextGaussian() * .01);
+        }
     }
 
     private static void load(Minecraft client, Path directory, GunType gunType) {
@@ -374,14 +417,46 @@ public final class GlockPackRender {
         return GunModels.hasHK416DStock(stack) ? STOCKS.get(GunType.HK416D) : null;
     }
 
-    public static void submitObserver(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector, int light) {
+    public static void submitObserver(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector, int light,
+                                      int entityId, ItemStack stack) {
         Pose frame = observer.frame();
         poses.pushPose();
         poses.scale(MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
         poses.mulPose(observer.gun());
         emitObserverSmoke(observer, poses);
         submitGun(frame, observer.bones(), poses, collector, light, OverlayTexture.NO_OVERLAY, frame.leftHanded, false);
+        submitPackObserverFlashes(observer, poses, collector, entityId, stack);
         poses.popPose();
+    }
+
+    private static void submitPackObserverFlashes(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector,
+                                                 int entityId, ItemStack stack) {
+        var flashes = OBSERVER_FLASHES.get(entityId);
+        var model = observer.frame().model;
+        var display = model.packMuzzle();
+        if (flashes == null || display == null) {
+            return;
+        }
+        String id = GunPackIcons.ownedPackGun(stack);
+        var level = Minecraft.getInstance().level;
+        long now = System.nanoTime();
+        for (var flash : flashes) {
+            if (flash.level == level && flash.shot.id().equals(id) && !flash.submitted
+                    && (flash.until == 0 || now < flash.until)) {
+                boolean start = flash.until == 0;
+                submitPackObserverFlash(observer, poses, collector, display.scale());
+                if (start) {
+                    flash.until = now + (long) (display.seconds() * 1_000_000_000L);
+                }
+                flash.submitted = true;
+            }
+        }
+    }
+
+    private static void submitPackObserverFlash(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector,
+                                                float scale) {
+        var model = observer.frame().model;
+        submitMuzzle(model, observer.bones(), poses, collector, scale, true, false);
     }
 
     private static void emitObserverSmoke(GlockObserverPose observer, PoseStack poses) {
@@ -428,6 +503,7 @@ public final class GlockPackRender {
 
     public static void clear() {
         VIEWS.clear();
+        OBSERVER_FLASHES.clear();
         GunPackShellRender.clear();
     }
 
@@ -710,33 +786,39 @@ public final class GlockPackRender {
                     || (firstPerson && packFlash == null && frame.seconds >= FIRST_PERSON_FLASH_SECONDS)) {
                 return;
             }
-            int index = frame.model.muzzleFlash();
-            Vector3f tip = frame.model.bones().get(index).pivot();
-            poses.pushPose();
-            poses.mulPose(transforms[index]);
-            poses.translate(tip.x, tip.y, tip.z);
+            float scale = 1f;
             if (observerFlash) {
-                poses.scale(M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE);
+                scale = M4A1_OBSERVER_FLASH_SCALE;
             } else if (firstPerson) {
-                float scale = packFlash != null ? display.scale() : switch (frame.gunType.kind()) {
+                scale = packFlash != null ? display.scale() : switch (frame.gunType.kind()) {
                     case DEAGLE -> 1.8f;
                     case B93R -> 1.35f;
                     case GLOCK_17 -> 1.05f;
                     case M4A1 -> 1.30f;
                     case HK416D -> 1.10f;
                 };
-                poses.scale(scale, scale, scale);
             }
-            var flash = firstPerson ? RenderTypes.eyes(FIRST_PERSON_FLASH_TEXTURE)
-                    : RenderTypes.entityTranslucentEmissive(observerFlash ? SPARK_TEXTURE : MUZZLE_TEXTURE);
-            collector.submitCustomGeometry(poses, flash,
-                    firstPerson ? GlockPackRender::firstPersonMuzzleMesh : GlockPackRender::muzzleMesh);
+            submitMuzzle(frame.model, transforms, poses, collector, scale, firstPerson, observerFlash);
             if (packFlash != null) {
                 // On a slower frame, present the approved flash once before applying the native lifetime.
                 packFlash.shown = true;
             }
-            poses.popPose();
         }
+    }
+
+    private static void submitMuzzle(GunPackModel model, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
+                                     float scale, boolean emissiveSprite, boolean observerSpark) {
+        int index = model.muzzleFlash();
+        Vector3f tip = model.bones().get(index).pivot();
+        poses.pushPose();
+        poses.mulPose(transforms[index]);
+        poses.translate(tip.x, tip.y, tip.z);
+        poses.scale(scale, scale, scale);
+        var flash = emissiveSprite ? RenderTypes.eyes(FIRST_PERSON_FLASH_TEXTURE)
+                : RenderTypes.entityTranslucentEmissive(observerSpark ? SPARK_TEXTURE : MUZZLE_TEXTURE);
+        collector.submitCustomGeometry(poses, flash,
+                emissiveSprite ? GlockPackRender::firstPersonMuzzleMesh : GlockPackRender::muzzleMesh);
+        poses.popPose();
     }
 
     private static void firstPersonMuzzleMesh(PoseStack.Pose pose, VertexConsumer vertices) {
@@ -872,6 +954,18 @@ public final class GlockPackRender {
 
     private static final class PackFlash {
         private boolean shown;
+    }
+
+    private static final class ObserverFlash {
+        private final ClientLevel level;
+        private final PackObserverShot shot;
+        private long until;
+        private boolean submitted;
+
+        private ObserverFlash(ClientLevel level, PackObserverShot shot) {
+            this.level = level;
+            this.shot = shot;
+        }
     }
 
     private record Aim(float from, long started) {

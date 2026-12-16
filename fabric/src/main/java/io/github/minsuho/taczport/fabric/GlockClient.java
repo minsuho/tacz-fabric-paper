@@ -69,6 +69,13 @@ public final class GlockClient {
                 (payload, context) -> onPackState(context.client(), payload.state(), AudioCue.CANCEL_RELOAD, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.MUZZLE,
                 (payload, context) -> onPackState(context.client(), payload.state(), null, true));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackObserverShotPayload.TYPE, (payload, context) -> {
+            var client = context.client();
+            var shot = payload.shot();
+            if (session != null && shot != null && client.player != null && client.player.getId() != shot.entityId()) {
+                GlockPackRender.acceptObserverShot(client, shot);
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
                 (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,

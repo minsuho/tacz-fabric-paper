@@ -15,6 +15,7 @@ import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.protocol.PackGunState;
+import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -353,7 +354,9 @@ public final class GlockSingleplayer {
         var channels = GunPayload.CHANNELS.get(gun.gunType());
         var muzzle = gun.gunType().external() ? null : channels == null ? GunPayload.GLOCK_MUZZLE : channels.muzzle();
         boolean localPackMuzzle = packMuzzle && canUseMuzzle(player, PortPayloads.PackGunStatePayload.MUZZLE);
-        if (localPackMuzzle || canUseMuzzle(player, muzzle)) {
+        if (gun.gunType().external()) {
+            sendPackMuzzle(player, gun.gunType().packId, flash, localPackMuzzle);
+        } else if (canUseMuzzle(player, muzzle)) {
             for (ServerPlayer other : level.players()) {
                 if (other != player) {
                     level.sendParticles(other, ParticleTypes.FLAME, false, false,
@@ -365,6 +368,28 @@ public final class GlockSingleplayer {
         }
         player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         publish(player, next, Effect.SHOT, AudioCue.START, localPackMuzzle);
+    }
+
+    private static void sendPackMuzzle(ServerPlayer player, String id, Vec3 flash, boolean localMuzzle) {
+        var level = player.level();
+        var type = PortPayloads.PackObserverShotPayload.TYPE;
+        var payload = new PortPayloads.PackObserverShotPayload(
+                new PackObserverShot(player.getId(), id, flash.x, flash.y, flash.z));
+        var tracked = PlayerLookup.tracking(player);
+        boolean pose = player.getOffhandItem().isEmpty() && !player.isFallFlying() && !player.isSwimming() && !player.isSleeping();
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer == player && localMuzzle) {
+                continue;
+            }
+            if (pose && viewer != player && tracked.contains(viewer) && !player.isInvisibleTo(viewer)
+                    && viewer.distanceToSqr(flash) <= PackObserverShot.RANGE * PackObserverShot.RANGE
+                    && ServerPlayNetworking.canSend(viewer, type)) {
+                ServerPlayNetworking.send(viewer, payload);
+            } else {
+                level.sendParticles(viewer, ParticleTypes.FLAME, false, false,
+                        flash.x, flash.y, flash.z, 3, .04, .04, .04, .01);
+            }
+        }
     }
 
     private static void sendBlockImpact(ServerLevel level, BlockHitResult hit) {
