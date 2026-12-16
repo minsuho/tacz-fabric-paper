@@ -2,11 +2,13 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit compares the port through the 12g iron ammo box changes based on public main `751d7d4` with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the Kar98 changes based on public main `1654dd1` and compares them with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog read 69 and 25 definitions. The workbenches list 15 guns and 25 ammo types, up from 14 and 24. SVD and 12g were the only additions.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 16 guns and 25 ammo types. Kar98 is the addition in this pass.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring eight official guns, with a single shot verified for seven. Ten official ammo types have verified crafting and persistence, and eight were used in the sampled reloads. The M1014 uses crafted 12g from loose stacks and compatible iron boxes.
+Across runtime passes, both environments have verified crafting, equipping, loading and restoring nine official guns, with a single shot verified for eight. Ten official ammo types have verified crafting and persistence, and nine were used in the sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 uses crafted 12g from loose stacks and compatible iron boxes.
+
+The factory Kar98 has no scope. Paper and Fabric verified the empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check. Physical input, the dedicated `tacz:scope_98k` attachment, its scoped clips and the rest of the Lua state machine remain outside this pass.
 
 Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
 
@@ -15,8 +17,8 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. The Contender still needs the upstream stencil and separate lens composition. This pass verifies refit for EXP3 and Contender. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
-- Controls. Verify manual cycling on Kar98 and M870, open-bolt behavior on Rhino, pellet handling on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
-- Workbench. The 55 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Controls. Verify manual cycling for the remaining pack guns, including M870, open-bolt behavior on Rhino, pellet handling on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
+- Workbench. The 54 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -45,7 +47,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:hk_mp5a5` | Definition read | `tacz:gun/hk_mp5a5` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_mp7a1` | Definition read | `tacz:gun/hk_mp7a1` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hm50b` | Definition read | `tacz:gun/hm50b` | Manual action · Factory attachment `tacz:scope_contender` |
-| `tacz:kar98` | Definition read | `tacz:gun/kar98` | Manual action · Upstream script `tacz:kar98_gun_logic` |
+| `tacz:kar98` | Craft, load, fire, cycle and restore on both | `tacz:gun/kar98` | Unscoped profile · Four in the magazine plus the chamber · Owner clips for clip reload, individual reload and cycle · Scope, unload, inspect, shell effects and remaining Lua behavior are open |
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
 | `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory Contender recovery and reinstallation, EXP3 replacement · Upstream lens composition and extended magazines unverified |
@@ -119,6 +121,6 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:762x25` | Workbench entry · 45 per craft | `tacz:ammo/762x25` | No matching gun in the current workbench list |
 | `tacz:762x39` | Game verified on both · 35 per craft | `tacz:ammo/762x39` | — |
 | `tacz:762x54` | Craft, load and restore on both · 60 per craft | `tacz:ammo/762x54` | Crafted ammo loaded into the SVD |
-| `tacz:792x57` | Craft and restore on both · 48 per craft | `tacz:ammo/792x57` | 36+12 into empty destination slots |
+| `tacz:792x57` | Craft, load and restore on both · 48 per craft | `tacz:ammo/792x57` | 36+12 into empty destination slots · Used in Kar98 |
 | `tacz:9mm` | Game verified on both · 50 per craft | `tacz:ammo/9mm` | — |
 | `tacz:rpg_rocket` | Workbench entry · 3 per craft | `tacz:ammo/rpg_rocket` | No matching gun in the current workbench list |

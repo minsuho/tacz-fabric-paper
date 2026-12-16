@@ -519,15 +519,25 @@ public final class GlockPackRender {
 
     public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now,
                                   Motion motion) {
+        String clip = motion == null ? null : switch (motion) {
+            case INTRO -> snapshot.chambered() ? "reload_intro" : "reload_intro_empty";
+            case LOOP -> "reload_loop";
+            case END -> "reload_end";
+        };
+        acceptPackClip(id, snapshot, player, cue, showMuzzle, now, clip);
+    }
+
+    public static void acceptPackClip(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle,
+                                      long now, String clip) {
         boolean scar = ExtendedMagazine.GUN_ID.equals(id);
         var held = player.getMainHandItem();
         int tier = scar && id.equals(GunPackIcons.ownedPackGun(held)) ? ScarMagazineRig.equippedTier(held) : 0;
         accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
-                player.getInventory().getSelectedSlot(), tier, motion);
+                player.getInventory().getSelectedSlot(), tier, clip);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
-                               boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, int magazineTier, Motion motion) {
+                               boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, int magazineTier, String eventClip) {
         View previous = VIEWS.get(snapshot.entityId());
         if (own && (!snapshot.equipped() || previous == null || previous.gunType != gunType
                 || previous.snapshot.equipment() != snapshot.equipment())) {
@@ -554,12 +564,8 @@ public final class GlockPackRender {
         boolean fed = previous.fed;
         ObserverSmoke smoke = previous.smoke;
         PackFlash packFlash = previous.packFlash;
-        if (motion != null) {
-            clip = switch (motion) {
-                case INTRO -> snapshot.chambered() ? "reload_intro" : "reload_intro_empty";
-                case LOOP -> "reload_loop";
-                case END -> "reload_end";
-            };
+        if (eventClip != null) {
+            clip = eventClip;
             started = now;
             fed = false;
         } else if (snapshot.effect() == Effect.SHOT) {

@@ -18,6 +18,7 @@ import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.gun.M1014Reload;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
+import io.github.minsuho.taczport.gun.Kar98Action;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -75,6 +76,14 @@ public final class GlockClient {
             var state = payload.state();
             if (state != null) {
                 onPackState(context.client(), new PackGunState(M1014Reload.GUN_ID, state.snapshot()), null, false, state.motion());
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.Kar98MotionPayload.TYPE, (payload, context) -> {
+            var state = payload.state();
+            if (state != null && own != null && state.snapshot().equipment() == own.equipment() && context.client().player != null
+                    && GunModels.matchesPack(context.client().player.getMainHandItem(), Kar98Action.GUN_ID)) {
+                onPackState(context.client(), new PackGunState(Kar98Action.GUN_ID, state.snapshot()), null, false, null,
+                        state.clip().animation);
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackObserverShotPayload.TYPE, (payload, context) -> {
@@ -295,6 +304,11 @@ public final class GlockClient {
     }
 
     private void onPackState(Minecraft client, PackGunState state, AudioCue cue, boolean muzzleRoute, Motion motion) {
+        onPackState(client, state, cue, muzzleRoute, motion, null);
+    }
+
+    private void onPackState(Minecraft client, PackGunState state, AudioCue cue, boolean muzzleRoute, Motion motion,
+                             String clip) {
         var player = client.player;
         if (state == null || player == null || !state.snapshot().session().equals(session)
                 || state.snapshot().entityId() != player.getId()) {
@@ -313,7 +327,11 @@ public final class GlockClient {
             // The server excluded this receiver, but its local model or camera can change in flight.
             vanillaMuzzle(client, player);
         }
-        GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), motion);
+        if (clip == null) {
+            GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), motion);
+        } else {
+            GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), clip);
+        }
         updateOwn(snapshot, null, state.id());
     }
 

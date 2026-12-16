@@ -332,7 +332,9 @@ public final class GunPackCatalog {
             });
             var externalGuns = new HashMap<String, GunType>();
             guns.forEach((id, definition) -> {
-                if (WorkbenchCrafting.forPackResult("gun", id) != null || !definition.bolt.equals("closed_bolt")
+                boolean kar98 = Kar98Action.GUN_ID.equals(id);
+                if (WorkbenchCrafting.forPackResult("gun", id) != null
+                        || !definition.bolt.equals(kar98 ? "manual_action" : "closed_bolt")
                         || !definition.modes.equals(List.of(FireMode.SEMI)) || definition.capacity > GunType.MAX_PACK_CAPACITY
                         || definition.rpm < 1 || definition.rpm > 1200) {
                     return;
@@ -343,6 +345,13 @@ public final class GunPackCatalog {
                 }
                 if (type != null && (!documents.containsKey(new Resource("index/ammo", type.packId))
                         || Integer.valueOf(type.stackSize).equals(ammo.get(type.packId)))) {
+                    if (kar98) {
+                        var timing = kar98Timing(definition, type);
+                        if (timing != null) {
+                            externalGuns.put(id, GunType.kar98(type, definition.rpm, timing));
+                        }
+                        return;
+                    }
                     ExtendedMagazine.Timing base = ExtendedMagazine.GUN_ID.equals(id) ? scarBaseTiming() : null;
                     var singleShell = M1014Reload.GUN_ID.equals(id) && "tacz:12g".equals(type.packId)
                             ? m1014Timing() : null;
@@ -417,7 +426,7 @@ public final class GunPackCatalog {
         }
 
         private boolean hasScopeSlot(String gunId) {
-            return hasSlot(gunData(gunId), "scope");
+            return !Kar98Action.GUN_ID.equals(gunId) && hasSlot(gunData(gunId), "scope");
         }
 
         private JsonObject gunData(String gunId) {
@@ -434,6 +443,24 @@ public final class GunPackCatalog {
             try {
                 return magazineTiming(gunData(ExtendedMagazine.GUN_ID), "");
             } catch (IllegalArgumentException | IllegalStateException failure) {
+                return null;
+            }
+        }
+
+        private Kar98Action.Timing kar98Timing(Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(Kar98Action.GUN_ID);
+                require(ammo.packId.equals("tacz:792x57") && ammo.stackSize == 36
+                                && definition.capacity == Kar98Action.CAPACITY
+                                && "tacz:kar98_gun_logic".equals(string(gun, "script")),
+                        "unsupported Kar98 rules");
+                var timing = object(gun, "script_param");
+                return new Kar98Action.Timing(toTicks(gun, "draw_time"), toTicks(timing, "bolt_feed_time"),
+                        toTicks(timing, "bolt_time"), toTicks(timing, "clip_load_feed"), toTicks(timing, "clip_load"),
+                        toTicks(timing, "intro"), toTicks(timing, "loop"), toTicks(timing, "loop_feed"),
+                        toTicks(timing, "ending"));
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack Kar98 ignored: " + failure.getMessage());
                 return null;
             }
         }
@@ -554,7 +581,8 @@ public final class GunPackCatalog {
             if (type != null) {
                 var gun = guns.get(type.packId);
                 require(!documents.containsKey(new Resource("index/guns", type.packId)) || gun != null
-                        && gun.ammoId.equals(caliber.packId) && gun.capacity == type.capacity && gun.bolt.equals("closed_bolt")
+                        && gun.ammoId.equals(caliber.packId) && gun.capacity == type.capacity
+                        && gun.bolt.equals(type.kar98 == null ? "closed_bolt" : "manual_action")
                         && gun.modes.getFirst() == type.defaultMode() && gun.modes.contains(FireMode.SEMI)
                         && gun.modes.size() == (type.hasFireSelector() ? 2 : 1), "gun data differs from " + type.packId);
             }

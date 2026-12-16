@@ -7,6 +7,8 @@ import com.google.gson.JsonParser;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.M1014Reload;
+import io.github.minsuho.taczport.gun.Kar98Action;
+import io.github.minsuho.taczport.protocol.Kar98Motion.Clip;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -79,6 +81,14 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 var animation = animations.getAsJsonObject(name);
                 if (animation != null) {
                     clips.put(name, PackAnimation.read(animation, false));
+                }
+            }
+        }
+        if (Kar98Action.GUN_ID.equals(packId)) {
+            for (var clip : Clip.values()) {
+                var animation = animations.getAsJsonObject(clip.animation);
+                if (animation != null) {
+                    clips.put(clip.animation, PackAnimation.read(animation, false));
                 }
             }
         }

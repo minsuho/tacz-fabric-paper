@@ -34,20 +34,21 @@ public final class GunType {
     final int emptyReady;
     final int repeatRpm;
     public final M1014Reload.Timing m1014Reload;
+    public final Kar98Action.Timing kar98;
 
     private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm) {
         this(kind, storageTag, name, packId, displayName, ammoType, capacity, drawTicks, shotTicks,
-                tacticalFeed, tacticalReady, emptyFeed, emptyReady, repeatRpm, null);
+                tacticalFeed, tacticalReady, emptyFeed, emptyReady, repeatRpm, null, null);
     }
 
     private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm,
-           M1014Reload.Timing m1014Reload) {
+           M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98) {
         this.kind = kind;
         this.storageTag = storageTag;
-        this.packRules = kind != null ? null : "1/" + ammoType.packId + "/" + ammoType.stackSize
-                + "/" + capacity + "/" + shotTicks;
+        this.packRules = kind != null ? null : (kar98 == null ? "1/" : "2/kar98/") + ammoType.packId + "/"
+                + ammoType.stackSize + "/" + capacity + "/" + shotTicks + (kar98 == null ? "" : "/" + kar98.storageRules());
         this.name = name;
         this.packId = packId;
         this.displayName = displayName;
@@ -62,6 +63,7 @@ public final class GunType {
         this.emptyReady = emptyReady;
         this.repeatRpm = repeatRpm;
         this.m1014Reload = m1014Reload;
+        this.kar98 = kar98;
     }
 
     static GunType external(String id, AmmoType ammo, int capacity, int rpm) {
@@ -74,7 +76,13 @@ public final class GunType {
         }
         int shotTicks = (1200 + rpm - 1) / rpm;
         return new GunType(null, 0, id, id, id, ammo, capacity, 7, shotTicks,
-                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0, m1014Reload);
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0, m1014Reload, null);
+    }
+
+    static GunType kar98(AmmoType ammo, int rpm, Kar98Action.Timing timing) {
+        String id = Kar98Action.GUN_ID;
+        return new GunType(null, 0, id, id, id, ammo, Kar98Action.CAPACITY, timing.draw(), (1200 + rpm - 1) / rpm,
+                0, 0, 0, 0, 0, null, timing);
     }
 
     public boolean external() {

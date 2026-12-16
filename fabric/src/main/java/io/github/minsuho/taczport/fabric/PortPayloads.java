@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.M4A1Impact;
 import io.github.minsuho.taczport.protocol.M1014ReloadState;
+import io.github.minsuho.taczport.protocol.Kar98Motion;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.CraftClick;
@@ -58,6 +59,18 @@ final class PortPayloads {
 
         @Override
         public Type<M4A1ImpactPayload> type() {
+            return TYPE;
+        }
+    }
+
+    record Kar98MotionPayload(Kar98Motion state) implements CustomPacketPayload {
+        static final Type<Kar98MotionPayload> TYPE = new Type<>(Identifier.parse(Kar98Motion.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, Kar98MotionPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
+                buffer -> new Kar98MotionPayload(Kar98Motion.decode(readBytes(buffer, Kar98Motion.BYTES))));
+
+        @Override
+        public Type<Kar98MotionPayload> type() {
             return TYPE;
         }
     }

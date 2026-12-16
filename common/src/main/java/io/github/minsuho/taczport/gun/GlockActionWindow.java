@@ -19,6 +19,7 @@ public final class GlockActionWindow {
     private long feedAt;
     private long readyAt;
     private M1014Reload m1014Reload;
+    private final Kar98Action kar98;
     private boolean aiming;
 
     public GlockActionWindow(long equippedAt) {
@@ -28,6 +29,7 @@ public final class GlockActionWindow {
     public GlockActionWindow(long equippedAt, GunType gunType) {
         this.equippedAt = equippedAt;
         this.gunType = gunType;
+        this.kar98 = gunType.kar98 == null ? null : new Kar98Action(gunType.kar98);
     }
 
     public boolean accept(long sequence) {
@@ -43,7 +45,7 @@ public final class GlockActionWindow {
     }
 
     private boolean drawnAndNotReloading(long tick) {
-        return tick >= equippedAt + gunType.drawTicks && !reloading(tick);
+        return tick >= equippedAt + gunType.drawTicks && !reloading(tick) && (kar98 == null || !kar98.cycling());
     }
 
     public boolean canReload(long tick) {
@@ -56,7 +58,8 @@ public final class GlockActionWindow {
     }
 
     public boolean tryShot(long tick, GlockState gun, boolean repeat) {
-        if (!ready(tick) || (repeat && (gun.fireMode() != FireMode.AUTO || gun.total() == 0))) {
+        if (!ready(tick) || (repeat && (gun.fireMode() != FireMode.AUTO || gun.total() == 0))
+                || (kar98 != null && !gun.chambered() && gun.magazine() > 0)) {
             return false;
         }
         if (gun.fireMode() == FireMode.BURST) {
@@ -115,6 +118,10 @@ public final class GlockActionWindow {
     }
 
     public void beginReload(long tick, GlockState gun) {
+        if (kar98 != null) {
+            kar98.reload(tick, gun.total() == 0);
+            return;
+        }
         if (gunType.m1014Reload == null) {
             beginReload(tick, gun.total() == 0, gun.extendedMagazine());
             return;
@@ -122,6 +129,22 @@ public final class GlockActionWindow {
         cancelBurst();
         aiming = false;
         m1014Reload = new M1014Reload(tick, gunType.m1014Reload, gun.chambered());
+    }
+
+    public boolean startKar98Cycle(long tick, GlockState gun) {
+        if (kar98 == null || gun.chambered() || gun.magazine() == 0 || !ready(tick)) {
+            return false;
+        }
+        kar98.bolt(tick);
+        return true;
+    }
+
+    public Kar98Action.Step takeKar98Step(long tick, GlockState gun, BooleanSupplier hasAmmo) {
+        return kar98 == null ? null : kar98.advance(tick, gun, hasAmmo);
+    }
+
+    public boolean cancelKar98Reload(long tick) {
+        return kar98 != null && kar98.cancelReload(tick);
     }
 
     public boolean m1014StepDue(long tick) {
@@ -155,7 +178,7 @@ public final class GlockActionWindow {
     }
 
     public boolean reloading(long tick) {
-        return tick < readyAt || m1014Reload != null && m1014Reload.reloading(tick);
+        return tick < readyAt || m1014Reload != null && m1014Reload.reloading(tick) || kar98 != null && kar98.reloading();
     }
 
     public boolean aiming() {

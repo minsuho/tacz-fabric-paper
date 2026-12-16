@@ -40,11 +40,26 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     public GlockState fire() {
+        if (gunType.kar98 != null) {
+            return chambered ? new GlockState(id, magazine, false, gunType, fireMode) : this;
+        }
         if (total() == 0) {
             return this;
         }
         int remaining = magazine - (chambered ? 0 : 1);
         return new GlockState(id, Math.max(0, remaining - 1), remaining > 0, gunType, fireMode, optic, extendedMagazine);
+    }
+
+    public GlockState cycleKar98() {
+        return gunType.kar98 != null && !chambered && magazine > 0
+                ? new GlockState(id, magazine - 1, true, gunType, fireMode) : this;
+    }
+
+    public GlockState loadKar98(int rounds) {
+        if (gunType.kar98 == null || rounds < 1 || rounds > capacity() + 1 - total()) {
+            throw new IllegalArgumentException("Invalid Kar98 reload amount");
+        }
+        return new GlockState(id, magazine + rounds - (chambered ? 0 : 1), true, gunType, fireMode);
     }
 
     public GlockState load(int rounds) {

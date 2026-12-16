@@ -140,6 +140,36 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void kar98OnlyUsesTheVerifiedManualProfileAndRejectsOtherSavedRules() throws IOException {
+        String definition = """
+                {"ammo":"tacz:792x57","ammo_amount":4,"bolt":"manual_action","rpm":250,"fire_mode":["semi"],
+                 "draw_time":0.6,"script":"tacz:kar98_gun_logic",
+                 "script_param":{"bolt_feed_time":0.68,"bolt_time":0.87,"clip_load_feed":2.78,"clip_load":3,
+                  "intro":0.75,"loop":0.68,"loop_feed":0.42,"ending":0.6}}
+                """;
+        put("sample", "data/tacz/index/ammo/792x57.json", "{\"stack_size\":36}");
+        put("sample", "data/tacz/index/guns/kar98.json", "{\"data\":\"tacz:kar98_data\"}");
+        put("sample", "data/tacz/data/guns/kar98_data.json", definition);
+        put("sample", "data/example/index/guns/kar98.json", "{\"data\":\"example:kar98_data\"}");
+        put("sample", "data/example/data/guns/kar98_data.json", definition);
+        put("sample", "data/tacz/recipes/gun/kar98.json", """
+                {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"minecraft:logs"},"count":40}],
+                 "result":{"type":"gun","id":"tacz:kar98"}}
+                """);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var kar98 = catalog.externalGun(Kar98Action.GUN_ID);
+        assertSame(kar98, catalog.externalRecipes().getFirst().gun());
+        assertEquals(56, kar98.kar98.clipFeed());
+        assertEquals(4, kar98.capacity);
+        assertNull(catalog.externalGun("example:kar98"));
+        assertNull(catalog.resolveGun(Kar98Action.GUN_ID, "1/tacz:792x57/36/4/5"));
+        assertNull(GunPackCatalog.empty().resolveGun(Kar98Action.GUN_ID, kar98.packRules));
+        put("sample", "data/tacz/data/guns/kar98_data.json", definition.replace("2.78", "2.85"));
+        var changed = GunPackCatalog.load(packs, message -> fail(message));
+        assertNull(changed.resolveGun(Kar98Action.GUN_ID, kar98.packRules));
+    }
+
+    @Test
     void ironNuggetTagConsumesOnlyTheIngredientAndKeepsThePackAmmoLimit() throws IOException {
         put("sample", "data/tacz/index/ammo/12g.json", "{\"stack_size\":36}");
         put("sample", "data/tacz/recipes/ammo/12g.json",
