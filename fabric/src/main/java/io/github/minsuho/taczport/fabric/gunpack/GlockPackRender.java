@@ -388,14 +388,17 @@ public final class GlockPackRender {
     private static LoadedOptic opticFor(ItemStack gun, Loaded loaded) {
         var model = gun.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
         if (loaded != null) {
+            String gunId = GunPackIcons.ownedPackGun(gun);
             for (String scopeId : model.strings()) {
                 if (GunPackCatalog.supportedScope(scopeId)) {
-                    String gunId = GunPackIcons.ownedPackGun(gun);
                     if (gunId != null) {
                         return PackDisplayAssets.scope(gunId, scopeId, loaded.model());
                     }
                     break;
                 }
+            }
+            if (GunType.AUG_ID.equals(gunId) && loaded.model().displayScope() != null) {
+                return PackDisplayAssets.scope(gunId, loaded.model().displayScope(), loaded.model());
             }
         }
         return GunModels.hasM4A1Optic(gun) ? optic : null;
@@ -853,6 +856,20 @@ public final class GlockPackRender {
         }
     }
 
+    private static void drawDepthWindow(GunPackModel.Part window, PoseStack.Pose pose, VertexConsumer vertices) {
+        var matrix = new Matrix4f(pose.pose()).mul(window.transform());
+        for (var quad : window.quads()) {
+            var a = quad.a();
+            var b = quad.b();
+            var c = quad.c();
+            var d = quad.d();
+            vertices.addVertex(matrix, a.x, a.y, a.z).setColor(-1);
+            vertices.addVertex(matrix, b.x, b.y, b.z).setColor(-1);
+            vertices.addVertex(matrix, c.x, c.y, c.z).setColor(-1);
+            vertices.addVertex(matrix, d.x, d.y, d.z).setColor(-1);
+        }
+    }
+
     private static float elapsed(long now, long start) {
         return (now - start) / 1_000_000_000f;
     }
@@ -894,13 +911,21 @@ public final class GlockPackRender {
             poses.mulPose(transforms[sight.mount()]);
             poses.translate(mount.x, mount.y, mount.z);
             var aperture = throughSight ? sight.aperture() : null;
-            if (aperture != null) {
+            var depthWindow = throughSight ? sight.depthWindow() : null;
+            if (aperture != null || depthWindow != null) {
                 // The world color has already been drawn. Only foreground hand geometry behind the lens
                 // should fail the depth test, using the same projection and animated mount as the reticle.
                 poses.pushPose();
-                poses.last().pose().scaleLocal(.28f);
+                // Keep the authored AUG ring ahead of the window so its inner edge stays intact.
+                poses.last().pose().scaleLocal(depthWindow == null ? .28f : 1.04f);
                 collector.order(-1).submitCustomGeometry(poses, SCOPE_APERTURE_DEPTH,
-                        (pose, vertices) -> drawAperture(aperture, pose, vertices));
+                        (pose, vertices) -> {
+                            if (depthWindow == null) {
+                                drawAperture(aperture, pose, vertices);
+                            } else {
+                                drawDepthWindow(depthWindow, pose, vertices);
+                            }
+                        });
                 poses.popPose();
             }
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.optic.textureId()),
@@ -912,6 +937,9 @@ public final class GlockPackRender {
                                     pose, vertices, 0xF000F0, overlay, mirrored));
                     // Project the sight lines at their existing size, ahead of the depth mask.
                     poses.last().pose().scaleLocal(.26f);
+                } else if (depthWindow != null) {
+                    // The AUG's division plane sits much farther from the eye than its ocular geometry.
+                    poses.last().pose().scaleLocal(.025f);
                 }
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
                         (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(), pose, vertices, 0xF000F0, overlay, mirrored));
@@ -1037,7 +1065,8 @@ public final class GlockPackRender {
                     || (rig.rounds()[i] == 1 && !frame.clip.bones().containsKey("bullet")))) {
                 continue;
             }
-            if ((frame.optic != null && bone.ironSight())
+            if ((frame.optic != null && (bone.ironSight()
+                    || (frame.optic.model().depthWindow() != null && frame.model.scopeMountBones().contains(i))))
                     || ((frame.stock != null || frame.emptyStock) && frame.model.oemStockBones().contains(i))) {
                 continue;
             }

@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.M1014Reload;
@@ -33,7 +34,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
-                    Set<Integer> oemStockBones, ScarMagazineRig scarMagazine, MuzzleDisplay packMuzzle) {
+                    Set<Integer> oemStockBones, ScarMagazineRig scarMagazine, MuzzleDisplay packMuzzle,
+                    String displayScope, Set<Integer> scopeMountBones) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -132,6 +134,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         int muzzleFlash = findBone(bones, "muzzle_flash");
         var idle = locator(bones, boneIndex(bones, "idle_view"));
         int iron = external ? findBone(bones, "iron_view") : boneIndex(bones, "iron_view");
+        String displayScope = GunType.AUG_ID.equals(packId) ? augDisplayScope(definition) : null;
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, idle,
@@ -139,7 +142,18 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
                 foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of(),
                 scar ? ScarMagazineRig.read(bones) : null,
-                external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null);
+                external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
+                displayScope, displayScope == null ? Set.of() : branch(bones, "mount"));
+    }
+
+    private static String augDisplayScope(JsonObject definition) {
+        if (definition.get("builtin_attachments") instanceof JsonObject attachments
+                && attachments.get("scope") instanceof JsonObject scope
+                && scope.get("display_attachment") instanceof JsonPrimitive id && id.isString()
+                && OpticPackModel.AUG_DEFAULT_SCOPE.equals(id.getAsString())) {
+            return id.getAsString();
+        }
+        return null;
     }
 
     record MuzzleDisplay(float scale, float seconds) {

@@ -250,7 +250,8 @@ final class PackDisplayAssets {
                 Kind category = switch (kind) {
                     case "guns" -> builtInGun(id) ? null : Kind.GUN;
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
-                    case "attachments" -> GunPackCatalog.supportedScope(id) || ExtendedMagazine.Part.fromId(id) != null
+                    case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
+                            || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;
                 };
