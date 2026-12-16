@@ -41,25 +41,25 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
 
     public GlockState fire() {
         if (gunType.kar98 != null) {
-            return chambered ? new GlockState(id, magazine, false, gunType, fireMode) : this;
+            return chambered ? withAmmo(magazine, false) : this;
         }
         if (total() == 0) {
             return this;
         }
         int remaining = magazine - (chambered ? 0 : 1);
-        return new GlockState(id, Math.max(0, remaining - 1), remaining > 0, gunType, fireMode, optic, extendedMagazine);
+        return withAmmo(Math.max(0, remaining - 1), remaining > 0);
     }
 
     public GlockState cycleKar98() {
         return gunType.kar98 != null && !chambered && magazine > 0
-                ? new GlockState(id, magazine - 1, true, gunType, fireMode) : this;
+                ? withAmmo(magazine - 1, true) : this;
     }
 
     public GlockState loadKar98(int rounds) {
         if (gunType.kar98 == null || rounds < 1 || rounds > capacity() + 1 - total()) {
             throw new IllegalArgumentException("Invalid Kar98 reload amount");
         }
-        return new GlockState(id, magazine + rounds - (chambered ? 0 : 1), true, gunType, fireMode);
+        return withAmmo(magazine + rounds - (chambered ? 0 : 1), true);
     }
 
     public GlockState load(int rounds) {
@@ -68,7 +68,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         }
         int filled = magazine + rounds;
         boolean feedChamber = total() == 0 && filled > 0;
-        return new GlockState(id, filled - (feedChamber ? 1 : 0), chambered || feedChamber, gunType, fireMode, optic, extendedMagazine);
+        return withAmmo(filled - (feedChamber ? 1 : 0), chambered || feedChamber);
     }
 
     public boolean needsReload() {
@@ -90,8 +90,11 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         if (count != 1 || count > roundsToFeed(step) || (step != M1014Reload.Step.CHAMBER && step != M1014Reload.Step.INSERT)) {
             throw new IllegalArgumentException("Invalid single-shell feed");
         }
-        return new GlockState(id, magazine + (step == M1014Reload.Step.INSERT ? 1 : 0),
-                chambered || step == M1014Reload.Step.CHAMBER, gunType, fireMode, optic, extendedMagazine);
+        return withAmmo(magazine + (step == M1014Reload.Step.INSERT ? 1 : 0), chambered || step == M1014Reload.Step.CHAMBER);
+    }
+
+    private GlockState withAmmo(int magazine, boolean chambered) {
+        return new GlockState(id, magazine, chambered, gunType, fireMode, optic, extendedMagazine);
     }
 
     public GlockState selectFireMode() {

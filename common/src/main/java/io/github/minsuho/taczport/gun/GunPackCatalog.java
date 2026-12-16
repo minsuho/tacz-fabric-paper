@@ -57,6 +57,7 @@ public final class GunPackCatalog {
     public static final int MAX_ID_LENGTH = 128;
     public static final String M107_ID = "tacz:m107";
     public static final String CONTENDER_ID = "tacz:scope_contender";
+    public static final String KAR98_SCOPE_ID = "tacz:scope_98k";
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
             List.of(), Set.of(), Map.of(), Map.of());
 
@@ -131,7 +132,7 @@ public final class GunPackCatalog {
     }
 
     public static boolean supportedScope(String id) {
-        return CONTENDER_ID.equals(id) || GunType.M4A1_OPTIC_ID.equals(id);
+        return CONTENDER_ID.equals(id) || GunType.M4A1_OPTIC_ID.equals(id) || KAR98_SCOPE_ID.equals(id);
     }
 
     public boolean knowsScope(String id) {
@@ -359,6 +360,19 @@ public final class GunPackCatalog {
                 }
             });
             var magazines = magazines(externalGuns.get(ExtendedMagazine.GUN_ID));
+            var scopes = new HashSet<String>();
+            for (String id : List.of(CONTENDER_ID, GunType.M4A1_OPTIC_ID, KAR98_SCOPE_ID)) {
+                var index = documents.get(new Resource(ATTACHMENT_INDEX, id));
+                if (index != null && new JsonPrimitive("scope").equals(index.get("type"))) {
+                    scopes.add(id);
+                }
+            }
+            var scopeSlots = new HashMap<String, Set<String>>();
+            for (String gunId : externalGuns.keySet()) {
+                if (hasScopeSlot(gunId)) {
+                    scopeSlots.put(gunId, allowedScopes(gunId, scopes));
+                }
+            }
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
             var recipes = new EnumMap<WorkbenchCrafting, Recipe>(WorkbenchCrafting.class);
@@ -375,8 +389,10 @@ public final class GunPackCatalog {
                     String kind = string(result, "type");
                     String id = id(result, "id");
                     var part = ExtendedMagazine.Part.fromId(id);
+                    boolean scopeRecipe = KAR98_SCOPE_ID.equals(id)
+                            && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id);
                     if (!kind.equals("gun") && !kind.equals("ammo")
-                            && !(kind.equals("attachment") && part != null && magazines.containsKey(part))) {
+                            && !(kind.equals("attachment") && (scopeRecipe || part != null && magazines.containsKey(part)))) {
                         return;
                     }
                     var entry = WorkbenchCrafting.forPackResult(kind, id);
@@ -402,31 +418,18 @@ public final class GunPackCatalog {
             for (var entry : ambiguous) {
                 recipes.remove(entry);
                 warning.accept("TaCZ pack has multiple recipes for " + entry.name()
-                        + (entry.magazinePart() == null ? "; using the built-in recipe" : "; omitting this recipe"));
+                        + (entry.requiresPackRecipe() ? "; omitting this recipe" : "; using the built-in recipe"));
             }
             for (Resource key : duplicateProducts) {
                 products.remove(key);
                 warning.accept("TaCZ pack has multiple recipes for " + key);
             }
             var sorted = products.values().stream().sorted(Comparator.comparing(Product::id)).toList();
-            var scopes = new HashSet<String>();
-            for (String id : List.of(CONTENDER_ID, GunType.M4A1_OPTIC_ID)) {
-                var index = documents.get(new Resource(ATTACHMENT_INDEX, id));
-                if (index != null && new JsonPrimitive("scope").equals(index.get("type"))) {
-                    scopes.add(id);
-                }
-            }
-            var scopeSlots = new HashMap<String, Set<String>>();
-            for (String gunId : externalGuns.keySet()) {
-                if (hasScopeSlot(gunId)) {
-                    scopeSlots.put(gunId, allowedScopes(gunId, scopes));
-                }
-            }
             return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines);
         }
 
         private boolean hasScopeSlot(String gunId) {
-            return !Kar98Action.GUN_ID.equals(gunId) && hasSlot(gunData(gunId), "scope");
+            return hasSlot(gunData(gunId), "scope");
         }
 
         private JsonObject gunData(String gunId) {
@@ -549,7 +552,8 @@ public final class GunPackCatalog {
                     if (visited.add(tag) && !tag.substring(tag.indexOf(':') + 1).startsWith("allow_attachments/")) {
                         pending.addAll(attachmentTags.getOrDefault(tag, Set.of()));
                     }
-                } else if (scopes.contains(member)) {
+                } else if (scopes.contains(member)
+                        && (!KAR98_SCOPE_ID.equals(member) || Kar98Action.GUN_ID.equals(gunId))) {
                     found.add(member);
                 }
             }
@@ -651,6 +655,7 @@ public final class GunPackCatalog {
             case "forge:gems/lapis" -> Material.LAPIS;
             case "forge:gems/diamond" -> Material.DIAMOND;
             case "forge:gems/quartz" -> Material.QUARTZ;
+            case "forge:gems/amethyst" -> Material.AMETHYST;
             case "forge:rods/blaze" -> Material.BLAZE_ROD;
             case "forge:gunpowder" -> Material.GUNPOWDER;
             case "minecraft:logs" -> Material.LOG;

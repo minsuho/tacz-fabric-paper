@@ -91,6 +91,12 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     clips.put(clip.animation, PackAnimation.read(animation, false));
                 }
             }
+            for (String name : List.of("reload_intro_empty", "bolt_scope", "shoot_scope")) {
+                var animation = animations.getAsJsonObject(name);
+                if (animation != null) {
+                    clips.put(name, PackAnimation.read(animation, false));
+                }
+            }
         }
         if (scar) {
             for (var part : ExtendedMagazine.Part.values()) {

@@ -143,7 +143,7 @@ class GunPackCatalogTest {
     void kar98OnlyUsesTheVerifiedManualProfileAndRejectsOtherSavedRules() throws IOException {
         String definition = """
                 {"ammo":"tacz:792x57","ammo_amount":4,"bolt":"manual_action","rpm":250,"fire_mode":["semi"],
-                 "draw_time":0.6,"script":"tacz:kar98_gun_logic",
+                 "draw_time":0.6,"script":"tacz:kar98_gun_logic","allow_attachment_types":["scope"],
                  "script_param":{"bolt_feed_time":0.68,"bolt_time":0.87,"clip_load_feed":2.78,"clip_load":3,
                   "intro":0.75,"loop":0.68,"loop_feed":0.42,"ending":0.6}}
                 """;
@@ -164,6 +164,38 @@ class GunPackCatalogTest {
         assertNull(catalog.externalGun("example:kar98"));
         assertNull(catalog.resolveGun(Kar98Action.GUN_ID, "1/tacz:792x57/36/4/5"));
         assertNull(GunPackCatalog.empty().resolveGun(Kar98Action.GUN_ID, kar98.packRules));
+        put("sample", "data/tacz/index/attachments/scope_98k.json", "{\"type\":\"scope\"}");
+        put("sample", "data/tacz/recipes/attachments/scope_98k.json", """
+                {"type":"tacz:gun_smith_table_crafting","materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":10},
+                 {"item":{"tag":"forge:gems/amethyst"}}],
+                 "result":{"type":"attachment","id":"tacz:scope_98k"}}
+                """);
+        var missingAllowList = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(missingAllowList.hasPackRecipe(WorkbenchCrafting.KAR98_SCOPE));
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/kar98.json", "\uFEFF[\"#tacz:kar98_scope\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/kar98_scope.json", "[\"tacz:scope_98k\"]");
+        put("sample", "data/example/index/guns/rifle.json", "{\"data\":\"example:rifle_data\"}");
+        put("sample", "data/example/data/guns/rifle_data.json", """
+                {"ammo":"tacz:792x57","ammo_amount":4,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/example/tacz_tags/attachments/allow_attachments/rifle.json", "[\"#tacz:kar98_scope\"]");
+        var withScope = GunPackCatalog.load(packs, message -> fail(message));
+        var scopedGun = withScope.resolveGun(Kar98Action.GUN_ID, kar98.packRules);
+        assertTrue(withScope.allowsScope(scopedGun, GunPackCatalog.KAR98_SCOPE_ID));
+        assertFalse(withScope.allowsScope(withScope.externalGun("example:rifle"), GunPackCatalog.KAR98_SCOPE_ID));
+        var selection = new WorkbenchSelection(WorkbenchCrafting.EXP3, ignored -> true, withScope, true);
+        for (int i = 0; i < 3; i++) {
+            var token = UUID.fromString(selection.markers().get(1).substring(CraftClick.MARKER.length()));
+            assertEquals(WorkbenchSelection.Action.SELECT, selection.accept(token));
+            assertEquals(WorkbenchSelection.Action.IGNORE, selection.accept(token));
+        }
+        assertSame(WorkbenchCrafting.KAR98_SCOPE, selection.recipe());
+        assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + GunPackCatalog.KAR98_SCOPE_ID, selection.markers().get(2));
+        var requirements = selection.product().recipe().materials();
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 10),
+                new WorkbenchCrafting.Requirement(Material.AMETHYST, 1)), requirements);
         put("sample", "data/tacz/data/guns/kar98_data.json", definition.replace("2.78", "2.85"));
         var changed = GunPackCatalog.load(packs, message -> fail(message));
         assertNull(changed.resolveGun(Kar98Action.GUN_ID, kar98.packRules));

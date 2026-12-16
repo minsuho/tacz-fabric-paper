@@ -34,7 +34,7 @@ public final class WorkbenchSelection {
         }
         if (bench == WorkbenchCrafting.EXP3) {
             for (var entry : WorkbenchCrafting.values()) {
-                if (entry.magazinePart() != null && catalog.hasPackRecipe(entry)) {
+                if (entry.requiresPackRecipe() && catalog.hasPackRecipe(entry)) {
                     products.add(catalog.product(entry));
                 }
             }
@@ -70,6 +70,9 @@ public final class WorkbenchSelection {
         }
         if (product.builtIn() == WorkbenchCrafting.HK416D_STOCK) {
             return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunType.HK416D_STOCK_ID);
+        }
+        if (product.builtIn() == WorkbenchCrafting.KAR98_SCOPE) {
+            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunPackCatalog.KAR98_SCOPE_ID);
         }
         var magazine = product.builtIn() == null ? null : product.builtIn().magazinePart();
         if (magazine != null) {

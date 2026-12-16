@@ -118,8 +118,12 @@ public final class GlockActionWindow {
     }
 
     public void beginReload(long tick, GlockState gun) {
+        beginReload(tick, gun, false);
+    }
+
+    public void beginReload(long tick, GlockState gun, boolean kar98Scoped) {
         if (kar98 != null) {
-            kar98.reload(tick, gun.total() == 0);
+            kar98.reload(tick, gun.total() == 0 && !kar98Scoped);
             return;
         }
         if (gunType.m1014Reload == null) {

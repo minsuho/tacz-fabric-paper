@@ -160,7 +160,7 @@ final class FabricWorkbench extends HopperMenu {
     }
 
     private static WorkbenchCrafting.Material ingredient(ItemStack stack) {
-        if (stack.is(Items.IRON_NUGGET) && !stack.getComponentsPatch().isEmpty()) {
+        if ((stack.is(Items.IRON_NUGGET) || stack.is(Items.AMETHYST_SHARD)) && !stack.getComponentsPatch().isEmpty()) {
             return null;
         }
         return stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
@@ -222,6 +222,7 @@ final class FabricWorkbench extends HopperMenu {
         }
         return switch (product.builtIn()) {
             case EXP3 -> GlockSingleplayerItems.optic();
+            case KAR98_SCOPE -> GlockSingleplayerItems.scopeItem(GunPackCatalog.KAR98_SCOPE_ID);
             case M4A1_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.HK_SLIM_LINE);
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3 -> GlockSingleplayerItems.magazineItem(product.builtIn().magazinePart());

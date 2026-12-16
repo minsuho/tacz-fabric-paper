@@ -26,8 +26,9 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         JsonObject display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/attachments/", ".json"));
         boolean contender = GunPackCatalog.CONTENDER_ID.equals(id);
-        if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != contender
-                || (!contender && !display.get("sight").getAsBoolean())) {
+        boolean magnified = contender || GunPackCatalog.KAR98_SCOPE_ID.equals(id);
+        if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
+                || (!magnified && !display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
         }
         JsonObject geo = GunPackModel.json(GunPackModel.resource(root, "assets", display.get("model").getAsString(),
@@ -49,7 +50,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var locator = new GunPackModel.Locator(sight.getTranslation(new Vector3f()),
                 sight.getNormalizedRotation(new Quaternionf()));
         int reticleRoot = GunPackModel.boneIndex(bones, "division");
-        int ring = contender ? GunPackModel.boneIndex(bones, "ocular_ring") : -1;
+        int ring = magnified ? GunPackModel.boneIndex(bones, "ocular_ring") : -1;
         int centerMark = contender ? GunPackModel.boneIndex(bones, "bone4") : -1;
         var body = new ArrayList<GunPackModel.Part>();
         var aimBody = new ArrayList<GunPackModel.Part>();
@@ -74,13 +75,13 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 reticle.add(part);
             }
         }
-        if (body.isEmpty() || reticle.isEmpty() || (contender && aimBody.isEmpty())) {
+        if (body.isEmpty() || reticle.isEmpty() || (magnified && aimBody.isEmpty())) {
             throw new IllegalArgumentException("Missing optic body or reticle");
         }
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
         var exterior = List.copyOf(body);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
-                contender ? List.copyOf(aimBody) : exterior, List.copyOf(reticle));
+                magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle));
     }
 
 }

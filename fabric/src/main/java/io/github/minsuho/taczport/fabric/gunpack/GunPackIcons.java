@@ -87,6 +87,15 @@ public final class GunPackIcons {
         }
         if (stack.is(Items.AMETHYST_SHARD) && stack.getCount() == 1) {
             String id = storedAttachment(stack);
+            if (stack.get(DataComponents.CUSTOM_DATA) == null) {
+                var preview = previewData(stack, screen, WorkbenchCrafting.EXP3);
+                if (preview != null) {
+                    id = idFromMarker(preview.getString(2), WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER);
+                }
+            }
+            if (GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
+                return PackDisplayAssets.scopeIcon(id);
+            }
             if (GunPackCatalog.supportedScope(id)) {
                 var icon = PackDisplayAssets.scopeIcon(id);
                 if (icon != null) {

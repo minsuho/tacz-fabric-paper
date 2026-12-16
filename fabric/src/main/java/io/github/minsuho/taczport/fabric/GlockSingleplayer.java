@@ -333,9 +333,11 @@ public final class GlockSingleplayer {
                         && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0) {
                     boolean singleShell = gun.gunType().m1014Reload != null;
                     boolean empty = singleShell ? !gun.chambered() : gun.total() == 0;
-                    window.beginReload(tick, gun);
+                    boolean scoped = gun.gunType().kar98 != null
+                            && GunPackCatalog.KAR98_SCOPE_ID.equals(GlockSingleplayerItems.packScope(player.getMainHandItem()));
+                    window.beginReload(tick, gun, scoped);
                     if (gun.gunType().kar98 != null) {
-                        publishKar98(player, gun, Effect.RELOAD, empty ? Clip.CLIP_RELOAD : Clip.INTRO);
+                        publishKar98(player, gun, Effect.RELOAD, empty && !scoped ? Clip.CLIP_RELOAD : Clip.INTRO);
                     } else {
                         publish(player, gun, Effect.RELOAD, empty ? AudioCue.EMPTY_RELOAD : AudioCue.START,
                                 false, singleShell ? Motion.INTRO : null);

@@ -80,6 +80,20 @@ class Kar98ActionTest {
     }
 
     @Test
+    void scopedEmptyReloadKeepsIndividualInsertions() {
+        var empty = type.craftItem();
+        var window = new GlockActionWindow(0, type);
+        window.beginReload(20, empty, true);
+        assertEquals(LOOP, window.takeKar98Step(35, empty, () -> true));
+        assertEquals(INSERT, window.takeKar98Step(44, empty, () -> true));
+        var settled = empty.loadKar98(1);
+        assertEquals(0, settled.magazine());
+        assertTrue(settled.chambered());
+        assertTrue(window.cancelKar98Reload(45));
+        assertNull(window.takeKar98Step(76, settled, () -> true));
+    }
+
+    @Test
     void ownerClipCodecKeepsTheExistingSnapshotContract() {
         var snapshot = new GlockProtocol.Snapshot(UUID.randomUUID(), 3, 4, 0, 36, false, false, true,
                 GlockProtocol.Effect.RELOAD);

@@ -38,8 +38,8 @@ public final class Kar98Action {
         schedule(Phase.BOLT_FEED, tick + timing.boltFeed);
     }
 
-    void reload(long tick, boolean empty) {
-        schedule(empty ? Phase.CLIP_FEED : Phase.INTRO, tick + (empty ? timing.clipFeed : timing.intro));
+    void reload(long tick, boolean useClip) {
+        schedule(useClip ? Phase.CLIP_FEED : Phase.INTRO, tick + (useClip ? timing.clipFeed : timing.intro));
     }
 
     boolean cycling() {

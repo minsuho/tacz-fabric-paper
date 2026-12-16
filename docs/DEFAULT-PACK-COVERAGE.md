@@ -2,13 +2,17 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the Kar98 changes based on public main `1654dd1` and compares them with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the Kar98 scope changes based on public main `49495a2` and compares them with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 16 guns and 25 ammo types. Kar98 is the addition in this pass.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 16 guns and 25 ammo types. This pass adds `tacz:scope_98k` to the attachment workbench.
 
 Across runtime passes, both environments have verified crafting, equipping, loading and restoring nine official guns, with a single shot verified for eight. Ten official ammo types have verified crafting and persistence, and nine were used in the sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 uses crafted 12g from loose stacks and compatible iron boxes.
 
-The factory Kar98 has no scope. Paper and Fabric verified the empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check. Physical input, the dedicated `tacz:scope_98k` attachment, its scoped clips and the rest of the Lua state machine remain outside this pass.
+The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
+
+Both environments verified crafting one `tacz:scope_98k` from 10 iron ingots and one amethyst shard, fitting it to a Kar98 and recovering the named part with its lore and custom tag after saving. The dedicated part uses the Kar98 allow-list. Scoped empty reload uses individual insertions, and Fabric samples the pack's `shoot_scope` and `bolt_scope` clips. The local optic renderer uses the official model, ring, division geometry, 4.25 zoom and 30° model FOV. Upstream stencil and separate lens composition, physical input and upstream scoped runtime comparison remain open.
+
+The 98k capture shows the black aperture and reticle, with the foreground gun mesh still visible inside the aperture. Removing only the scope UV texture left the icon and attachment save intact and returned the view to the Kar98 iron sights in both environments.
 
 Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
 
@@ -16,7 +20,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 
 ## Remaining blockers
 
-- Refit and factory attachments. General stock support, additional scope items and adapters remain open. The Contender still needs the upstream stencil and separate lens composition. This pass verifies refit for EXP3 and Contender. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
+- Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling for the remaining pack guns, including M870, open-bolt behavior on Rhino, pellet handling on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
 - Workbench. The 54 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
@@ -47,7 +51,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:hk_mp5a5` | Definition read | `tacz:gun/hk_mp5a5` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_mp7a1` | Definition read | `tacz:gun/hk_mp7a1` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hm50b` | Definition read | `tacz:gun/hm50b` | Manual action · Factory attachment `tacz:scope_contender` |
-| `tacz:kar98` | Craft, load, fire, cycle and restore on both | `tacz:gun/kar98` | Unscoped profile · Four in the magazine plus the chamber · Owner clips for clip reload, individual reload and cycle · Scope, unload, inspect, shell effects and remaining Lua behavior are open |
+| `tacz:kar98` | Craft, load, fire, cycle, refit and restore on both | `tacz:gun/kar98` | Four in the magazine plus the chamber · Empty clip with iron sights · Individual insertion and dedicated first-person clips with `tacz:scope_98k` · Unload, inspect, shell effects and remaining Lua behavior are open |
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
 | `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory Contender recovery and reinstallation, EXP3 replacement · Upstream lens composition and extended magazines unverified |

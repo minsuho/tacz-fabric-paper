@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
@@ -194,10 +195,14 @@ final class GlockItems {
         return scopeItem(GunType.M4A1_OPTIC_ID);
     }
 
-    private static ItemStack scopeItem(String id) {
+    static ItemStack scopeItem(String id) {
         ItemStack item = new ItemStack(Material.AMETHYST_SHARD);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(GunPackCatalog.CONTENDER_ID.equals(id) ? "Contender" : "EXP3 HCOG"));
+        meta.displayName(Component.text(switch (id) {
+            case GunPackCatalog.CONTENDER_ID -> "Contender";
+            case GunPackCatalog.KAR98_SCOPE_ID -> WorkbenchCrafting.KAR98_SCOPE.resultName;
+            default -> "EXP3 HCOG";
+        }));
         meta.setMaxStackSize(1);
         meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, id);
         item.setItemMeta(meta);

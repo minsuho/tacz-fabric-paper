@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.fabric.gunpack.PackDisplayAssets.Loaded;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
@@ -595,6 +596,19 @@ public final class GlockPackRender {
         float progress = elapsed(now, view.started);
         PackAnimation idle = active.clips().get(IDLE);
         String name = view.clip;
+        if (Kar98Action.GUN_ID.equals(view.packId) && stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
+                .strings().contains(GunPackCatalog.KAR98_SCOPE_ID)) {
+            String scoped = switch (name) {
+                case "bolt" -> "bolt_scope";
+                case SHOOT -> "shoot_scope";
+                case "reload_intro" -> view.snapshot.magazine() == 0 && !view.snapshot.chambered()
+                        ? "reload_intro_empty" : name;
+                default -> name;
+            };
+            if (active.clips().containsKey(scoped)) {
+                name = scoped;
+            }
+        }
         var magazine = active.scarMagazine();
         int tier = magazine == null ? 0 : magazine.displayedTier(ScarMagazineRig.equippedTier(stack));
         if (magazine != null && name.startsWith("reload_")) {

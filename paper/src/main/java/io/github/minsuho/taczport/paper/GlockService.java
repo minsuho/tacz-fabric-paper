@@ -235,9 +235,11 @@ final class GlockService implements Listener {
             case RELOAD -> {
                 if (window.canReload(tick) && gun.needsReload()
                         && items.reserve(player.getInventory(), gun.gunType().ammoType) > 0) {
-                    window.beginReload(tick, gun);
+                    boolean scoped = gun.gunType().kar98 != null
+                            && GunPackCatalog.KAR98_SCOPE_ID.equals(items.packScope(player.getInventory().getItemInMainHand()));
+                    window.beginReload(tick, gun, scoped);
                     if (gun.gunType().kar98 != null) {
-                        publishKar98(player, state, gun, Effect.RELOAD, gun.total() == 0 ? Clip.CLIP_RELOAD : Clip.INTRO);
+                        publishKar98(player, state, gun, Effect.RELOAD, gun.total() == 0 && !scoped ? Clip.CLIP_RELOAD : Clip.INTRO);
                     } else if (gun.gunType().m1014Reload != null) {
                         publish(player, state, gun, Effect.RELOAD,
                                 gun.chambered() ? AudioCue.START : AudioCue.EMPTY_RELOAD, false, Motion.INTRO);

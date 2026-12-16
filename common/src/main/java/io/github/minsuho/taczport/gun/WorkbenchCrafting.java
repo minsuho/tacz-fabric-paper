@@ -28,7 +28,8 @@ public enum WorkbenchCrafting {
     DEAGLE(GunType.DEAGLE, List.of(new Requirement(DIAMOND, 2), new Requirement(GOLD, 6),
             new Requirement(IRON, 42), new Requirement(BLAZE_ROD, 1))),
     HK416D(GunType.HK416D, List.of(new Requirement(GOLD, 16), new Requirement(IRON, 64), new Requirement(QUARTZ, 8))),
-    B93R(GunType.B93R, List.of(new Requirement(IRON, 21), new Requirement(LOG, 5), new Requirement(LAPIS, 2)));
+    B93R(GunType.B93R, List.of(new Requirement(IRON, 21), new Requirement(LOG, 5), new Requirement(LAPIS, 2))),
+    KAR98_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Mauser 4x Scope", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -90,6 +91,9 @@ public enum WorkbenchCrafting {
     }
 
     static WorkbenchCrafting forPackResult(String kind, String id) {
+        if (kind.equals("attachment") && GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
+            return KAR98_SCOPE;
+        }
         for (var entry : values()) {
             if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
                 return entry;
@@ -115,6 +119,10 @@ public enum WorkbenchCrafting {
         return defaultRecipe;
     }
 
+    boolean requiresPackRecipe() {
+        return magazinePart() != null || this == KAR98_SCOPE;
+    }
+
     WorkbenchCrafting nextRecipe(Predicate<GunType> available) {
         return switch (this) {
             case M4A1 -> GLOCK_17;
@@ -128,7 +136,7 @@ public enum WorkbenchCrafting {
             case EXP3 -> M4A1_STOCK;
             case M4A1_STOCK -> HK416D_STOCK;
             case HK416D_STOCK -> EXP3;
-            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3 -> EXP3;
+            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3, KAR98_SCOPE -> EXP3;
         };
     }
 
@@ -162,7 +170,8 @@ public enum WorkbenchCrafting {
         BLAZE_ROD("minecraft:blaze_rod"),
         QUARTZ("minecraft:quartz"),
         NETHERITE("minecraft:netherite_ingot"),
-        IRON_NUGGET("minecraft:iron_nugget");
+        IRON_NUGGET("minecraft:iron_nugget"),
+        AMETHYST("minecraft:amethyst_shard");
 
         private final String item;
 
@@ -178,6 +187,7 @@ public enum WorkbenchCrafting {
             return switch (item) {
                 case "minecraft:iron_ingot" -> IRON;
                 case "minecraft:iron_nugget" -> IRON_NUGGET;
+                case "minecraft:amethyst_shard" -> AMETHYST;
                 case "minecraft:leather" -> LEATHER;
                 case "minecraft:gold_ingot" -> GOLD;
                 case "minecraft:netherite_ingot" -> NETHERITE;

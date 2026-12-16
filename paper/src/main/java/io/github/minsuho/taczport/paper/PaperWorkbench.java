@@ -304,6 +304,9 @@ final class PaperWorkbench implements Listener {
         if (type == Material.IRON_NUGGET && !stack.isSimilar(PLAIN_IRON_NUGGET)) {
             return null;
         }
+        if (type == Material.AMETHYST_SHARD && stack.hasItemMeta()) {
+            return null;
+        }
         return Tag.LOGS.isTagged(type) ? WorkbenchCrafting.Material.LOG
                 : WorkbenchCrafting.Material.of(type.getKey().toString());
     }
@@ -387,6 +390,7 @@ final class PaperWorkbench implements Listener {
         }
         return switch (product.builtIn()) {
             case EXP3 -> guns.optic();
+            case KAR98_SCOPE -> GlockItems.scopeItem(GunPackCatalog.KAR98_SCOPE_ID);
             case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3 -> guns.magazineItem(product.builtIn().magazinePart());
