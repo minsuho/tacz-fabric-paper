@@ -396,9 +396,9 @@ public final class GlockClient {
         if (value == null || !value.session().equals(session) || own == null || own.equipment() != value.equipment()) {
             return;
         }
+        var packModes = GunType.packModes(ownPackGun);
         boolean supportsMode = ownGunType != null ? ownGunType.hasFireSelector() && ownGunType.supportsMode(value.mode())
-                : GunType.P90_ID.equals(ownPackGun) ? value.mode() == FireMode.AUTO || value.mode() == FireMode.BURST
-                : GunType.AUG_ID.equals(ownPackGun) && (value.mode() == FireMode.AUTO || value.mode() == FireMode.SEMI);
+                : packModes.size() > 1 && packModes.contains(value.mode());
         if (!supportsMode) {
             return;
         }

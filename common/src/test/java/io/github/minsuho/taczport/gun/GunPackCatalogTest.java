@@ -235,6 +235,58 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void qbz95CyclesItsThreePackModesAndRejectsHeldBurstRepeats() throws IOException {
+        var definition = """
+                {"ammo":"tacz:58x42","ammo_amount":30,"bolt":"closed_bolt","rpm":660,
+                 "fire_mode":["auto","semi","burst"],"draw_time":0.77,
+                 "reload":{"type":"magazine","feed":{"empty":2.22,"tactical":1.3},
+                 "cooldown":{"empty":2.63,"tactical":2.13}},
+                 "burst_data":{"continuous_shoot":false,"count":3,"bpm":850,"min_interval":0.45}}
+                """;
+        put("sample", "data/tacz/index/ammo/58x42.json", "{\"stack_size\":60}");
+        for (String id : List.of("qbz_95", "qbz_191")) {
+            put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
+            put("sample", "data/tacz/data/guns/" + id + ".json", definition);
+            put("sample", "data/tacz/recipes/gun/" + id + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[
+                     {"item":{"tag":"forge:ingots/iron"},"count":40},{"item":{"tag":"forge:ingots/gold"},"count":3},
+                     {"item":{"tag":"forge:gems/lapis"},"count":8},{"item":{"tag":"minecraft:logs"},"count":6}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(id));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var product = catalog.externalRecipes().getFirst();
+        var gun = product.gun();
+        assertEquals(List.of(GunType.QBZ_95_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).toList());
+        assertEquals("tacz:58x42", gun.ammoType.packId);
+        assertEquals(List.of(40, 3, 8, 6), product.recipe().materials().stream().map(WorkbenchCrafting.Requirement::count).toList());
+        assertNull(product.recipe().defaultScope());
+        var auto = gun.craftItem().load(30);
+        var semi = auto.selectFireMode();
+        var burst = semi.selectFireMode();
+        assertEquals(List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST),
+                List.of(auto.fireMode(), semi.fireMode(), burst.fireMode()));
+        assertEquals(auto, burst.selectFireMode());
+        var window = new GlockActionWindow(0, gun);
+        assertFalse(window.tryShot(15, burst, false));
+        assertTrue(window.tryShot(16, burst, false));
+        burst = burst.fire();
+        assertFalse(window.takeBurstShot(17, burst));
+        assertTrue(window.takeBurstShot(18, burst));
+        burst = burst.fire();
+        assertTrue(window.takeBurstShot(19, burst));
+        burst = burst.fire();
+        assertFalse(window.takeBurstShot(20, burst));
+        assertFalse(window.tryShot(25, burst, true));
+        assertEquals(27, burst.total());
+        assertTrue(window.tryShot(25, burst, false));
+        assertSame(gun, catalog.resolveGun(GunType.QBZ_95_ID, gun.packRules));
+        put("sample", "data/tacz/data/guns/qbz_95.json", definition.replace("\"semi\",\"burst\"", "\"burst\",\"semi\""));
+        assertNull(GunPackCatalog.load(packs, message -> fail(message)).resolveGun(GunType.QBZ_95_ID, gun.packRules));
+    }
+
+    @Test
     void rhino357UsesTheVerifiedOpenBoltProfileAndTimedInventoryFeed() throws IOException {
         String definition = """
                 {"ammo":"tacz:357mag","ammo_amount":6,"bolt":"open_bolt","fire_mode":["semi"],"rpm":200,

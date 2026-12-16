@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the P90 optic and ammunition pass following public main `43c4dfc` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the QBZ-95 and 58x42 pass following public main `b71e720` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 20 guns and 25 ammo types, including the new `tacz:p90` entry.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 21 guns and 25 ammo types, including the new `tacz:qbz_95` entry.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring thirteen official guns, with a single shot verified for eleven. Twelve official ammo types have verified crafting and persistence, and eleven of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+Across runtime passes, both environments have verified crafting, equipping, loading and restoring fourteen official guns, with a single shot verified for twelve. Thirteen official ammo types have verified crafting and persistence, and twelve of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -32,11 +32,15 @@ The fixed P90 definition uses `builtin_attachments.scope` to select `tacz:sight_
 
 Both environments crafted 48 rounds of in-game `tacz:57x28` at the ammo workbench from 15 copper ingots, five lapis lazuli and two gunpowder. A P90 at 16 in the magazine and one chambered reached 50 and one, leaving 14 in reserve. Isolated input exercised aim entry and release, movement, slot changes, and both firing modes. The two modes and ammunition were checked after reopening.
 
+On Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival, each player crafted one QBZ-95 from 40 iron ingots, three gold ingots, eight lapis lazuli and six logs. The ammo workbench made 40 rounds of in-game `tacz:58x42` from 15 copper ingots and three gunpowder. An empty reload settled at 29 in the magazine, one chambered and ten in reserve. Missing ingredients, a full gun-result inventory and replayed craft requests left the inventory unchanged.
+
+The fixed definition selects AUTO → SEMI → BURST → AUTO for `tacz:qbz_95`. With the isolated Fabric attack callback and held-key state, Paper and singleplayer approved nine and eight AUTO shots respectively, one SEMI shot each, and one group of three while holding BURST in each environment. Replaying the shot request spent no ammo. A slot change stopped the sequence after two approvals in both interrupted samples. The item ID, mode and ammunition matched after reconnecting or reopening in each of the three modes. AUG, P90, B93R and M4A1 were checked using previously saved items. The previous Fabric build kept the server's chosen BURST mode and approved one group without the new mode label. A client without the local pack used the fallback display. Removing the Paper server pack blocked use and preserved the ID, mode and ammo. Reinstalling the pack restored normal use. Physical controls, fixed Forge gameplay for QBZ-95, and specialized attachment or visual effects remain unverified.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
-- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. AUG and P90 cover data-driven AUTO/SEMI and AUTO/BURST respectively. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 50 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. AUG, P90 and QBZ-95 cover the verified AUTO/SEMI, AUTO/BURST and AUTO/SEMI/BURST profiles. Other indexed automatic and burst profiles still need individual checks.
+- Workbench. The 49 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -90,7 +94,7 @@ Both environments crafted 48 rounds of in-game `tacz:57x28` at the ammo workbenc
 | `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · Local built-in sight verified · No attachment awarded by the recipe |
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
 | `tacz:qbz_191` | Definition read | `tacz:gun/qbz_191` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:qbz_95` | Definition read | `tacz:gun/qbz_95` | Modes needed for new item: auto / semi / burst |
+| `tacz:qbz_95` | Craft, equip, load, use three modes and restore on both | `tacz:gun/qbz_95` | AUTO → SEMI → BURST · One group per BURST input · Crafted `tacz:58x42` used |
 | `tacz:qr_24` | Definition read | `tacz:gun/qr_24` | Modes needed for new item: auto / burst / semi |
 | `tacz:rhino357` | Crafted, equipped, fired, loaded and restored on both | `tacz:gun/rhino357` | Open-bolt game state · Six loaded rounds · No separate chamber count · Charge animations and physical input unverified |
 | `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
@@ -134,7 +138,7 @@ Both environments crafted 48 rounds of in-game `tacz:57x28` at the ammo workbenc
 | `tacz:545x39` | Workbench entry · 45 per craft | `tacz:ammo/545x39` | No matching gun in the current workbench list |
 | `tacz:556x45` | Built-in workbench entry · 45 per craft | `tacz:ammo/556x45` | — |
 | `tacz:57x28` | Crafted and used to reload P90 in both environments · 48 per craft | `tacz:ammo/57x28` | Stack limit 60 |
-| `tacz:58x42` | Workbench entry · 40 per craft | `tacz:ammo/58x42` | No matching gun in the current workbench list |
+| `tacz:58x42` | Craft, load and restore on both · 40 per craft | `tacz:ammo/58x42` | Used in QBZ-95 · Stack limit 60 |
 | `tacz:68x51fury` | Workbench entry · 40 per craft | `tacz:ammo/68x51fury` | No matching gun in the current workbench list |
 | `tacz:762x25` | Workbench entry · 45 per craft | `tacz:ammo/762x25` | No matching gun in the current workbench list |
 | `tacz:762x39` | Game verified on both · 35 per craft | `tacz:ammo/762x39` | — |

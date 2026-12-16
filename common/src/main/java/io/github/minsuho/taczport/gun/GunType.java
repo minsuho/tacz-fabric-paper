@@ -1,6 +1,9 @@
 package io.github.minsuho.taczport.gun;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public final class GunType {
     public static final GunType GLOCK_17 = new GunType(Kind.GLOCK_17, 1, "glock17", "tacz:glock_17", "Glock 17", AmmoType.NINE_MM, 17, 7, 3, 21, 30, 33, 38, 0);
@@ -14,6 +17,7 @@ public final class GunType {
     public static final String HK416D_STOCK_ID = "tacz:stock_hk_slim_line";
     public static final String AUG_ID = "tacz:aug";
     public static final String P90_ID = "tacz:p90";
+    public static final String QBZ_95_ID = "tacz:qbz_95";
     public static final String M870_ID = "tacz:m870";
     public static final int M870_CAPACITY = 5;
     public static final String RHINO_357_ID = "tacz:rhino357";
@@ -42,6 +46,7 @@ public final class GunType {
     final int emptyReady;
     final int repeatRpm;
     final BurstProfile burst;
+    final List<FireMode> modes;
     public final M1014Reload.Timing m1014Reload;
     public final Kar98Action.Timing kar98;
     final CycleTiming cycle;
@@ -75,6 +80,9 @@ public final class GunType {
            M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98, CycleTiming cycle, BurstProfile burst) {
         this.kind = kind;
         this.storageTag = storageTag;
+        this.modes = kind == null ? packModes(packId) : kind == Kind.B93R
+                ? List.of(FireMode.BURST, FireMode.SEMI)
+                : repeatRpm > 0 ? List.of(FireMode.AUTO, FireMode.SEMI) : List.of(FireMode.SEMI);
         String ammoRules = ammoType.packId + "/" + ammoType.stackSize + "/" + capacity + "/" + shotTicks;
         this.packRules = kind != null ? null : RHINO_357_ID.equals(packId)
                 ? "2/rhino357/" + ammoRules + "/" + drawTicks + "/" + tacticalFeed + "/" + tacticalReady
@@ -84,7 +92,8 @@ public final class GunType {
                         + "/" + m1014Reload.emptyIntro() + "/" + m1014Reload.tacticalIntro()
                         + "/" + m1014Reload.loop() + "/" + m1014Reload.ending()
                         + "/" + m1014Reload.chamberFeed() + "/" + m1014Reload.loopFeed()
-                : burst != null ? "2/auto-burst/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
+                : burst != null ? "2/" + modes.stream().map(mode -> mode.name().toLowerCase(Locale.ROOT))
+                        .collect(Collectors.joining("-")) + "/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
                         + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
                         + "/" + burst.count() + "/" + burst.rpm() + "/" + burst.cooldownTicks()
                 : repeatRpm > 0 ? "2/auto-semi/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
@@ -192,7 +201,7 @@ public final class GunType {
     }
 
     public boolean hasFireSelector() {
-        return hasAutomaticFire() || this == B93R;
+        return modes.size() > 1;
     }
 
     public boolean hasAutomaticFire() {
@@ -200,18 +209,24 @@ public final class GunType {
     }
 
     public boolean supportsMode(FireMode mode) {
-        return mode == defaultMode() || mode == alternateMode();
+        return mode != null && modes.contains(mode);
     }
 
     public FireMode defaultMode() {
-        if (this == B93R) {
-            return FireMode.BURST;
-        }
-        return hasAutomaticFire() ? FireMode.AUTO : FireMode.SEMI;
+        return modes.getFirst();
     }
 
-    FireMode alternateMode() {
-        return burst != null && hasAutomaticFire() ? FireMode.BURST : FireMode.SEMI;
+    FireMode nextMode(FireMode current) {
+        return modes.get((modes.indexOf(current) + 1) % modes.size());
+    }
+
+    public static List<FireMode> packModes(String id) {
+        return switch (id) {
+            case AUG_ID -> List.of(FireMode.AUTO, FireMode.SEMI);
+            case P90_ID -> List.of(FireMode.AUTO, FireMode.BURST);
+            case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);
+            case null, default -> List.of(FireMode.SEMI);
+        };
     }
 
     public GlockState craftItem() {

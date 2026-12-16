@@ -104,8 +104,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         if (!gunType.hasFireSelector()) {
             return this;
         }
-        return new GlockState(id, magazine, chambered, gunType,
-                fireMode == gunType.defaultMode() ? gunType.alternateMode() : gunType.defaultMode(), optic, extendedMagazine);
+        return new GlockState(id, magazine, chambered, gunType, gunType.nextMode(fireMode), optic, extendedMagazine);
     }
 
     public GlockState withOptic(boolean installed) {
