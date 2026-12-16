@@ -286,6 +286,67 @@ class GunPackCatalogTest {
         assertNull(GunPackCatalog.load(packs, message -> fail(message)).resolveGun(GunType.QBZ_95_ID, gun.packRules));
     }
 
+
+    @Test
+    void m16a1AndMk14KeepTheirOwnModeOrderAndMk14UsesThePackAutoAdjustment() throws IOException {
+        put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
+        var m16 = """
+                {"ammo":"tacz:556x45","ammo_amount":20,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                 "rpm":700,"draw_time":0.43,"reload":{"type":"magazine","feed":{"empty":2.17,"tactical":1.33},
+                 "cooldown":{"empty":2.65,"tactical":1.85}},
+                 "builtin_attachments":{"grip":{"attachments":["tacz:oem_m16a1_handguard_a2"]}}}
+                """;
+        var mk14 = """
+                {"ammo":"tacz:308","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi","auto"],
+                 "rpm":300,"draw_time":0.47,"reload":{"type":"magazine","feed":{"empty":1.97,"tactical":1.53},
+                 "cooldown":{"empty":2.4,"tactical":2.07}},"fire_mode_adjust":{"auto":{"rpm":380}}}
+                """;
+        for (String id : List.of("m16a1", "mk14", "qbz_191")) {
+            put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
+            put("sample", "data/tacz/data/guns/" + id + ".json", id.equals("mk14") ? mk14 : m16);
+            put("sample", "data/tacz/recipes/gun/" + id + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(id.equals("mk14") ? 84 : 32, id));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(List.of(GunType.M16A1_ID, GunType.MK14_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).sorted().toList());
+        var m16Type = catalog.externalGun(GunType.M16A1_ID);
+        var mk14Type = catalog.externalGun(GunType.MK14_ID);
+        assertSame(AmmoType.NATO_556, m16Type.ammoType);
+        assertEquals("tacz:308", mk14Type.ammoType.packId);
+        assertEquals(48, mk14Type.ammoType.stackSize);
+        assertEquals(700, m16Type.repeatRpm);
+        assertEquals(680, mk14Type.repeatRpm);
+        assertTrue(mk14Type.packRules.startsWith("2/semi-auto/"));
+        var m16Auto = m16Type.craftItem().load(20);
+        assertEquals(FireMode.AUTO, m16Auto.fireMode());
+        assertEquals(FireMode.SEMI, m16Auto.selectFireMode().fireMode());
+        assertEquals(m16Auto, m16Auto.selectFireMode().selectFireMode());
+        var mk14Semi = mk14Type.craftItem().load(10);
+        var mk14Auto = mk14Semi.selectFireMode();
+        assertEquals(FireMode.SEMI, mk14Semi.fireMode());
+        assertEquals(FireMode.AUTO, mk14Auto.fireMode());
+        assertEquals(mk14Semi, mk14Auto.selectFireMode());
+        assertFalse(m16Type.supportsMode(FireMode.BURST));
+        assertFalse(mk14Type.supportsMode(FireMode.BURST));
+        var semiWindow = new GlockActionWindow(0, mk14Type);
+        assertTrue(semiWindow.tryShot(10, mk14Semi, false));
+        assertFalse(semiWindow.tryShot(12, mk14Semi, false));
+        assertTrue(semiWindow.tryShot(14, mk14Semi, false));
+        var autoWindow = new GlockActionWindow(0, mk14Type);
+        assertTrue(autoWindow.tryShot(10, mk14Auto, false));
+        assertFalse(autoWindow.tryShot(11, mk14Auto, true));
+        assertTrue(autoWindow.tryShot(12, mk14Auto, true));
+        assertFalse(autoWindow.tryShot(13, mk14Auto, true));
+        assertTrue(autoWindow.tryShot(14, mk14Auto, true));
+        assertSame(mk14Type, catalog.resolveGun(GunType.MK14_ID, mk14Type.packRules));
+        put("sample", "data/tacz/data/guns/mk14.json", mk14.replace("\"rpm\":380", "\"rpm\":360"));
+        assertNull(GunPackCatalog.load(packs, message -> fail(message)).resolveGun(GunType.MK14_ID, mk14Type.packRules));
+    }
+
     @Test
     void rhino357UsesTheVerifiedOpenBoltProfileAndTimedInventoryFeed() throws IOException {
         String definition = """

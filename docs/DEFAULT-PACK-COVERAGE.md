@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the QBZ-95 and 58x42 pass following public main `b71e720` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the M16A1 and Mk14 pass following public main `56dd49a` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 21 guns and 25 ammo types, including the new `tacz:qbz_95` entry.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 23 guns and 25 ammo types, including `tacz:m16a1` and `tacz:mk14`.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring fourteen official guns, with a single shot verified for twelve. Thirteen official ammo types have verified crafting and persistence, and twelve of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+Across runtime passes, both environments have verified crafting, equipping, loading and restoring sixteen official guns, with a single shot verified for fourteen. Fourteen official ammo types have verified crafting and persistence, and thirteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -36,11 +36,17 @@ On Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival, each 
 
 The fixed definition selects AUTO → SEMI → BURST → AUTO for `tacz:qbz_95`. With the isolated Fabric attack callback and held-key state, Paper and singleplayer approved nine and eight AUTO shots respectively, one SEMI shot each, and one group of three while holding BURST in each environment. Replaying the shot request spent no ammo. A slot change stopped the sequence after two approvals in both interrupted samples. The item ID, mode and ammunition matched after reconnecting or reopening in each of the three modes. AUG, P90, B93R and M4A1 were checked using previously saved items. The previous Fabric build kept the server's chosen BURST mode and approved one group without the new mode label. A client without the local pack used the fallback display. Removing the Paper server pack blocked use and preserved the ID, mode and ammo. Reinstalling the pack restored normal use. Physical controls, fixed Forge gameplay for QBZ-95, and specialized attachment or visual effects remain unverified.
 
+On Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival, both guns were crafted separately with no attachment item in either recipe result. M16A1 used 32 iron ingots, six lapis lazuli and six logs. Mk14 used 84 iron ingots, 20 gold ingots, four diamonds and two blaze rods. The M16A1 definition lists `tacz:oem_m16a1_handguard_a2` in the built-in grip rules. Mk14 has no built-in attachment. The M16A1 OEM part, the attachment screen and other attachment effects remain outside the runtime check.
+
+M16A1 starts in AUTO and switches to SEMI. Mk14 starts in SEMI and switches to AUTO. For Mk14 the fixed pack adds 380 to the base game rate of 300 in AUTO. The port uses this addition for input timing. Other mode-dependent changes to game damage and projectile behavior were outside this pass. The two results used crafted `tacz:556x45` (45 per craft) and `tacz:308` (60 in stacks of 48 and 12), respectively. Empty reloads settled at 19 in the magazine plus one chambered with 25 in reserve for M16A1 and 9 plus one with 50 in reserve for Mk14.
+
+In both environments, a short isolated Fabric attack produced one approval in each mode of each gun. A repeated request left ammunition unchanged. The M16A1 slot interruption stopped repeat requests, and releasing the held Mk14 AUTO input stopped new repeat requests. Both items kept their original IDs, modes and ammunition when reopened with the default modes and again with the switched modes. Previously saved AUG, P90 and QBZ-95 items were checked. The previous Fabric build approved one shot with either item while omitting the new mode labels. A client without local display assets kept the fallback display and normal approvals. An absent Paper server pack blocked both items, preserved their saved state and let them work again once restored. Physical controls, separate observer views, fixed Forge gameplay for the two new guns, and specialized visual effects remain unverified.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
-- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. AUG, P90 and QBZ-95 cover the verified AUTO/SEMI, AUTO/BURST and AUTO/SEMI/BURST profiles. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 49 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. AUG, P90, QBZ-95, M16A1 and Mk14 cover the verified selector profiles, including the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
+- Workbench. The 47 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -73,7 +79,7 @@ The fixed definition selects AUTO → SEMI → BURST → AUTO for `tacz:qbz_95`.
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
 | `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory Contender recovery and reinstallation, EXP3 replacement · Upstream lens composition and extended magazines unverified |
-| `tacz:m16a1` | Definition read | `tacz:gun/m16a1` | Modes needed for new item: auto / semi |
+| `tacz:m16a1` | Craft, equip, load, use both modes and restore on both | `tacz:gun/m16a1` | AUTO → SEMI · Crafted `tacz:556x45` used · OEM grip and other attachments unverified |
 | `tacz:m16a4` | Definition read | `tacz:gun/m16a4` | Modes needed for new item: burst / semi |
 | `tacz:m1866` | Definition read | `tacz:gun/m1866` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m1866_gun_logic` |
 | `tacz:m1897` | Definition read | `tacz:gun/m1897` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m870_unload_gun_logic` |
@@ -87,7 +93,7 @@ The fixed definition selects AUTO → SEMI → BURST → AUTO for `tacz:qbz_95`.
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
 | `tacz:mcx_spear_lt` | Definition read | `tacz:gun/mcx_spear_lt` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |
-| `tacz:mk14` | Definition read | `tacz:gun/mk14` | Modes needed for new item: semi / auto |
+| `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
 | `tacz:mk18` | Definition read | `tacz:gun/mk18` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` · Factory attachment `tacz:stock_militech_b5` |
 | `tacz:mrad` | Definition read | `tacz:gun/mrad` | Manual action |
 | `tacz:p320` | Workbench entry | `tacz:gun/p320` | — |
@@ -124,7 +130,7 @@ The fixed definition selects AUTO → SEMI → BURST → AUTO for `tacz:qbz_95`.
 | `tacz:12g` | Craft, store in iron box, load and restore on both · 18 per craft | `tacz:ammo/12g` | Stack limit 36 · Iron box holds 108 · The server pack must supply the matching definition · Plain iron nuggets satisfy `forge:nuggets/iron` |
 | `tacz:22wmr` | Craft and restore on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 into empty destination slots |
 | `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | No matching gun in the current workbench list |
-| `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 |
+| `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 and Mk14 |
 | `tacz:30_06` | Workbench entry · 32 per craft | `tacz:ammo/30_06` | No matching gun in the current workbench list |
 | `tacz:338` | Workbench entry · 18 per craft | `tacz:ammo/338` | No matching gun in the current workbench list |
 | `tacz:357mag` | Crafted, loaded and restored on both · 48 per craft | `tacz:ammo/357mag` | Loose game ammo for the Rhino 357 · Stack limit 48 |
@@ -136,7 +142,7 @@ The fixed definition selects AUTO → SEMI → BURST → AUTO for `tacz:qbz_95`.
 | `tacz:50ae` | Game verified on both · 36 per craft | `tacz:ammo/50ae` | — |
 | `tacz:50bmg` | Craft and restore on both · 24 per craft | `tacz:ammo/50bmg` | Crafted ammo loaded into the M107 in both environments |
 | `tacz:545x39` | Workbench entry · 45 per craft | `tacz:ammo/545x39` | No matching gun in the current workbench list |
-| `tacz:556x45` | Built-in workbench entry · 45 per craft | `tacz:ammo/556x45` | — |
+| `tacz:556x45` | Craft, load and restore on both · 45 per craft | `tacz:ammo/556x45` | Used in M16A1 · Stack limit 60 |
 | `tacz:57x28` | Crafted and used to reload P90 in both environments · 48 per craft | `tacz:ammo/57x28` | Stack limit 60 |
 | `tacz:58x42` | Craft, load and restore on both · 40 per craft | `tacz:ammo/58x42` | Used in QBZ-95 · Stack limit 60 |
 | `tacz:68x51fury` | Workbench entry · 40 per craft | `tacz:ammo/68x51fury` | No matching gun in the current workbench list |

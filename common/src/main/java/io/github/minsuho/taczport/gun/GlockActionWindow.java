@@ -49,7 +49,11 @@ public final class GlockActionWindow {
     }
 
     public void shot(long tick) {
-        nextShot = (tick + gunType.shotTicks) * TICK_UNITS;
+        shot(tick, gunType.shotTicks);
+    }
+
+    private void shot(long tick, int delay) {
+        nextShot = (tick + delay) * TICK_UNITS;
         automaticCadence = false;
     }
 
@@ -74,7 +78,7 @@ public final class GlockActionWindow {
             nextShot = (automaticCadence && now - nextShot < TICK_UNITS ? nextShot : now) + interval;
             automaticCadence = true;
         } else {
-            shot(tick);
+            shot(tick, gunType.shotTicks(gun.fireMode()));
         }
         return true;
     }

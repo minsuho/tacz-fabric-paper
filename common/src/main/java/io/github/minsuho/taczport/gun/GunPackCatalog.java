@@ -541,12 +541,15 @@ public final class GunPackCatalog {
             try {
                 var gun = gunData(id);
                 boolean p90 = GunType.P90_ID.equals(id);
-                boolean qbz = GunType.QBZ_95_ID.equals(id);
-                boolean supportedAmmo = p90 || qbz
-                        ? (p90 ? "tacz:57x28" : "tacz:58x42").equals(ammo.packId) && ammo.stackSize == 60
-                        : ammo == AmmoType.NATO_556;
-                require(supportedAmmo && definition.capacity == (p90 ? 50 : 30)
-                                && !gun.has("script") && !gun.has("charging"), "unsupported selector rules");
+                boolean supportedProfile = switch (id) {
+                    case GunType.AUG_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 30;
+                    case GunType.P90_ID -> "tacz:57x28".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 50;
+                    case GunType.QBZ_95_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
+                    case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
+                    case GunType.MK14_ID -> "tacz:308".equals(ammo.packId) && ammo.stackSize == 48 && definition.capacity == 10;
+                    default -> false;
+                };
+                require(supportedProfile && !gun.has("script") && !gun.has("charging"), "unsupported selector rules");
                 var reload = object(gun, "reload");
                 require("magazine".equals(string(reload, "type")), "unsupported selector reload");
                 var feed = object(reload, "feed");
@@ -561,7 +564,12 @@ public final class GunPackCatalog {
                     burst = new GunType.BurstProfile(integer(data, "count", 2, 8), integer(data, "bpm", 1, 1200),
                             toTicks(data, "min_interval"), p90);
                 }
-                return GunType.packAutomatic(id, ammo, definition.capacity, definition.rpm,
+                int autoRpm = definition.rpm;
+                if (GunType.MK14_ID.equals(id)) {
+                    var auto = object(object(gun, "fire_mode_adjust"), "auto");
+                    autoRpm += integer(auto, "rpm", 1 - autoRpm, 1200 - autoRpm);
+                }
+                return GunType.packAutomatic(id, ammo, definition.capacity, definition.rpm, autoRpm,
                         toTicks(gun, "draw_time"), timing, burst);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
