@@ -2,6 +2,8 @@
 
 **EN** / [한국어](FEATURE-COVERAGE.ko.md)
 
+For the current workbench catalog and the newer item-by-item tests, see the [fixed default pack audit](DEFAULT-PACK-COVERAGE.md). The tables below record the historical three-gun baseline.
+
 Snapshot at port main `011bbc2f1c9c2dccba4e1a18345ae09cc73f8421`. The reference is the official TaCZ `1.2.0-hotfix-forge-mc1.20.1` JAR and source at `4a038593b980b901941f54c397afc7854f8b017a`. This audit uses prior captures, output records and saved-state checks alongside the code and [verification report](VERIFICATION.md). [Official baseline][up-release]
 
 Reference JAR SHA-256 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`.

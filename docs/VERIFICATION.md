@@ -567,3 +567,15 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - The Paper actor and viewer each requested 65 models and 176 icons in sequence. Late entries and the first evicted entry rendered again within the 48-model and 160-icon limits. The visible actor and observer assets stayed available during replacement. The synthetic ZIP's arm pose was adjusted in its fixture, and the official M9A4 comparison retained its original pose.
 - The full build and 65 common tests passed. The Paper JAR matched the previous Paper 1.21.4 PDC test artifact. The game checks used internal test input. Physical controls remain unverified.
 - Tested Fabric JAR SHA-256 `e2958620d35bdb65994f9f6f7c016855fdcc405f5f66e529f88740e12687bfe1`. Tested Paper JAR SHA-256 `1b991e2cb536125b2580724360df15d6b3f9221a6d9a5e1c6fae06e28fa9117e`.
+
+
+## Additional official workbench equipment
+
+2026-12-16 · tested changes based on `495b03d`
+
+- The pinned official pack contains 70 gun indexes and 25 ammo indexes. The product read 69 gun and 25 ammo definitions. Its current-client workbench lists grew from 12 to 13 guns and from 20 to 21 ammo types. The server now counts ingredients across inventory stacks. The four ingredient preview slots retain legal item-stack sizes and the lore shows the full requirement. [Full-ID audit and remaining blockers](DEFAULT-PACK-COVERAGE.md)
+- Paper 26.4 and Fabric 26.4 singleplayer both crafted, displayed, equipped and restored five official guns. M1911, M9A4, SKS Tactical, and Timeless .50 also loaded and fired one approved game shot each. SCAR Mk20 used 96 iron across stacks and was equipped and restored with an empty magazine and chamber. Its official .308 recipe still requires multi-stack output.
+- Both environments crafted and saved five official ammo types. The 9mm, .50 AE, .45 ACP, and 7.62×39 results fed the four tested guns. The 50 BMG recipe consumed 110 copper across stacks and produced 24. Repeated use of its spent token left the remaining materials intact. Inventory and held captures used the installed official assets.
+- The independent ZIP’s gun and ammo passed crafting, loading, firing and restoration on both platforms. The old Fabric client retained existing equipment and showed the fallback for a newly crafted M1911. All five older gun types were present in the Paper reconnect check. Singleplayer kept the M1911’s UUID and loaded count when the pack was removed, and resolved the same item after the server-side pack was restored.
+- The Gradle build and 66 shared tests passed. The same Java 21 plugin JAR loaded on Paper 1.21.4 and passed built-in and external ItemStack/PDC checks. Gameplay used internal game requests and a server console. Physical input, observer rendering, and upstream advanced actions remain unverified in this stage.
+- Tested Fabric JAR SHA-256 `65f3eff48121c81c568c76bad7d04fdcbd8e7f7412edac3ccb189f7465e67975`. Tested Paper JAR SHA-256 `5d45237a6ad727fe00140c80c39b9efcc7823250cfb64dea85cea61e50e8c3c4`.

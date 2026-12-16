@@ -1,0 +1,120 @@
+# Fixed default pack workbench audit
+
+**EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
+
+This audit compares public main `495b03d` plus the ingredient-count fix with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog read 69 and 25 definitions and offered 13 and 21 workbench choices, up from 12 and 20. Both environments crafted, equipped and restored five official guns. Four including the M9A4 completed loading and one shot. SCAR Mk20 was equipped and saved. Five official ammo types were crafted and saved. Four fed the sampled guns, with 50 BMG verified through crafting and persistence.
+
+Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
+
+## Remaining blockers
+
+- Refit and factory attachments. Preserve the M107’s `tacz:scope_contender` and establish general stock/scope compatibility and saved attachment state. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
+- Controls. Verify manual cycling on Kar98 and M870, open-bolt behavior on Rhino, per-shell loading and pellets on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
+- Workbench. `tacz:308`, `tacz:22wmr`, and `tacz:792x57` need multi-stack output with capacity checks to retain the original yield. `tacz:12g` needs the iron-nugget ingredient tag and SVD needs five ingredient previews.
+
+## Guns
+
+| Full ID | Status | Official recipe ID | Boundary or dependency |
+| --- | --- | --- | --- |
+| `tacz:aa12` | Definition read | `tacz:gun/aa12` | Open bolt · Modes needed for new item: semi / auto |
+| `tacz:ai_awp` | Definition read | `tacz:gun/ai_awp` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:ak12` | Definition read | `tacz:gun/ak12` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:ak47` | Definition read | `tacz:gun/ak47` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:ak74m` | Definition read | `tacz:gun/ak74m` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:aug` | Definition read | `tacz:gun/aug` | Modes needed for new item: auto / semi |
+| `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:cz75` | Definition read | `tacz:gun/cz75` | Modes needed for new item: auto |
+| `tacz:db_long` | Definition read | `tacz:gun/db_long` | Open bolt |
+| `tacz:db_short` | Definition read | `tacz:gun/db_short` | Open bolt · Modes needed for new item: burst / semi · Upstream script `tacz:db_short_gun_logic` |
+| `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:deagle_golden` | Workbench entry | `tacz:gun/deagle_golden` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
+| `tacz:fn_fal` | Definition read | `tacz:gun/fn_fal` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:g36k` | Definition read | `tacz:gun/g36k` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hcar` | Definition read | `tacz:gun/hcar` | Modes needed for new item: auto / burst · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hk_g3` | Definition read | `tacz:gun/hk_g3` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
+| `tacz:hk_mp5a5` | Definition read | `tacz:gun/hk_mp5a5` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hk_mp7a1` | Definition read | `tacz:gun/hk_mp7a1` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hm50b` | Definition read | `tacz:gun/hm50b` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:kar98` | Definition read | `tacz:gun/kar98` | Manual action · Upstream script `tacz:kar98_gun_logic` |
+| `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
+| `tacz:m1014` | Workbench entry | `tacz:gun/m1014` | Upstream script `tacz:m1014_gun_logic` · No selectable ammo recipe for `tacz:12g` |
+| `tacz:m107` | Definition read, recipe unavailable | `tacz:gun/m107` | Factory attachment `tacz:scope_contender` |
+| `tacz:m16a1` | Definition read | `tacz:gun/m16a1` | Modes needed for new item: auto / semi |
+| `tacz:m16a4` | Definition read | `tacz:gun/m16a4` | Modes needed for new item: burst / semi |
+| `tacz:m1866` | Definition read | `tacz:gun/m1866` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m1866_gun_logic` |
+| `tacz:m1897` | Definition read | `tacz:gun/m1897` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m870_unload_gun_logic` |
+| `tacz:m1911` | Game verified on both | `tacz:gun/m1911` | — |
+| `tacz:m249` | Definition read | `tacz:gun/m249` | Open bolt · Modes needed for new item: auto |
+| `tacz:m320` | Definition read | `tacz:gun/m320` | Open bolt |
+| `tacz:m4a1` | Built-in workbench entry | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:m700` | Definition read | `tacz:gun/m700` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:m870` | Definition read | `tacz:gun/m870` | Manual action · Upstream script `tacz:m870_unload_gun_logic` |
+| `tacz:m95` | Definition read | `tacz:gun/m95` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
+| `tacz:mcx_spear_lt` | Definition read | `tacz:gun/mcx_spear_lt` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |
+| `tacz:mk14` | Definition read | `tacz:gun/mk14` | Modes needed for new item: semi / auto |
+| `tacz:mk18` | Definition read | `tacz:gun/mk18` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` · Factory attachment `tacz:stock_militech_b5` |
+| `tacz:mrad` | Definition read | `tacz:gun/mrad` | Manual action |
+| `tacz:p320` | Workbench entry | `tacz:gun/p320` | — |
+| `tacz:p90` | Definition read | `tacz:gun/p90` | Modes needed for new item: auto / burst |
+| `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
+| `tacz:qbz_191` | Definition read | `tacz:gun/qbz_191` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:qbz_95` | Definition read | `tacz:gun/qbz_95` | Modes needed for new item: auto / semi / burst |
+| `tacz:qr_24` | Definition read | `tacz:gun/qr_24` | Modes needed for new item: auto / burst / semi |
+| `tacz:rhino357` | Definition read | `tacz:gun/rhino357` | Open bolt |
+| `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
+| `tacz:rpk` | Definition read | `tacz:gun/rpk` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:scar_h` | Definition read | `tacz:gun/scar_h` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:scar_l` | Definition read | `tacz:gun/scar_l` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:scar_mk20` | Craft, equip and restore on both | `tacz:gun/scar_mk20` | Upstream script `tacz:xmag_reload_logic` · No selectable ammo recipe for `tacz:308` |
+| `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |
+| `tacz:spr15hb` | Definition read | `tacz:gun/spr15hb` | Modes needed for new item: semi / burst · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:springfield1873` | Definition read | `tacz:gun/springfield1873` | Open bolt |
+| `tacz:svd` | Definition read, recipe unavailable | `tacz:gun/svd` | Five ingredients, four preview slots |
+| `tacz:taurus500` | Definition read | `tacz:gun/taurus500` | Open bolt |
+| `tacz:taurus943` | Definition read | `tacz:gun/taurus943` | Open bolt · Upstream script `tacz:taurus943_gun_logic` |
+| `tacz:tec_9` | Definition read | `tacz:gun/tec_9` | Open bolt · Modes needed for new item: auto · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:type_81` | Definition read | `tacz:gun/type_81` | Modes needed for new item: auto / semi |
+| `tacz:ump45` | Definition read | `tacz:gun/ump45` | Modes needed for new item: auto / burst |
+| `tacz:urgi` | Definition read | `tacz:gun/urgi` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:uzi` | Definition read | `tacz:gun/uzi` | Open bolt · Modes needed for new item: auto |
+| `tacz:vector45` | Definition read | `tacz:gun/vector45` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
+
+## Ammunition
+
+| Full ID | Status | Official recipe ID | Boundary or dependency |
+| --- | --- | --- | --- |
+| `tacz:12g` | Definition read, recipe unavailable | `tacz:ammo/12g` | Needs plain iron-nugget ingredient matching for `forge:nuggets/iron` |
+| `tacz:22wmr` | Definition read, recipe unavailable | `tacz:ammo/22wmr` | Output 100, stack limit 64 |
+| `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | No matching gun in the current workbench list |
+| `tacz:308` | Definition read, recipe unavailable | `tacz:ammo/308` | Output 60, stack limit 48 |
+| `tacz:30_06` | Workbench entry · 32 per craft | `tacz:ammo/30_06` | No matching gun in the current workbench list |
+| `tacz:338` | Workbench entry · 18 per craft | `tacz:ammo/338` | No matching gun in the current workbench list |
+| `tacz:357mag` | Workbench entry · 48 per craft | `tacz:ammo/357mag` | — |
+| `tacz:40mm` | Workbench entry · 6 per craft | `tacz:ammo/40mm` | No matching gun in the current workbench list |
+| `tacz:45_70` | Workbench entry · 36 per craft | `tacz:ammo/45_70` | No matching gun in the current workbench list |
+| `tacz:45acp` | Game verified on both · 30 per craft | `tacz:ammo/45acp` | — |
+| `tacz:46x30` | Workbench entry · 48 per craft | `tacz:ammo/46x30` | No matching gun in the current workbench list |
+| `tacz:500mag` | Workbench entry · 32 per craft | `tacz:ammo/500mag` | No matching gun in the current workbench list |
+| `tacz:50ae` | Game verified on both · 36 per craft | `tacz:ammo/50ae` | — |
+| `tacz:50bmg` | Craft and restore on both · 24 per craft | `tacz:ammo/50bmg` | No matching gun in the current workbench list |
+| `tacz:545x39` | Workbench entry · 45 per craft | `tacz:ammo/545x39` | No matching gun in the current workbench list |
+| `tacz:556x45` | Built-in workbench entry · 45 per craft | `tacz:ammo/556x45` | — |
+| `tacz:57x28` | Workbench entry · 48 per craft | `tacz:ammo/57x28` | No matching gun in the current workbench list |
+| `tacz:58x42` | Workbench entry · 40 per craft | `tacz:ammo/58x42` | No matching gun in the current workbench list |
+| `tacz:68x51fury` | Workbench entry · 40 per craft | `tacz:ammo/68x51fury` | No matching gun in the current workbench list |
+| `tacz:762x25` | Workbench entry · 45 per craft | `tacz:ammo/762x25` | No matching gun in the current workbench list |
+| `tacz:762x39` | Game verified on both · 35 per craft | `tacz:ammo/762x39` | — |
+| `tacz:762x54` | Workbench entry · 60 per craft | `tacz:ammo/762x54` | No matching gun in the current workbench list |
+| `tacz:792x57` | Definition read, recipe unavailable | `tacz:ammo/792x57` | Output 48, stack limit 36 |
+| `tacz:9mm` | Game verified on both · 50 per craft | `tacz:ammo/9mm` | — |
+| `tacz:rpg_rocket` | Workbench entry · 3 per craft | `tacz:ammo/rpg_rocket` | No matching gun in the current workbench list |

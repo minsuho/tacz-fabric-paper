@@ -53,6 +53,21 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void recipesCanTakeOneIngredientAcrossSeveralInventoryStacks() throws IOException {
+        put("sample", "data/example/recipes/cartridges.json", RECIPE.replace("\"count\":2", "\"count\":110"));
+        var recipe = GunPackCatalog.load(packs, message -> fail(message)).recipe(WorkbenchCrafting.AMMO_9MM);
+        var copper = WorkbenchCrafting.Material.COPPER;
+        var full = new WorkbenchCrafting.Stack(copper, 64, 0);
+        var shortOfRequirement = new WorkbenchCrafting.Stack(copper, 45, 0);
+        var empty = new WorkbenchCrafting.Stack(null, 0, 0);
+        assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, recipe.plan(List.of(full, shortOfRequirement, empty)).status());
+        var plan = recipe.plan(List.of(full, new WorkbenchCrafting.Stack(copper, 47, 0), empty));
+        assertEquals(WorkbenchCrafting.Status.READY, plan.status());
+        assertArrayEquals(new int[]{64, 46, 0}, plan.take());
+        assertArrayEquals(new int[]{11, 0, 0}, plan.put());
+    }
+
+    @Test
     void invalidMissingOrUnknownInputKeepsBuiltInRecipes() throws IOException {
         assertDefaults(GunPackCatalog.load(packs.resolve("absent"), message -> fail(message)));
         put("sample", "data/example/recipes/partial.json", RECIPE + " trailing");

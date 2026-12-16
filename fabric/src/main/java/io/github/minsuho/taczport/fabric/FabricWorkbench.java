@@ -165,7 +165,8 @@ final class FabricWorkbench extends HopperMenu {
         var definition = product.recipe();
         for (var requirement : definition.materials()) {
             var material = BuiltInRegistries.ITEM.getValue(Identifier.parse(requirement.material().item()));
-            var stack = new ItemStack(material, requirement.count());
+            var stack = new ItemStack(material);
+            stack.setCount(Math.min(requirement.count(), stack.getMaxStackSize()));
             stack.set(DataComponents.LORE, new ItemLore(List.of(
                     Component.literal("보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count()))));
             getSlot(slot++).set(stack);

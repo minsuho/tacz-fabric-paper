@@ -2,6 +2,8 @@
 
 [EN](FEATURE-COVERAGE.md) / **한국어**
 
+현재 제작대 목록과 품목별 시험은 [고정 기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md)에 있다. 아래 표는 세 장비를 지원하던 시점의 기록이다.
+
 포팅판 main `011bbc2f1c9c2dccba4e1a18345ae09cc73f8421` 기준 대조표다. 원작 기준은 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1` 로컬 JAR과 소스 `4a038593b980b901941f54c397afc7854f8b017a`다. 현재 코드와 [검증 기록](VERIFICATION.ko.md)을 기존 캡처·출력·저장값과 대조했다. [공식 원작 기준판][up-release]
 
 원작 JAR의 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다.

@@ -304,7 +304,8 @@ final class PaperWorkbench implements Listener {
         int slot = 0;
         var definition = product.recipe();
         for (var requirement : definition.materials()) {
-            var stack = new ItemStack(Material.matchMaterial(requirement.material().item()), requirement.count());
+            Material material = Material.matchMaterial(requirement.material().item());
+            var stack = new ItemStack(material, Math.min(requirement.count(), material.getMaxStackSize()));
             var meta = stack.getItemMeta();
             meta.lore(List.of(Component.text("보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count())));
             stack.setItemMeta(meta);

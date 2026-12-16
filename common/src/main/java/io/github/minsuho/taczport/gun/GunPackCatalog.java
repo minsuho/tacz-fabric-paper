@@ -44,6 +44,8 @@ public final class GunPackCatalog {
     private static final Pattern NON_NEWLINE = Pattern.compile("[^\\r\\n]");
     private static final String EMBEDDED_DEFAULT = "assets/tacz/custom/tacz_default_gun/";
     private static final int MAX_JSON = 128 * 1024;
+    // Ingredients are counted across the player's 36 storage slots.
+    private static final int MAX_INGREDIENT_COUNT = 36 * 64;
 
     public static final int MAX_ID_LENGTH = 128;
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
@@ -368,7 +370,8 @@ public final class GunPackCatalog {
                 require(Set.of("item", "count").containsAll(ingredient.keySet()), "unsupported ingredient fields");
                 Material material = material(object(ingredient, "item"));
                 require(material != null && seen.add(material), "unsupported or repeated ingredient");
-                materials.add(new Requirement(material, ingredient.has("count") ? integer(ingredient, "count", 1, 64) : 1));
+                int countNeeded = ingredient.has("count") ? integer(ingredient, "count", 1, MAX_INGREDIENT_COUNT) : 1;
+                materials.add(new Requirement(material, countNeeded));
             }
             return new Recipe(materials, count);
         }
