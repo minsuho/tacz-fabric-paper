@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the Rhino 357 changes based on public main `daea978` and compares them with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit covers the M870 changes following public main `83bf3b9` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 17 guns and 25 ammo types. This pass adds `tacz:rhino357` to the gun workbench.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 18 guns and 25 ammo types. This pass adds `tacz:m870` to the gun workbench.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring ten official guns, with a single shot verified for nine. Eleven official ammo types have verified crafting and persistence, and ten were used in the sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 uses crafted 12g from loose stacks and compatible iron boxes.
+Across runtime passes, both environments have verified crafting, equipping, loading and restoring eleven official guns, with a single shot verified for ten. Eleven official ammo types have verified crafting and persistence, and ten were used in the sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -16,6 +16,8 @@ Since D-069, the 98k aperture clears the foreground gun mesh so the target and r
 
 A non-operator on Paper 26.4 and a survival player in Fabric 26.4 singleplayer each crafted one Rhino 357 from eight lapis lazuli, four gold ingots, 32 iron ingots and five logs, plus 48 game rounds from 25 copper ingots and six gunpowder. Empty reload, one shot and tactical reload gave 6→5→6 loaded with 42→42→41 in reserve. The updated client sends one shot request after a three-tick hold, and the server uses the existing approval and inventory paths. The runtime checks sent those approved actions through the test driver. Physical input, the upstream charge animation and Lua state machine, and a full upstream runtime comparison remain open.
 
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted one M870 from 25 iron ingots and 12 logs. Both used the 18-round 12g recipe, verified individual feed steps from loose items and an iron box, and restored the same item with 5 loaded, an empty chamber and 11 in the box. The separate cycle moved one round into the chamber without consuming reserve. Fabric displayed the local pack's empty and tactical reload intros, loop, ending and cycle clips. The game tests used internal menu clicks and normal action payloads. Physical controls and fixed Forge gameplay remain unverified. The base definition leaves the optional scripted unload feature unset. Pellet behavior, dedicated casing effects, inspection and attachment effects remain open.
+
 Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
 
 The SCAR Mk20 attachment checks after public main `4a451b7` cover all three standard magazine tiers. Base and tier 1–3 magazine limits are 10, 12, 15, and 20 rounds, with the chamber counted separately.
@@ -23,8 +25,8 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
-- Controls. Verify manual cycling for the remaining pack guns, including M870, remaining open-bolt guns, pellet handling on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
-- Workbench. The 53 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
+- Workbench. The 52 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -66,7 +68,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:m320` | Definition read | `tacz:gun/m320` | Open bolt |
 | `tacz:m4a1` | Built-in workbench entry | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:m700` | Definition read | `tacz:gun/m700` | Manual action · Factory attachment `tacz:scope_contender` |
-| `tacz:m870` | Definition read | `tacz:gun/m870` | Manual action · Upstream script `tacz:m870_unload_gun_logic` |
+| `tacz:m870` | Crafted, equipped, fired, cycled, loaded and restored on both | `tacz:gun/m870` | Five loaded plus separate chamber · Individual 12g feed · Base script branch · Pellet and attachment effects open |
 | `tacz:m95` | Definition read | `tacz:gun/m95` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
 | `tacz:mcx_spear_lt` | Definition read | `tacz:gun/mcx_spear_lt` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |

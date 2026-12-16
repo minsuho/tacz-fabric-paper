@@ -334,9 +334,10 @@ public final class GunPackCatalog {
             var externalGuns = new HashMap<String, GunType>();
             guns.forEach((id, definition) -> {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
+                boolean m870 = GunType.M870_ID.equals(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
-                        || !definition.bolt.equals(kar98 ? "manual_action" : rhino ? "open_bolt" : "closed_bolt")
+                        || !definition.bolt.equals(kar98 || m870 ? "manual_action" : rhino ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(List.of(FireMode.SEMI)) || definition.capacity > GunType.MAX_PACK_CAPACITY
                         || definition.rpm < 1 || definition.rpm > 1200) {
                     return;
@@ -351,6 +352,13 @@ public final class GunPackCatalog {
                         var timing = kar98Timing(definition, type);
                         if (timing != null) {
                             externalGuns.put(id, GunType.kar98(type, definition.rpm, timing));
+                        }
+                        return;
+                    }
+                    if (m870) {
+                        var profile = m870(definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
                         }
                         return;
                     }
@@ -476,6 +484,23 @@ public final class GunPackCatalog {
             }
         }
 
+        private GunType m870(Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(GunType.M870_ID);
+                require("tacz:12g".equals(ammo.packId) && ammo.stackSize == 36
+                                && definition.capacity == GunType.M870_CAPACITY
+                                && "tacz:m870_unload_gun_logic".equals(string(gun, "script")),
+                        "unsupported M870 rules");
+                var time = object(gun, "script_param");
+                require(!time.has("unload_time"), "M870 optional unload script is unsupported");
+                var cycle = new GunType.CycleTiming(toTicks(time, "bolt_feed_time"), toTicks(time, "bolt_time"));
+                return GunType.m870(ammo, definition.rpm, toTicks(gun, "draw_time"), cycle, singleShellTiming(time));
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack M870 ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
         private GunType rhino357(Gun definition, AmmoType ammo) {
             try {
                 var gun = gunData(GunType.RHINO_357_ID);
@@ -509,14 +534,16 @@ public final class GunPackCatalog {
                 if (!"tacz:m1014_gun_logic".equals(string(gun, "script"))) {
                     return null;
                 }
-                var time = object(gun, "script_param");
-                return new M1014Reload.Timing(toTicks(time, "intro_empty"), toTicks(time, "intro"),
-                        toTicks(time, "loop"), toTicks(time, "ending"),
-                        toTicks(time, "intro_empty_feed"), toTicks(time, "loop_feed"));
+                return singleShellTiming(object(gun, "script_param"));
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack M1014 single-shell reload ignored: " + failure.getMessage());
                 return null;
             }
+        }
+
+        private static M1014Reload.Timing singleShellTiming(JsonObject time) {
+            return new M1014Reload.Timing(toTicks(time, "intro_empty"), toTicks(time, "intro"),
+                    toTicks(time, "loop"), toTicks(time, "ending"), toTicks(time, "intro_empty_feed"), toTicks(time, "loop_feed"));
         }
 
         private Map<ExtendedMagazine.Part, ExtendedMagazine> magazines(GunType gun) {
@@ -621,7 +648,7 @@ public final class GunPackCatalog {
                 var gun = guns.get(type.packId);
                 require(!documents.containsKey(new Resource("index/guns", type.packId)) || gun != null
                         && gun.ammoId.equals(caliber.packId) && gun.capacity == type.capacity
-                        && gun.bolt.equals(type.kar98 != null ? "manual_action" : type.openBolt() ? "open_bolt" : "closed_bolt")
+                        && gun.bolt.equals(type.manualAction() ? "manual_action" : type.openBolt() ? "open_bolt" : "closed_bolt")
                         && gun.modes.getFirst() == type.defaultMode() && gun.modes.contains(FireMode.SEMI)
                         && gun.modes.size() == (type.hasFireSelector() ? 2 : 1), "gun data differs from " + type.packId);
             }

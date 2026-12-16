@@ -1,22 +1,32 @@
 package io.github.minsuho.taczport.protocol;
 
 import io.github.minsuho.taczport.gun.Kar98Action;
+import io.github.minsuho.taczport.gun.GunType;
 
 import java.util.Arrays;
 
 /** Optional visual cues for the currently equipped owner. */
 public record Kar98Motion(Clip clip, GlockProtocol.Snapshot snapshot) {
     public static final String CHANNEL = "taczport:kar98_motion";
+    public static final String M870_CHANNEL = "taczport:m870_motion";
     public static final int BYTES = 1 + GlockProtocol.STATE_BYTES;
 
     public enum Clip {
-        BOLT("bolt"), CLIP_RELOAD("reload_empty_clip"), INTRO("reload_intro"), LOOP("reload_loop"), END("reload_end");
+        BOLT("bolt"), CLIP_RELOAD("reload_empty_clip"), INTRO("reload_intro"), LOOP("reload_loop"), END("reload_end"), EMPTY_INTRO("reload_intro_empty");
 
         public final String animation;
 
         Clip(String animation) {
             this.animation = animation;
         }
+    }
+
+    public static Clip fromSingleShell(M1014ReloadState.Motion motion, boolean chambered) {
+        return switch (motion) {
+            case INTRO -> chambered ? Clip.INTRO : Clip.EMPTY_INTRO;
+            case LOOP -> Clip.LOOP;
+            case END -> Clip.END;
+        };
     }
 
     public byte[] encode() {
@@ -26,12 +36,25 @@ public record Kar98Motion(Clip clip, GlockProtocol.Snapshot snapshot) {
     }
 
     public static Kar98Motion decode(byte[] bytes) {
+        return decode(bytes, false);
+    }
+
+    public static Kar98Motion decodeM870(byte[] bytes) {
+        return decode(bytes, true);
+    }
+
+    private static Kar98Motion decode(byte[] bytes, boolean m870) {
         if (bytes.length != BYTES || Byte.toUnsignedInt(bytes[BYTES - 1]) >= Clip.values().length) {
             return null;
         }
         var clip = Clip.values()[bytes[BYTES - 1]];
-        var state = GlockProtocol.snapshot(Arrays.copyOf(bytes, BYTES - 1), Kar98Action.CAPACITY);
-        var effect = clip == Clip.CLIP_RELOAD || clip == Clip.INTRO ? GlockProtocol.Effect.RELOAD : GlockProtocol.Effect.NONE;
+        if (m870 ? clip == Clip.CLIP_RELOAD : clip == Clip.EMPTY_INTRO) {
+            return null;
+        }
+        var state = GlockProtocol.snapshot(Arrays.copyOf(bytes, BYTES - 1),
+                m870 ? GunType.M870_CAPACITY : Kar98Action.CAPACITY);
+        var effect = clip == Clip.CLIP_RELOAD || clip == Clip.INTRO || clip == Clip.EMPTY_INTRO
+                ? GlockProtocol.Effect.RELOAD : GlockProtocol.Effect.NONE;
         return state != null && state.equipped() && state.reloading() == (clip != Clip.BOLT) && state.effect() == effect
                 ? new Kar98Motion(clip, state) : null;
     }

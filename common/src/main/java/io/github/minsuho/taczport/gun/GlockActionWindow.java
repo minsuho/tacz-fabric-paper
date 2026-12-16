@@ -29,7 +29,7 @@ public final class GlockActionWindow {
     public GlockActionWindow(long equippedAt, GunType gunType) {
         this.equippedAt = equippedAt;
         this.gunType = gunType;
-        this.kar98 = gunType.kar98 == null ? null : new Kar98Action(gunType.kar98);
+        this.kar98 = gunType.manualAction() ? new Kar98Action(gunType.kar98, gunType.cycle) : null;
     }
 
     public boolean accept(long sequence) {
@@ -122,7 +122,7 @@ public final class GlockActionWindow {
     }
 
     public void beginReload(long tick, GlockState gun, boolean kar98Scoped) {
-        if (kar98 != null) {
+        if (gunType.kar98 != null) {
             kar98.reload(tick, gun.total() == 0 && !kar98Scoped);
             return;
         }
@@ -135,7 +135,7 @@ public final class GlockActionWindow {
         m1014Reload = new M1014Reload(tick, gunType.m1014Reload, gun.chambered());
     }
 
-    public boolean startKar98Cycle(long tick, GlockState gun) {
+    public boolean startManualCycle(long tick, GlockState gun) {
         if (kar98 == null || gun.chambered() || gun.magazine() == 0 || !ready(tick)) {
             return false;
         }
@@ -143,7 +143,7 @@ public final class GlockActionWindow {
         return true;
     }
 
-    public Kar98Action.Step takeKar98Step(long tick, GlockState gun, BooleanSupplier hasAmmo) {
+    public Kar98Action.Step takeManualStep(long tick, GlockState gun, BooleanSupplier hasAmmo) {
         return kar98 == null ? null : kar98.advance(tick, gun, hasAmmo);
     }
 

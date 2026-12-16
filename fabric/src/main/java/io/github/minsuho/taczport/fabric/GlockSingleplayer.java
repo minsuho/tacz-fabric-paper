@@ -183,7 +183,7 @@ public final class GlockSingleplayer {
         if (gun == null) {
             return;
         }
-        var kar98Step = equipped.window().takeKar98Step(tick, gun,
+        var kar98Step = equipped.window().takeManualStep(tick, gun,
                 () -> GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0);
         if (kar98Step != null) {
             stepKar98(player, gun, kar98Step);
@@ -280,7 +280,7 @@ public final class GlockSingleplayer {
     public static void heldSlotChanged(ServerPlayer player) {
         if (active != null && active.equipped != null && active.equipped.player() == player
                 && (active.equipped.gunType() == GunType.B93R || active.equipped.gunType().m1014Reload != null
-                        || active.equipped.gunType().kar98 != null || active.equipped.gunType().openBolt())
+                        || active.equipped.gunType().manualAction() || active.equipped.gunType().openBolt())
                 && active.equipped.slot() != player.getInventory().getSelectedSlot()) {
             active.clearB93RObservers(player);
             active.equipped = null;
@@ -300,7 +300,7 @@ public final class GlockSingleplayer {
         switch (request.action()) {
             case FIRE, AUTO_FIRE -> {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
-                if (!repeat && window.startKar98Cycle(tick, gun)) {
+                if (!repeat && window.startManualCycle(tick, gun)) {
                     publishKar98(player, gun, Effect.NONE, Clip.BOLT);
                     return;
                 }
@@ -473,7 +473,7 @@ public final class GlockSingleplayer {
     private void stepKar98(ServerPlayer player, GlockState gun, Kar98Action.Step step) {
         switch (step) {
             case BOLT_FEED -> {
-                var cycled = gun.cycleKar98();
+                var cycled = gun.cycleManual();
                 writeHeld(player, cycled);
                 publish(player, cycled, Effect.FED, null);
             }
@@ -518,9 +518,13 @@ public final class GlockSingleplayer {
         var channels = hasGun ? GunPayload.CHANNELS.get(gun.gunType()) : null;
         boolean b93r = hasGun && gun.gunType() == GunType.B93R;
         boolean ownerPlaysAudio = false;
-        if (kar98 != null && ServerPlayNetworking.canSend(player, PortPayloads.Kar98MotionPayload.TYPE)) {
+        boolean m870 = hasGun && GunType.M870_ID.equals(gun.gunType().packId);
+        Clip ownerClip = m870 && motion != null ? Kar98Motion.fromSingleShell(motion, snapshot.chambered()) : kar98;
+        if (m870 && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.M870MotionPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new PortPayloads.M870MotionPayload(new Kar98Motion(ownerClip, snapshot)));
+        } else if (!m870 && kar98 != null && ServerPlayNetworking.canSend(player, PortPayloads.Kar98MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.Kar98MotionPayload(new Kar98Motion(kar98, snapshot)));
-        } else if (motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
+        } else if (!m870 && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
         } else if (hasGun && gun.gunType().external()) {
             boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gun.gunType().packId)

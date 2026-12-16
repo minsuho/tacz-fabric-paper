@@ -84,7 +84,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
             }
         }
-        if (Kar98Action.GUN_ID.equals(packId)) {
+        if (Kar98Action.GUN_ID.equals(packId) || GunType.M870_ID.equals(packId)) {
             for (var clip : Clip.values()) {
                 var animation = animations.getAsJsonObject(clip.animation);
                 if (animation != null) {

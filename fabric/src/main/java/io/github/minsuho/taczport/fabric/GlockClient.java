@@ -19,6 +19,7 @@ import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.gun.M1014Reload;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.gun.Kar98Action;
+import io.github.minsuho.taczport.protocol.Kar98Motion;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -80,14 +81,10 @@ public final class GlockClient {
                 onPackState(context.client(), new PackGunState(M1014Reload.GUN_ID, state.snapshot()), null, false, state.motion());
             }
         });
-        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.Kar98MotionPayload.TYPE, (payload, context) -> {
-            var state = payload.state();
-            if (state != null && own != null && state.snapshot().equipment() == own.equipment() && context.client().player != null
-                    && GunModels.matchesPack(context.client().player.getMainHandItem(), Kar98Action.GUN_ID)) {
-                onPackState(context.client(), new PackGunState(Kar98Action.GUN_ID, state.snapshot()), null, false, null,
-                        state.clip().animation);
-            }
-        });
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.Kar98MotionPayload.TYPE,
+                (payload, context) -> onManualMotion(context.client(), Kar98Action.GUN_ID, payload.state()));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M870MotionPayload.TYPE,
+                (payload, context) -> onManualMotion(context.client(), GunType.M870_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackObserverShotPayload.TYPE, (payload, context) -> {
             var client = context.client();
             var shot = payload.shot();
@@ -252,6 +249,13 @@ public final class GlockClient {
             desiredAim = held;
             nextAim = ticks + 4;
             send(held ? Action.AIM : Action.LOWER);
+        }
+    }
+
+    private void onManualMotion(Minecraft client, String gun, Kar98Motion state) {
+        if (state != null && own != null && state.snapshot().equipment() == own.equipment() && client.player != null
+                && GunModels.matchesPack(client.player.getMainHandItem(), gun)) {
+            onPackState(client, new PackGunState(gun, state.snapshot()), null, false, null, state.clip().animation);
         }
     }
 

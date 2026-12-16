@@ -40,7 +40,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     public GlockState fire() {
-        if (gunType.kar98 != null) {
+        if (gunType.manualAction()) {
             return chambered ? withAmmo(magazine, false) : this;
         }
         if (total() == 0) {
@@ -53,8 +53,8 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         return withAmmo(Math.max(0, remaining - 1), remaining > 0);
     }
 
-    public GlockState cycleKar98() {
-        return gunType.kar98 != null && !chambered && magazine > 0
+    public GlockState cycleManual() {
+        return gunType.manualAction() && !chambered && magazine > 0
                 ? withAmmo(magazine - 1, true) : this;
     }
 

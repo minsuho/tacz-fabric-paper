@@ -27,15 +27,17 @@ public final class Kar98Action {
     private enum Phase { BOLT_FEED, BOLT_END, CLIP_FEED, INTRO, INSERT, NEXT_LOOP, RELOAD_END }
 
     private final Timing timing;
+    private final GunType.CycleTiming cycle;
     private Phase phase;
     private long due;
 
-    Kar98Action(Timing timing) {
+    Kar98Action(Timing timing, GunType.CycleTiming cycle) {
         this.timing = timing;
+        this.cycle = cycle;
     }
 
     void bolt(long tick) {
-        schedule(Phase.BOLT_FEED, tick + timing.boltFeed);
+        schedule(Phase.BOLT_FEED, tick + cycle.feed());
     }
 
     void reload(long tick, boolean useClip) {
@@ -64,7 +66,7 @@ public final class Kar98Action {
         }
         return switch (phase) {
             case BOLT_FEED -> {
-                schedule(Phase.BOLT_END, due + timing.boltEnd - timing.boltFeed);
+                schedule(Phase.BOLT_END, due + cycle.end() - cycle.feed());
                 yield Step.BOLT_FEED;
             }
             case CLIP_FEED -> {

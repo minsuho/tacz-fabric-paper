@@ -84,6 +84,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, PackObserverShot.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, M1014ReloadState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M870_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.GLOCK_MUZZLE_SHOT_CHANNEL);
@@ -122,7 +123,7 @@ final class GlockService implements Listener {
             if (gun == null) {
                 continue;
             }
-            var kar98Step = state.window.takeKar98Step(tick, gun,
+            var kar98Step = state.window.takeManualStep(tick, gun,
                     () -> items.reserve(player.getInventory(), gun.gunType().ammoType) > 0);
             if (kar98Step != null) {
                 stepKar98(player, state, gun, kar98Step);
@@ -204,7 +205,7 @@ final class GlockService implements Listener {
         switch (request.action()) {
             case FIRE, AUTO_FIRE -> {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
-                if (!repeat && window.startKar98Cycle(tick, gun)) {
+                if (!repeat && window.startManualCycle(tick, gun)) {
                     publishKar98(player, state, gun, Effect.NONE, Clip.BOLT);
                     return;
                 }
@@ -359,7 +360,7 @@ final class GlockService implements Listener {
     private void stepKar98(Player player, PlayerState state, GlockState gun, Kar98Action.Step step) {
         switch (step) {
             case BOLT_FEED -> {
-                var cycled = gun.cycleKar98();
+                var cycled = gun.cycleManual();
                 writeHeld(player, cycled);
                 publish(player, state, cycled, Effect.FED);
             }
@@ -424,9 +425,12 @@ final class GlockService implements Listener {
         // The observer uses the vanilla pose in these cases and cannot draw a gun-attached effect.
         Set<Player> localMuzzle = shot && player.getInventory().getItemInOffHand().isEmpty()
                 && !player.isGliding() && !player.isSwimming() && !player.isSleeping() ? new HashSet<>() : null;
-        if (kar98 != null && player.getListeningPluginChannels().contains(Kar98Motion.CHANNEL)) {
-            player.sendPluginMessage(plugin, Kar98Motion.CHANNEL, new Kar98Motion(kar98, own).encode());
-        } else if (motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {
+        boolean m870 = GunType.M870_ID.equals(gunType.packId);
+        String cycleChannel = m870 ? Kar98Motion.M870_CHANNEL : Kar98Motion.CHANNEL;
+        Clip ownerClip = m870 && motion != null ? Kar98Motion.fromSingleShell(motion, own.chambered()) : kar98;
+        if (ownerClip != null && player.getListeningPluginChannels().contains(cycleChannel)) {
+            player.sendPluginMessage(plugin, cycleChannel, new Kar98Motion(ownerClip, own).encode());
+        } else if (!m870 && motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {
             player.sendPluginMessage(plugin, M1014ReloadState.CHANNEL, new M1014ReloadState(motion, own).encode());
         } else if (gunType.external()) {
             boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gunType.packId)
