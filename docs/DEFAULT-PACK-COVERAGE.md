@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the AK-12 and AK-74M first-person magazine and reload pass following public main `9021676` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the AK-47 and G36K base-magazine pass following public main `b28d3a1` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 25 guns and 25 ammo types, including `tacz:ak12` and `tacz:ak74m`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 27 guns and 25 ammo types, including `tacz:ak47` and `tacz:g36k`.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring eighteen official guns, with a single shot verified for sixteen. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+Across runtime passes, both environments have verified crafting, equipping, loading and restoring twenty official guns, with a single shot verified for eighteen. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -80,11 +80,24 @@ Fabric uses the installed part ID to choose geometry and clips. If a selected br
 
 Paper 26.4 and Fabric 26.4 singleplayer exercised all 32 gun, tier, and reload combinations. Both passed cancellations before and after ammo transfer and slot switches. An isolated partial display pack confirmed the base mesh fallback for AK-12 and the base clip with the tier-3 AK-74M mesh. A client without the display pack still completed reloads at the saved 60-round limit. The existing SCAR tier-1 mesh and reload and the M16A1 reload were checked in both environments. The preceding Fabric client received the ordinary cancellation snapshot on the updated Paper server. The same Java 21 Paper JAR loaded on 1.21.4 and passed 12 AK PDC round trips. Physical input and fixed Forge runtime were outside this check.
 
+### AK-47 and G36K base magazines
+
+| Gun | Game crafting ingredients | Crafted ammo | Empty reload feed / finish | Tactical reload feed / finish |
+| --- | --- | --- | --- | --- |
+| AK-47 | 38 iron ingots, six lapis lazuli, ten logs | 35 `tacz:762x39` | 45 / 52 ticks | 31 / 40 ticks |
+| G36K | 64 iron ingots, 16 gold ingots, eight quartz | 45 `tacz:556x45` | 48 / 60 ticks | 36 / 47 ticks |
+
+A non-operator on Paper 26.4 and a survival player in Fabric 26.4 singleplayer crafted both guns and their ammo. Empty reload finished with 29 in the magazine and one chambered, leaving five in reserve for the AK-47 and 15 for the G36K. Canceling before feed or switching slots preserved the inventory. Canceling after feed preserved the two rounds already transferred. Both AUTO and SEMI approved one shot per short input, and resending an approved request caused no additional debit. Both modes restored on the original item IDs. The SEMI snapshot restored with 30 in each magazine plus one chambered, with two and 12 in reserve respectively. The isolated test harness used game input callbacks. Physical input and upstream gameplay remain open.
+
+Both fixed definitions use AUTO → SEMI and a 30-round base magazine. The table gives level-zero `tacz:xmag_reload_logic` timing on the port's 20-tick server clock. Each ammo recipe uses 15 copper ingots and three gunpowder, with a stack limit of 60. The AK-47 definition declares a built-in OEM stock option. Neither recipe result specifies an individual attachment. Extended magazine profiles, special attachments and other scripted behavior remain outside this pass.
+
+An older Fabric client retained ordinary shot approval with the new Paper server. The new mode label was unavailable in that client. A current Fabric client without local art kept the game state. Removing the Paper server pack disabled the two guns and preserved their full item data and reserves. Reinstalling the server pack restored use of both existing items.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 45 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 43 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -93,7 +106,7 @@ Paper 26.4 and Fabric 26.4 singleplayer exercised all 32 gun, tier, and reload c
 | `tacz:aa12` | Definition read | `tacz:gun/aa12` | Open bolt · Modes needed for new item: semi / auto |
 | `tacz:ai_awp` | Definition read | `tacz:gun/ai_awp` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · other script behavior remains open |
-| `tacz:ak47` | Definition read | `tacz:gun/ak47` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · 30-round base magazine · Extended magazines and OEM display remain open |
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
 | `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
@@ -104,7 +117,7 @@ Paper 26.4 and Fabric 26.4 singleplayer exercised all 32 gun, tier, and reload c
 | `tacz:deagle_golden` | Workbench entry | `tacz:gun/deagle_golden` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
 | `tacz:fn_fal` | Definition read | `tacz:gun/fn_fal` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:g36k` | Definition read | `tacz:gun/g36k` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · 30-round base magazine · Extended magazines and special attachments remain open |
 | `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hcar` | Definition read | `tacz:gun/hcar` | Modes needed for new item: auto / burst · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
@@ -180,12 +193,12 @@ Paper 26.4 and Fabric 26.4 singleplayer exercised all 32 gun, tier, and reload c
 | `tacz:50ae` | Game verified on both · 36 per craft | `tacz:ammo/50ae` | — |
 | `tacz:50bmg` | Craft and restore on both · 24 per craft | `tacz:ammo/50bmg` | Crafted ammo loaded into the M107 in both environments |
 | `tacz:545x39` | Craft, load and restore on both · 45 per craft | `tacz:ammo/545x39` | Shared by AK-12 and AK-74M · Stack limit 60 |
-| `tacz:556x45` | Craft, load and restore on both · 45 per craft | `tacz:ammo/556x45` | Used in M16A1 · Stack limit 60 |
+| `tacz:556x45` | Craft, load and restore on both · 45 per craft | `tacz:ammo/556x45` | Used in M16A1 and G36K · Stack limit 60 |
 | `tacz:57x28` | Crafted and used to reload P90 in both environments · 48 per craft | `tacz:ammo/57x28` | Stack limit 60 |
 | `tacz:58x42` | Craft, load and restore on both · 40 per craft | `tacz:ammo/58x42` | Used in QBZ-95 · Stack limit 60 |
 | `tacz:68x51fury` | Workbench entry · 40 per craft | `tacz:ammo/68x51fury` | No matching gun in the current workbench list |
 | `tacz:762x25` | Workbench entry · 45 per craft | `tacz:ammo/762x25` | No matching gun in the current workbench list |
-| `tacz:762x39` | Game verified on both · 35 per craft | `tacz:ammo/762x39` | — |
+| `tacz:762x39` | Craft, load and restore on both · 35 per craft | `tacz:ammo/762x39` | Used in AK-47 · Stack limit 60 |
 | `tacz:762x54` | Craft, load and restore on both · 60 per craft | `tacz:ammo/762x54` | Crafted ammo loaded into the SVD |
 | `tacz:792x57` | Craft, load and restore on both · 48 per craft | `tacz:ammo/792x57` | 36+12 into empty destination slots · Used in Kar98 |
 | `tacz:9mm` | Game verified on both · 50 per craft | `tacz:ammo/9mm` | — |

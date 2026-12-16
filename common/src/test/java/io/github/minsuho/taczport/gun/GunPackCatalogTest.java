@@ -484,6 +484,49 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void ak47AndG36kUseTheirOwnBaseMagazineProfiles() throws IOException {
+        put("sample", "data/tacz/index/ammo/762x39.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/index/ammo/556x45.json", "{\"stack_size\":60}");
+        var ids = List.of("ak47", "g36k", "unverified");
+        for (var id : ids) {
+            boolean ak47 = !id.equals("g36k");
+            put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
+            put("sample", "data/tacz/data/guns/" + id + ".json", """
+                    {"ammo":"tacz:%s","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                     "rpm":%d,"draw_time":%s,"script":"tacz:xmag_reload_logic","reload":{"type":"magazine","infinite":false},
+                     "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[40,50,60],
+                     "script_param":{"empty_feed":%s,"empty_cooldown":%s,"reload_feed":%s,"reload_cooldown":%s,
+                        "empty_xmag_1_feed":2.5,"empty_xmag_1_cooldown":2.85,"reload_xmag_1_feed":1.54,"reload_xmag_1_cooldown":2.29,
+                        "empty_xmag_2_feed":2.5,"empty_xmag_2_cooldown":2.85,"reload_xmag_2_feed":1.54,"reload_xmag_2_cooldown":2.29,
+                        "empty_xmag_3_feed":2.5,"empty_xmag_3_cooldown":2.85,"reload_xmag_3_feed":1.54,"reload_xmag_3_cooldown":2.29}}
+                    """.formatted(ak47 ? "762x39" : "556x45", ak47 ? 600 : 780, ak47 ? "0.35" : "0.6",
+                    ak47 ? "2.25" : "2.4", ak47 ? "2.6" : "2.97", ak47 ? "1.55" : "1.8", ak47 ? "2.0" : "2.33"));
+            put("sample", "data/tacz/recipes/gun/" + id + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(ak47 ? 38 : 64, id));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(List.of(GunType.AK47_ID, GunType.G36K_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).sorted().toList());
+        var ak47 = catalog.externalGun(GunType.AK47_ID);
+        var g36k = catalog.externalGun(GunType.G36K_ID);
+        assertSame(catalog.externalAmmo("tacz:762x39"), ak47.ammoType);
+        assertSame(AmmoType.NATO_556, g36k.ammoType);
+        assertEquals(List.of(45, 52, 31, 40), List.of(ak47.emptyFeed, ak47.emptyReady, ak47.tacticalFeed, ak47.tacticalReady));
+        assertEquals(List.of(48, 60, 36, 47), List.of(g36k.emptyFeed, g36k.emptyReady, g36k.tacticalFeed, g36k.tacticalReady));
+        for (var gun : List.of(ak47, g36k)) {
+            var item = gun.craftItem();
+            assertEquals(30, item.capacity());
+            assertEquals(FireMode.AUTO, item.fireMode());
+            assertEquals(FireMode.SEMI, item.selectFireMode().fireMode());
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_1));
+        }
+    }
+
+    @Test
     void rhino357UsesTheVerifiedOpenBoltProfileAndTimedInventoryFeed() throws IOException {
         String definition = """
                 {"ammo":"tacz:357mag","ammo_amount":6,"bolt":"open_bolt","fire_mode":["semi"],"rpm":200,

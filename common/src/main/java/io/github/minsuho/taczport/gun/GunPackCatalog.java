@@ -551,11 +551,16 @@ public final class GunPackCatalog {
             try {
                 var gun = gunData(id);
                 boolean p90 = GunType.P90_ID.equals(id);
-                boolean akBaseReload = GunType.AK12_ID.equals(id) || GunType.AK74M_ID.equals(id);
+                boolean scriptedMagazine = switch (id) {
+                    case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID -> true;
+                    default -> false;
+                };
                 boolean supportedProfile = switch (id) {
                     case GunType.AK12_ID, GunType.AK74M_ID ->
                             "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
-                    case GunType.AUG_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 30;
+                    case GunType.AK47_ID ->
+                            "tacz:762x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
+                    case GunType.G36K_ID, GunType.AUG_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 30;
                     case GunType.P90_ID -> "tacz:57x28".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 50;
                     case GunType.QBZ_95_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
@@ -563,7 +568,7 @@ public final class GunPackCatalog {
                     default -> false;
                 };
                 require(supportedProfile && !gun.has("charging"), "unsupported selector rules");
-                var timing = akBaseReload ? akBaseTiming(gun) : selectorReloadTiming(gun);
+                var timing = scriptedMagazine ? scriptedBaseMagazineTiming(gun) : selectorReloadTiming(gun);
                 GunType.BurstProfile burst = null;
                 if (definition.modes.contains(FireMode.BURST)) {
                     var data = object(gun, "burst_data");
@@ -585,10 +590,10 @@ public final class GunPackCatalog {
             }
         }
 
-        private static ExtendedMagazine.Timing akBaseTiming(JsonObject gun) {
+        private static ExtendedMagazine.Timing scriptedBaseMagazineTiming(JsonObject gun) {
             var reload = object(gun, "reload");
             require(!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite")),
-                    "unsupported AK infinite reload");
+                    "unsupported scripted magazine with infinite reload");
             var base = magazineTiming(gun, "");
             // The official script checks all tier parameters before it selects the default tier.
             for (int level = 1; level <= 3; level++) {
