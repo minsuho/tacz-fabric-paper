@@ -397,7 +397,7 @@ public final class GlockPackRender {
                     break;
                 }
             }
-            if (GunType.AUG_ID.equals(gunId) && loaded.model().displayScope() != null) {
+            if (gunId != null && loaded.model().displayScope() != null) {
                 return PackDisplayAssets.scope(gunId, loaded.model().displayScope(), loaded.model());
             }
         }

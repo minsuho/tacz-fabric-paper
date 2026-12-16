@@ -134,7 +134,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         int muzzleFlash = findBone(bones, "muzzle_flash");
         var idle = locator(bones, boneIndex(bones, "idle_view"));
         int iron = external ? findBone(bones, "iron_view") : boneIndex(bones, "iron_view");
-        String displayScope = GunType.AUG_ID.equals(packId) ? augDisplayScope(definition) : null;
+        String displayScope = displayScope(packId, definition);
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, idle,
@@ -143,15 +143,21 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of(),
                 scar ? ScarMagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
-                displayScope, displayScope == null ? Set.of() : branch(bones, "mount"));
+                displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of());
     }
 
-    private static String augDisplayScope(JsonObject definition) {
-        if (definition.get("builtin_attachments") instanceof JsonObject attachments
-                && attachments.get("scope") instanceof JsonObject scope
-                && scope.get("display_attachment") instanceof JsonPrimitive id && id.isString()
-                && OpticPackModel.AUG_DEFAULT_SCOPE.equals(id.getAsString())) {
-            return id.getAsString();
+    private static String displayScope(String gunId, JsonObject definition) {
+        String expected = switch (gunId) {
+            case GunType.AUG_ID -> OpticPackModel.AUG_DEFAULT_SCOPE;
+            case GunType.P90_ID -> OpticPackModel.P90_DEFAULT_SIGHT;
+            default -> null;
+        };
+        if (expected != null && definition.get("builtin_attachments") instanceof JsonObject attachments) {
+            var scope = attachments.get("scope");
+            var display = scope instanceof JsonObject options ? options.get("display_attachment") : scope;
+            if (display instanceof JsonPrimitive id && id.isString() && expected.equals(id.getAsString())) {
+                return expected;
+            }
         }
         return null;
     }

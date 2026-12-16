@@ -251,6 +251,7 @@ final class PackDisplayAssets {
                     case "guns" -> builtInGun(id) ? null : Kind.GUN;
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
+                            || OpticPackModel.P90_DEFAULT_SIGHT.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;

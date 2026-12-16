@@ -18,6 +18,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                       List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle, Aperture aperture,
                       GunPackModel.Part depthWindow) {
     static final String AUG_DEFAULT_SCOPE = "tacz:scope_aug_default";
+    static final String P90_DEFAULT_SIGHT = "tacz:sight_p90";
     private static final float AUG_RETICLE_WINDOW_FRACTION = .82f;
 
     static OpticPackModel read(Path directory, GunPackModel gun) throws IOException {
@@ -37,7 +38,10 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 || (!magnified && !display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
         }
-        if (aug && (!index.get("builtin_attachment").getAsBoolean() || display.get("show_mount").getAsBoolean())) {
+        if ((aug || P90_DEFAULT_SIGHT.equals(id)) && !index.get("builtin_attachment").getAsBoolean()) {
+            throw new IllegalArgumentException("Unexpected built-in optic " + id);
+        }
+        if (aug && display.get("show_mount").getAsBoolean()) {
             throw new IllegalArgumentException("Unexpected AUG built-in scope");
         }
         JsonObject geo = GunPackModel.json(GunPackModel.resource(root, "assets", display.get("model").getAsString(),
