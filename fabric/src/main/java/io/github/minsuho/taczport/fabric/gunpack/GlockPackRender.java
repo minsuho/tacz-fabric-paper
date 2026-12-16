@@ -1,9 +1,14 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.fabric.gunpack.PackDisplayAssets.Loaded;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
@@ -22,7 +27,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -57,6 +65,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class GlockPackRender {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
@@ -67,6 +76,19 @@ public final class GlockPackRender {
     private static final float MODEL_UNIT = 1f / 16f;
     private static final float ARM_LENGTH = 12f;
     private static final float RETICLE_AIM_PROGRESS = .85f;
+    private static final RenderType SCOPE_APERTURE_DEPTH = RenderType.create("scope_aperture_depth",
+            RenderSetup.nonOitBuilder(RenderPipeline.builder()
+                    .withLocation(Identifier.fromNamespaceAndPath("taczport", "pipeline/scope_aperture_depth"))
+                    .withVertexShader("core/position_color")
+                    .withFragmentShader("core/position_color")
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                    .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE))
+                    .withDepthStencilState(DepthStencilState.DEFAULT)
+                    .withCull(false)
+                    .build()).createRenderSetup());
     private static final Identifier MUZZLE_TEXTURE = Identifier.withDefaultNamespace("textures/particle/flame.png");
     private static final Identifier SPARK_TEXTURE = Identifier.withDefaultNamespace("textures/particle/spark_5.png");
     private static final float M4A1_OBSERVER_FLASH_SECONDS = .045f;
@@ -758,6 +780,22 @@ public final class GlockPackRender {
         poses.popPose();
     }
 
+    private static void drawAperture(OpticPackModel.Aperture aperture, PoseStack.Pose pose, VertexConsumer vertices) {
+        int sides = 64;
+        var center = aperture.center();
+        var edge = new Vector3f();
+        for (int i = 0; i < sides; i++) {
+            vertices.addVertex(pose, center.x, center.y, center.z).setColor(-1);
+            for (int j = i; j <= i + 1; j++) {
+                double angle = j * (Math.PI * 2 / sides);
+                edge.set(center).fma(.994f * (float) Math.cos(angle), aperture.x())
+                        .fma(.994f * (float) Math.sin(angle), aperture.y());
+                vertices.addVertex(pose, edge.x, edge.y, edge.z).setColor(-1);
+            }
+            vertices.addVertex(pose, edge.x, edge.y, edge.z).setColor(-1);
+        }
+    }
+
     private static float elapsed(long now, long start) {
         return (now - start) / 1_000_000_000f;
     }
@@ -798,9 +836,26 @@ public final class GlockPackRender {
             poses.pushPose();
             poses.mulPose(transforms[sight.mount()]);
             poses.translate(mount.x, mount.y, mount.z);
+            var aperture = throughSight ? sight.aperture() : null;
+            if (aperture != null) {
+                // The world color has already been drawn. Only foreground hand geometry behind the lens
+                // should fail the depth test, using the same projection and animated mount as the reticle.
+                poses.pushPose();
+                poses.last().pose().scaleLocal(.28f);
+                collector.order(-1).submitCustomGeometry(poses, SCOPE_APERTURE_DEPTH,
+                        (pose, vertices) -> drawAperture(aperture, pose, vertices));
+                poses.popPose();
+            }
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.optic.textureId()),
                     (pose, vertices) -> attachmentMesh(body, sight.width(), sight.height(), pose, vertices, light, overlay, mirrored));
             if (throughSight) {
+                if (aperture != null) {
+                    collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
+                            (pose, vertices) -> attachmentMesh(List.of(aperture.surround()), sight.width(), sight.height(),
+                                    pose, vertices, 0xF000F0, overlay, mirrored));
+                    // Project the sight lines at their existing size, ahead of the depth mask.
+                    poses.last().pose().scaleLocal(.26f);
+                }
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
                         (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(), pose, vertices, 0xF000F0, overlay, mirrored));
             }

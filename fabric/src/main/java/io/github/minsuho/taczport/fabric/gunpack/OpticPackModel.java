@@ -15,7 +15,7 @@ import java.util.Set;
 
 record OpticPackModel(Path texture, int width, int height, float zoom, float modelFov, int mount,
                       GunPackModel.Locator sightView, List<GunPackModel.Part> body,
-                      List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle) {
+                      List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle, Aperture aperture) {
     static OpticPackModel read(Path directory, GunPackModel gun) throws IOException {
         return read(directory.toRealPath(), gun, GunType.M4A1_OPTIC_ID);
     }
@@ -26,7 +26,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         JsonObject display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/attachments/", ".json"));
         boolean contender = GunPackCatalog.CONTENDER_ID.equals(id);
-        boolean magnified = contender || GunPackCatalog.KAR98_SCOPE_ID.equals(id);
+        boolean mauser = GunPackCatalog.KAR98_SCOPE_ID.equals(id);
+        boolean magnified = contender || mauser;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
                 || (!magnified && !display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
@@ -55,6 +56,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var body = new ArrayList<GunPackModel.Part>();
         var aimBody = new ArrayList<GunPackModel.Part>();
         var reticle = new ArrayList<GunPackModel.Part>();
+        Aperture aperture = null;
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             if (bone.quads().isEmpty()) {
@@ -72,6 +74,30 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 }
             } else if (!contender || i == centerMark) {
                 // The rest of the Contender's division branch is intended for the original stencil pass.
+                if (mauser && i == reticleRoot) {
+                    // The division bone contains the view-window texture, its black surround and the sight lines.
+                    var window = part.quads().stream().filter(quad ->
+                            quad.u2() - quad.u() > width / 2f && quad.v2() - quad.v() > height / 2f
+                    ).findFirst().orElse(null);
+                    if (window != null) {
+                        Matrix4f transform = part.transform();
+                        var a = transform.transformPosition(new Vector3f(window.a()));
+                        var b = transform.transformPosition(new Vector3f(window.b()));
+                        var c = transform.transformPosition(new Vector3f(window.c()));
+                        var d = transform.transformPosition(new Vector3f(window.d()));
+                        // The black surround uses the same atlas row as the window's opaque swatch.
+                        var surround = part.quads().stream()
+                                .filter(quad -> quad == window || Math.min(quad.u(), quad.u2()) == 68f
+                                        && Math.min(quad.v(), quad.v2()) == 0f).toList();
+                        var lines = part.quads().stream().filter(quad -> !surround.contains(quad)).toList();
+                        if (!lines.isEmpty() && surround.size() > 1) {
+                            aperture = new Aperture(new Vector3f(a).lerp(c, .5f),
+                                    b.sub(a).mul(.5f), d.sub(a).mul(.5f),
+                                    new GunPackModel.Part(surround, transform));
+                            part = new GunPackModel.Part(lines, transform);
+                        }
+                    }
+                }
                 reticle.add(part);
             }
         }
@@ -81,7 +107,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
         var exterior = List.copyOf(body);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
-                magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle));
+                magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture);
     }
 
+    record Aperture(Vector3f center, Vector3f x, Vector3f y, GunPackModel.Part surround) {}
 }
