@@ -8,6 +8,8 @@
 
 제작대 목록은 기본 게임 판정에 들어오는 품목을 말한다. 목록에 있더라도 공식 스크립트·부착 효과·탄도·조작 전체는 별도 검증 대상이다. `gun/…`과 `ammo/…` 경로는 팩의 `data/tacz/recipes/` 아래에 있다.
 
+공개 main `4a451b7` 이후 SCAR Mk20의 부착물 검증을 공식 일반 탄창 1~3단계로 확장했다. 기본·1·2·3단계의 탄창 한도는 각각 10·12·15·20개이고 약실은 별도다.
+
 ## 다음 차단 항목
 
 - 개조 및 기본 부착물. 범용 `stock`과 추가 조준경 정의, 어댑터, Contender의 원작 스텐실·별도 렌즈 합성을 확인한다. 건팩 조준경 개조는 이번에 검증한 EXP3와 Contender 두 품목을 지원한다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
@@ -73,7 +75,7 @@
 | `tacz:rpk` | 정의만 인식 | `tacz:gun/rpk` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | 정의만 인식 | `tacz:gun/scar_h` | 신규 품목의 모드 지원 semi / auto · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | 정의만 인식 | `tacz:gun/scar_l` | 신규 품목의 모드 지원 auto / burst / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` · EXP3 호환·회수 확인 · SCAR Mk20 1단계 확장 탄창의 제작·교환·장전·복원 확인 · 상위 단계와 전용 3D 모델·애니메이션 미지원 |
+| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` · EXP3 호환·회수 확인 · SCAR Mk20 1~3단계 확장 탄창의 제작·교환·장전·복원 확인 · 전용 3D 모델·애니메이션은 후속 |
 | `tacz:sks_tactical` | 양 환경 실게임 | `tacz:gun/sks_tactical` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | 정의만 인식 | `tacz:gun/spas_12` | 수동 작동 · 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | 정의만 인식 | `tacz:gun/spr15hb` | 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:xmag_reload_logic` |

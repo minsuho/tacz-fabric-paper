@@ -133,8 +133,9 @@ final class GlockSingleplayerItems {
         var least = tag.getLong("id_least");
         ExtendedMagazine extension = null;
         if (root.contains(MAGAZINE_ID) || root.contains(MAGAZINE_ITEM) || root.contains(MAGAZINE_CAPACITY)) {
-            extension = catalog.extendedMagazine(gunType);
-            if (extension == null || !ExtendedMagazine.ITEM_ID.equals(root.getStringOr(MAGAZINE_ID, ""))
+            var part = ExtendedMagazine.Part.fromId(root.getStringOr(MAGAZINE_ID, ""));
+            extension = catalog.extendedMagazine(gunType, part);
+            if (extension == null
                     || root.getIntOr(MAGAZINE_CAPACITY, 0) != extension.capacity()
                     || !(root.get(MAGAZINE_ITEM) instanceof CompoundTag)) {
                 return null;
@@ -261,26 +262,33 @@ final class GlockSingleplayerItems {
         return true;
     }
 
-    static ItemStack magazineItem() {
+    static ItemStack magazineItem(ExtendedMagazine.Part part) {
         var item = new ItemStack(Items.NETHER_BRICK);
-        item.set(DataComponents.CUSTOM_NAME, Component.literal(ExtendedMagazine.NAME));
+        item.set(DataComponents.CUSTOM_NAME, Component.literal(part.displayName));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
-        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, ExtendedMagazine.ITEM_ID));
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, part.id));
         return item;
     }
 
-    static boolean isMagazine(ItemStack item) {
-        return isAttachment(item, Items.NETHER_BRICK, ExtendedMagazine.ITEM_ID);
+    static ExtendedMagazine.Part magazinePart(ItemStack item) {
+        if (!item.is(Items.NETHER_BRICK) || item.getCount() != 1) {
+            return null;
+        }
+        var data = item.get(DataComponents.CUSTOM_DATA);
+        return data == null ? null : ExtendedMagazine.Part.fromId(data.copyTag().getStringOr(ATTACHMENT, ""));
     }
 
-    static ItemStack installedMagazine(ServerPlayer player, ItemStack held) {
+    static ItemStack installedMagazine(ServerPlayer player, ItemStack held, ExtendedMagazine installed) {
+        if (installed == null) {
+            return ItemStack.EMPTY;
+        }
         var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         var saved = data.get(MAGAZINE_ITEM);
         if (saved == null) {
             return ItemStack.EMPTY;
         }
         return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
-                .result().filter(GlockSingleplayerItems::isMagazine).orElse(ItemStack.EMPTY);
+                .result().filter(part -> magazinePart(part) == installed.part()).orElse(ItemStack.EMPTY);
     }
 
     private static void writeMagazine(ItemStack held, ExtendedMagazine extension, Tag payload) {
@@ -290,7 +298,7 @@ final class GlockSingleplayerItems {
                 data.remove(MAGAZINE_CAPACITY);
                 data.remove(MAGAZINE_ITEM);
             } else {
-                data.putString(MAGAZINE_ID, ExtendedMagazine.ITEM_ID);
+                data.putString(MAGAZINE_ID, extension.part().id);
                 data.putInt(MAGAZINE_CAPACITY, extension.capacity());
                 data.put(MAGAZINE_ITEM, payload);
             }
@@ -300,7 +308,7 @@ final class GlockSingleplayerItems {
     static String exchangeMagazine(ServerPlayer player, GlockState gun, ExtendedMagazine offered, int slot) {
         var inventory = player.getInventory();
         var held = player.getMainHandItem();
-        var previous = installedMagazine(player, held);
+        var previous = installedMagazine(player, held, gun.extendedMagazine());
         if (gun.extendedMagazine() != null && previous.isEmpty()) {
             return RefitSession.MAGAZINE_INVALID;
         }

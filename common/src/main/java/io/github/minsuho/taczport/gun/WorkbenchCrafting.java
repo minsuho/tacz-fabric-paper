@@ -14,7 +14,9 @@ public enum WorkbenchCrafting {
             List.of(new Requirement(IRON, 8), new Requirement(LEATHER, 5))),
     HK416D_STOCK(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.HK_SLIM_LINE.itemName, 1,
             List.of(new Requirement(IRON, 16), new Requirement(LEATHER, 5))),
-    EXTENDED_MAG_1(EXP3.recipeId, EXP3.benchFallback, EXP3.title, ExtendedMagazine.NAME, 1, List.of()),
+    EXTENDED_MAG_1(EXP3, ExtendedMagazine.Part.LEVEL_1),
+    EXTENDED_MAG_2(EXP3, ExtendedMagazine.Part.LEVEL_2),
+    EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.LEVEL_3),
     AMMO_556(AmmoType.NATO_556, "5.56×45 예비탄", 45,
             List.of(new Requirement(COPPER, 15), new Requirement(GUNPOWDER, 3))),
     AMMO_9MM(AmmoType.NINE_MM, "9mm 예비탄", 50,
@@ -46,6 +48,10 @@ public enum WorkbenchCrafting {
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
                       List<Requirement> materials) {
         this(recipeId, benchFallback, title, resultName, resultCount, materials, null, null);
+    }
+
+    WorkbenchCrafting(WorkbenchCrafting bench, ExtendedMagazine.Part part) {
+        this(bench.recipeId, bench.benchFallback, bench.title, part.displayName, 1, List.of());
     }
 
     WorkbenchCrafting(GunType gunType, List<Requirement> materials) {
@@ -84,16 +90,25 @@ public enum WorkbenchCrafting {
     }
 
     static WorkbenchCrafting forPackResult(String kind, String id) {
-        if (kind.equals("attachment") && ExtendedMagazine.ITEM_ID.equals(id)) {
-            return EXTENDED_MAG_1;
-        }
         for (var entry : values()) {
+            if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
+                return entry;
+            }
             if (kind.equals("gun") && entry.gunType != null && entry.gunType.packId.equals(id)
                     || kind.equals("ammo") && entry.ammoType != null && entry.ammoType.packId.equals(id)) {
                 return entry;
             }
         }
         return null;
+    }
+
+    public ExtendedMagazine.Part magazinePart() {
+        return switch (this) {
+            case EXTENDED_MAG_1 -> ExtendedMagazine.Part.LEVEL_1;
+            case EXTENDED_MAG_2 -> ExtendedMagazine.Part.LEVEL_2;
+            case EXTENDED_MAG_3 -> ExtendedMagazine.Part.LEVEL_3;
+            default -> null;
+        };
     }
 
     public Recipe defaultRecipe() {
@@ -113,7 +128,7 @@ public enum WorkbenchCrafting {
             case EXP3 -> M4A1_STOCK;
             case M4A1_STOCK -> HK416D_STOCK;
             case HK416D_STOCK -> EXP3;
-            case EXTENDED_MAG_1 -> EXP3;
+            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3 -> EXP3;
         };
     }
 

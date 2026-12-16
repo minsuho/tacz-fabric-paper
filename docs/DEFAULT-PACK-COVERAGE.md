@@ -8,6 +8,8 @@ The official JAR was compared by full ID with the product’s `GunPackCatalog` a
 
 Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
 
+The SCAR Mk20 attachment checks after public main `4a451b7` cover all three standard magazine tiers. Base and tier 1–3 magazine limits are 10, 12, 15, and 20 rounds, with the chamber counted separately.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. The Contender still needs the upstream stencil and separate lens composition. This pass verifies refit for EXP3 and Contender. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
@@ -73,7 +75,7 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 | `tacz:rpk` | Definition read | `tacz:gun/rpk` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | Definition read | `tacz:gun/scar_h` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | Definition read | `tacz:gun/scar_l` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1 magazine craft, exchange, reload and restore verified · Higher levels and dedicated 3D model/animation remain open |
+| `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · Dedicated 3D models and animations remain open |
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | Definition read | `tacz:gun/spr15hb` | Modes needed for new item: semi / burst · Upstream script `tacz:xmag_reload_logic` |

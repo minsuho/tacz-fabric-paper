@@ -217,7 +217,7 @@ final class FabricWorkbench extends HopperMenu {
             case EXP3 -> GlockSingleplayerItems.optic();
             case M4A1_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.HK_SLIM_LINE);
-            case EXTENDED_MAG_1 -> GlockSingleplayerItems.magazineItem();
+            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3 -> GlockSingleplayerItems.magazineItem(product.builtIn().magazinePart());
             default -> throw new IllegalArgumentException("Missing workbench result");
         };
     }

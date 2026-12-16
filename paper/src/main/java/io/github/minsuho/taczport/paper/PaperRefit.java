@@ -100,8 +100,8 @@ final class PaperRefit implements Listener {
         meta.setCustomModelDataComponent(model);
         optic.setItemMeta(meta);
         holder.inventory.setItem(RefitSession.OPTIC_SLOT, optic);
-        if (catalog.extendedMagazine(gun.gunType()) != null) {
-            var part = gun.extendedMagazine() == null ? null : items.installedMagazine(held);
+        if (catalog.hasMagazineSlot(gun.gunType())) {
+            var part = items.installedMagazine(held, gun.extendedMagazine());
             if (part == null) {
                 part = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE,
                         Component.text(gun.extendedMagazine() == null ? "인벤토리에서 확장 탄창을 클릭하세요" : RefitSession.MAGAZINE_INVALID));
@@ -150,9 +150,10 @@ final class PaperRefit implements Listener {
         int clicked = request.slot();
         int sourceSlot = clicked < view.getTopInventory().getSize() ? -1 : view.convertSlot(clicked);
         boolean detachMagazine = clicked == RefitSession.MAGAZINE_SLOT;
-        if (detachMagazine || (sourceSlot >= 0 && sourceSlot < 36 && items.isMagazine(inventory.getItem(sourceSlot)))) {
-            var profile = catalog.extendedMagazine(gun.gunType());
-            if (profile == null || (detachMagazine && gun.extendedMagazine() == null)) {
+        var offered = sourceSlot >= 0 && sourceSlot < 36 ? items.magazinePart(inventory.getItem(sourceSlot)) : null;
+        if (detachMagazine || offered != null) {
+            var profile = detachMagazine ? gun.extendedMagazine() : catalog.extendedMagazine(gun.gunType(), offered);
+            if (profile == null) {
                 return;
             }
             String error = glock.magazineExchangeBlocked(player, gun.id()) ? RefitSession.MAGAZINE_RELOADING

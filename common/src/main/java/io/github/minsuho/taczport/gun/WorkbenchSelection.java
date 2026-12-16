@@ -32,8 +32,12 @@ public final class WorkbenchSelection {
             products.add(catalog.product(current));
             current = current.nextRecipe(available);
         }
-        if (bench == WorkbenchCrafting.EXP3 && catalog.hasMagazineRecipe()) {
-            products.add(catalog.product(WorkbenchCrafting.EXTENDED_MAG_1));
+        if (bench == WorkbenchCrafting.EXP3) {
+            for (var entry : WorkbenchCrafting.values()) {
+                if (entry.magazinePart() != null && catalog.hasPackRecipe(entry)) {
+                    products.add(catalog.product(entry));
+                }
+            }
         }
         if (supportsExternal && (bench.gunType != null || bench.ammoType != null)) {
             for (var entry : catalog.externalRecipes()) {
@@ -67,8 +71,9 @@ public final class WorkbenchSelection {
         if (product.builtIn() == WorkbenchCrafting.HK416D_STOCK) {
             return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunType.HK416D_STOCK_ID);
         }
-        if (product.builtIn() == WorkbenchCrafting.EXTENDED_MAG_1) {
-            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + ExtendedMagazine.ITEM_ID);
+        var magazine = product.builtIn() == null ? null : product.builtIn().magazinePart();
+        if (magazine != null) {
+            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + magazine.id);
         }
         return product.ammo() == null ? List.of(craft, select)
                 : List.of(craft, select, AMMO_PREVIEW_MARKER + product.ammo().packId);

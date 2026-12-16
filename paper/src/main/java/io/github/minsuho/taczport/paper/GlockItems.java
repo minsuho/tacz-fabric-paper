@@ -111,9 +111,12 @@ final class GlockItems {
         }
         ExtendedMagazine extension = null;
         if (saved.has(MAGAZINE_ID) || saved.has(MAGAZINE_ITEM) || saved.has(MAGAZINE_CAPACITY)) {
-            extension = catalog.extendedMagazine(gunType);
-            if (extension == null || !saved.has(MAGAZINE_ID, PersistentDataType.STRING)
-                    || !ExtendedMagazine.ITEM_ID.equals(saved.get(MAGAZINE_ID, PersistentDataType.STRING))
+            if (!saved.has(MAGAZINE_ID, PersistentDataType.STRING)) {
+                return null;
+            }
+            var part = ExtendedMagazine.Part.fromId(saved.get(MAGAZINE_ID, PersistentDataType.STRING));
+            extension = catalog.extendedMagazine(gunType, part);
+            if (extension == null
                     || !saved.has(MAGAZINE_CAPACITY, PersistentDataType.INTEGER)
                     || saved.getOrDefault(MAGAZINE_CAPACITY, PersistentDataType.INTEGER, 0) != extension.capacity()
                     || !saved.has(MAGAZINE_ITEM, PersistentDataType.BYTE_ARRAY)) {
@@ -239,23 +242,31 @@ final class GlockItems {
         }
     }
 
-    ItemStack magazineItem() {
+    ItemStack magazineItem(ExtendedMagazine.Part part) {
         var item = new ItemStack(Material.NETHER_BRICK);
         var meta = item.getItemMeta();
-        meta.displayName(Component.text(ExtendedMagazine.NAME));
+        meta.displayName(Component.text(part.displayName));
         meta.setMaxStackSize(1);
-        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, ExtendedMagazine.ITEM_ID);
+        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, part.id);
         item.setItemMeta(meta);
         return item;
     }
 
-    boolean isMagazine(ItemStack item) {
-        return isAttachment(item, Material.NETHER_BRICK, ExtendedMagazine.ITEM_ID);
+    ExtendedMagazine.Part magazinePart(ItemStack item) {
+        if (item == null || item.getType() != Material.NETHER_BRICK || item.getAmount() != 1) {
+            return null;
+        }
+        var data = item.getPersistentDataContainer();
+        return data.has(ATTACHMENT, PersistentDataType.STRING)
+                ? ExtendedMagazine.Part.fromId(data.get(ATTACHMENT, PersistentDataType.STRING)) : null;
     }
 
-    ItemStack installedMagazine(ItemStack held) {
+    ItemStack installedMagazine(ItemStack held, ExtendedMagazine installed) {
+        if (installed == null) {
+            return null;
+        }
         var part = readAttachment(held, MAGAZINE_ITEM);
-        return isMagazine(part) ? part : null;
+        return magazinePart(part) == installed.part() ? part : null;
     }
 
     private static void writeMagazine(ItemStack held, ExtendedMagazine extension, byte[] payload) {
@@ -266,7 +277,7 @@ final class GlockItems {
             data.remove(MAGAZINE_CAPACITY);
             data.remove(MAGAZINE_ITEM);
         } else {
-            data.set(MAGAZINE_ID, PersistentDataType.STRING, ExtendedMagazine.ITEM_ID);
+            data.set(MAGAZINE_ID, PersistentDataType.STRING, extension.part().id);
             data.set(MAGAZINE_CAPACITY, PersistentDataType.INTEGER, extension.capacity());
             data.set(MAGAZINE_ITEM, PersistentDataType.BYTE_ARRAY, payload);
         }
@@ -276,7 +287,7 @@ final class GlockItems {
     String exchangeMagazine(Player player, GlockState gun, ExtendedMagazine offered, int slot) {
         var inventory = player.getInventory();
         var held = inventory.getItemInMainHand();
-        var previous = installedMagazine(held);
+        var previous = installedMagazine(held, gun.extendedMagazine());
         if (gun.extendedMagazine() != null && previous == null) {
             return RefitSession.MAGAZINE_INVALID;
         }

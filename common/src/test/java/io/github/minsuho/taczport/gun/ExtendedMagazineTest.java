@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ExtendedMagazineTest {
     private final GunType scar = GunType.external(ExtendedMagazine.GUN_ID, AmmoType.external("tacz:308", 48), 10, 250);
-    private final ExtendedMagazine extension = new ExtendedMagazine(12, new ExtendedMagazine.Timing(26, 44, 43, 52));
+    private final ExtendedMagazine extension = new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_1, 12, new ExtendedMagazine.Timing(26, 44, 43, 52));
 
     @Test
     void capacityAndChamberAreIndependentAcrossGameReloadAndExchange() {
@@ -38,17 +38,28 @@ class ExtendedMagazineTest {
 
     @Test
     void pendingFeedAndRecoveryBothBlockAChange() {
+        verifyReloadTiming(extension, 43, 52, 26, 44);
+        verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_2, 15,
+                new ExtendedMagazine.Timing(28, 46, 45, 57)), 45, 57, 28, 46);
+        verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.Part.LEVEL_3, 20,
+                new ExtendedMagazine.Timing(34, 50, 49, 59)), 49, 59, 34, 50);
+    }
+
+    private void verifyReloadTiming(ExtendedMagazine magazine, int emptyFeed, int emptyReady, int tacticalFeed, int tacticalReady) {
         var window = new GlockActionWindow(0, scar);
-        window.beginReload(10, true, extension);
-        assertFalse(window.takeFeed(52));
-        assertTrue(window.blocksMagazineExchange(53));
-        assertTrue(window.takeFeed(53));
-        assertTrue(window.blocksMagazineExchange(61));
-        assertFalse(window.blocksMagazineExchange(62));
-        window.beginReload(80, false, extension);
-        assertFalse(window.takeFeed(105));
-        assertTrue(window.takeFeed(106));
-        assertTrue(window.blocksMagazineExchange(123));
-        assertFalse(window.blocksMagazineExchange(124));
+        long emptyStart = 10;
+        window.beginReload(emptyStart, true, magazine);
+        assertFalse(window.takeFeed(emptyStart + emptyFeed - 1));
+        assertTrue(window.blocksMagazineExchange(emptyStart + emptyFeed));
+        assertTrue(window.takeFeed(emptyStart + emptyFeed));
+        assertTrue(window.blocksMagazineExchange(emptyStart + emptyReady - 1));
+        assertFalse(window.blocksMagazineExchange(emptyStart + emptyReady));
+
+        long tacticalStart = 80;
+        window.beginReload(tacticalStart, false, magazine);
+        assertFalse(window.takeFeed(tacticalStart + tacticalFeed - 1));
+        assertTrue(window.takeFeed(tacticalStart + tacticalFeed));
+        assertTrue(window.blocksMagazineExchange(tacticalStart + tacticalReady - 1));
+        assertFalse(window.blocksMagazineExchange(tacticalStart + tacticalReady));
     }
 }

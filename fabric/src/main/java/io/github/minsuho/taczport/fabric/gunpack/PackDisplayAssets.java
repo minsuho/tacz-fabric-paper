@@ -232,7 +232,7 @@ final class PackDisplayAssets {
                 Kind category = switch (kind) {
                     case "guns" -> builtInGun(id) ? null : Kind.GUN;
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
-                    case "attachments" -> GunPackCatalog.supportedScope(id) || ExtendedMagazine.ITEM_ID.equals(id)
+                    case "attachments" -> GunPackCatalog.supportedScope(id) || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;
                 };
@@ -284,7 +284,7 @@ final class PackDisplayAssets {
         GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display) : null;
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
-        int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.ITEM_ID.equals(asset.entry.id) ? 32 : 64;
+        int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.Part.fromId(asset.entry.id) != null ? 32 : 64;
         return new Decoded(model, null, readImage(texture, model == null ? base : model.textureWidth(),
                 model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
     }

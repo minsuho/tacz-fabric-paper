@@ -60,7 +60,7 @@ public final class RefitSession {
 
     public static boolean supports(GlockState gun, GunPackCatalog catalog) {
         return gun != null && (RifleStock.supportedPart(gun.gunType()) != null || catalog.hasScopeSlot(gun.gunType())
-                || catalog.extendedMagazine(gun.gunType()) != null);
+                || catalog.hasMagazineSlot(gun.gunType()));
     }
 
     public UUID token() {

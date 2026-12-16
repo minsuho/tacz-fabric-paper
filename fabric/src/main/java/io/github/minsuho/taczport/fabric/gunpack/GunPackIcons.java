@@ -95,11 +95,15 @@ public final class GunPackIcons {
             }
         }
         if (stack.is(Items.NETHER_BRICK) && stack.getCount() == 1) {
-            var preview = previewData(stack, screen, WorkbenchCrafting.EXP3);
-            if (ExtendedMagazine.ITEM_ID.equals(storedAttachment(stack))
-                    || (preview != null && (WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + ExtendedMagazine.ITEM_ID)
-                        .equals(preview.getString(2)))) {
-                return PackDisplayAssets.scopeIcon(ExtendedMagazine.ITEM_ID);
+            var part = ExtendedMagazine.Part.fromId(storedAttachment(stack));
+            if (part == null) {
+                var preview = previewData(stack, screen, WorkbenchCrafting.EXP3);
+                if (preview != null) {
+                    part = ExtendedMagazine.Part.fromId(idFromMarker(preview.getString(2), WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER));
+                }
+            }
+            if (part != null) {
+                return PackDisplayAssets.scopeIcon(part.id);
             }
         }
         if (TEXTURES.isEmpty()) {

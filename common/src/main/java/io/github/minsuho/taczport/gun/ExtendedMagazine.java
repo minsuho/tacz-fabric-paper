@@ -1,12 +1,35 @@
 package io.github.minsuho.taczport.gun;
 
-/** The first supported fixed-pack magazine profile and its game inventory settlement. */
-public record ExtendedMagazine(int capacity, Timing timing) {
+/** A supported fixed-pack magazine profile and its game inventory settlement. */
+public record ExtendedMagazine(Part part, int capacity, Timing timing) {
     public static final String GUN_ID = "tacz:scar_mk20";
-    public static final String ITEM_ID = "tacz:extended_mag_1";
     public static final int BASE_CAPACITY = 10;
-    public static final String NAME = "확장 탄창 1";
     public static final String CAPACITY_MARKER = "taczport:mag_capacity/";
+
+    public enum Part {
+        LEVEL_1(1, "tacz:extended_mag_1"),
+        LEVEL_2(2, "tacz:extended_mag_2"),
+        LEVEL_3(3, "tacz:extended_mag_3");
+
+        public final int level;
+        public final String id;
+        public final String displayName;
+
+        Part(int level, String id) {
+            this.level = level;
+            this.id = id;
+            this.displayName = "확장 탄창 " + level;
+        }
+
+        public static Part fromId(String id) {
+            return switch (id) {
+                case "tacz:extended_mag_1" -> LEVEL_1;
+                case "tacz:extended_mag_2" -> LEVEL_2;
+                case "tacz:extended_mag_3" -> LEVEL_3;
+                case null, default -> null;
+            };
+        }
+    }
 
     public record Timing(int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady) {
         public Timing {

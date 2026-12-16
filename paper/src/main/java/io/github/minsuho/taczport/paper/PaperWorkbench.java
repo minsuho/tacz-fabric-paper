@@ -380,7 +380,7 @@ final class PaperWorkbench implements Listener {
             case EXP3 -> guns.optic();
             case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
-            case EXTENDED_MAG_1 -> guns.magazineItem();
+            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3 -> guns.magazineItem(product.builtIn().magazinePart());
             default -> throw new IllegalArgumentException("Missing workbench result");
         };
     }
