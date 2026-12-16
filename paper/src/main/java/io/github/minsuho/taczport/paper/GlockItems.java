@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
@@ -25,6 +26,9 @@ final class GlockItems {
     private static final int MAX_ATTACHMENT_BYTES = 65536;
     private static final NamespacedKey STATE = key("glock_state");
     private static final NamespacedKey AMMO = key("glock_ammo");
+    private static final NamespacedKey PACK_GUN = key("pack_gun");
+    private static final NamespacedKey PACK_RULES = key("pack_rules");
+    private static final NamespacedKey PACK_AMMO = key("pack_ammo");
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
     private static final NamespacedKey HK416D_FIRE_MODE = key("hk416d_fire_mode");
     private static final NamespacedKey B93R_FIRE_MODE = key("b93r_fire_mode");
@@ -39,7 +43,8 @@ final class GlockItems {
     ItemStack create(GlockState state) {
         ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(state.gunType().displayName + " (개발용 임시 모델)"));
+        meta.displayName(Component.text(state.gunType().displayName
+                + (state.gunType().external() ? "" : " (개발용 임시 모델)")));
         meta.setItemModel(NamespacedKey.fromString(state.gunType().itemModelId()));
         if (state.gunType().usesModelMarker()) {
             var model = meta.getCustomModelDataComponent();
@@ -66,7 +71,15 @@ final class GlockItems {
         return item.getPersistentDataContainer().has(STATE);
     }
 
+    String packGunId(ItemStack item) {
+        return item.getPersistentDataContainer().get(PACK_GUN, PersistentDataType.STRING);
+    }
+
     GlockState read(ItemStack item) {
+        return read(item, GunPackCatalog.empty());
+    }
+
+    GlockState read(ItemStack item, GunPackCatalog catalog) {
         if (item.getType() != Material.PAPER || item.getAmount() != 1
                 || !item.getPersistentDataContainer().has(STATE, PersistentDataType.BYTE_ARRAY)) {
             return null;
@@ -76,7 +89,10 @@ final class GlockItems {
             return null;
         }
         ByteBuffer data = ByteBuffer.wrap(raw);
-        GunType gunType = GunType.fromStorageTag(data.get());
+        int tag = data.get();
+        var saved = item.getPersistentDataContainer();
+        GunType gunType = tag == 0 ? catalog.resolveGun(packGunId(item), saved.get(PACK_RULES, PersistentDataType.STRING))
+                : saved.has(PACK_GUN) ? null : GunType.fromStorageTag(tag);
         UUID id = new UUID(data.getLong(), data.getLong());
         int magazine = Byte.toUnsignedInt(data.get());
         byte chamber = data.get();
@@ -105,6 +121,10 @@ final class GlockItems {
         meta.getPersistentDataContainer().set(STATE, PersistentDataType.BYTE_ARRAY, ByteBuffer.allocate(STATE_BYTES)
                 .put((byte) state.gunType().storageTag).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits())
                 .put((byte) state.magazine()).put((byte) (state.chambered() ? 1 : 0)).array());
+        if (state.gunType().external()) {
+            meta.getPersistentDataContainer().set(PACK_GUN, PersistentDataType.STRING, state.gunType().packId);
+            meta.getPersistentDataContainer().set(PACK_RULES, PersistentDataType.STRING, state.gunType().packRules);
+        }
         if (state.gunType().hasFireSelector()) {
             NamespacedKey modeKey = modeKey(state.gunType());
             meta.getPersistentDataContainer().set(modeKey, PersistentDataType.BYTE, (byte) state.fireMode().ordinal());
@@ -339,13 +359,17 @@ final class GlockItems {
     ItemStack ammo(AmmoType type, int amount) {
         ItemStack item = new ItemStack(Material.IRON_NUGGET, amount);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(switch (type) {
+        meta.displayName(Component.text(type.external() ? type.packId : switch (type.kind()) {
             case NINE_MM -> "Glock 17 예비탄 (개발용)";
             case FIFTY_AE -> "Desert Eagle 예비탄 (" + type.packId + ")";
             case NATO_556 -> "M4A1 예비탄 (" + type.packId + ")";
         }));
         meta.setMaxStackSize(type.stackSize);
-        meta.getPersistentDataContainer().set(AMMO, PersistentDataType.BYTE, (byte) type.storageTag);
+        if (type.external()) {
+            meta.getPersistentDataContainer().set(PACK_AMMO, PersistentDataType.STRING, type.packId);
+        } else {
+            meta.getPersistentDataContainer().set(AMMO, PersistentDataType.BYTE, (byte) type.storageTag);
+        }
         item.setItemMeta(meta);
         return item;
     }
@@ -353,7 +377,7 @@ final class GlockItems {
     int reserve(PlayerInventory inventory, AmmoType type) {
         return ReloadAmmo.reserve(slot -> {
             ItemStack item = inventory.getItem(slot);
-            if (ammoType(item) == type) {
+            if (matchesAmmo(item, type)) {
                 return item.getAmount();
             }
             var box = PaperIronAmmoBox.read(item);
@@ -364,7 +388,7 @@ final class GlockItems {
     int consume(ItemStack[] contents, AmmoType type, int limit) {
         return ReloadAmmo.take(limit, (slot, remaining) -> {
             ItemStack item = contents[slot];
-            if (ammoType(item) == type) {
+            if (matchesAmmo(item, type)) {
                 int taken = Math.min(item.getAmount(), remaining);
                 contents[slot] = taken == item.getAmount() ? null : item.asQuantity(item.getAmount() - taken);
                 return taken;
@@ -378,12 +402,24 @@ final class GlockItems {
         });
     }
 
+    private boolean matchesAmmo(ItemStack item, AmmoType type) {
+        if (!type.external()) {
+            return ammoType(item) == type;
+        }
+        if (item == null || item.getType() != Material.IRON_NUGGET || item.getMaxStackSize() != type.stackSize
+                || item.getAmount() > type.stackSize) {
+            return false;
+        }
+        var data = item.getPersistentDataContainer();
+        return !data.has(AMMO) && type.packId.equals(data.get(PACK_AMMO, PersistentDataType.STRING));
+    }
+
     AmmoType ammoType(ItemStack item) {
         if (item == null || item.getType() != Material.IRON_NUGGET) {
             return null;
         }
         var data = item.getPersistentDataContainer();
-        return data.has(AMMO, PersistentDataType.BYTE)
+        return !data.has(PACK_AMMO) && data.has(AMMO, PersistentDataType.BYTE)
                 ? AmmoType.fromStorageTag(data.getOrDefault(AMMO, PersistentDataType.BYTE, (byte) 0)) : null;
     }
 
@@ -392,10 +428,9 @@ final class GlockItems {
     }
 
     private static NamespacedKey modeKey(GunType gunType) {
-        return switch (gunType) {
-            case HK416D -> HK416D_FIRE_MODE;
-            case B93R -> B93R_FIRE_MODE;
-            default -> FIRE_MODE;
-        };
+        if (gunType == GunType.HK416D) {
+            return HK416D_FIRE_MODE;
+        }
+        return gunType == GunType.B93R ? B93R_FIRE_MODE : FIRE_MODE;
     }
 }

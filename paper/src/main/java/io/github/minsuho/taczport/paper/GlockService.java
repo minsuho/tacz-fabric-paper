@@ -4,6 +4,8 @@ import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -41,23 +43,27 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 final class GlockService implements Listener {
     private final JavaPlugin plugin;
     private final UUID serverSession;
     private final GlockItems items = new GlockItems();
+    private final CompletableFuture<GunPackCatalog> packs;
     private final Map<UUID, PlayerState> players = new HashMap<>();
     private long tick;
     private long equipmentNumber;
     private Player shotSource;
 
-    GlockService(JavaPlugin plugin, UUID serverSession) {
+    GlockService(JavaPlugin plugin, UUID serverSession, CompletableFuture<GunPackCatalog> packs) {
+        this.packs = packs;
         this.plugin = plugin;
         this.serverSession = serverSession;
         var messenger = plugin.getServer().getMessenger();
         messenger.registerIncomingPluginChannel(plugin, GlockProtocol.ACTION_CHANNEL,
                 (channel, player, data) -> handle(player, GlockProtocol.request(data)));
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.GLOCK_MUZZLE_SHOT_CHANNEL);
@@ -108,11 +114,15 @@ final class GlockService implements Listener {
 
     private GlockState refresh(Player player, PlayerState state) {
         ItemStack held = player.getInventory().getItemInMainHand();
-        GlockState current = player.isDead() || player.getGameMode() == GameMode.SPECTATOR ? null : items.read(held);
+        boolean canEquip = !player.isDead() && player.getGameMode() != GameMode.SPECTATOR;
+        var catalog = packs.getNow(null);
+        GlockState current = canEquip ? items.read(held, catalog == null ? GunPackCatalog.empty() : catalog) : null;
         int slot = player.getInventory().getHeldItemSlot();
         var channels = current == null ? null : GlockProtocol.GUN_CHANNELS.get(current.gunType());
-        GunType unsupported = channels != null && !player.getListeningPluginChannels().contains(channels.state())
-                ? current.gunType() : null;
+        boolean unsupportedClient = current != null && (current.gunType().external()
+                ? !player.getListeningPluginChannels().contains(PackGunState.CHANNEL)
+                : channels != null && !player.getListeningPluginChannels().contains(channels.state()));
+        GunType unsupported = unsupportedClient ? current.gunType() : null;
         if (unsupported != null && unsupported != state.unsupported) {
             player.sendMessage(unsupported.displayName + "을 사용하려면 새 TaCZ Fabric 클라이언트가 필요합니다.");
         }
@@ -123,10 +133,15 @@ final class GlockService implements Listener {
         }
         if (current == null) {
             clear(player, state);
-            if (!state.invalidItem && items.marked(held)) {
-                player.sendMessage("호환되지 않는 TaCZ 장비 데이터입니다.");
+            boolean marked = canEquip && items.marked(held);
+            String id = marked ? items.packGunId(held) : null;
+            if (marked && !state.invalidItem && (id == null || catalog != null)) {
+                player.sendMessage(id == null ? "호환되지 않는 TaCZ 장비 데이터입니다."
+                        : id + " 장비를 사용할 수 없습니다. 서버 건팩 정의가 없거나 저장된 규칙과 다릅니다.");
+                state.invalidItem = true;
+            } else if (!marked) {
+                state.invalidItem = false;
             }
-            state.invalidItem = items.marked(held);
         } else if (!current.id().equals(state.itemId) || state.slot != slot || state.gunType != current.gunType()) {
             state.invalidItem = false;
             state.equipment = ++equipmentNumber;
@@ -308,11 +323,15 @@ final class GlockService implements Listener {
         // The observer uses the vanilla pose in these cases and cannot draw a gun-attached effect.
         Set<Player> localMuzzle = shot && player.getInventory().getItemInOffHand().isEmpty()
                 && !player.isGliding() && !player.isSwimming() && !player.isSleeping() ? new HashSet<>() : null;
-        sendState(player, own, gunType, false, cue, localAudio, localMuzzle);
+        if (gunType.external()) {
+            player.sendPluginMessage(plugin, PackGunState.CHANNEL, new PackGunState(gunType.packId, own).encode());
+        } else {
+            sendState(player, own, gunType, false, cue, localAudio, localMuzzle);
+        }
         Snapshot observer = new Snapshot(serverSession, state.equipment, player.getEntityId(),
                 0, 0, false, aiming, reloading, effect == Effect.DRY ? Effect.NONE : effect);
         for (Player viewer : player.getTrackedBy()) {
-            if (!viewer.equals(player) && viewer.canSee(player) && players.containsKey(viewer.getUniqueId())) {
+            if (!gunType.external() && !viewer.equals(player) && viewer.canSee(player) && players.containsKey(viewer.getUniqueId())) {
                 sendState(viewer, observer, gunType, cue == AudioCue.EMPTY_RELOAD, cue, localAudio,
                         gunType.hasFireSelector() ? localMuzzle : null);
             }
@@ -480,9 +499,12 @@ final class GlockService implements Listener {
     }
 
     void inspect(CommandSender sender, Player target) {
-        GlockState gun = items.read(target.getInventory().getItemInMainHand());
+        ItemStack held = target.getInventory().getItemInMainHand();
+        GlockState gun = items.read(held, packs.getNow(GunPackCatalog.empty()));
         if (gun == null) {
-            sender.sendMessage("주 손에 확인할 수 있는 TaCZ 장비가 없습니다.");
+            String id = items.packGunId(held);
+            sender.sendMessage(id == null ? "주 손에 확인할 수 있는 TaCZ 장비가 없습니다."
+                    : id + " 장비를 사용할 수 없습니다. 서버 건팩 정의가 없거나 저장된 규칙과 다릅니다.");
             return;
         }
         sender.sendMessage(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()

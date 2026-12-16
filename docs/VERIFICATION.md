@@ -547,3 +547,13 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - The pinned TaCZ archive supplied eight recipes for the five supported guns and three ammo types. Paper restored the built-in recipes after duplicate definitions, and Fabric singleplayer did the same after pack removal. A unit test also read a ZIP with `data/` at its root.
 - All 62 common tests passed. The same Java 21 Paper JAR passed eight PDC round trips on Paper 1.21.4. The game checks used internal input. New equipment IDs can be read as definitions. Crafting, equipping and saving equipment with those IDs need further implementation.
 - Tested Fabric JAR SHA-256 `0d9f25281089b4c2556ad632c79d20c9f6756282de63bd03f70205f91034c2e9`. Tested Paper JAR SHA-256 `7d7855455d5d9a7b60dc9e9dd271431747b31b0643c5db269ffd31fabc7190ce`.
+
+## Crafting and saving independent ZIP pack items
+
+2026-12-16 · tested changes based on `ae571ed1b25a34656ddcc6a2517de35ef57b1ede`
+
+- Paper 26.4 and Fabric 26.4 singleplayer crafted, equipped, loaded and fired the asset-free ZIP fixture's `north:trainer` and made its `north:cartridge` ammunition. Three iron ingots produced the gun. Two copper ingots produced eight cartridges. Feeding used five matching rounds and left all eight `south:cartridge` rounds intact. The tested shot left three rounds in the magazine and one chambered.
+- Paper rejected equipment activation when the same full ID came from a pack with a different magazine capacity. Fabric rejected activation after pack removal. Both preserved item UUID, counts and namespaced IDs and restored function after reopening with matching definitions. Singleplayer also crafted `south:trainer` as a separate item and rejected crafting into a full inventory. Replaying a spent craft token left the materials intact.
+- On Paper 26.4, the pinned official pack supplied the `tacz:m9a4` recipe. The new equipment used the existing 9mm ammunition and fired one approved round. The preceding Fabric client continued to show the five built-in gun choices and crafted a Glock 17. The server kept new items in inventory and showed an upgrade notice when that client held one.
+- Gradle build and 65 common tests passed. The same Java 21 Paper JAR loaded on Paper 1.21.4 #232, where the eight legacy checks and both external gun-and-ammo PDC checks passed. In-game checks used internal test input. Physical input, pack-specific models, scripted behavior and other upstream equipment combinations remain unverified.
+- Tested Fabric JAR SHA-256 `42db3c0349a55ede14ff2028752577aecc9e5c12b13ae3ab9e0b3c6cbc543514`. Tested Paper JAR SHA-256 `1b991e2cb536125b2580724360df15d6b3f9221a6d9a5e1c6fae06e28fa9117e`.

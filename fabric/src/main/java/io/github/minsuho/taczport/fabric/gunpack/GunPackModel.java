@@ -64,7 +64,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             throw new IllegalArgumentException("Invalid gun display settings");
         }
         // Reload can turn the lower receiver independently of the positioning locator.
-        int thirdGrip = boneIndex(bones, switch (gunType) {
+        int thirdGrip = boneIndex(bones, switch (gunType.kind()) {
             case GLOCK_17 -> "g17";
             case DEAGLE -> "Deagle";
             case M4A1 -> "m4";

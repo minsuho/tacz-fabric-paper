@@ -7,10 +7,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 
-import java.util.EnumMap;
+import java.util.HashMap;
 
 public final class GunModels {
-    private static final EnumMap<GunType, Identifier> IDS = new EnumMap<>(GunType.class);
+    private static final HashMap<GunType, Identifier> IDS = new HashMap<>();
 
     static {
         for (GunType gunType : GunType.values()) {
@@ -18,17 +18,25 @@ public final class GunModels {
         }
     }
 
+    private static final Identifier PACK_FALLBACK = Identifier.parse("minecraft:crossbow");
+
     private GunModels() {
     }
 
     public static Identifier id(GunType gunType) {
-        return IDS.get(gunType);
+        return gunType.external() ? PACK_FALLBACK : IDS.get(gunType);
     }
 
     public static boolean matches(ItemStack item, GunType gunType) {
         return gunType != null && id(gunType).equals(item.get(DataComponents.ITEM_MODEL))
                 && (!gunType.usesModelMarker() || item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
                         .strings().contains(gunType.modelId));
+    }
+
+    public static boolean matchesPack(ItemStack item, String id) {
+        return PACK_FALLBACK.equals(item.get(DataComponents.ITEM_MODEL))
+                && item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
+                        .strings().contains(GunType.PACK_MODEL_PREFIX + id);
     }
 
     public static boolean hasM4A1Optic(ItemStack item) {

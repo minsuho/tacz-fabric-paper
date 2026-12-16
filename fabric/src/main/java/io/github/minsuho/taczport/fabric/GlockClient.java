@@ -36,6 +36,7 @@ import java.util.UUID;
 public final class GlockClient {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
     private static GunType ownGunType;
+    private static String ownPackGun;
     private static boolean controlsActive;
     private static boolean aiming;
 
@@ -56,6 +57,14 @@ public final class GlockClient {
 
     void register() {
         GlockPackRender.register();
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.TYPE, (payload, context) -> {
+            var value = payload.state();
+            var player = context.client().player;
+            if (value != null && player != null && value.snapshot().session().equals(session)
+                    && value.snapshot().entityId() == player.getId()) {
+                updateOwn(value.snapshot(), null, value.id());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
                 (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
@@ -124,6 +133,7 @@ public final class GlockClient {
         GlockPackAudio.clear(Minecraft.getInstance());
         own = null;
         ownGunType = null;
+        ownPackGun = null;
         sequence = 0;
         controlsActive = false;
         aiming = false;
@@ -240,21 +250,7 @@ public final class GlockClient {
         GlockPackRender.accept(gunType, value, ownPlayer, cue, showMuzzle, now);
         GlockPackAudio.accept(client, gunType, value, ownPlayer, playSound ? cue : null, now);
         if (ownPlayer) {
-            if (own == null || own.equipment() != value.equipment()) {
-                sequence = 0;
-                desiredAim = false;
-                fireMode = null;
-                triggerEquipment = 0;
-            }
-            if (value.reloading()) {
-                triggerEquipment = 0;
-            }
-            own = value;
-            ownGunType = value.equipped() ? gunType : null;
-            if (value.effect() != Effect.NONE) {
-                LOGGER.info("{} local {} magazine={} chamber={} reserve={}",
-                        gunType.displayName, value.effect(), value.magazine(), value.chambered(), value.reserve());
-            }
+            updateOwn(value, gunType, null);
         } else if (value.equipped()) {
             Observed previous = observers.get(value.entityId());
             int shot = value.effect() == Effect.SHOT ? ticks + 5 : previous == null ? ticks : previous.shotUntil();
@@ -264,6 +260,26 @@ public final class GlockClient {
             }
         } else {
             observers.remove(value.entityId());
+        }
+    }
+
+    private void updateOwn(Snapshot value, GunType gunType, String packGun) {
+        if (own == null || own.equipment() != value.equipment()) {
+            sequence = 0;
+            desiredAim = false;
+            fireMode = null;
+            triggerEquipment = 0;
+        }
+        if (value.reloading()) {
+            triggerEquipment = 0;
+        }
+        own = value;
+        ownGunType = value.equipped() ? gunType : null;
+        ownPackGun = packGun;
+        if (value.effect() != Effect.NONE) {
+            LOGGER.info("{} local {} magazine={} chamber={} reserve={}",
+                    packGun == null ? gunType.displayName : packGun,
+                    value.effect(), value.magazine(), value.chambered(), value.reserve());
         }
     }
 
@@ -288,7 +304,8 @@ public final class GlockClient {
         Minecraft client = Minecraft.getInstance();
         if (controlsActive && own != null && hasModel(client)) {
             String status = own.reloading() ? "장전 중" : own.aiming() ? "조준" : fireMode != null ? "장착" : "단발";
-            String label = ownGunType.displayName + "  " + own.magazine() + " + " + (own.chambered() ? 1 : 0)
+            String name = ownGunType != null ? ownGunType.displayName : client.player.getMainHandItem().getHoverName().getString();
+            String label = name + "  " + own.magazine() + " + " + (own.chambered() ? 1 : 0)
                     + "  |  예비 " + own.reserve() + "  |  " + status;
             if (fireMode != null) {
                 label += "  |  " + Component.translatable(switch (fireMode) {
@@ -320,7 +337,12 @@ public final class GlockClient {
     }
 
     private static boolean hasModel(Minecraft client) {
-        return client.player != null && GunModels.matches(client.player.getMainHandItem(), ownGunType);
+        return client.player != null && (ownPackGun != null
+                ? GunModels.matchesPack(client.player.getMainHandItem(), ownPackGun) : legacyModel(client));
+    }
+
+    private static boolean legacyModel(Minecraft client) {
+        return GunModels.matches(client.player.getMainHandItem(), ownGunType);
     }
 
     private record Observed(GunType gunType, Snapshot state, int updated, int shotUntil) {

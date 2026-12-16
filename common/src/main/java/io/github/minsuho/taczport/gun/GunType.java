@@ -2,17 +2,23 @@ package io.github.minsuho.taczport.gun;
 
 import java.util.UUID;
 
-public enum GunType {
-    GLOCK_17(1, "glock17", "tacz:glock_17", "Glock 17", AmmoType.NINE_MM, 17, 7, 3, 21, 30, 33, 38, 0),
-    DEAGLE(2, "deagle", "tacz:deagle", "Desert Eagle", AmmoType.FIFTY_AE, 7, 7, 4, 24, 33, 34, 40, 0),
-    M4A1(3, "m4a1", "tacz:m4a1", "M4A1", AmmoType.NATO_556, 30, 6, 2, 28, 38, 38, 44, 800),
-    HK416D(4, "hk416d", "tacz:hk416d", "HK416D", AmmoType.NATO_556, 30, 10, 2, 26, 40, 38, 46, 943),
-    B93R(5, "b93r", "tacz:b93r", "B93R", AmmoType.NINE_MM, 20, 7, 2, 24, 36, 31, 42, 0);
+public final class GunType {
+    public static final GunType GLOCK_17 = new GunType(Kind.GLOCK_17, 1, "glock17", "tacz:glock_17", "Glock 17", AmmoType.NINE_MM, 17, 7, 3, 21, 30, 33, 38, 0);
+    public static final GunType DEAGLE = new GunType(Kind.DEAGLE, 2, "deagle", "tacz:deagle", "Desert Eagle", AmmoType.FIFTY_AE, 7, 7, 4, 24, 33, 34, 40, 0);
+    public static final GunType M4A1 = new GunType(Kind.M4A1, 3, "m4a1", "tacz:m4a1", "M4A1", AmmoType.NATO_556, 30, 6, 2, 28, 38, 38, 44, 800);
+    public static final GunType HK416D = new GunType(Kind.HK416D, 4, "hk416d", "tacz:hk416d", "HK416D", AmmoType.NATO_556, 30, 10, 2, 26, 40, 38, 46, 943);
+    public static final GunType B93R = new GunType(Kind.B93R, 5, "b93r", "tacz:b93r", "B93R", AmmoType.NINE_MM, 20, 7, 2, 24, 36, 31, 42, 0);
 
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
     public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
     public static final String HK416D_STOCK_ID = "tacz:stock_hk_slim_line";
 
+    public enum Kind { GLOCK_17, DEAGLE, M4A1, HK416D, B93R }
+    public static final String PACK_MODEL_PREFIX = "taczport:pack_gun/";
+    public static final int MAX_PACK_CAPACITY = 64;
+
+    private final Kind kind;
+    public final String packRules;
     public final int storageTag;
     public final String name;
     public final String packId;
@@ -28,14 +34,17 @@ public enum GunType {
     final int emptyReady;
     final int repeatRpm;
 
-    GunType(int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
+    private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm) {
+        this.kind = kind;
         this.storageTag = storageTag;
+        this.packRules = kind != null ? null : "1/" + ammoType.packId + "/" + ammoType.stackSize
+                + "/" + capacity + "/" + shotTicks;
         this.name = name;
         this.packId = packId;
         this.displayName = displayName;
         this.ammoType = ammoType;
-        this.modelId = "taczport:" + name + "_preview";
+        this.modelId = kind == null ? PACK_MODEL_PREFIX + packId : "taczport:" + name + "_preview";
         this.capacity = capacity;
         this.drawTicks = drawTicks;
         this.shotTicks = shotTicks;
@@ -44,6 +53,28 @@ public enum GunType {
         this.emptyFeed = emptyFeed;
         this.emptyReady = emptyReady;
         this.repeatRpm = repeatRpm;
+    }
+
+    static GunType external(String id, AmmoType ammo, int capacity, int rpm) {
+        int shotTicks = (1200 + rpm - 1) / rpm;
+        return new GunType(null, 0, id, id, id, ammo, capacity, 7, shotTicks, 21, 30, 33, 38, 0);
+    }
+
+    public boolean external() {
+        return kind == null;
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    public static GunType[] values() {
+        return new GunType[]{GLOCK_17, DEAGLE, M4A1, HK416D, B93R};
+    }
+
+    @Override
+    public String toString() {
+        return external() ? packId : kind.name();
     }
 
     public static GunType fromStorageTag(int tag) {
@@ -62,7 +93,7 @@ public enum GunType {
     }
 
     public boolean usesModelMarker() {
-        return this == HK416D || this == B93R;
+        return external() || this == HK416D || this == B93R;
     }
 
     public boolean hasFireSelector() {
@@ -82,6 +113,10 @@ public enum GunType {
             return FireMode.BURST;
         }
         return hasAutomaticFire() ? FireMode.AUTO : FireMode.SEMI;
+    }
+
+    public GlockState craftItem() {
+        return new GlockState(UUID.randomUUID(), 0, false, this, defaultMode());
     }
 
     public GlockState newItem() {

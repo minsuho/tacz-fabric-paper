@@ -12,6 +12,8 @@ import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -190,9 +192,12 @@ public final class GlockSingleplayer {
     private GlockState refresh(ServerPlayer player) {
         ItemStack held = player.getMainHandItem();
         boolean canEquip = player.isAlive() && !player.isSpectator();
-        GlockState gun = canEquip ? GlockSingleplayerItems.read(held) : null;
+        var catalog = FabricWorkbench.catalog(server);
+        GlockState gun = canEquip ? GlockSingleplayerItems.read(held, catalog == null ? GunPackCatalog.empty() : catalog) : null;
+        boolean outdated = gun != null && gun.gunType().external()
+                && !ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.TYPE);
         var channels = gun == null ? null : GunPayload.CHANNELS.get(gun.gunType());
-        if (channels != null && !ServerPlayNetworking.canSend(player, channels.state())) {
+        if (outdated || channels != null && !ServerPlayNetworking.canSend(player, channels.state())) {
             gun = null;
         }
         if (gun == null) {
@@ -201,11 +206,16 @@ public final class GlockSingleplayer {
                 equipped = null;
                 publish(player, null, Effect.NONE, AudioCue.CANCEL_RELOAD);
             }
-            boolean unsupported = canEquip && GlockSingleplayerItems.marked(held);
-            if (unsupported && !invalidItem) {
-                player.sendSystemMessage(Component.translatable("message.taczport.glock_invalid"));
+            boolean marked = canEquip && GlockSingleplayerItems.marked(held);
+            String id = marked ? GlockSingleplayerItems.packGunId(held) : null;
+            if (marked && !invalidItem && (id == null || catalog != null)) {
+                player.sendSystemMessage(id == null ? Component.translatable("message.taczport.glock_invalid")
+                        : Component.literal(outdated ? id + "을 사용하려면 새 TaCZ Fabric 클라이언트가 필요합니다."
+                        : id + " 장비를 사용할 수 없습니다. 월드 건팩 정의가 없거나 저장된 규칙과 다릅니다."));
+                invalidItem = true;
+            } else if (!marked) {
+                invalidItem = false;
             }
-            invalidItem = unsupported;
             return null;
         }
         invalidItem = false;
@@ -328,7 +338,7 @@ public final class GlockSingleplayer {
         }
         Vec3 flash = eye.add(direction.scale(.65)).add(0, -.22, 0);
         var channels = GunPayload.CHANNELS.get(gun.gunType());
-        var muzzle = channels == null ? GunPayload.GLOCK_MUZZLE : channels.muzzle();
+        var muzzle = gun.gunType().external() ? null : channels == null ? GunPayload.GLOCK_MUZZLE : channels.muzzle();
         if (canUseMuzzle(player, muzzle)) {
             for (ServerPlayer other : level.players()) {
                 if (other != player) {
@@ -379,7 +389,9 @@ public final class GlockSingleplayer {
         var channels = hasGun ? GunPayload.CHANNELS.get(gun.gunType()) : null;
         boolean b93r = hasGun && gun.gunType() == GunType.B93R;
         boolean ownerPlaysAudio = false;
-        if (channels != null) {
+        if (hasGun && gun.gunType().external()) {
+            ServerPlayNetworking.send(player, new PortPayloads.PackGunStatePayload(new PackGunState(gun.gunType().packId, snapshot)));
+        } else if (channels != null) {
             if (!ServerPlayNetworking.canSend(player, channels.state())) {
                 return;
             }
@@ -454,7 +466,8 @@ public final class GlockSingleplayer {
 
     private static int inspect(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
-        GlockState gun = GlockSingleplayerItems.read(player.getMainHandItem());
+        var catalog = FabricWorkbench.catalog(player.level().getServer());
+        GlockState gun = GlockSingleplayerItems.read(player.getMainHandItem(), catalog == null ? GunPackCatalog.empty() : catalog);
         if (gun == null) {
             source.sendFailure(Component.translatable("message.taczport.glock_not_held"));
             return 0;

@@ -78,7 +78,7 @@ public enum WorkbenchCrafting {
     }
 
     public GlockState craftGun() {
-        return new GlockState(UUID.randomUUID(), 0, false, gunType, gunType.defaultMode());
+        return gunType.craftItem();
     }
 
     static WorkbenchCrafting forPackResult(String kind, String id) {
@@ -116,6 +116,10 @@ public enum WorkbenchCrafting {
     }
 
     public String feedback(Status status, int count) {
+        return feedback(status, resultName, count);
+    }
+
+    public static String feedback(Status status, String resultName, int count) {
         return switch (status) {
             case READY -> resultName + " ×" + count + " 제작 완료";
             case MISSING_MATERIALS -> "제작에 필요한 재료가 부족합니다.";

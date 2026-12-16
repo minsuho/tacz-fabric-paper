@@ -19,7 +19,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,7 +30,7 @@ final class GunPackShellRender {
     private static final float MODEL_PIXELS = 16f;
     private static final int MAX_VISIBLE_SHELLS = 16;
     private static final ArrayDeque<Flight> FLIGHTS = new ArrayDeque<>();
-    private static final Map<GunType, Loaded> MODELS = new EnumMap<>(GunType.class);
+    private static final Map<GunType, Loaded> MODELS = new HashMap<>();
     private static GunType activeGun;
 
     private GunPackShellRender() {

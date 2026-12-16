@@ -87,7 +87,7 @@ public final class GunPackIcons {
                 : !matchesStoredGunType(custom, type)) {
             return null;
         }
-        return switch (type) {
+        return switch (type.kind()) {
             case GLOCK_17 -> Icon.GLOCK_17;
             case DEAGLE -> Icon.DEAGLE;
             case M4A1 -> Icon.M4A1;
@@ -177,7 +177,7 @@ public final class GunPackIcons {
         if (type == null) {
             return null;
         }
-        return switch (type) {
+        return switch (type.kind()) {
             case NATO_556 -> Icon.AMMO_556;
             case NINE_MM -> Icon.AMMO_9MM;
             case FIFTY_AE -> Icon.AMMO_50AE;

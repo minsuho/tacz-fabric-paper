@@ -8,10 +8,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import io.github.minsuho.taczport.protocol.GlockProtocol;
+import io.github.minsuho.taczport.protocol.PackGunState;
+import io.github.minsuho.taczport.protocol.CraftClick;
 
 class GunPackCatalogTest {
     private static final String RECIPE = """
@@ -93,6 +97,86 @@ class GunPackCatalogTest {
         var warnings = new ArrayList<String>();
         assertDefaults(GunPackCatalog.load(packs, warnings::add));
         assertTrue(warnings.stream().anyMatch(message -> message.contains("multiple recipes")));
+    }
+
+    @Test
+    void namespacesAndRulesSurviveIndependentCatalogsAndDoNotAllocateLegacyNumbers() throws IOException {
+        external("north", 5);
+        external("south", 9);
+        var before = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(4, before.externalRecipes().size());
+        var north = before.externalGun("north:trainer");
+        var south = before.externalGun("south:trainer");
+        assertNotSame(north, south);
+        assertEquals("north:round", north.ammoType.packId);
+        assertEquals(9, south.capacity);
+        assertNull(GunType.fromStorageTag(north.storageTag));
+        assertNull(AmmoType.fromStorageTag(north.ammoType.storageTag));
+        assertEquals(3, north.craftItem().load(4).magazine());
+        assertEquals(2, north.craftItem().load(4).fire().magazine());
+        assertThrows(IllegalArgumentException.class, () -> north.craftItem().load(6));
+        var reloaded = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(5, reloaded.resolveGun(north.packId, north.packRules).capacity);
+        assertNull(reloaded.resolveGun(south.packId, north.packRules));
+        assertNull(GunPackCatalog.empty().resolveGun(north.packId, north.packRules));
+        external("north", 4);
+        assertNull(GunPackCatalog.load(packs, message -> fail(message)).resolveGun(north.packId, north.packRules));
+    }
+
+    @Test
+    void duplicateDefinitionDisablesPackResultAndOldClientCycleOnlyShowsLegacy() throws IOException {
+        external("north", 5);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var selection = new WorkbenchSelection(WorkbenchCrafting.AMMO_556, ignored -> true, catalog, true);
+        for (int i = 0; i < 3; i++) {
+            String marker = selection.markers().get(1);
+            var token = UUID.fromString(marker.substring(CraftClick.MARKER.length()));
+            assertEquals(WorkbenchSelection.Action.SELECT, selection.accept(token));
+            assertEquals(WorkbenchSelection.Action.IGNORE, selection.accept(token));
+        }
+        assertEquals("north:round", selection.product().id());
+        assertEquals(8, selection.product().recipe().resultCount());
+        var plan = selection.product().recipe().plan(List.of(new WorkbenchCrafting.Stack(WorkbenchCrafting.Material.COPPER, 5, 0)));
+        assertEquals(WorkbenchCrafting.Status.NO_SPACE, plan.status());
+
+        var legacy = new WorkbenchSelection(WorkbenchCrafting.AMMO_556, ignored -> true, catalog, false);
+        for (int i = 0; i < 3; i++) {
+            assertFalse(legacy.product().external());
+            String marker = legacy.markers().get(1);
+            legacy.accept(UUID.fromString(marker.substring(CraftClick.MARKER.length())));
+        }
+        assertSame(WorkbenchCrafting.AMMO_556, legacy.recipe());
+
+        put("collision", "data/north/index/guns/trainer.json", "{\"data\":\"north:trainer\"}");
+        var warnings = new ArrayList<String>();
+        var blocked = GunPackCatalog.load(packs, warnings::add);
+        assertNull(blocked.externalGun("north:trainer"));
+        assertTrue(blocked.externalRecipes().stream().noneMatch(p -> p.id().equals("north:trainer")));
+        assertTrue(warnings.stream().anyMatch(s -> s.contains("duplicate")));
+    }
+
+    @Test
+    void optionalPacketCarriesTheFullPackIdAndKeepsLegacyCodecLimits() {
+        var shot = new GlockProtocol.Snapshot(UUID.randomUUID(), 1, 240, 23, 62, true, false, false, GlockProtocol.Effect.SHOT);
+        var packet = new PackGunState("north:sidearms/trainer", shot);
+        assertEquals(packet, PackGunState.decode(packet.encode()));
+        assertNull(GlockProtocol.snapshot(GlockProtocol.encode(shot)));
+        assertNull(PackGunState.decode(new PackGunState("trainer", shot).encode()));
+    }
+
+    private void external(String namespace, int capacity) throws IOException {
+        put(namespace, "data/" + namespace + "/index/guns/trainer.json",
+                "{\"data\":\"" + namespace + ":trainer\"}");
+        put(namespace, "data/" + namespace + "/data/guns/trainer.json",
+                """
+                {"ammo":"%s:round","ammo_amount":%d,"bolt":"closed_bolt","fire_mode":["semi"],"rpm":300}
+                """.formatted(namespace, capacity));
+        put(namespace, "data/" + namespace + "/index/ammo/round.json", "{\"stack_size\":24}");
+        put(namespace, "data/" + namespace + "/recipes/round.json",
+                RECIPE.replace("tacz:9mm", namespace + ":round").replace("\"count\":11", "\"count\":8"));
+        put(namespace, "data/" + namespace + "/recipes/trainer.json",
+                RECIPE.replace("\"ammo\"", "\"gun\"").replace("tacz:9mm", namespace + ":trainer")
+                        .replace("\"count\":11", "\"count\":1"));
     }
 
     private static void assertDefaults(GunPackCatalog catalog) {

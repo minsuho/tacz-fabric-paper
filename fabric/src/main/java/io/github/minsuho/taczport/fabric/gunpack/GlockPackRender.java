@@ -44,7 +44,6 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,9 +74,9 @@ public final class GlockPackRender {
     };
     private static final Vector3f MUZZLE_NORMAL = new Vector3f(0, 0, 1);
     private static final Map<Integer, View> VIEWS = new HashMap<>();
-    private static final Map<GunType, LoadedModel> MODELS = new EnumMap<>(GunType.class);
+    private static final Map<GunType, LoadedModel> MODELS = new HashMap<>();
     private static LoadedOptic optic;
-    private static final Map<GunType, LoadedStock> STOCKS = new EnumMap<>(GunType.class);
+    private static final Map<GunType, LoadedStock> STOCKS = new HashMap<>();
 
     private GlockPackRender() {
     }
@@ -157,7 +156,7 @@ public final class GlockPackRender {
             client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
             MODELS.put(gunType, new LoadedModel(loaded, textureId, texture));
             GlockPackAudio.load(directory, gunType);
-            switch (gunType) {
+            switch (gunType.kind()) {
                 case GLOCK_17, DEAGLE, M4A1, HK416D, B93R ->
                         GunPackShellRender.load(client, directory, gunType, loaded);
             }
@@ -606,7 +605,7 @@ public final class GlockPackRender {
             if (observerFlash) {
                 poses.scale(M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE);
             } else if (firstPerson) {
-                float scale = switch (frame.gunType) {
+                float scale = switch (frame.gunType.kind()) {
                     case DEAGLE -> 1.8f;
                     case B93R -> 1.35f;
                     case GLOCK_17 -> 1.05f;

@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric;
 
 import com.mojang.logging.LogUtils;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.gun.GunPackCatalog.Product;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Plan;
@@ -45,7 +46,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 final class FabricWorkbench extends HopperMenu {
     private static final Map<MinecraftServer, CompletableFuture<GunPackCatalog>> PACKS = new ConcurrentHashMap<>();
-    private final GunPackCatalog catalog;
     private final ServerLevel level;
     private final BlockPos anchor;
     private final WorkbenchCrafting bench;
@@ -53,15 +53,21 @@ final class FabricWorkbench extends HopperMenu {
     private ItemStack output;
 
     private FabricWorkbench(int id, Inventory player, ServerLevel level, BlockPos anchor,
-                            WorkbenchCrafting recipe, GunPackCatalog catalog) {
+                            WorkbenchCrafting recipe, GunPackCatalog catalog, ServerPlayer owner) {
         super(id, player, new SimpleContainer(5));
         this.level = level;
-        this.catalog = catalog;
         this.anchor = anchor;
         this.bench = recipe;
-        selection = new WorkbenchSelection(recipe);
-        output = outputFor(recipe, catalog.recipe(recipe).resultCount());
+        selection = new WorkbenchSelection(recipe, gun -> ServerPlayNetworking.canSend(owner,
+                PortPayloads.GunPayload.CHANNELS.get(gun).state()), catalog,
+                ServerPlayNetworking.canSend(owner, PortPayloads.PackGunStatePayload.TYPE));
+        output = outputFor(selection.product());
         display(plan(player));
+    }
+
+    static GunPackCatalog catalog(MinecraftServer server) {
+        var packs = PACKS.get(server);
+        return packs == null ? null : packs.getNow(null);
     }
 
     static void register() {
@@ -80,13 +86,12 @@ final class FabricWorkbench extends HopperMenu {
             }
             if (hand == InteractionHand.MAIN_HAND && !owner.isSpectator() && owner.isAlive()
                     && server.mayInteract(owner, anchor)) {
-                var packs = PACKS.get(server.getServer());
-                var catalog = packs == null ? null : packs.getNow(null);
+                var catalog = catalog(server.getServer());
                 if (catalog == null) {
                     owner.sendSystemMessage(Component.literal("제작 정의를 불러오는 중입니다."), true);
                 } else {
                     owner.openMenu(new SimpleMenuProvider((id, inventory, user) ->
-                            new FabricWorkbench(id, inventory, server, anchor, recipe, catalog), Component.literal(recipe.title)));
+                            new FabricWorkbench(id, inventory, server, anchor, recipe, catalog, owner), Component.literal(recipe.title)));
                 }
             }
             return InteractionResult.SUCCESS;
@@ -120,16 +125,16 @@ final class FabricWorkbench extends HopperMenu {
             return;
         }
         Inventory inventory = player.getInventory();
-        var recipe = selection.recipe();
+        var product = selection.product();
         if (action == Action.SELECT) {
-            output = outputFor(recipe, catalog.recipe(recipe).resultCount());
+            output = outputFor(product);
             display(plan(inventory));
             broadcastChanges();
             return;
         }
         Plan plan = plan(inventory);
         if (plan.status() == Status.READY) {
-            ItemStack crafted = recipe.gunType == null ? output : GlockSingleplayerItems.createCrafted(recipe.craftGun());
+            ItemStack crafted = product.gun() == null ? output : GlockSingleplayerItems.createCrafted(product.gun().craftItem());
             for (int i = 0; i < plan.take().length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
@@ -140,23 +145,24 @@ final class FabricWorkbench extends HopperMenu {
             }
             inventory.setChanged();
         }
-        player.sendSystemMessage(Component.literal(recipe.feedback(plan.status(), catalog.recipe(recipe).resultCount())), true);
+        player.sendSystemMessage(Component.literal(WorkbenchCrafting.feedback(plan.status(), product.name(), product.recipe().resultCount())), true);
         display(plan(inventory));
         broadcastChanges();
     }
 
     private Plan plan(Inventory inventory) {
-        return catalog.recipe(selection.recipe()).plan(inventory.getNonEquipmentItems().stream().map(stack ->
+        var product = selection.product();
+        return product.recipe().plan(inventory.getNonEquipmentItems().stream().map(stack ->
                 new WorkbenchCrafting.Stack(stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
                         : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
-                        stack.getCount(), selection.recipe().gunType == null && ItemStack.isSameItemSameComponents(stack, output)
+                        stack.getCount(), product.gun() == null && ItemStack.isSameItemSameComponents(stack, output)
                                 ? Math.max(0, stack.getMaxStackSize() - stack.getCount()) : 0)).toList());
     }
 
     private void display(Plan plan) {
-        var recipe = selection.recipe();
+        var product = selection.product();
         int slot = 0;
-        var definition = catalog.recipe(recipe);
+        var definition = product.recipe();
         for (var requirement : definition.materials()) {
             var material = BuiltInRegistries.ITEM.getValue(Identifier.parse(requirement.material().item()));
             var stack = new ItemStack(material, requirement.count());
@@ -168,29 +174,34 @@ final class FabricWorkbench extends HopperMenu {
             getSlot(slot++).set(ItemStack.EMPTY);
         }
         // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
-        var preview = recipe == WorkbenchCrafting.HK416D_STOCK ? Items.NETHER_BRICK : output.getItem();
+        var preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK ? Items.NETHER_BRICK : output.getItem();
         var result = new ItemStack(preview, definition.resultCount());
-        if (recipe.gunType != null) {
-            result.set(DataComponents.ITEM_MODEL, GunModels.id(recipe.gunType));
+        if (product.gun() != null) {
+            result.set(DataComponents.ITEM_MODEL, GunModels.id(product.gun()));
         }
         String next = selection.nextRecipeName();
         if (next != null) {
             result.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("좌클릭으로 제작"),
                     Component.literal("우클릭으로 선택 변경 · " + next))));
         }
-        result.set(DataComponents.CUSTOM_NAME, Component.literal(recipe.resultName + " 제작"));
+        result.set(DataComponents.CUSTOM_NAME, Component.literal(product.name() + " 제작"));
         result.set(DataComponents.CUSTOM_MODEL_DATA,
                 new CustomModelData(List.of(), List.of(), selection.markers(), List.of()));
         getSlot(WorkbenchCrafting.RESULT_SLOT).set(result);
     }
 
-    private static ItemStack outputFor(WorkbenchCrafting recipe, int count) {
-        return switch (recipe) {
+    private static ItemStack outputFor(Product product) {
+        if (product.gun() != null) {
+            return new ItemStack(Items.PAPER);
+        }
+        if (product.ammo() != null) {
+            return GlockSingleplayerItems.ammo(product.ammo(), product.recipe().resultCount());
+        }
+        return switch (product.builtIn()) {
             case EXP3 -> GlockSingleplayerItems.optic();
             case M4A1_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.HK_SLIM_LINE);
-            case AMMO_556, AMMO_9MM, AMMO_50AE -> GlockSingleplayerItems.ammo(recipe.ammoType, count);
-            case M4A1, GLOCK_17, DEAGLE, HK416D, B93R -> new ItemStack(Items.PAPER);
+            default -> throw new IllegalArgumentException("Missing workbench result");
         };
     }
 

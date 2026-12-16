@@ -9,13 +9,14 @@ import io.github.minsuho.taczport.protocol.CraftClick;
 import io.github.minsuho.taczport.protocol.WorkbenchKindVisual;
 import io.github.minsuho.taczport.protocol.WorkbenchVisual;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
+import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 final class PortPayloads {
@@ -190,12 +191,24 @@ final class PortPayloads {
         }
     }
 
+    record PackGunStatePayload(PackGunState state) implements CustomPacketPayload {
+        static final Type<PackGunStatePayload> TYPE = new Type<>(Identifier.parse(PackGunState.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, PackGunStatePayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
+                buffer -> new PackGunStatePayload(PackGunState.decode(readBytes(buffer, PackGunState.MAX_BYTES))));
+
+        @Override
+        public Type<PackGunStatePayload> type() {
+            return TYPE;
+        }
+    }
+
     record GunPayload(Type<GunPayload> type, GlockProtocol.AudioState state) implements CustomPacketPayload {
         static final Type<GunPayload> GLOCK_MUZZLE = new Type<>(Identifier.parse(GlockProtocol.GLOCK_MUZZLE_SHOT_CHANNEL));
         static final Map<GunType, Channels> CHANNELS;
 
         static {
-            var channels = new EnumMap<GunType, Channels>(GunType.class);
+            var channels = new HashMap<GunType, Channels>();
             GlockProtocol.GUN_CHANNELS.forEach((gunType, ids) -> channels.put(gunType, new Channels(
                     new Type<>(Identifier.parse(ids.state())), new Type<>(Identifier.parse(ids.audio())),
                     ids.muzzle() == null ? null : new Type<>(Identifier.parse(ids.muzzle())))));

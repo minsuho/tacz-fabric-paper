@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.CraftClick;
 import io.github.minsuho.taczport.protocol.RefitClick;
@@ -34,10 +35,12 @@ public final class PortPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         serverSession = UUID.randomUUID();
         items = new ProbeItems();
-        glock = new GlockService(this, serverSession);
+        var packs = GunPackCatalog.loadAsync(getDataFolder().toPath().resolve("server-packs"),
+                getLogger()::info, getLogger()::warning);
+        glock = new GlockService(this, serverSession, packs);
         refit = new PaperRefit(this, new GlockItems());
         getServer().getPluginManager().registerEvents(refit, this);
-        workbench = new PaperWorkbench(this);
+        workbench = new PaperWorkbench(this, packs);
         workbench.register();
         getServer().getPluginManager().registerEvents(workbench, this);
         getServer().getPluginManager().registerEvents(new PaperIronAmmoBox(new GlockItems()), this);

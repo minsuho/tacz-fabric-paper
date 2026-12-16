@@ -38,7 +38,9 @@ Place an unchanged copy of the TaCZ 1.2.0 hotfix default gun pack that you are p
 
 Place an unpacked pack directory containing `data/`, a ZIP with `data/` at its root, or the official TaCZ 1.2.0 hotfix JAR in `plugins/TaCZFabricPaper/server-packs/` on Paper. In Fabric single-player, use `saves/<world>/taczport/server-packs/`. The server reads this directory at startup or when the single-player world opens. Client models, textures and sounds still use the client path above.
 
-The loader reads TaCZ gun and ammo indexes and workstation recipes. It can apply ingredient amounts and the ammunition output count for the five existing guns and three ammunition types. Use one recipe per supported result and only ingredients the workbenches already recognize. Missing, invalid or conflicting entries use the built-in recipes and the server logs rejected entries. Additional equipment IDs, arbitrary tags, Lua, and pack synchronization are pending.
+The loader reads TaCZ gun and ammo indexes and workstation recipes. The existing gun and ammo workbenches also list supported pack items on updated Fabric clients. Cycle the result with right-click and craft it with left-click. Crafted items appear in the normal inventory. Pack guns currently support closed-bolt semi-automatic fire and loose ammo, using the crossbow preview and the server's basic effects. Use one recipe per supported result and ingredients the workbench recognizes.
+
+Built-in items keep their existing recipes if pack entries are missing, invalid or conflicting. New items keep their full pack IDs and saved state if a server or world lacks compatible definitions. Equip a pack gun with a compatible definition to use it. The server logs rejected inputs. Pack-specific models, pack ammo in iron boxes, scripted behavior and pack synchronization remain outside this slice.
 
 ## Upstream and licensing
 

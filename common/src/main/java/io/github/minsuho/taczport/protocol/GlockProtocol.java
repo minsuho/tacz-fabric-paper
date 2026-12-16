@@ -109,6 +109,10 @@ public final class GlockProtocol {
     }
 
     private static Snapshot snapshot(byte[] bytes, GunType gunType) {
+        return snapshot(bytes, gunType.capacity);
+    }
+
+    static Snapshot snapshot(byte[] bytes, int capacity) {
         if (bytes.length != STATE_BYTES) {
             return null;
         }
@@ -120,7 +124,7 @@ public final class GlockProtocol {
         int reserve = buffer.getInt();
         int flags = Byte.toUnsignedInt(buffer.get());
         int effect = Byte.toUnsignedInt(buffer.get());
-        if (equipment < 0 || magazine > gunType.capacity || reserve < 0 || flags > 7 || effect >= Effect.values().length) {
+        if (equipment < 0 || magazine > capacity || reserve < 0 || flags > 7 || effect >= Effect.values().length) {
             return null;
         }
         return new Snapshot(session, equipment, entity, magazine, reserve, (flags & 1) != 0,

@@ -31,7 +31,6 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +44,7 @@ public final class GlockPackAudio {
     // Keep streaming channels available for new shots and other sounds during a burst.
     private static final int MAX_RIFLE_SHOT_TAILS = 5;
     private static final Map<Integer, Timeline> ACTIVE = new HashMap<>();
-    private static final Map<GunType, Bank> BANKS = new EnumMap<>(GunType.class);
+    private static final Map<GunType, Bank> BANKS = new HashMap<>();
     private static final ArrayDeque<PackSound> RIFLE_SHOTS = new ArrayDeque<>();
 
     private GlockPackAudio() {

@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -33,7 +34,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
 
-/** Server-owned pack data; legacy enums still own save identity and equipment rules. */
+/** Server-owned pack definitions and workbench results. */
 public final class GunPackCatalog {
     private static final Gson JSON = new Gson();
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_-][a-z0-9_.-]*(/[a-z0-9_-][a-z0-9_.-]*)*");
@@ -44,20 +45,72 @@ public final class GunPackCatalog {
     private static final String EMBEDDED_DEFAULT = "assets/tacz/custom/tacz_default_gun/";
     private static final int MAX_JSON = 128 * 1024;
 
-    public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
+    public static final int MAX_ID_LENGTH = 128;
+    private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
+
+    public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
+        public Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
+            this(ammoId, capacity, bolt, modes, 400);
+        }
         public Gun {
             modes = List.copyOf(modes);
+        }
+    }
+
+    public record Product(WorkbenchCrafting builtIn, GunType gun, AmmoType ammo, String name, Recipe recipe) {
+        public String id() {
+            return gun != null ? gun.packId : ammo != null ? ammo.packId : builtIn.name();
+        }
+
+        public boolean external() {
+            return builtIn == null;
         }
     }
 
     private final Map<String, Gun> guns;
     private final Map<String, Integer> ammo;
     private final Map<WorkbenchCrafting, Recipe> recipes;
+    private final Map<String, GunType> externalGuns;
+    private final Map<String, AmmoType> externalAmmo;
+    private final List<Product> externalRecipes;
 
-    private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes) {
+    private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
+                           Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
+        this.externalGuns = Map.copyOf(externalGuns);
+        this.externalAmmo = Map.copyOf(externalAmmo);
+        this.externalRecipes = List.copyOf(externalRecipes);
+    }
+
+    public static GunPackCatalog empty() {
+        return EMPTY;
+    }
+
+    public GunType externalGun(String id) {
+        return id == null ? null : externalGuns.get(id);
+    }
+
+    public GunType resolveGun(String id, String rules) {
+        GunType type = externalGun(id);
+        return type != null && type.packRules.equals(rules) ? type : null;
+    }
+
+    public AmmoType externalAmmo(String id) {
+        return id == null ? null : externalAmmo.get(id);
+    }
+
+    public List<Product> externalRecipes() {
+        return externalRecipes;
+    }
+
+    Product product(WorkbenchCrafting entry) {
+        return new Product(entry, entry.gunType, entry.ammoType, entry.resultName, recipe(entry));
+    }
+
+    public static boolean validId(String id) {
+        return id != null && id.length() <= MAX_ID_LENGTH && ID.matcher(id).matches();
     }
 
     public Map<String, Gun> guns() {
@@ -76,7 +129,8 @@ public final class GunPackCatalog {
         return CompletableFuture.supplyAsync(() -> {
             var catalog = load(directory, warning);
             info.accept("TaCZ server packs " + directory + ": guns=" + catalog.guns.size()
-                    + " ammo=" + catalog.ammo.size() + " active recipes=" + catalog.recipes.size());
+                    + " ammo=" + catalog.ammo.size() + " active recipes=" + catalog.recipes.size()
+                    + " external recipes=" + catalog.externalRecipes.size());
             return catalog;
         });
     }
@@ -106,7 +160,7 @@ public final class GunPackCatalog {
                 return null;
             }
             String id = match.group(1) + ":" + match.group(3);
-            return ID.matcher(id).matches() ? new Resource(match.group(2), id) : null;
+            return validId(id) ? new Resource(match.group(2), id) : null;
         }
     }
 
@@ -193,6 +247,30 @@ public final class GunPackCatalog {
                     warning.accept("TaCZ pack invalid " + resource + ": " + failure.getMessage());
                 }
             });
+            var externalAmmo = new HashMap<String, AmmoType>();
+            ammo.forEach((id, size) -> {
+                if (AmmoType.fromPackId(id) == null && size <= 64) {
+                    externalAmmo.put(id, AmmoType.external(id, size));
+                }
+            });
+            var externalGuns = new HashMap<String, GunType>();
+            guns.forEach((id, definition) -> {
+                if (WorkbenchCrafting.forPackResult("gun", id) != null || !definition.bolt.equals("closed_bolt")
+                        || !definition.modes.equals(List.of(FireMode.SEMI)) || definition.capacity > GunType.MAX_PACK_CAPACITY
+                        || definition.rpm < 1 || definition.rpm > 1200) {
+                    return;
+                }
+                AmmoType type = AmmoType.fromPackId(definition.ammoId);
+                if (type == null) {
+                    type = externalAmmo.get(definition.ammoId);
+                }
+                if (type != null && (!documents.containsKey(new Resource("index/ammo", type.packId))
+                        || Integer.valueOf(type.stackSize).equals(ammo.get(type.packId)))) {
+                    externalGuns.put(id, GunType.external(id, type, definition.capacity, definition.rpm));
+                }
+            });
+            var products = new HashMap<Resource, Product>();
+            var duplicateProducts = new java.util.HashSet<Resource>();
             var recipes = new EnumMap<WorkbenchCrafting, Recipe>(WorkbenchCrafting.class);
             var ambiguous = EnumSet.noneOf(WorkbenchCrafting.class);
             documents.forEach((resource, json) -> {
@@ -200,9 +278,30 @@ public final class GunPackCatalog {
                     return;
                 }
                 try {
-                    var entry = result(json);
-                    if (entry != null && recipes.put(entry, recipe(entry, json, guns, ammo)) != null) {
-                        ambiguous.add(entry);
+                    if (!"tacz:gun_smith_table_crafting".equals(string(json, "type"))) {
+                        return;
+                    }
+                    var result = object(json, "result");
+                    String kind = string(result, "type");
+                    if (!kind.equals("gun") && !kind.equals("ammo")) {
+                        return;
+                    }
+                    String id = id(result, "id");
+                    var entry = WorkbenchCrafting.forPackResult(kind, id);
+                    if (entry != null) {
+                        if (recipes.put(entry, recipe(entry, entry.gunType, entry.ammoType, json, guns, ammo)) != null) {
+                            ambiguous.add(entry);
+                        }
+                        return;
+                    }
+                    GunType gun = kind.equals("gun") ? externalGuns.get(id) : null;
+                    AmmoType caliber = kind.equals("ammo") ? externalAmmo.get(id) : null;
+                    if (gun != null || caliber != null) {
+                        var key = new Resource(kind, id);
+                        var product = new Product(null, gun, caliber, id, recipe(null, gun, caliber, json, guns, ammo));
+                        if (products.put(key, product) != null) {
+                            duplicateProducts.add(key);
+                        }
                     }
                 } catch (IllegalArgumentException | IllegalStateException failure) {
                     warning.accept("TaCZ pack recipe " + resource.id + " ignored: " + failure.getMessage());
@@ -212,7 +311,12 @@ public final class GunPackCatalog {
                 recipes.remove(entry);
                 warning.accept("TaCZ pack has multiple recipes for " + entry.name() + "; using the built-in recipe");
             }
-            return new GunPackCatalog(guns, ammo, recipes);
+            for (Resource key : duplicateProducts) {
+                products.remove(key);
+                warning.accept("TaCZ pack has multiple recipes for " + key);
+            }
+            var sorted = products.values().stream().sorted(Comparator.comparing(Product::id)).toList();
+            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted);
         }
 
         private Gun gun(JsonObject index) {
@@ -226,18 +330,18 @@ public final class GunPackCatalog {
                 modes.add(FireMode.valueOf(mode.getAsString().toUpperCase(Locale.ROOT)));
             }
             require(!modes.isEmpty() && EnumSet.copyOf(modes).size() == modes.size(), "missing or duplicate fire modes");
-            return new Gun(id(json, "ammo"), integer(json, "ammo_amount", 1, Integer.MAX_VALUE), string(json, "bolt"), modes);
+            return new Gun(id(json, "ammo"), integer(json, "ammo_amount", 1, Integer.MAX_VALUE),
+                    string(json, "bolt"), modes, json.has("rpm") ? integer(json, "rpm", 1, Integer.MAX_VALUE) : 400);
         }
 
-        private Recipe recipe(WorkbenchCrafting entry, JsonObject json, Map<String, Gun> guns, Map<String, Integer> ammo) {
+        private Recipe recipe(WorkbenchCrafting entry, GunType type, AmmoType outputAmmo, JsonObject json,
+                              Map<String, Gun> guns, Map<String, Integer> ammo) {
             var result = object(json, "result");
             require(Set.of("type", "materials", "result").containsAll(json.keySet())
                     && Set.of("id", "type", "count", "group", "attachments").containsAll(result.keySet()),
                     "unsupported recipe fields");
-            var caliber = entry.ammoType;
-            if (entry.gunType != null) {
-                var type = entry.gunType;
-                caliber = type.ammoType;
+            AmmoType caliber = type == null ? outputAmmo : type.ammoType;
+            if (type != null) {
                 var gun = guns.get(type.packId);
                 require(!documents.containsKey(new Resource("index/guns", type.packId)) || gun != null
                         && gun.ammoId.equals(caliber.packId) && gun.capacity == type.capacity && gun.bolt.equals("closed_bolt")
@@ -251,7 +355,7 @@ public final class GunPackCatalog {
                     : entry == WorkbenchCrafting.HK416D ? GunType.HK416D_STOCK_ID : null;
             require(stock == null ? attachments.isEmpty() : attachments.size() == 1 && stock.equals(id(attachments, "stock")),
                     "unsupported crafted attachments");
-            int count = result.has("count") ? integer(result, "count", 1, entry.ammoType == null ? 1 : caliber.stackSize) : 1;
+            int count = result.has("count") ? integer(result, "count", 1, outputAmmo == null ? 1 : caliber.stackSize) : 1;
             var materials = new ArrayList<Requirement>();
             var seen = EnumSet.noneOf(Material.class);
             var materialsJson = json.get("materials");
@@ -268,15 +372,6 @@ public final class GunPackCatalog {
             }
             return new Recipe(materials, count);
         }
-    }
-
-    private static WorkbenchCrafting result(JsonObject json) {
-        if (!"tacz:gun_smith_table_crafting".equals(string(json, "type"))) {
-            return null;
-        }
-        var result = object(json, "result");
-        String kind = string(result, "type");
-        return kind.equals("gun") || kind.equals("ammo") ? WorkbenchCrafting.forPackResult(kind, id(result, "id")) : null;
     }
 
     private static Material material(JsonObject value) {
@@ -320,7 +415,7 @@ public final class GunPackCatalog {
 
     private static String id(JsonObject json, String key) {
         String value = string(json, key);
-        require(ID.matcher(value).matches(), "invalid resource ID " + key);
+        require(validId(value), "invalid resource ID " + key);
         return value;
     }
 

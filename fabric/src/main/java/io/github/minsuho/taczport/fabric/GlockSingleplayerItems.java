@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
@@ -27,6 +28,7 @@ import java.util.UUID;
 final class GlockSingleplayerItems {
     private static final String STATE = "taczport_glock";
     private static final String AMMO = "taczport_glock_ammo";
+    private static final String PACK_AMMO = "taczport_pack_ammo";
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
@@ -69,12 +71,18 @@ final class GlockSingleplayerItems {
     static ItemStack ammo(AmmoType type, int amount) {
         ItemStack item = new ItemStack(Items.IRON_NUGGET, amount);
         item.set(DataComponents.MAX_STACK_SIZE, type.stackSize);
-        item.set(DataComponents.CUSTOM_NAME, switch (type) {
+        item.set(DataComponents.CUSTOM_NAME, type.external() ? Component.literal(type.packId) : switch (type.kind()) {
             case NINE_MM -> Component.translatable("item.taczport.glock_reserve");
             case FIFTY_AE -> Component.literal("Desert Eagle (" + type.packId + ")");
             case NATO_556 -> Component.literal("M4A1 (" + type.packId + ")");
         });
-        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putInt(AMMO, type.storageTag));
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> {
+            if (type.external()) {
+                tag.putString(PACK_AMMO, type.packId);
+            } else {
+                tag.putInt(AMMO, type.storageTag);
+            }
+        });
         return item;
     }
 
@@ -83,7 +91,16 @@ final class GlockSingleplayerItems {
         return data != null && data.copyTag().contains(STATE);
     }
 
+    static String packGunId(ItemStack item) {
+        return item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                .copyTag().getCompoundOrEmpty(STATE).getString("pack_id").orElse(null);
+    }
+
     static GlockState read(ItemStack item) {
+        return read(item, GunPackCatalog.empty());
+    }
+
+    static GlockState read(ItemStack item, GunPackCatalog catalog) {
         if (!item.is(Items.PAPER) || item.getCount() != 1) {
             return null;
         }
@@ -93,7 +110,10 @@ final class GlockSingleplayerItems {
         }
         CompoundTag root = data.copyTag();
         CompoundTag tag = root.getCompoundOrEmpty(STATE);
-        GunType gunType = GunType.fromStorageTag(tag.getIntOr("version", 0));
+        int version = tag.getIntOr("version", -1);
+        GunType gunType = version == 0
+                ? catalog.resolveGun(tag.getString("pack_id").orElse(null), tag.getString("pack_rules").orElse(null))
+                : tag.contains("pack_id") ? null : GunType.fromStorageTag(version);
         if (gunType == null || !GunModels.matches(item, gunType)) {
             return null;
         }
@@ -118,6 +138,10 @@ final class GlockSingleplayerItems {
     static void write(ItemStack item, GlockState state) {
         var tag = new CompoundTag();
         tag.putInt("version", state.gunType().storageTag);
+        if (state.gunType().external()) {
+            tag.putString("pack_id", state.gunType().packId);
+            tag.putString("pack_rules", state.gunType().packRules);
+        }
         tag.putLong("id_most", state.id().getMostSignificantBits());
         tag.putLong("id_least", state.id().getLeastSignificantBits());
         tag.putInt("magazine", state.magazine());
@@ -340,7 +364,7 @@ final class GlockSingleplayerItems {
     static int reserve(Inventory inventory, AmmoType type) {
         return ReloadAmmo.reserve(slot -> {
             ItemStack item = inventory.getItem(slot);
-            if (ammoType(item) == type) {
+            if (matchesAmmo(item, type)) {
                 return item.getCount();
             }
             var box = FabricIronAmmoBox.read(item);
@@ -351,7 +375,7 @@ final class GlockSingleplayerItems {
     static int consume(Inventory inventory, AmmoType type, int limit) {
         return ReloadAmmo.take(limit, (slot, remaining) -> {
             ItemStack item = inventory.getItem(slot);
-            if (ammoType(item) == type) {
+            if (matchesAmmo(item, type)) {
                 int taken = Math.min(item.getCount(), remaining);
                 inventory.removeItem(slot, taken);
                 return taken;
@@ -367,9 +391,23 @@ final class GlockSingleplayerItems {
         });
     }
 
+    private static boolean matchesAmmo(ItemStack item, AmmoType type) {
+        if (!type.external()) {
+            return ammoType(item) == type;
+        }
+        if (!item.is(Items.IRON_NUGGET) || item.getMaxStackSize() != type.stackSize || item.getCount() > type.stackSize) {
+            return false;
+        }
+        var tag = item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return !tag.contains(AMMO) && type.packId.equals(tag.getStringOr(PACK_AMMO, ""));
+    }
+
     static AmmoType ammoType(ItemStack item) {
-        return item.is(Items.IRON_NUGGET) ? AmmoType.fromStorageTag(item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                .copyTag().getIntOr(AMMO, 0)) : null;
+        if (!item.is(Items.IRON_NUGGET)) {
+            return null;
+        }
+        var tag = item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return tag.contains(PACK_AMMO) ? null : AmmoType.fromStorageTag(tag.getIntOr(AMMO, 0));
     }
 
     private static String modeKey(GunType gunType) {

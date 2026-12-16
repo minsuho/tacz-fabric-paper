@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.gun;
 
 import io.github.minsuho.taczport.protocol.CraftClick;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -9,8 +10,8 @@ import java.util.function.Predicate;
 public final class WorkbenchSelection {
     public static final String AMMO_PREVIEW_MARKER = "taczport:ammo_preview/";
     public static final String ATTACHMENT_PREVIEW_MARKER = "taczport:attachment_preview/";
-    private final Predicate<GunType> available;
-    private WorkbenchCrafting recipe;
+    private final List<GunPackCatalog.Product> choices;
+    private int index;
     private UUID craftToken;
     private UUID selectToken;
 
@@ -19,13 +20,35 @@ public final class WorkbenchSelection {
     }
 
     public WorkbenchSelection(WorkbenchCrafting recipe, Predicate<GunType> available) {
-        this.recipe = recipe;
-        this.available = available;
+        this(recipe, available, GunPackCatalog.empty(), false);
+    }
+
+    public WorkbenchSelection(WorkbenchCrafting bench, Predicate<GunType> available,
+                              GunPackCatalog catalog, boolean supportsExternal) {
+        var products = new ArrayList<GunPackCatalog.Product>();
+        var current = bench;
+        var seen = java.util.EnumSet.noneOf(WorkbenchCrafting.class);
+        while (current != null && seen.add(current)) {
+            products.add(catalog.product(current));
+            current = current.nextRecipe(available);
+        }
+        if (supportsExternal && (bench.gunType != null || bench.ammoType != null)) {
+            for (var entry : catalog.externalRecipes()) {
+                if ((entry.gun() != null) == (bench.gunType != null)) {
+                    products.add(entry);
+                }
+            }
+        }
+        choices = List.copyOf(products);
         renew();
     }
 
     public WorkbenchCrafting recipe() {
-        return recipe;
+        return product().builtIn();
+    }
+
+    public GunPackCatalog.Product product() {
+        return choices.get(index);
     }
 
     public List<String> markers() {
@@ -34,19 +57,19 @@ public final class WorkbenchSelection {
             return List.of(craft);
         }
         String select = CraftClick.MARKER + selectToken;
-        if (recipe.gunType != null && recipe.gunType.usesModelMarker()) {
-            return List.of(craft, select, recipe.gunType.modelId);
+        var product = product();
+        if (product.gun() != null && product.gun().usesModelMarker()) {
+            return List.of(craft, select, product.gun().modelId);
         }
-        if (recipe == WorkbenchCrafting.HK416D_STOCK) {
+        if (product.builtIn() == WorkbenchCrafting.HK416D_STOCK) {
             return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunType.HK416D_STOCK_ID);
         }
-        return recipe.ammoType == null ? List.of(craft, select)
-                : List.of(craft, select, AMMO_PREVIEW_MARKER + recipe.ammoType.packId);
+        return product.ammo() == null ? List.of(craft, select)
+                : List.of(craft, select, AMMO_PREVIEW_MARKER + product.ammo().packId);
     }
 
     public String nextRecipeName() {
-        var next = recipe.nextRecipe(available);
-        return next == null ? null : next.resultName;
+        return choices.size() > 1 ? choices.get((index + 1) % choices.size()).name() : null;
     }
 
     public enum Action { CRAFT, SELECT, IGNORE }
@@ -57,7 +80,7 @@ public final class WorkbenchSelection {
             return Action.CRAFT;
         }
         if (selectToken != null && selectToken.equals(request)) {
-            recipe = recipe.nextRecipe(available);
+            index = (index + 1) % choices.size();
             renew();
             return Action.SELECT;
         }
@@ -66,6 +89,6 @@ public final class WorkbenchSelection {
 
     private void renew() {
         craftToken = UUID.randomUUID();
-        selectToken = recipe.nextRecipe(available) == null ? null : UUID.randomUUID();
+        selectToken = choices.size() == 1 ? null : UUID.randomUUID();
     }
 }

@@ -18,11 +18,10 @@ public enum RifleStock {
     }
 
     public static RifleStock supportedPart(GunType gunType) {
-        return switch (gunType) {
-            case M4A1 -> M4SS;
-            case HK416D -> HK_SLIM_LINE;
-            default -> null;
-        };
+        if (gunType == GunType.M4A1) {
+            return M4SS;
+        }
+        return gunType == GunType.HK416D ? HK_SLIM_LINE : null;
     }
 
     public static RifleStock readState(GunType gunType, String id, boolean hasStoredItem) {

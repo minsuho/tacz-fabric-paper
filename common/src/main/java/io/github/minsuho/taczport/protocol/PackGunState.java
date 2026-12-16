@@ -1,0 +1,29 @@
+package io.github.minsuho.taczport.protocol;
+
+import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.gun.GunType;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+/** Owner-only display state. The existing action request still addresses the equipped session. */
+public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
+    public static final String CHANNEL = "taczport:pack_gun_state";
+    public static final int MAX_BYTES = GlockProtocol.STATE_BYTES + GunPackCatalog.MAX_ID_LENGTH;
+
+    public byte[] encode() {
+        byte[] name = id.getBytes(StandardCharsets.US_ASCII);
+        return ByteBuffer.allocate(GlockProtocol.STATE_BYTES + name.length)
+                .put(GlockProtocol.encode(snapshot)).put(name).array();
+    }
+
+    public static PackGunState decode(byte[] bytes) {
+        if (bytes.length <= GlockProtocol.STATE_BYTES || bytes.length > MAX_BYTES) {
+            return null;
+        }
+        var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), GunType.MAX_PACK_CAPACITY);
+        String id = new String(bytes, GlockProtocol.STATE_BYTES, bytes.length - GlockProtocol.STATE_BYTES, StandardCharsets.US_ASCII);
+        return snapshot != null && snapshot.equipped() && GunPackCatalog.validId(id) ? new PackGunState(id, snapshot) : null;
+    }
+}
