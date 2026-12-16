@@ -2,17 +2,17 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit compares public main `93ad43b` plus the split-output change with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit compares public main `bf5a566` plus the M107 factory-scope change with official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog read 69 and 25 definitions and offered 13 gun and 24 ammo choices, up from 13 and 21. Across the runtime passes, both environments crafted, equipped, loaded, fired and restored five official guns. Eight official ammo types were crafted and saved, and five fed the sampled guns. This pass added .308, .22 WMR and 7.92×57 and used the crafted .308 in SCAR Mk20.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog read 69 and 25 definitions and offered 14 gun and 24 ammo choices, up from 13 and 24. Across the runtime passes, both environments crafted, equipped, loaded and restored six official guns, with single shots verified on five. Eight official ammo types were crafted and saved, and six fed the sampled guns. This pass used crafted 50 BMG to load the M107.
 
 Workbench entries use the implemented game rules. Upstream scripts, attachment effects, projectile behavior and controls need separate checks. The recipe IDs `gun/…` and `ammo/…` are relative to `data/tacz/recipes/` in the pack.
 
 ## Remaining blockers
 
-- Refit and factory attachments. Preserve the M107’s `tacz:scope_contender` and establish general stock/scope compatibility and saved attachment state. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
+- Refit and factory attachments. Establish general stock and scope compatibility and saved attachment state. The Contender still needs the upstream stencil and separate lens composition. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling on Kar98 and M870, open-bolt behavior on Rhino, per-shell loading and pellets on M1014, and heat and alternate feed on Minigun. General pack AUTO and BURST remain separate from the modes of existing hand-authored guns.
-- Workbench. `tacz:12g` needs the iron-nugget ingredient tag and SVD needs five ingredient previews.
+- Workbench. `tacz:12g` needs the iron-nugget ingredient tag. SVD’s five-ingredient recipe remains outside the workbench list. M107 verifies the fifth-ingredient tooltip path.
 
 ## Guns
 
@@ -44,7 +44,7 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 | `tacz:kar98` | Definition read | `tacz:gun/kar98` | Manual action · Upstream script `tacz:kar98_gun_logic` |
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
 | `tacz:m1014` | Workbench entry | `tacz:gun/m1014` | Upstream script `tacz:m1014_gun_logic` · No selectable ammo recipe for `tacz:12g` |
-| `tacz:m107` | Definition read, recipe unavailable | `tacz:gun/m107` | Factory attachment `tacz:scope_contender` |
+| `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory `tacz:scope_contender` and basic ADS verified · Upstream lens composition, refit and extended magazines unverified |
 | `tacz:m16a1` | Definition read | `tacz:gun/m16a1` | Modes needed for new item: auto / semi |
 | `tacz:m16a4` | Definition read | `tacz:gun/m16a4` | Modes needed for new item: burst / semi |
 | `tacz:m1866` | Definition read | `tacz:gun/m1866` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m1866_gun_logic` |
@@ -95,7 +95,7 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 | --- | --- | --- | --- |
 | `tacz:12g` | Definition read, recipe unavailable | `tacz:ammo/12g` | Needs plain iron-nugget ingredient matching for `forge:nuggets/iron` |
 | `tacz:22wmr` | Craft and restore on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 into empty destination slots |
-| `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | No matching gun in the current workbench list |
+| `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | Crafted ammo loaded into the M107 in both environments |
 | `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 |
 | `tacz:30_06` | Workbench entry · 32 per craft | `tacz:ammo/30_06` | No matching gun in the current workbench list |
 | `tacz:338` | Workbench entry · 18 per craft | `tacz:ammo/338` | No matching gun in the current workbench list |

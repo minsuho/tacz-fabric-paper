@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
@@ -31,6 +32,7 @@ final class PackDisplayAssets {
     private static final int PENDING_PER_KIND = 2;
     private static final int MODEL_LIMIT = 48;
     private static final int ICON_LIMIT = 160;
+    private static final Asset CONTENDER = new Asset(new Entry(GunPackCatalog.CONTENDER_ID, false), true, true);
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
@@ -51,15 +53,20 @@ final class PackDisplayAssets {
     }
 
     static Identifier icon(String id, boolean ammo) {
-        var asset = find(new Asset(new Entry(id, ammo), false));
+        var asset = find(new Asset(new Entry(id, ammo), false, false), null);
         return asset == null ? null : asset.textureId;
     }
 
     static Loaded model(String id) {
-        return find(new Asset(new Entry(id, false), true));
+        return find(new Asset(new Entry(id, false), true, false), null);
     }
 
-    private static Loaded find(Asset asset) {
+    static LoadedOptic contender(GunPackModel gun) {
+        var asset = find(CONTENDER, gun);
+        return asset == null ? null : asset.optic;
+    }
+
+    private static Loaded find(Asset asset, GunPackModel mount) {
         var slot = LOADED.get(asset);
         if (slot != null) {
             slot.usedFrame = frame;
@@ -68,9 +75,10 @@ final class PackDisplayAssets {
         if (!PENDING.containsKey(asset) && !MISSING.contains(asset)
                 && PENDING.keySet().stream().filter(pending -> pending.model == asset.model).count() < PENDING_PER_KIND) {
             Map<Entry, Source> sources = catalog.getNow(null);
-            Source source = sources == null ? null : sources.get(asset.entry);
+            Entry sourceEntry = asset.attachment ? new Entry(GunPackCatalog.M107_ID, false) : asset.entry;
+            Source source = sources == null ? null : sources.get(sourceEntry);
             if (source != null) {
-                PENDING.put(asset, CompletableFuture.supplyAsync(() -> decode(source, asset)));
+                PENDING.put(asset, CompletableFuture.supplyAsync(() -> decode(source, asset, mount)));
             }
         }
         return null;
@@ -123,7 +131,12 @@ final class PackDisplayAssets {
                 } else {
                     icons++;
                 }
-                LOADED.put(asset, new Slot(index, new Loaded(decoded.model, textureId, texture), frame));
+                var optic = decoded.optic == null ? null : new LoadedOptic(decoded.optic, textureId, texture);
+                LOADED.put(asset, new Slot(index, new Loaded(decoded.model, textureId, texture, optic), frame));
+                if (optic != null) {
+                    LOGGER.info("Loaded local TaCZ {} on scope_pos; ADS zoom={}, model FOV={}",
+                            asset.entry.id, optic.model().zoom(), optic.model().modelFov());
+                }
                 LOGGER.debug("Loaded TaCZ pack {} {} into {}", prefix, asset.entry.id, textureId);
             } catch (RuntimeException failure) {
                 MISSING.add(asset);
@@ -235,13 +248,13 @@ final class PackDisplayAssets {
         return false;
     }
 
-    private static Decoded decode(Source source, Asset asset) {
+    private static Decoded decode(Source source, Asset asset, GunPackModel mount) {
         try {
             if (source.archiveRoot == null) {
-                return decode(source.file.toRealPath(), asset);
+                return decode(source.file.toRealPath(), asset, mount);
             }
             try (var archive = FileSystems.newFileSystem(source.file, Map.of())) {
-                return decode(archive.getPath(source.archiveRoot).toRealPath(), asset);
+                return decode(archive.getPath(source.archiveRoot).toRealPath(), asset, mount);
             }
         } catch (IOException | RuntimeException failure) {
             LOGGER.warn("Could not load TaCZ pack {}: {}", asset, failure.toString());
@@ -249,7 +262,11 @@ final class PackDisplayAssets {
         }
     }
 
-    private static Decoded decode(Path root, Asset asset) throws IOException {
+    private static Decoded decode(Path root, Asset asset, GunPackModel mount) throws IOException {
+        if (asset.attachment) {
+            var optic = OpticPackModel.read(root, mount, asset.entry.id);
+            return new Decoded(null, optic, readImage(optic.texture(), optic.width(), optic.height(), 1024));
+        }
         String kind = asset.entry.ammo ? "ammo/" : "guns/";
         var index = GunPackModel.json(GunPackModel.resource(root, "data", asset.entry.id, "index/" + kind, ".json"));
         var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
@@ -257,20 +274,25 @@ final class PackDisplayAssets {
         GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display) : null;
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
+        int base = asset.entry.ammo ? 32 : 64;
+        return new Decoded(model, null, readImage(texture, model == null ? base : model.textureWidth(),
+                model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
+    }
+
+    private static NativeImage readImage(Path texture, int width, int height, int limit) throws IOException {
         try (var stream = new BufferedInputStream(Files.newInputStream(texture))) {
-            int base = asset.entry.ammo ? 32 : 64;
-            int width = model == null ? base : model.textureWidth();
-            int height = model == null ? base : model.textureHeight();
             int scale = GlockPackRender.checkPng(stream, width, height, true);
-            int limit = model == null ? 256 : 1024;
             if (width * scale > limit || height * scale > limit) {
                 throw new IOException("TaCZ pack texture exceeds " + limit + "px");
             }
-            return new Decoded(model, NativeImage.read(stream));
+            return NativeImage.read(stream);
         }
     }
 
-    record Loaded(GunPackModel model, Identifier textureId, TextureResources texture) {
+    record Loaded(GunPackModel model, Identifier textureId, TextureResources texture, LoadedOptic optic) {
+        Loaded(GunPackModel model, Identifier textureId, TextureResources texture) {
+            this(model, textureId, texture, null);
+        }
     }
 
     private static final class Slot {
@@ -291,9 +313,9 @@ final class PackDisplayAssets {
     private record Entry(String id, boolean ammo) {
     }
 
-    private record Asset(Entry entry, boolean model) {
+    private record Asset(Entry entry, boolean model, boolean attachment) {
     }
 
-    private record Decoded(GunPackModel model, NativeImage image) {
+    private record Decoded(GunPackModel model, OpticPackModel optic, NativeImage image) {
     }
 }

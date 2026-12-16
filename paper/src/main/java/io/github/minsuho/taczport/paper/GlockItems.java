@@ -29,6 +29,7 @@ final class GlockItems {
     private static final NamespacedKey PACK_GUN = key("pack_gun");
     private static final NamespacedKey PACK_RULES = key("pack_rules");
     private static final NamespacedKey PACK_AMMO = key("pack_ammo");
+    private static final NamespacedKey PACK_SCOPE = key("pack_scope");
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
     private static final NamespacedKey HK416D_FIRE_MODE = key("hk416d_fire_mode");
     private static final NamespacedKey B93R_FIRE_MODE = key("b93r_fire_mode");
@@ -57,12 +58,22 @@ final class GlockItems {
         return item;
     }
 
-    ItemStack createCrafted(GlockState state) {
+    ItemStack createCrafted(GlockState state, String scope) {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
             writeStock(item, state.gunType(), RifleStock.M4SS, null);
         } else if (state.gunType() == GunType.HK416D) {
             writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
+        }
+        if (scope != null) {
+            var meta = item.getItemMeta();
+            meta.getPersistentDataContainer().set(PACK_SCOPE, PersistentDataType.STRING, scope);
+            var model = meta.getCustomModelDataComponent();
+            var strings = new ArrayList<>(model.getStrings());
+            strings.add(scope);
+            model.setStrings(strings);
+            meta.setCustomModelDataComponent(model);
+            item.setItemMeta(meta);
         }
         return item;
     }

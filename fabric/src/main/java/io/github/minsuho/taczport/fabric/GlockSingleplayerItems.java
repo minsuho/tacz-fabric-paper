@@ -29,6 +29,7 @@ final class GlockSingleplayerItems {
     private static final String STATE = "taczport_glock";
     private static final String AMMO = "taczport_glock_ammo";
     private static final String PACK_AMMO = "taczport_pack_ammo";
+    private static final String PACK_SCOPE = "taczport_pack_scope";
     private static final String OPTIC = "taczport_m4a1_optic";
     private static final String STOCK = "taczport_m4a1_stock";
     private static final String STOCK_ITEM = "taczport_m4a1_stock_item";
@@ -58,12 +59,20 @@ final class GlockSingleplayerItems {
         return item;
     }
 
-    static ItemStack createCrafted(GlockState state) {
+    static ItemStack createCrafted(GlockState state, String scope) {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
             writeStock(item, state.gunType(), RifleStock.M4SS, null);
         } else if (state.gunType() == GunType.HK416D) {
             writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
+        }
+        if (scope != null) {
+            CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(PACK_SCOPE, scope));
+            var model = item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+            var strings = new ArrayList<>(model.strings());
+            strings.add(scope);
+            item.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model.floats(), model.flags(),
+                    List.copyOf(strings), model.colors()));
         }
         return item;
     }

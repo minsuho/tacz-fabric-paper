@@ -591,3 +591,16 @@ Baseline port commit `72c0c58655d7aae06990b8c75a7ecd24a5de16d2`
 - Cumulatively, both environments have crafted, equipped, fired and restored five official guns and crafted and saved eight official ammo types. Five of those ammo types fed sampled guns. [Full-ID audit](DEFAULT-PACK-COVERAGE.md)
 - Gradle build and 69 shared tests passed. The same Java 21 plugin JAR loaded on Paper 1.21.4 and passed PDC round trips for existing items, the three split outputs and SCAR Mk20. Runtime actions used internal test requests and a server console. Physical controls remain unverified.
 - Tested Fabric JAR SHA-256 `2f0868a566482e634eff0bc15e1ac2691504655b58bbe0647ef675cc39f34cce`. Tested Paper JAR SHA-256 `8dc6f871b38f0cc4238a1095ebc45b8f78ab0c1944e3c81a2c5b8eced8f1e317`.
+
+
+## M107 crafting and the factory Contender scope
+
+2026-12-16 · Public main baseline `bf5a566`
+
+- The pinned M107 recipe supplies five ingredients and the result’s `tacz:scope_contender`. The official workbench lists 14 guns, up from 13, and 24 ammo types. The scope is installed on the crafted result. The result tooltip shows the required and available counts for the fifth ingredient, which is beyond the four material slots. [Full-ID audit](DEFAULT-PACK-COVERAGE.md)
+- Paper 26.4 #67 with a non-operator survival player and Fabric 26.4 singleplayer both verified workbench selection, crafting, the inventory icon and first-person model, and restore on reconnect or world reopen. A one-blaze-rod shortage consumed no ingredients and a spent token could not craft twice. The gun started at 0+0. Both environments loaded 10 of the 24 crafted 50 BMG rounds and recovered the same gun UUID and Contender with 9 in the magazine, 1 chambered and 14 spare.
+- Omitting only the Contender definition on Paper or in the singleplayer world removed the M107 recipe from the selection cycle. The saved gun still equipped with the same counts and scope ID, and the intact local display pack still rendered the scope.
+- Fabric uses the installed pack’s `scope_pos` and `scope_view`, zoom 4.25 and model FOV 36. Basic ADS showed the target and central reticle using world FOV interpolation and the model’s ocular ring. Upstream stencil and separate lens compositing, refit and extended magazines are outside this implementation. Removing only the scope UV texture kept the body, icon and stored scope ID and switched to iron sights in both environments.
+- Both environments preserved the five existing gun states, M4A1 EXP3 and both stocks and checked independent ZIP gun and ammo crafting. Paper 1.21.4 #232 loaded the same Java 21 Paper JAR and passed PDC round trips for the five built-ins, independent ZIP, crafted M107 with its scope, and older M107 without a scope marker. Gradle build and 70 shared tests passed.
+- Tests used internal game requests and the server console. Physical input and M107 firing were outside this pass. Original assets were read from the local pack installation.
+- Fabric JAR SHA-256 `09a9c49b00865c014a621a7a28fd59741c2772991520f5edf9c012a76edb80db`. Paper JAR SHA-256 `f19a3223c9ff5129c8c9feca6027fed1ec89da93d6f63e246ef9d2bb185cf9e9`.

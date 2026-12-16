@@ -262,7 +262,7 @@ public final class GlockPackRender {
         if (loaded == null) {
             return fallbackAim ? original * .88f : original;
         }
-        LoadedOptic sight = opticFor(player.getMainHandItem());
+        LoadedOptic sight = opticFor(player.getMainHandItem(), loaded);
         float zoom = Mth.lerp(aimProgress(view, System.nanoTime()), 1f,
                 sight == null ? loaded.model().ironZoom() : sight.model().zoom());
         return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
@@ -279,18 +279,21 @@ public final class GlockPackRender {
         if (loaded == null) {
             return original;
         }
-        LoadedOptic sight = opticFor(player.getMainHandItem());
+        LoadedOptic sight = opticFor(player.getMainHandItem(), loaded);
         return Mth.lerp(aimProgress(view, System.nanoTime()), loaded.model().modelFov(),
                 sight == null ? loaded.model().aimModelFov() : sight.model().modelFov());
     }
 
-    private static LoadedOptic opticFor(ItemStack gun) {
-        return optic != null && GunModels.hasM4A1Optic(gun) ? optic : null;
+    private static LoadedOptic opticFor(ItemStack gun, Loaded loaded) {
+        if (loaded != null && GunModels.hasM107Scope(gun)) {
+            return PackDisplayAssets.contender(loaded.model());
+        }
+        return GunModels.hasM4A1Optic(gun) ? optic : null;
     }
 
     public static boolean showsOpticReticle(LocalPlayer player) {
         View view = firstPersonView(player);
-        return view != null && !player.isSpectator() && opticFor(player.getMainHandItem()) != null
+        return view != null && !player.isSpectator() && opticFor(player.getMainHandItem(), view.model()) != null
                 && aimProgress(view, System.nanoTime()) >= RETICLE_AIM_PROGRESS;
     }
 
@@ -318,7 +321,7 @@ public final class GlockPackRender {
                 return null;
             }
             return view != null && id.equals(view.packId)
-                    ? sample(view, loaded, System.nanoTime(), leftHanded, stack) : idlePackPose(loaded, leftHanded);
+                    ? sample(view, loaded, System.nanoTime(), leftHanded, stack) : idlePackPose(loaded, leftHanded, stack);
         }
         if (view != null) {
             var loaded = view.matches(stack) ? view.model() : null;
@@ -339,7 +342,7 @@ public final class GlockPackRender {
             return null;
         }
         var idle = rifle.model().clips().get(IDLE);
-        return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack),
+        return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack, rifle),
                 state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == RifleStock.EMPTY);
     }
 
@@ -478,15 +481,16 @@ public final class GlockPackRender {
         LoadedStock stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
                 : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null;
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
-                opticFor(stack), stock, state == RifleStock.EMPTY);
+                opticFor(stack, loaded), stock, state == RifleStock.EMPTY);
     }
 
-    private static Pose idlePackPose(Loaded loaded, boolean leftHanded) {
+    private static Pose idlePackPose(Loaded loaded, boolean leftHanded, ItemStack stack) {
         if (loaded == null) {
             return null;
         }
         var idle = loaded.model().clips().get(IDLE);
-        return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false, null, null, false);
+        return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
+                opticFor(stack, loaded), null, false);
     }
 
     private static float aimProgress(View view, long now) {
@@ -537,7 +541,7 @@ public final class GlockPackRender {
             if (held == null || !held.equals(GunPackIcons.ownedPackGun(renderedStack))) {
                 return false;
             }
-            frame = idlePackPose(PackDisplayAssets.model(held), left);
+            frame = idlePackPose(PackDisplayAssets.model(held), left, player.getMainHandItem());
         }
         if (frame == null || (frame.gunType == null && (player.isSpectator() || !player.getOffhandItem().isEmpty()))) {
             return false;
@@ -637,12 +641,14 @@ public final class GlockPackRender {
         if (frame.optic != null) {
             OpticPackModel sight = frame.optic.model();
             Vector3f mount = frame.model.bones().get(sight.mount()).pivot();
+            boolean throughSight = firstPerson && frame.aim >= RETICLE_AIM_PROGRESS;
+            var body = throughSight ? sight.aimBody() : sight.body();
             poses.pushPose();
             poses.mulPose(transforms[sight.mount()]);
             poses.translate(mount.x, mount.y, mount.z);
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.optic.textureId()),
-                    (pose, vertices) -> attachmentMesh(sight.body(), sight.width(), sight.height(), pose, vertices, light, overlay, mirrored));
-            if (firstPerson && frame.aim >= RETICLE_AIM_PROGRESS) {
+                    (pose, vertices) -> attachmentMesh(body, sight.width(), sight.height(), pose, vertices, light, overlay, mirrored));
+            if (throughSight) {
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
                         (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(), pose, vertices, 0xF000F0, overlay, mirrored));
             }
@@ -782,7 +788,7 @@ public final class GlockPackRender {
     private record Aim(float from, long started) {
     }
 
-    private record LoadedOptic(OpticPackModel model, Identifier textureId, TextureResources texture) {
+    record LoadedOptic(OpticPackModel model, Identifier textureId, TextureResources texture) {
     }
 
     private record LoadedStock(StockPackModel model, Identifier textureId, TextureResources texture) {

@@ -2,17 +2,17 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-기준은 공개 main `93ad43b`와 탄약 결과 분배 수정, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+기준은 공개 main `bf5a566`와 M107 기본 조준경 변경, 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`이다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
-공식 JAR의 전체 ID를 읽어 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`을 실행했다. 색인은 총기 70종·탄종 25종, 해석된 정의는 69종·25종, 제작대 선택은 13종·24종이다. 직전 선택은 13종·21종이었다. 두 환경에서 제작·장착·장전·단발·저장을 확인한 공식 총기는 누적 5종이다. 공식 탄종은 누적 8종의 제작·저장을 확인했고, 그중 5종을 표본 장전에 사용했다. 이번에는 .308, .22 WMR, 7.92×57을 추가하고 SCAR Mk20에 제작한 .308을 사용했다.
+공식 JAR의 전체 ID를 읽어 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`을 실행했다. 색인은 총기 70종·탄종 25종, 해석된 정의는 69종·25종, 제작대 선택은 총기 14종·탄종 24종이다. 직전 선택은 13종·24종이었다. 두 환경에서 제작·장착·장전·저장 복원을 확인한 공식 총기는 누적 6종이며, 그중 5종에서 단발도 확인했다. 공식 탄종은 누적 8종의 제작·저장을 확인했고, 그중 6종을 표본 장전에 사용했다. 이번에는 제작한 50 BMG를 M107에 장전했다.
 
 제작대 목록은 기본 게임 판정에 들어오는 품목을 말한다. 목록에 있더라도 공식 스크립트·부착 효과·탄도·조작 전체는 별도 검증 대상이다. `gun/…`과 `ammo/…` 경로는 팩의 `data/tacz/recipes/` 아래에 있다.
 
 ## 다음 차단 항목
 
-- 개조 및 기본 부착물. M107의 기본 `tacz:scope_contender` 보존, 범용 `stock`·`scope` 호환 및 부착 상태를 먼저 확인한다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
+- 개조 및 기본 부착물. 범용 `stock`·`scope` 호환 및 부착 상태, Contender의 원작 스텐실과 별도 렌즈 합성을 확인한다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
 - 조작. Kar98·M870의 수동 작동, Rhino의 오픈 볼트, M1014의 한 발씩 채우는 장전과 산탄, Minigun의 열·별도 공급을 각각 재현해야 한다. 신규 팩 총기의 AUTO·BURST를 기존 특정 총기와 동일한 기능으로 계산하지 않는다.
-- 제작대. `tacz:12g`는 철 조각 재료 태그, SVD는 재료 5종 표시가 남았다.
+- 제작대. `tacz:12g`는 철 조각 재료 태그가 필요하다. SVD의 5재료 레시피는 현재 제작 목록 밖이다. 다섯 번째 재료 툴팁은 이번 M107 경로에서 검증했다.
 
 ## 총기
 
@@ -44,7 +44,7 @@
 | `tacz:kar98` | 정의만 인식 | `tacz:gun/kar98` | 수동 작동 · 원작 스크립트 `tacz:kar98_gun_logic` |
 | `tacz:lonetrail` | 정의만 인식 | `tacz:gun/lonetrail` | 오픈 볼트 · 기본 부착물 `tacz:scope_contender` |
 | `tacz:m1014` | 제작대 목록 | `tacz:gun/m1014` | 원작 스크립트 `tacz:m1014_gun_logic` · 제작대 탄종 없음 `tacz:12g` |
-| `tacz:m107` | 정의 인식, 제작 목록 제외 | `tacz:gun/m107` | 기본 부착물 `tacz:scope_contender` |
+| `tacz:m107` | 양 환경 제작·장착·장전·저장 | `tacz:gun/m107` | 기본 `tacz:scope_contender`와 기본 ADS 확인 · 원작 렌즈 합성·개조·확장 탄창 미검증 |
 | `tacz:m16a1` | 정의만 인식 | `tacz:gun/m16a1` | 신규 품목의 모드 지원 auto / semi |
 | `tacz:m16a4` | 정의만 인식 | `tacz:gun/m16a4` | 신규 품목의 모드 지원 burst / semi |
 | `tacz:m1866` | 정의만 인식 | `tacz:gun/m1866` | 수동 작동 · 신규 품목의 모드 지원 auto · 원작 스크립트 `tacz:m1866_gun_logic` |
@@ -95,7 +95,7 @@
 | --- | --- | --- | --- |
 | `tacz:12g` | 정의 인식, 제작 목록 제외 | `tacz:ammo/12g` | 일반 철 조각 재료와 탄약 아이템의 구분 필요 `forge:nuggets/iron` |
 | `tacz:22wmr` | 양 환경 제작·저장 · 100개 | `tacz:ammo/22wmr` | 빈 결과 칸에 64+36 |
-| `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
+| `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | 양 환경에서 제작한 탄약으로 M107 장전 |
 | `tacz:308` | 양 환경 제작·장전·저장 · 60개 | `tacz:ammo/308` | 빈 결과 칸에 48+12 · SCAR Mk20 사용 |
 | `tacz:30_06` | 제작대 목록 · 32개 | `tacz:ammo/30_06` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:338` | 제작대 목록 · 18개 | `tacz:ammo/338` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |

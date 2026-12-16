@@ -270,7 +270,8 @@ final class PaperWorkbench implements Listener {
         }
         Plan plan = plan(menu, storage);
         if (plan.status() == Status.READY) {
-            ItemStack output = product.gun() == null ? menu.output : guns.createCrafted(product.gun().craftItem());
+            ItemStack output = product.gun() == null ? menu.output
+                    : guns.createCrafted(product.gun().craftItem(), product.recipe().defaultScope());
             for (int i = 0; i < storage.length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
@@ -303,6 +304,9 @@ final class PaperWorkbench implements Listener {
         int slot = 0;
         var definition = product.recipe();
         for (var requirement : definition.materials()) {
+            if (slot == WorkbenchCrafting.RESULT_SLOT) {
+                break;
+            }
             Material material = Material.matchMaterial(requirement.material().item());
             var stack = new ItemStack(material, Math.min(requirement.count(), material.getMaxStackSize()));
             var meta = stack.getItemMeta();
@@ -321,9 +325,20 @@ final class PaperWorkbench implements Listener {
             meta.setItemModel(NamespacedKey.fromString(product.gun().itemModelId()));
         }
         String next = menu.selection.nextRecipeName();
+        var lore = new ArrayList<Component>();
         if (next != null) {
-            meta.lore(List.of(Component.text("좌클릭으로 제작"),
-                    Component.text("우클릭으로 선택 변경 · " + next)));
+            lore.add(Component.text("좌클릭으로 제작"));
+            lore.add(Component.text("우클릭으로 선택 변경 · " + next));
+        }
+        if (definition.defaultScope() != null) {
+            lore.add(Component.text("기본 조준경 · " + definition.defaultScope()));
+        }
+        for (var requirement : definition.extraMaterials()) {
+            lore.add(Component.translatable("item." + requirement.material().item().replace(':', '.'))
+                    .append(Component.text(" · 보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count())));
+        }
+        if (!lore.isEmpty()) {
+            meta.lore(lore);
         }
         var model = meta.getCustomModelDataComponent();
         model.setStrings(menu.selection.markers());

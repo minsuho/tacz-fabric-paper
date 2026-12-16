@@ -16,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.CraftClick;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting.Material;
+import io.github.minsuho.taczport.gun.WorkbenchCrafting.Stack;
 
 class GunPackCatalogTest {
     private static final String RECIPE = """
@@ -99,6 +101,57 @@ class GunPackCatalogTest {
                 new WorkbenchCrafting.Stack(null, 0, false), new WorkbenchCrafting.Stack(null, 0, false)));
         assertEquals(WorkbenchCrafting.Status.READY, plan.status());
         assertArrayEquals(new int[]{0, 48, 12}, plan.put());
+    }
+
+    @Test
+    void m107RequiresTheDeclaredScopeAndChargesAllFiveIngredients() throws IOException {
+        put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
+        put("sample", "data/tacz/data/guns/m107_data.json",
+                """
+                {"ammo":"tacz:50bmg","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "rpm":250,"allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/index/ammo/50bmg.json", "{\"stack_size\":30}");
+        put("sample", "data/tacz/recipes/gun/m107.json",
+                """
+                {"type":"tacz:gun_smith_table_crafting","result":{"id":"tacz:m107","type":"gun",
+                 "attachments":{"scope":"tacz:scope_contender"}},"materials":[
+                 {"item":{"tag":"forge:gems/diamond"},"count":18},
+                 {"item":{"tag":"forge:ingots/gold"},"count":64},
+                 {"item":{"tag":"forge:ingots/netherite"},"count":3},
+                 {"item":{"tag":"forge:ingots/iron"},"count":320},
+                 {"item":{"tag":"forge:rods/blaze"},"count":5}]}
+                """);
+
+        var warnings = new ArrayList<String>();
+        var missing = GunPackCatalog.load(packs, warnings::add);
+        assertTrue(missing.externalRecipes().isEmpty());
+        var existing = missing.externalGun("tacz:m107");
+        assertNotNull(existing);
+        String scopeIndex = "data/tacz/index/attachments/scope_contender.json";
+        put("sample", scopeIndex, "{\"type\":\"stock\"}");
+        assertTrue(GunPackCatalog.load(packs, warnings::add).externalRecipes().isEmpty());
+        put("sample", scopeIndex, "{\"type\":\"scope\"}");
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var product = catalog.externalRecipes().getFirst();
+        assertEquals("tacz:scope_contender", product.recipe().defaultScope());
+        assertEquals(existing.packRules, product.gun().packRules);
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.BLAZE_ROD, 5)),
+                product.recipe().extraMaterials());
+        var storage = new ArrayList<>(List.of(new Stack(Material.DIAMOND, 18, false),
+                new Stack(Material.GOLD, 64, false), new Stack(Material.NETHERITE, 3, false)));
+        storage.addAll(java.util.Collections.nCopies(5, new Stack(Material.IRON, 64, false)));
+        assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, product.recipe().plan(storage).status());
+        storage.add(new Stack(Material.BLAZE_ROD, 5, false));
+        var accepted = product.recipe().plan(storage);
+        assertEquals(WorkbenchCrafting.Status.READY, accepted.status());
+        assertEquals(410, java.util.Arrays.stream(accepted.take()).sum());
+        assertEquals(1, java.util.Arrays.stream(accepted.put()).sum());
+
+        put("duplicate", scopeIndex, "{\"type\":\"scope\"}");
+        var duplicate = GunPackCatalog.load(packs, warnings::add);
+        assertTrue(duplicate.externalRecipes().isEmpty());
+        assertNotNull(duplicate.resolveGun(existing.packId, existing.packRules));
     }
 
     @Test

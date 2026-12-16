@@ -1,9 +1,11 @@
 package io.github.minsuho.taczport.gun;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting.Material;
@@ -38,7 +40,7 @@ import java.util.zip.ZipFile;
 public final class GunPackCatalog {
     private static final Gson JSON = new Gson();
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_-][a-z0-9_.-]*(/[a-z0-9_-][a-z0-9_.-]*)*");
-    private static final Pattern RESOURCE = Pattern.compile("data/([^/]+)/(index/guns|index/ammo|data/guns|recipes)/(.*)\\.json");
+    private static final Pattern RESOURCE = Pattern.compile("data/([^/]+)/(index/guns|index/ammo|index/attachments|data/guns|recipes)/(.*)\\.json");
     private static final Pattern JSON_STRING_OR_COMMENT =
             Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"|//[^\\r\\n]*|/\\*(?s:.*?)\\*/");
     private static final Pattern NON_NEWLINE = Pattern.compile("[^\\r\\n]");
@@ -48,6 +50,8 @@ public final class GunPackCatalog {
     private static final int MAX_INGREDIENT_COUNT = WorkbenchCrafting.STORAGE_SLOTS * 64;
 
     public static final int MAX_ID_LENGTH = 128;
+    public static final String M107_ID = "tacz:m107";
+    public static final String CONTENDER_ID = "tacz:scope_contender";
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
 
     public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
@@ -167,7 +171,9 @@ public final class GunPackCatalog {
                 return null;
             }
             String id = match.group(1) + ":" + match.group(3);
-            return validId(id) ? new Resource(match.group(2), id) : null;
+            String kind = match.group(2);
+            return validId(id) && (!kind.equals("index/attachments") || CONTENDER_ID.equals(id))
+                    ? new Resource(kind, id) : null;
         }
     }
 
@@ -360,8 +366,22 @@ public final class GunPackCatalog {
             var attachments = result.has("attachments") ? object(result, "attachments") : new JsonObject();
             String stock = entry == WorkbenchCrafting.M4A1 ? GunType.M4A1_STOCK_ID
                     : entry == WorkbenchCrafting.HK416D ? GunType.HK416D_STOCK_ID : null;
-            require(stock == null ? attachments.isEmpty() : attachments.size() == 1 && stock.equals(id(attachments, "stock")),
-                    "unsupported crafted attachments");
+            String scope = null;
+            if (type != null && M107_ID.equals(type.packId)) {
+                require(attachments.size() == 1 && CONTENDER_ID.equals(id(attachments, "scope")),
+                        "M107 recipe requires its Contender scope");
+                scope = id(attachments, "scope");
+                var index = documents.get(new Resource("index/attachments", scope));
+                var gunIndex = documents.get(new Resource("index/guns", type.packId));
+                var gunData = documents.get(new Resource("data/guns", id(gunIndex, "data")));
+                // The original recipe writes the fixed default directly. Its normal refit list omits the Contender.
+                require(index != null && "scope".equals(string(index, "type")) && gunData != null
+                        && gunData.get("allow_attachment_types") instanceof JsonArray slots
+                        && slots.contains(new JsonPrimitive("scope")), "missing or incompatible M107 scope definition");
+            } else {
+                require(stock == null ? attachments.isEmpty() : attachments.size() == 1 && stock.equals(id(attachments, "stock")),
+                        "unsupported crafted attachments");
+            }
             int stackLimit = outputAmmo == null ? 1 : outputAmmo.stackSize;
             int maxCount = outputAmmo == null ? 1 : WorkbenchCrafting.STORAGE_SLOTS * stackLimit;
             int count = result.has("count") ? integer(result, "count", 1, maxCount) : 1;
@@ -370,7 +390,7 @@ public final class GunPackCatalog {
             var materialsJson = json.get("materials");
             require(materialsJson != null && materialsJson.isJsonArray(), "missing ingredients");
             var ingredients = materialsJson.getAsJsonArray();
-            require(!ingredients.isEmpty() && ingredients.size() <= WorkbenchCrafting.RESULT_SLOT,
+            require(!ingredients.isEmpty() && ingredients.size() <= WorkbenchCrafting.RESULT_SLOT + (scope == null ? 0 : 1),
                     "unsupported number of ingredients");
             for (JsonElement element : ingredients) {
                 var ingredient = element.getAsJsonObject();
@@ -380,7 +400,7 @@ public final class GunPackCatalog {
                 int countNeeded = ingredient.has("count") ? integer(ingredient, "count", 1, MAX_INGREDIENT_COUNT) : 1;
                 materials.add(new Requirement(material, countNeeded));
             }
-            return new Recipe(materials, count, stackLimit);
+            return new Recipe(materials, count, stackLimit, scope);
         }
     }
 
@@ -398,6 +418,7 @@ public final class GunPackCatalog {
         return switch (id(value, "tag")) {
             case "forge:ingots/iron" -> Material.IRON;
             case "forge:ingots/gold" -> Material.GOLD;
+            case "forge:ingots/netherite" -> Material.NETHERITE;
             case "forge:ingots/copper" -> Material.COPPER;
             case "forge:gems/lapis" -> Material.LAPIS;
             case "forge:gems/diamond" -> Material.DIAMOND;

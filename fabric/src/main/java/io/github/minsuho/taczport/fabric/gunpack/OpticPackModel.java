@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.google.gson.JsonObject;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -13,16 +14,21 @@ import java.util.List;
 import java.util.Set;
 
 record OpticPackModel(Path texture, int width, int height, float zoom, float modelFov, int mount,
-                      GunPackModel.Locator sightView, List<GunPackModel.Part> body, List<GunPackModel.Part> reticle) {
+                      GunPackModel.Locator sightView, List<GunPackModel.Part> body,
+                      List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle) {
     static OpticPackModel read(Path directory, GunPackModel gun) throws IOException {
-        Path root = directory.toRealPath();
-        JsonObject index = GunPackModel.json(GunPackModel.resource(root, "data", GunType.M4A1_OPTIC_ID,
+        return read(directory.toRealPath(), gun, GunType.M4A1_OPTIC_ID);
+    }
+
+    static OpticPackModel read(Path root, GunPackModel gun, String id) throws IOException {
+        JsonObject index = GunPackModel.json(GunPackModel.resource(root, "data", id,
                 "index/attachments/", ".json"));
         JsonObject display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/attachments/", ".json"));
-        if (!"scope".equals(index.get("type").getAsString()) || !display.get("sight").getAsBoolean()
-                || display.get("scope").getAsBoolean()) {
-            throw new IllegalArgumentException("Expected the EXP3 holographic sight");
+        boolean contender = GunPackCatalog.CONTENDER_ID.equals(id);
+        if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != contender
+                || (!contender && !display.get("sight").getAsBoolean())) {
+            throw new IllegalArgumentException("Unexpected optic display type for " + id);
         }
         JsonObject geo = GunPackModel.json(GunPackModel.resource(root, "assets", display.get("model").getAsString(),
                 "geo_models/", ".json")).getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
@@ -30,7 +36,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         int width = dimensions.get("texture_width").getAsInt();
         int height = dimensions.get("texture_height").getAsInt();
         float zoom = GunPackModel.number(display.getAsJsonArray("zoom").get(0));
-        float fov = GunPackModel.number(display.get("fov"));
+        float fov = GunPackModel.number(contender ? display.getAsJsonArray("views_fov").get(0) : display.get("fov"));
         if (width < 1 || width > 4096 || height < 1 || height > 4096 || zoom <= 0 || fov <= 0 || fov >= 180) {
             throw new IllegalArgumentException("Invalid optic display settings");
         }
@@ -43,7 +49,10 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var locator = new GunPackModel.Locator(sight.getTranslation(new Vector3f()),
                 sight.getNormalizedRotation(new Quaternionf()));
         int reticleRoot = GunPackModel.boneIndex(bones, "division");
+        int ring = contender ? GunPackModel.boneIndex(bones, "ocular_ring") : -1;
+        int centerMark = contender ? GunPackModel.boneIndex(bones, "bone4") : -1;
         var body = new ArrayList<GunPackModel.Part>();
+        var aimBody = new ArrayList<GunPackModel.Part>();
         var reticle = new ArrayList<GunPackModel.Part>();
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
@@ -54,13 +63,24 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             while (parent >= 0 && parent != reticleRoot) {
                 parent = bones.get(parent).parent();
             }
-            (parent == reticleRoot ? reticle : body).add(new GunPackModel.Part(bone.quads(), GunPackModel.bindTransform(bones, i)));
+            var part = new GunPackModel.Part(bone.quads(), GunPackModel.bindTransform(bones, i));
+            if (parent != reticleRoot) {
+                body.add(part);
+                if (i == ring) {
+                    aimBody.add(part);
+                }
+            } else if (!contender || i == centerMark) {
+                // The rest of the Contender's division branch is intended for the original stencil pass.
+                reticle.add(part);
+            }
         }
-        if (body.isEmpty() || reticle.isEmpty()) {
+        if (body.isEmpty() || reticle.isEmpty() || (contender && aimBody.isEmpty())) {
             throw new IllegalArgumentException("Missing optic body or reticle");
         }
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
-        return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, List.copyOf(body), List.copyOf(reticle));
+        var exterior = List.copyOf(body);
+        return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
+                contender ? List.copyOf(aimBody) : exterior, List.copyOf(reticle));
     }
 
 }

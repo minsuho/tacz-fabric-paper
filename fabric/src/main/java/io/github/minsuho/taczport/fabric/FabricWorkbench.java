@@ -39,6 +39,7 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.storage.LevelResource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -134,7 +135,8 @@ final class FabricWorkbench extends HopperMenu {
         }
         Plan plan = plan(inventory);
         if (plan.status() == Status.READY) {
-            ItemStack crafted = product.gun() == null ? output : GlockSingleplayerItems.createCrafted(product.gun().craftItem());
+            ItemStack crafted = product.gun() == null ? output
+                    : GlockSingleplayerItems.createCrafted(product.gun().craftItem(), product.recipe().defaultScope());
             for (int i = 0; i < plan.take().length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
@@ -163,6 +165,9 @@ final class FabricWorkbench extends HopperMenu {
         int slot = 0;
         var definition = product.recipe();
         for (var requirement : definition.materials()) {
+            if (slot == WorkbenchCrafting.RESULT_SLOT) {
+                break;
+            }
             var material = BuiltInRegistries.ITEM.getValue(Identifier.parse(requirement.material().item()));
             var stack = new ItemStack(material);
             stack.setCount(Math.min(requirement.count(), stack.getMaxStackSize()));
@@ -180,9 +185,20 @@ final class FabricWorkbench extends HopperMenu {
             result.set(DataComponents.ITEM_MODEL, GunModels.id(product.gun()));
         }
         String next = selection.nextRecipeName();
+        var lore = new ArrayList<Component>();
         if (next != null) {
-            result.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("좌클릭으로 제작"),
-                    Component.literal("우클릭으로 선택 변경 · " + next))));
+            lore.add(Component.literal("좌클릭으로 제작"));
+            lore.add(Component.literal("우클릭으로 선택 변경 · " + next));
+        }
+        if (definition.defaultScope() != null) {
+            lore.add(Component.literal("기본 조준경 · " + definition.defaultScope()));
+        }
+        for (var requirement : definition.extraMaterials()) {
+            lore.add(Component.translatable("item." + requirement.material().item().replace(':', '.'))
+                    .append(Component.literal(" · 보유 " + plan.available(requirement.material()) + " / 필요 " + requirement.count())));
+        }
+        if (!lore.isEmpty()) {
+            result.set(DataComponents.LORE, new ItemLore(lore));
         }
         result.set(DataComponents.CUSTOM_NAME, Component.literal(product.previewName()));
         result.set(DataComponents.CUSTOM_MODEL_DATA,

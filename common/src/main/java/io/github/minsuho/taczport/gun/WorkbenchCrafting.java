@@ -140,7 +140,8 @@ public enum WorkbenchCrafting {
         LOG("minecraft:oak_log"),
         DIAMOND("minecraft:diamond"),
         BLAZE_ROD("minecraft:blaze_rod"),
-        QUARTZ("minecraft:quartz");
+        QUARTZ("minecraft:quartz"),
+        NETHERITE("minecraft:netherite_ingot");
 
         private final String item;
 
@@ -157,6 +158,7 @@ public enum WorkbenchCrafting {
                 case "minecraft:iron_ingot" -> IRON;
                 case "minecraft:leather" -> LEATHER;
                 case "minecraft:gold_ingot" -> GOLD;
+                case "minecraft:netherite_ingot" -> NETHERITE;
                 case "minecraft:redstone" -> REDSTONE;
                 case "minecraft:copper_ingot" -> COPPER;
                 case "minecraft:gunpowder" -> GUNPOWDER;
@@ -188,7 +190,11 @@ public enum WorkbenchCrafting {
         return defaultRecipe.plan(storage);
     }
 
-    public record Recipe(List<Requirement> materials, int resultCount, int resultStackLimit) {
+    public record Recipe(List<Requirement> materials, int resultCount, int resultStackLimit, String defaultScope) {
+        public Recipe(List<Requirement> materials, int resultCount, int resultStackLimit) {
+            this(materials, resultCount, resultStackLimit, null);
+        }
+
         public Recipe {
             materials = List.copyOf(materials);
         }
@@ -199,6 +205,10 @@ public enum WorkbenchCrafting {
 
         public int previewCount() {
             return Math.min(resultCount, resultStackLimit);
+        }
+
+        public List<Requirement> extraMaterials() {
+            return materials.subList(Math.min(RESULT_SLOT, materials.size()), materials.size());
         }
     }
 
