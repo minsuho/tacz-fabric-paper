@@ -346,7 +346,7 @@ public final class GlockClient {
             return;
         }
         var snapshot = state.snapshot();
-        if (cue == AudioCue.CANCEL_RELOAD && (!ExtendedMagazine.GUN_ID.equals(state.id())
+        if (cue == AudioCue.CANCEL_RELOAD && (!ExtendedMagazine.usesCapacityMarker(state.id())
                 || snapshot.reloading() || snapshot.effect() != Effect.NONE)) {
             return;
         }

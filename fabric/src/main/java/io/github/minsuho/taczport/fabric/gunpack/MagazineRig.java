@@ -1,13 +1,14 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-record ScarMagazineRig(int[] tiers, int available, int magazine, int additional, int[] rounds) {
-    static ScarMagazineRig read(List<GunPackModel.Bone> bones) {
+record MagazineRig(int[] tiers, int available, int magazine, int additional, int[] rounds) {
+    static MagazineRig read(List<GunPackModel.Bone> bones) {
         int[] tiers = new int[bones.size()];
         int[] rounds = new int[bones.size()];
         int available = 0;
@@ -29,7 +30,7 @@ record ScarMagazineRig(int[] tiers, int available, int magazine, int additional,
                 default -> bone.parent() < 0 ? 0 : rounds[bone.parent()];
             };
         }
-        return new ScarMagazineRig(tiers, available, GunPackModel.findBone(bones, "magazine"),
+        return new MagazineRig(tiers, available, GunPackModel.findBone(bones, "magazine"),
                 GunPackModel.findBone(bones, "additional_magazine"), rounds);
     }
 
@@ -48,8 +49,11 @@ record ScarMagazineRig(int[] tiers, int available, int magazine, int additional,
         return part == null ? 0 : part.level;
     }
 
-    static String reloadClip(boolean empty, int tier) {
-        String clip = empty ? "reload_empty" : "reload_tactical";
-        return tier == 0 ? clip : clip + "_xmag_" + tier;
+    static String reloadClip(String gunId, String baseClip, int tier) {
+        if (tier == 0) {
+            return baseClip;
+        }
+        // The AK-74M display uses the AK47 state machine's shared extended clips.
+        return baseClip + (GunType.AK74M_ID.equals(gunId) ? "_xmag" : "_xmag_" + tier);
     }
 }

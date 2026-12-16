@@ -534,11 +534,17 @@ public final class GlockSingleplayer {
         } else if (!m870 && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
         } else if (hasGun && gun.gunType().external()) {
-            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gun.gunType().packId)
+            String id = gun.gunType().packId;
+            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.usesCapacityMarker(id)
                     && ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.SCAR_CANCEL);
             var type = localPackMuzzle ? PortPayloads.PackGunStatePayload.MUZZLE
                     : cancel ? PortPayloads.PackGunStatePayload.SCAR_CANCEL : PortPayloads.PackGunStatePayload.TYPE;
-            ServerPlayNetworking.send(player, new PortPayloads.PackGunStatePayload(type, new PackGunState(gun.gunType().packId, snapshot)));
+            var state = new PackGunState(id, snapshot);
+            // Older receivers only accept SCAR on the optional cancel channel.
+            if (cancel && !ExtendedMagazine.GUN_ID.equals(id)) {
+                ServerPlayNetworking.send(player, new PortPayloads.PackGunStatePayload(PortPayloads.PackGunStatePayload.TYPE, state));
+            }
+            ServerPlayNetworking.send(player, new PortPayloads.PackGunStatePayload(type, state));
         } else if (channels != null) {
             if (!ServerPlayNetworking.canSend(player, channels.state())) {
                 return;

@@ -439,14 +439,19 @@ final class GlockService implements Listener {
         } else if (!m870 && motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {
             player.sendPluginMessage(plugin, M1014ReloadState.CHANNEL, new M1014ReloadState(motion, own).encode());
         } else if (gunType.external()) {
-            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gunType.packId)
+            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.usesCapacityMarker(gunType.packId)
                     && player.getListeningPluginChannels().contains(PackGunState.SCAR_CANCEL_CHANNEL);
             String channel = cancel ? PackGunState.SCAR_CANCEL_CHANNEL : PackGunState.CHANNEL;
             if (packMuzzle && localMuzzle != null && player.getListeningPluginChannels().contains(PackGunState.MUZZLE_CHANNEL)) {
                 channel = PackGunState.MUZZLE_CHANNEL;
                 localMuzzle.add(player);
             }
-            player.sendPluginMessage(plugin, channel, new PackGunState(gunType.packId, own).encode());
+            byte[] payload = new PackGunState(gunType.packId, own).encode();
+            // Older receivers only accept SCAR on the optional cancel channel.
+            if (cancel && !ExtendedMagazine.GUN_ID.equals(gunType.packId)) {
+                player.sendPluginMessage(plugin, PackGunState.CHANNEL, payload);
+            }
+            player.sendPluginMessage(plugin, channel, payload);
         } else {
             sendState(player, own, gunType, false, cue, localAudio, localMuzzle);
         }

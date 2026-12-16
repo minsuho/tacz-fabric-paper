@@ -34,7 +34,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
-                    Set<Integer> oemStockBones, ScarMagazineRig scarMagazine, MuzzleDisplay packMuzzle,
+                    Set<Integer> oemStockBones, MagazineRig magazineRig, MuzzleDisplay packMuzzle,
                     String displayScope, Set<Integer> scopeMountBones) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
@@ -65,9 +65,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (width < 1 || width > 4096 || height < 1 || height > 4096) {
             throw new IllegalArgumentException("Unsupported gun texture dimensions");
         }
-        boolean scar = ExtendedMagazine.GUN_ID.equals(packId);
+        boolean magazineRig = ExtendedMagazine.usesCapacityMarker(packId);
         List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of(),
-                scar ? Set.of("bullet_in_barrel") : HIDDEN);
+                magazineRig ? Set.of("bullet_in_barrel") : HIDDEN);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)
                 : json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
                         .getAsJsonObject("animations");
@@ -100,10 +100,11 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
             }
         }
-        if (scar) {
-            for (var part : ExtendedMagazine.Part.values()) {
-                for (boolean empty : new boolean[]{false, true}) {
-                    String name = ScarMagazineRig.reloadClip(empty, part.level);
+        if (magazineRig) {
+            int clipTiers = GunType.AK74M_ID.equals(packId) ? 1 : ExtendedMagazine.Part.values().length;
+            for (int tier = 1; tier <= clipTiers; tier++) {
+                for (String base : List.of("reload_empty", "reload_tactical")) {
+                    String name = MagazineRig.reloadClip(packId, base, tier);
                     var animation = animations.getAsJsonObject(name);
                     if (animation != null) {
                         clips.put(name, PackAnimation.read(animation, false));
@@ -141,7 +142,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 iron < 0 ? idle : locator(bones, iron), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
                 foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of(),
-                scar ? ScarMagazineRig.read(bones) : null,
+                magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
                 displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of());
     }
