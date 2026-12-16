@@ -337,9 +337,12 @@ public final class GunPackCatalog {
                 boolean m870 = GunType.M870_ID.equals(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
                 boolean aug = GunType.AUG_ID.equals(id);
+                boolean p90 = GunType.P90_ID.equals(id);
+                var modes = aug ? List.of(FireMode.AUTO, FireMode.SEMI)
+                        : p90 ? List.of(FireMode.AUTO, FireMode.BURST) : List.of(FireMode.SEMI);
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
                         || !definition.bolt.equals(kar98 || m870 ? "manual_action" : rhino ? "open_bolt" : "closed_bolt")
-                        || !definition.modes.equals(aug ? List.of(FireMode.AUTO, FireMode.SEMI) : List.of(FireMode.SEMI))
+                        || !definition.modes.equals(modes)
                         || definition.capacity > GunType.MAX_PACK_CAPACITY
                         || definition.rpm < 1 || definition.rpm > 1200) {
                     return;
@@ -371,8 +374,8 @@ public final class GunPackCatalog {
                         }
                         return;
                     }
-                    if (aug) {
-                        var profile = aug(definition, type);
+                    if (aug || p90) {
+                        var profile = packSelector(id, definition, type);
                         if (profile != null) {
                             externalGuns.put(id, profile);
                         }
@@ -537,21 +540,32 @@ public final class GunPackCatalog {
             }
         }
 
-        private GunType aug(Gun definition, AmmoType ammo) {
+        private GunType packSelector(String id, Gun definition, AmmoType ammo) {
             try {
-                var gun = gunData(GunType.AUG_ID);
-                require(ammo == AmmoType.NATO_556 && definition.capacity == 30
-                                && !gun.has("script") && !gun.has("charging"), "unsupported AUG rules");
+                var gun = gunData(id);
+                boolean p90 = GunType.P90_ID.equals(id);
+                boolean supportedAmmo = p90 ? "tacz:57x28".equals(ammo.packId) && ammo.stackSize == 60
+                        : ammo == AmmoType.NATO_556;
+                require(supportedAmmo && definition.capacity == (p90 ? 50 : 30)
+                                && !gun.has("script") && !gun.has("charging"), "unsupported selector rules");
                 var reload = object(gun, "reload");
-                require("magazine".equals(string(reload, "type")), "unsupported AUG reload");
+                require("magazine".equals(string(reload, "type")), "unsupported selector reload");
                 var feed = object(reload, "feed");
                 var ready = object(reload, "cooldown");
                 var timing = new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
                         toTicks(feed, "empty"), toTicks(ready, "empty"));
-                return GunType.packAutomatic(GunType.AUG_ID, ammo, definition.capacity, definition.rpm,
-                        toTicks(gun, "draw_time"), timing);
+                GunType.BurstProfile burst = null;
+                if (p90) {
+                    var data = object(gun, "burst_data");
+                    require(new JsonPrimitive(true).equals(data.get("continuous_shoot")),
+                            "unsupported P90 burst input");
+                    burst = new GunType.BurstProfile(integer(data, "count", 2, 8), integer(data, "bpm", 1, 1200),
+                            toTicks(data, "min_interval"), true);
+                }
+                return GunType.packAutomatic(id, ammo, definition.capacity, definition.rpm,
+                        toTicks(gun, "draw_time"), timing, burst);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
-                warning.accept("TaCZ pack AUG ignored: " + failure.getMessage());
+                warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
                 return null;
             }
         }
@@ -677,7 +691,7 @@ public final class GunPackCatalog {
                 require(!documents.containsKey(new Resource("index/guns", type.packId)) || gun != null
                         && gun.ammoId.equals(caliber.packId) && gun.capacity == type.capacity
                         && gun.bolt.equals(type.manualAction() ? "manual_action" : type.openBolt() ? "open_bolt" : "closed_bolt")
-                        && gun.modes.getFirst() == type.defaultMode() && gun.modes.contains(FireMode.SEMI)
+                        && gun.modes.getFirst() == type.defaultMode() && gun.modes.contains(type.alternateMode())
                         && gun.modes.size() == (type.hasFireSelector() ? 2 : 1), "gun data differs from " + type.packId);
             }
             if (caliber != null) {

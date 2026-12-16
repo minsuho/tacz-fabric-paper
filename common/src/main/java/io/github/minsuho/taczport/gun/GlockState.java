@@ -105,7 +105,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
             return this;
         }
         return new GlockState(id, magazine, chambered, gunType,
-                fireMode == FireMode.SEMI ? gunType.defaultMode() : FireMode.SEMI, optic, extendedMagazine);
+                fireMode == gunType.defaultMode() ? gunType.alternateMode() : gunType.defaultMode(), optic, extendedMagazine);
     }
 
     public GlockState withOptic(boolean installed) {

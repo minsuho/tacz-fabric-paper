@@ -145,7 +145,7 @@ public final class GlockClient {
                 } else {
                     send(Action.FIRE);
                 }
-                if (fireMode == FireMode.AUTO && !own.reloading()) {
+                if (repeatsWhileHeld() && !own.reloading()) {
                     triggerEquipment = own.equipment();
                     triggerSlot = player.getInventory().getSelectedSlot();
                     nextTriggerTick = ticks + 2;
@@ -238,7 +238,7 @@ public final class GlockClient {
                         rhinoCooldown = ticks + GunType.RHINO_357_SHOT_TICKS;
                         send(Action.FIRE);
                     }
-                } else if (fireMode == FireMode.AUTO && ticks - nextTriggerTick >= 0
+                } else if (repeatsWhileHeld() && ticks - nextTriggerTick >= 0
                         && (own.magazine() > 0 || own.chambered())) {
                     send(Action.AUTO_FIRE);
                 }
@@ -396,8 +396,8 @@ public final class GlockClient {
         if (value == null || !value.session().equals(session) || own == null || own.equipment() != value.equipment()) {
             return;
         }
-        boolean supportsMode = ownGunType != null
-                ? ownGunType.hasFireSelector() && ownGunType.supportsMode(value.mode())
+        boolean supportsMode = ownGunType != null ? ownGunType.hasFireSelector() && ownGunType.supportsMode(value.mode())
+                : GunType.P90_ID.equals(ownPackGun) ? value.mode() == FireMode.AUTO || value.mode() == FireMode.BURST
                 : GunType.AUG_ID.equals(ownPackGun) && (value.mode() == FireMode.AUTO || value.mode() == FireMode.SEMI);
         if (!supportsMode) {
             return;
@@ -406,6 +406,10 @@ public final class GlockClient {
         triggerEquipment = 0;
         LOGGER.info("{} fire mode {} equipment={}", ownGunType == null ? ownPackGun : ownGunType.displayName,
                 fireMode, value.equipment());
+    }
+
+    private boolean repeatsWhileHeld() {
+        return fireMode == FireMode.AUTO || fireMode == FireMode.BURST && GunType.P90_ID.equals(ownPackGun);
     }
 
     private void send(Action action) {

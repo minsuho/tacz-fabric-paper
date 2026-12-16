@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit covers the AUG changes following public main `f5a4886` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the P90 pass following public main `8f77425` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 19 guns and 25 ammo types. This pass adds `tacz:aug` to the gun workbench.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 20 guns and 25 ammo types, including the new `tacz:p90` entry.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring twelve official guns, with a single shot verified for eleven. Eleven official ammo types have verified crafting and persistence, and ten were used in the sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes.
+Across runtime passes, both environments have verified crafting, equipping, loading and restoring thirteen official guns, with a single shot verified for eleven. Eleven official ammo types have verified crafting and persistence, and ten of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 reload pass used `tacz:57x28` stacks prepared with the product's item factory.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -26,11 +26,13 @@ Workbench entries use the implemented game rules. Upstream scripts, attachment e
 
 The SCAR Mk20 attachment checks after public main `4a451b7` cover all three standard magazine tiers. Base and tier 1–3 magazine limits are 10, 12, 15, and 20 rounds, with the chamber counted separately.
 
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted one P90 from eight gold ingots, 72 iron ingots, three quartz and two diamonds. A full inventory accepted the result in the slot freed by consuming iron. The fixed definition starts in AUTO and then selects BURST. An authorized BURST uses up to five game shots. Holding the input can start another group after 12 server ticks. Releasing the input lets the approved group complete. Changing slots or closing the session drops the pending shots. Both environments confirmed one short burst of five, three groups during a hold, and the original item ID with the selected mode and settled ammunition after reopening. The recipe result has no attachment item. Display of the built-in `tacz:sight_p90`, attachment effects and physical controls remain outside this pass.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
-- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. AUG is the verified data-driven AUTO/SEMI sample. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 51 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. AUG and P90 cover data-driven AUTO/SEMI and AUTO/BURST respectively. Other indexed automatic and burst profiles still need individual checks.
+- Workbench. The 50 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -81,7 +83,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:mk18` | Definition read | `tacz:gun/mk18` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` · Factory attachment `tacz:stock_militech_b5` |
 | `tacz:mrad` | Definition read | `tacz:gun/mrad` | Manual action |
 | `tacz:p320` | Workbench entry | `tacz:gun/p320` | — |
-| `tacz:p90` | Definition read | `tacz:gun/p90` | Modes needed for new item: auto / burst |
+| `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · No attachment awarded by the recipe · Built-in sight and other attachment effects remain open |
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
 | `tacz:qbz_191` | Definition read | `tacz:gun/qbz_191` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:qbz_95` | Definition read | `tacz:gun/qbz_95` | Modes needed for new item: auto / semi / burst |
@@ -127,7 +129,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:50bmg` | Craft and restore on both · 24 per craft | `tacz:ammo/50bmg` | Crafted ammo loaded into the M107 in both environments |
 | `tacz:545x39` | Workbench entry · 45 per craft | `tacz:ammo/545x39` | No matching gun in the current workbench list |
 | `tacz:556x45` | Built-in workbench entry · 45 per craft | `tacz:ammo/556x45` | — |
-| `tacz:57x28` | Workbench entry · 48 per craft | `tacz:ammo/57x28` | No matching gun in the current workbench list |
+| `tacz:57x28` | Workbench entry · 48 per craft · P90 loading verified with prepared stacks | `tacz:ammo/57x28` | Stack limit 60 |
 | `tacz:58x42` | Workbench entry · 40 per craft | `tacz:ammo/58x42` | No matching gun in the current workbench list |
 | `tacz:68x51fury` | Workbench entry · 40 per craft | `tacz:ammo/68x51fury` | No matching gun in the current workbench list |
 | `tacz:762x25` | Workbench entry · 45 per craft | `tacz:ammo/762x25` | No matching gun in the current workbench list |

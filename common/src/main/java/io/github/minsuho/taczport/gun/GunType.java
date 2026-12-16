@@ -13,6 +13,7 @@ public final class GunType {
     public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
     public static final String HK416D_STOCK_ID = "tacz:stock_hk_slim_line";
     public static final String AUG_ID = "tacz:aug";
+    public static final String P90_ID = "tacz:p90";
     public static final String M870_ID = "tacz:m870";
     public static final int M870_CAPACITY = 5;
     public static final String RHINO_357_ID = "tacz:rhino357";
@@ -40,6 +41,7 @@ public final class GunType {
     final int emptyFeed;
     final int emptyReady;
     final int repeatRpm;
+    final BurstProfile burst;
     public final M1014Reload.Timing m1014Reload;
     public final Kar98Action.Timing kar98;
     final CycleTiming cycle;
@@ -52,15 +54,25 @@ public final class GunType {
         }
     }
 
+    record BurstProfile(int count, int rpm, int cooldownTicks, boolean continuous) {
+        BurstProfile {
+            if (count < 2 || count > 8 || rpm < 1 || rpm > 1200
+                    || cooldownTicks <= ((count - 1) * 1200 + rpm - 1) / rpm) {
+                throw new IllegalArgumentException("Invalid pack burst timing");
+            }
+        }
+    }
+
     private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm) {
         this(kind, storageTag, name, packId, displayName, ammoType, capacity, drawTicks, shotTicks,
-                tacticalFeed, tacticalReady, emptyFeed, emptyReady, repeatRpm, null, null, null);
+                tacticalFeed, tacticalReady, emptyFeed, emptyReady, repeatRpm, null, null, null,
+                kind == Kind.B93R ? new BurstProfile(3, 900, 8, false) : null);
     }
 
     private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm,
-           M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98, CycleTiming cycle) {
+           M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98, CycleTiming cycle, BurstProfile burst) {
         this.kind = kind;
         this.storageTag = storageTag;
         String ammoRules = ammoType.packId + "/" + ammoType.stackSize + "/" + capacity + "/" + shotTicks;
@@ -72,6 +84,9 @@ public final class GunType {
                         + "/" + m1014Reload.emptyIntro() + "/" + m1014Reload.tacticalIntro()
                         + "/" + m1014Reload.loop() + "/" + m1014Reload.ending()
                         + "/" + m1014Reload.chamberFeed() + "/" + m1014Reload.loopFeed()
+                : burst != null ? "2/auto-burst/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
+                        + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
+                        + "/" + burst.count() + "/" + burst.rpm() + "/" + burst.cooldownTicks()
                 : repeatRpm > 0 ? "2/auto-semi/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
                         + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
                 : "1/" + ammoRules;
@@ -88,6 +103,7 @@ public final class GunType {
         this.emptyFeed = emptyFeed;
         this.emptyReady = emptyReady;
         this.repeatRpm = repeatRpm;
+        this.burst = burst;
         this.m1014Reload = m1014Reload;
         this.kar98 = kar98;
         this.cycle = kar98 == null ? cycle : new CycleTiming(kar98.boltFeed(), kar98.boltEnd());
@@ -103,29 +119,32 @@ public final class GunType {
         }
         int shotTicks = (1200 + rpm - 1) / rpm;
         return new GunType(null, 0, id, id, id, ammo, capacity, 7, shotTicks,
-                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0, m1014Reload, null, null);
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0,
+                m1014Reload, null, null, null);
     }
 
     static GunType kar98(AmmoType ammo, int rpm, Kar98Action.Timing timing) {
         String id = Kar98Action.GUN_ID;
         return new GunType(null, 0, id, id, id, ammo, Kar98Action.CAPACITY, timing.draw(), (1200 + rpm - 1) / rpm,
-                0, 0, 0, 0, 0, null, timing, null);
+                0, 0, 0, 0, 0, null, timing, null, null);
     }
 
     static GunType packAutomatic(String id, AmmoType ammo, int capacity, int rpm, int draw,
-                                 ExtendedMagazine.Timing timing) {
+                                 ExtendedMagazine.Timing timing, BurstProfile burst) {
         return new GunType(null, 0, id, id, id, ammo, capacity, draw, (1200 + rpm - 1) / rpm,
-                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), rpm);
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), rpm,
+                null, null, null, burst);
     }
 
     static GunType rhino357(AmmoType ammo, int draw, ExtendedMagazine.Timing timing) {
         return new GunType(null, 0, RHINO_357_ID, RHINO_357_ID, RHINO_357_ID, ammo, RHINO_357_CAPACITY, draw, RHINO_357_SHOT_TICKS,
-                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0, null, null, null);
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0,
+                null, null, null, null);
     }
 
     static GunType m870(AmmoType ammo, int rpm, int draw, CycleTiming cycle, M1014Reload.Timing reload) {
         return new GunType(null, 0, M870_ID, M870_ID, M870_ID, ammo, M870_CAPACITY, draw, (1200 + rpm - 1) / rpm,
-                0, 0, 0, 0, 0, reload, null, cycle);
+                0, 0, 0, 0, 0, reload, null, cycle, null);
     }
 
     public boolean manualAction() {
@@ -181,7 +200,7 @@ public final class GunType {
     }
 
     public boolean supportsMode(FireMode mode) {
-        return mode == FireMode.SEMI || mode == defaultMode();
+        return mode == defaultMode() || mode == alternateMode();
     }
 
     public FireMode defaultMode() {
@@ -189,6 +208,10 @@ public final class GunType {
             return FireMode.BURST;
         }
         return hasAutomaticFire() ? FireMode.AUTO : FireMode.SEMI;
+    }
+
+    FireMode alternateMode() {
+        return burst != null && hasAutomaticFire() ? FireMode.BURST : FireMode.SEMI;
     }
 
     public GlockState craftItem() {

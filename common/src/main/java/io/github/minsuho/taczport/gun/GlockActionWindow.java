@@ -4,10 +4,6 @@ import java.util.function.BooleanSupplier;
 
 public final class GlockActionWindow {
     private static final int TICK_UNITS = 1000;
-    // B93R game pack: three rounds at 900 BPM and eight ticks between triggers.
-    private static final int BURST_SIZE = 3;
-    private static final int BURST_RPM = 900;
-    private static final int BURST_COOLDOWN_TICKS = 8;
     private final long equippedAt;
     private final GunType gunType;
     private long lastSequence;
@@ -58,15 +54,18 @@ public final class GlockActionWindow {
     }
 
     public boolean tryShot(long tick, GlockState gun, boolean repeat) {
-        if (!ready(tick) || (repeat && (gun.fireMode() != FireMode.AUTO || gun.total() == 0))
+        var burst = gunType.burst;
+        boolean burstMode = gun.fireMode() == FireMode.BURST;
+        boolean repeats = gun.fireMode() == FireMode.AUTO || (burstMode && burst != null && burst.continuous());
+        if (!ready(tick) || (repeat && (!repeats || gun.total() == 0))
                 || (kar98 != null && !gun.chambered() && gun.magazine() > 0)) {
             return false;
         }
-        if (gun.fireMode() == FireMode.BURST) {
-            burstRemaining = Math.max(0, Math.min(gun.total(), BURST_SIZE) - 1);
+        if (burstMode) {
+            burstRemaining = Math.max(0, Math.min(gun.total(), burst.count()) - 1);
             burstStarted = tick;
             burstShotIndex = 1;
-            nextShot = (tick + BURST_COOLDOWN_TICKS) * TICK_UNITS;
+            nextShot = (tick + burst.cooldownTicks()) * TICK_UNITS;
             automaticCadence = false;
         } else if (repeat) {
             // Carry only the fractional tick rounding. Delays never queue extra shots.
@@ -88,7 +87,7 @@ public final class GlockActionWindow {
             cancelBurst();
             return false;
         }
-        if ((tick - burstStarted) * BURST_RPM < burstShotIndex * 20 * 60) {
+        if ((tick - burstStarted) * gunType.burst.rpm() < burstShotIndex * 20 * 60) {
             return false;
         }
         burstRemaining--;

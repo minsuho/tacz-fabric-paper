@@ -185,6 +185,56 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void p90UsesItsOwnBurstProfileAndRestoresOnlyUnderCompatibleRules() throws IOException {
+        put("sample", "data/tacz/index/ammo/57x28.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/index/guns/p90.json", "{\"data\":\"tacz:p90\"}");
+        var definition = """
+                {"ammo":"tacz:57x28","ammo_amount":50,"bolt":"closed_bolt","fire_mode":["auto","burst"],
+                 "rpm":850,"draw_time":0.75,"reload":{"type":"magazine","feed":{"empty":2.45,"tactical":2.01},
+                 "cooldown":{"empty":3.04,"tactical":2.71}},
+                 "burst_data":{"continuous_shoot":true,"count":5,"bpm":1200,"min_interval":0.6}}
+                """;
+        put("sample", "data/tacz/data/guns/p90.json", definition);
+        put("sample", "data/tacz/recipes/gun/p90.json", """
+                {"type":"tacz:gun_smith_table_crafting","materials":[
+                 {"item":{"tag":"forge:ingots/gold"},"count":8},{"item":{"tag":"forge:ingots/iron"},"count":72},
+                 {"item":{"tag":"forge:gems/quartz"},"count":3},{"item":{"tag":"forge:gems/diamond"},"count":2}],
+                 "result":{"type":"gun","id":"tacz:p90"}}
+                """);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var recipe = catalog.externalRecipes().getFirst();
+        var p90 = recipe.gun();
+        assertSame(p90, catalog.externalGun(GunType.P90_ID));
+        assertEquals("tacz:57x28", p90.ammoType.packId);
+        assertEquals(60, p90.ammoType.stackSize);
+        assertEquals(List.of(8, 72, 3, 2), recipe.recipe().materials().stream().map(WorkbenchCrafting.Requirement::count).toList());
+        assertNull(recipe.recipe().defaultScope());
+        var auto = p90.craftItem().load(50);
+        var burst = auto.selectFireMode();
+        assertEquals(FireMode.AUTO, auto.fireMode());
+        assertEquals(FireMode.BURST, burst.fireMode());
+        assertEquals(auto, burst.selectFireMode());
+        assertFalse(p90.supportsMode(FireMode.SEMI));
+        var window = new GlockActionWindow(0, p90);
+        assertFalse(window.tryShot(14, burst, false));
+        assertTrue(window.tryShot(15, burst, false));
+        burst = burst.fire();
+        for (int tick = 16; tick <= 19; tick++) {
+            assertTrue(window.takeBurstShot(tick, burst));
+            assertFalse(window.takeBurstShot(tick, burst));
+            burst = burst.fire();
+        }
+        assertEquals(45, burst.total());
+        assertFalse(window.tryShot(26, burst, true));
+        assertTrue(window.tryShot(27, burst, true));
+        window.cancelBurst();
+        assertFalse(window.takeBurstShot(28, burst));
+        assertSame(p90, catalog.resolveGun(GunType.P90_ID, p90.packRules));
+        put("sample", "data/tacz/data/guns/p90.json", definition.replace("\"count\":5", "\"count\":4"));
+        assertNull(GunPackCatalog.load(packs, message -> fail(message)).resolveGun(GunType.P90_ID, p90.packRules));
+    }
+
+    @Test
     void rhino357UsesTheVerifiedOpenBoltProfileAndTimedInventoryFeed() throws IOException {
         String definition = """
                 {"ammo":"tacz:357mag","ammo_amount":6,"bolt":"open_bolt","fire_mode":["semi"],"rpm":200,
