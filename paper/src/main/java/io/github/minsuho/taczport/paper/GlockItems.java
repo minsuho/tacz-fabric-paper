@@ -40,6 +40,7 @@ final class GlockItems {
     private static final NamespacedKey FIRE_MODE = key("m4a1_fire_mode");
     private static final NamespacedKey HK416D_FIRE_MODE = key("hk416d_fire_mode");
     private static final NamespacedKey B93R_FIRE_MODE = key("b93r_fire_mode");
+    private static final NamespacedKey PACK_FIRE_MODE = key("pack_fire_mode");
     private static final NamespacedKey OPTIC = key("m4a1_optic");
     private static final NamespacedKey STOCK = key("m4a1_stock");
     private static final NamespacedKey HK416D_STOCK = key("hk416d_stock");
@@ -651,6 +652,9 @@ final class GlockItems {
     }
 
     private static NamespacedKey modeKey(GunType gunType) {
+        if (gunType.external()) {
+            return PACK_FIRE_MODE;
+        }
         if (gunType == GunType.HK416D) {
             return HK416D_FIRE_MODE;
         }

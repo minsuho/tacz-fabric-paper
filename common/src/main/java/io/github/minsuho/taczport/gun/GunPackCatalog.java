@@ -336,9 +336,11 @@ public final class GunPackCatalog {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
                 boolean m870 = GunType.M870_ID.equals(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
+                boolean aug = GunType.AUG_ID.equals(id);
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
                         || !definition.bolt.equals(kar98 || m870 ? "manual_action" : rhino ? "open_bolt" : "closed_bolt")
-                        || !definition.modes.equals(List.of(FireMode.SEMI)) || definition.capacity > GunType.MAX_PACK_CAPACITY
+                        || !definition.modes.equals(aug ? List.of(FireMode.AUTO, FireMode.SEMI) : List.of(FireMode.SEMI))
+                        || definition.capacity > GunType.MAX_PACK_CAPACITY
                         || definition.rpm < 1 || definition.rpm > 1200) {
                     return;
                 }
@@ -364,6 +366,13 @@ public final class GunPackCatalog {
                     }
                     if (rhino) {
                         var profile = rhino357(definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
+                        }
+                        return;
+                    }
+                    if (aug) {
+                        var profile = aug(definition, type);
                         if (profile != null) {
                             externalGuns.put(id, profile);
                         }
@@ -524,6 +533,25 @@ public final class GunPackCatalog {
                 return GunType.rhino357(ammo, toTicks(gun, "draw_time"), timing);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack Rhino 357 ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
+        private GunType aug(Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(GunType.AUG_ID);
+                require(ammo == AmmoType.NATO_556 && definition.capacity == 30
+                                && !gun.has("script") && !gun.has("charging"), "unsupported AUG rules");
+                var reload = object(gun, "reload");
+                require("magazine".equals(string(reload, "type")), "unsupported AUG reload");
+                var feed = object(reload, "feed");
+                var ready = object(reload, "cooldown");
+                var timing = new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
+                        toTicks(feed, "empty"), toTicks(ready, "empty"));
+                return GunType.packAutomatic(GunType.AUG_ID, ammo, definition.capacity, definition.rpm,
+                        toTicks(gun, "draw_time"), timing);
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack AUG ignored: " + failure.getMessage());
                 return null;
             }
         }

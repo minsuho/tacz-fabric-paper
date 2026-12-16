@@ -12,6 +12,7 @@ public final class GunType {
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
     public static final String M4A1_STOCK_ID = "tacz:stock_m4ss";
     public static final String HK416D_STOCK_ID = "tacz:stock_hk_slim_line";
+    public static final String AUG_ID = "tacz:aug";
     public static final String M870_ID = "tacz:m870";
     public static final int M870_CAPACITY = 5;
     public static final String RHINO_357_ID = "tacz:rhino357";
@@ -71,6 +72,8 @@ public final class GunType {
                         + "/" + m1014Reload.emptyIntro() + "/" + m1014Reload.tacticalIntro()
                         + "/" + m1014Reload.loop() + "/" + m1014Reload.ending()
                         + "/" + m1014Reload.chamberFeed() + "/" + m1014Reload.loopFeed()
+                : repeatRpm > 0 ? "2/auto-semi/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
+                        + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
                 : "1/" + ammoRules;
         this.name = name;
         this.packId = packId;
@@ -107,6 +110,12 @@ public final class GunType {
         String id = Kar98Action.GUN_ID;
         return new GunType(null, 0, id, id, id, ammo, Kar98Action.CAPACITY, timing.draw(), (1200 + rpm - 1) / rpm,
                 0, 0, 0, 0, 0, null, timing, null);
+    }
+
+    static GunType packAutomatic(String id, AmmoType ammo, int capacity, int rpm, int draw,
+                                 ExtendedMagazine.Timing timing) {
+        return new GunType(null, 0, id, id, id, ammo, capacity, draw, (1200 + rpm - 1) / rpm,
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), rpm);
     }
 
     static GunType rhino357(AmmoType ammo, int draw, ExtendedMagazine.Timing timing) {

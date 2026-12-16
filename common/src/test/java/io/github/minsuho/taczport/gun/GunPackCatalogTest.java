@@ -140,6 +140,51 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void augUsesThePackSelectorWithoutEnablingOtherAutomaticIds() throws IOException {
+        var definition = """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                 "rpm":750,"draw_time":0.43,"reload":{"type":"magazine","feed":{"empty":2.63,"tactical":1.42},
+                 "cooldown":{"empty":3,"tactical":2.25}}}
+                """;
+        for (String id : List.of("aug", "mk14")) {
+            put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
+            put("sample", "data/tacz/data/guns/" + id + ".json", definition);
+            put("sample", "data/tacz/recipes/gun/" + id + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[
+                     {"item":{"tag":"forge:ingots/iron"},"count":39},
+                     {"item":{"tag":"forge:gems/lapis"},"count":8},
+                     {"item":{"tag":"minecraft:logs"},"count":6},
+                     {"item":{"tag":"forge:gems/amethyst"}}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(id));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var product = catalog.externalRecipes().getFirst();
+        var aug = product.gun();
+        assertEquals(List.of(GunType.AUG_ID), catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).toList());
+        assertSame(AmmoType.NATO_556, aug.ammoType);
+        assertNull(product.recipe().defaultScope());
+        assertEquals(List.of(39, 8, 6, 1), product.recipe().materials().stream().map(WorkbenchCrafting.Requirement::count).toList());
+        assertEquals(0, aug.storageTag);
+        assertEquals(750, aug.repeatRpm);
+        assertEquals(List.of(9, 53, 60, 29, 45), List.of(aug.drawTicks, aug.emptyFeed, aug.emptyReady, aug.tacticalFeed, aug.tacticalReady));
+        var loaded = aug.craftItem().load(30);
+        var semi = loaded.selectFireMode();
+        assertEquals(FireMode.AUTO, loaded.fireMode());
+        assertEquals(FireMode.SEMI, semi.fireMode());
+        assertEquals(loaded.id(), semi.id());
+        var window = new GlockActionWindow(0, aug);
+        assertFalse(window.tryShot(9, semi, true));
+        assertTrue(window.tryShot(9, loaded, true));
+        assertFalse(window.tryShot(10, loaded, true));
+        assertTrue(window.tryShot(11, loaded, true));
+        assertSame(aug, catalog.resolveGun(GunType.AUG_ID, aug.packRules));
+        assertNull(GunPackCatalog.empty().resolveGun(GunType.AUG_ID, aug.packRules));
+        put("sample", "data/tacz/data/guns/aug.json", definition.replace("750", "760"));
+        assertNull(GunPackCatalog.load(packs, message -> fail(message)).resolveGun(GunType.AUG_ID, aug.packRules));
+    }
+
+    @Test
     void rhino357UsesTheVerifiedOpenBoltProfileAndTimedInventoryFeed() throws IOException {
         String definition = """
                 {"ammo":"tacz:357mag","ammo_amount":6,"bolt":"open_bolt","fire_mode":["semi"],"rpm":200,

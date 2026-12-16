@@ -393,13 +393,19 @@ public final class GlockClient {
     }
 
     private void onMode(ModeState value) {
-        if (value != null && value.session().equals(session) && own != null
-                && own.equipment() == value.equipment() && ownGunType != null && ownGunType.hasFireSelector()
-                && ownGunType.supportsMode(value.mode())) {
-            fireMode = value.mode();
-            triggerEquipment = 0;
-            LOGGER.info("{} fire mode {} equipment={}", ownGunType.displayName, fireMode, value.equipment());
+        if (value == null || !value.session().equals(session) || own == null || own.equipment() != value.equipment()) {
+            return;
         }
+        boolean supportsMode = ownGunType != null
+                ? ownGunType.hasFireSelector() && ownGunType.supportsMode(value.mode())
+                : GunType.AUG_ID.equals(ownPackGun) && (value.mode() == FireMode.AUTO || value.mode() == FireMode.SEMI);
+        if (!supportsMode) {
+            return;
+        }
+        fireMode = value.mode();
+        triggerEquipment = 0;
+        LOGGER.info("{} fire mode {} equipment={}", ownGunType == null ? ownPackGun : ownGunType.displayName,
+                fireMode, value.equipment());
     }
 
     private void send(Action action) {

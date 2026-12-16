@@ -642,6 +642,6 @@ final class GlockSingleplayerItems {
     }
 
     private static String modeKey(GunType gunType) {
-        return "taczport_" + gunType.name + "_fire_mode";
+        return gunType.external() ? "taczport_pack_fire_mode" : "taczport_" + gunType.name + "_fire_mode";
     }
 }
