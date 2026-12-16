@@ -56,6 +56,29 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         return new GlockState(id, filled - (feedChamber ? 1 : 0), chambered || feedChamber, gunType, fireMode, optic, extendedMagazine);
     }
 
+    public boolean needsReload() {
+        return magazine < capacity() || gunType.m1014Reload != null && !chambered;
+    }
+
+    public int roundsToFeed(M1014Reload.Step step) {
+        return switch (step) {
+            case CHAMBER -> chambered ? 0 : 1;
+            case INSERT -> Math.min(1, capacity() - magazine);
+            default -> capacity() - magazine;
+        };
+    }
+
+    public GlockState feed(int count, M1014Reload.Step step) {
+        if (step == M1014Reload.Step.NONE) {
+            return load(count);
+        }
+        if (count != 1 || count > roundsToFeed(step) || (step != M1014Reload.Step.CHAMBER && step != M1014Reload.Step.INSERT)) {
+            throw new IllegalArgumentException("Invalid single-shell feed");
+        }
+        return new GlockState(id, magazine + (step == M1014Reload.Step.INSERT ? 1 : 0),
+                chambered || step == M1014Reload.Step.CHAMBER, gunType, fireMode, optic, extendedMagazine);
+    }
+
     public GlockState selectFireMode() {
         if (!gunType.hasFireSelector()) {
             return this;

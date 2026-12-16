@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.gun;
 
+import java.util.function.BooleanSupplier;
+
 public final class GlockActionWindow {
     private static final int TICK_UNITS = 1000;
     // B93R game pack: three rounds at 900 BPM and eight ticks between triggers.
@@ -16,6 +18,7 @@ public final class GlockActionWindow {
     private int burstShotIndex;
     private long feedAt;
     private long readyAt;
+    private M1014Reload m1014Reload;
     private boolean aiming;
 
     public GlockActionWindow(long equippedAt) {
@@ -40,7 +43,7 @@ public final class GlockActionWindow {
     }
 
     private boolean drawnAndNotReloading(long tick) {
-        return tick >= equippedAt + gunType.drawTicks && tick >= readyAt;
+        return tick >= equippedAt + gunType.drawTicks && !reloading(tick);
     }
 
     public boolean canReload(long tick) {
@@ -111,6 +114,28 @@ public final class GlockActionWindow {
         }
     }
 
+    public void beginReload(long tick, GlockState gun) {
+        if (gunType.m1014Reload == null) {
+            beginReload(tick, gun.total() == 0, gun.extendedMagazine());
+            return;
+        }
+        cancelBurst();
+        aiming = false;
+        m1014Reload = new M1014Reload(tick, gunType.m1014Reload, gun.chambered());
+    }
+
+    public boolean m1014StepDue(long tick) {
+        return m1014Reload != null && m1014Reload.due(tick);
+    }
+
+    public M1014Reload.Step takeM1014Step(long tick, GlockState gun, BooleanSupplier hasAmmo) {
+        return m1014Reload.advance(tick, gun, hasAmmo);
+    }
+
+    public boolean finishM1014Reload(long tick) {
+        return m1014Reload != null && m1014Reload.finish(tick);
+    }
+
     public boolean blocksMagazineExchange(long tick) {
         return feedAt != 0 || reloading(tick);
     }
@@ -126,10 +151,11 @@ public final class GlockActionWindow {
     public void cancelReload() {
         feedAt = 0;
         readyAt = 0;
+        m1014Reload = null;
     }
 
     public boolean reloading(long tick) {
-        return tick < readyAt;
+        return tick < readyAt || m1014Reload != null && m1014Reload.reloading(tick);
     }
 
     public boolean aiming() {

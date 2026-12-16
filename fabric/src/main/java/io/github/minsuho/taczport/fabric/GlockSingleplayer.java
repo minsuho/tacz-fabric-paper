@@ -14,6 +14,9 @@ import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.gun.M1014Reload;
+import io.github.minsuho.taczport.protocol.M1014ReloadState;
+import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.RefitSession;
@@ -177,15 +180,23 @@ public final class GlockSingleplayer {
         if (gun == null) {
             return;
         }
-        if (equipped.window().takeFeed(tick)) {
-            int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType,
-                    gun.capacity() - gun.magazine());
-            if (used > 0) {
-                GlockState loaded = gun.load(used);
-                writeHeld(player, loaded);
-                publish(player, loaded, Effect.FED, null);
-                return;
+        if (equipped.window().m1014StepDue(tick)) {
+            var step = equipped.window().takeM1014Step(tick, gun,
+                    () -> GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0);
+            switch (step) {
+                case CHAMBER, INSERT -> {
+                    if (!feed(player, gun, step)) {
+                        equipped.window().finishM1014Reload(tick);
+                        publish(player, gun, Effect.NONE, null, false, Motion.END);
+                    }
+                }
+                case LOOP -> publish(player, gun, Effect.NONE, null, false, Motion.LOOP);
+                case END -> publish(player, gun, Effect.NONE, null, false, Motion.END);
             }
+            return;
+        }
+        if (equipped.window().takeFeed(tick) && feed(player, gun, M1014Reload.Step.NONE)) {
+            return;
         }
         if (equipped.window().takeBurstShot(tick, gun)) {
             fire(player, gun, false);
@@ -195,6 +206,17 @@ public final class GlockSingleplayer {
         if (reloading != equipped.window().reloading(tick) || tick % 10 == 0) {
             publish(player, gun, Effect.NONE, null);
         }
+    }
+
+    private boolean feed(ServerPlayer player, GlockState gun, M1014Reload.Step step) {
+        int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType, gun.roundsToFeed(step));
+        if (used == 0) {
+            return false;
+        }
+        GlockState loaded = gun.feed(used, step);
+        writeHeld(player, loaded);
+        publish(player, loaded, Effect.FED, null);
+        return true;
     }
 
     private GlockState refresh(ServerPlayer player) {
@@ -248,7 +270,7 @@ public final class GlockSingleplayer {
 
     public static void heldSlotChanged(ServerPlayer player) {
         if (active != null && active.equipped != null && active.equipped.player() == player
-                && active.equipped.gunType() == GunType.B93R
+                && (active.equipped.gunType() == GunType.B93R || active.equipped.gunType().m1014Reload != null)
                 && active.equipped.slot() != player.getInventory().getSelectedSlot()) {
             active.clearB93RObservers(player);
             active.equipped = null;
@@ -293,15 +315,21 @@ public final class GlockSingleplayer {
                 publish(player, gun, Effect.NONE, null);
             }
             case RELOAD -> {
-                if (window.canReload(tick) && gun.magazine() < gun.capacity()
+                if (window.canReload(tick) && gun.needsReload()
                         && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0) {
-                    boolean empty = gun.total() == 0;
-                    window.beginReload(tick, empty, gun.extendedMagazine());
-                    publish(player, gun, Effect.RELOAD, empty ? AudioCue.EMPTY_RELOAD : AudioCue.START);
+                    boolean singleShell = gun.gunType().m1014Reload != null;
+                    boolean empty = singleShell ? !gun.chambered() : gun.total() == 0;
+                    window.beginReload(tick, gun);
+                    publish(player, gun, Effect.RELOAD, empty ? AudioCue.EMPTY_RELOAD : AudioCue.START,
+                            false, singleShell ? Motion.INTRO : null);
                 }
             }
             case CANCEL -> {
-                if (window.reloading(tick)) {
+                if (gun.gunType().m1014Reload != null) {
+                    if (window.finishM1014Reload(tick)) {
+                        publish(player, gun, Effect.NONE, null, false, Motion.END);
+                    }
+                } else if (window.reloading(tick)) {
                     window.cancelReload();
                     publish(player, gun, Effect.NONE, AudioCue.CANCEL_RELOAD);
                 }
@@ -423,6 +451,10 @@ public final class GlockSingleplayer {
     }
 
     private void publish(ServerPlayer player, GlockState gun, Effect effect, AudioCue cue, boolean localPackMuzzle) {
+        publish(player, gun, effect, cue, localPackMuzzle, null);
+    }
+
+    private void publish(ServerPlayer player, GlockState gun, Effect effect, AudioCue cue, boolean localPackMuzzle, Motion motion) {
         boolean hasGun = gun != null;
         reloading = hasGun && equipped.window().reloading(tick);
         Snapshot snapshot = new Snapshot(session, hasGun ? equipped.number() : 0, player.getId(),
@@ -432,7 +464,9 @@ public final class GlockSingleplayer {
         var channels = hasGun ? GunPayload.CHANNELS.get(gun.gunType()) : null;
         boolean b93r = hasGun && gun.gunType() == GunType.B93R;
         boolean ownerPlaysAudio = false;
-        if (hasGun && gun.gunType().external()) {
+        if (motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
+        } else if (hasGun && gun.gunType().external()) {
             boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gun.gunType().packId)
                     && ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.SCAR_CANCEL);
             var type = localPackMuzzle ? PortPayloads.PackGunStatePayload.MUZZLE

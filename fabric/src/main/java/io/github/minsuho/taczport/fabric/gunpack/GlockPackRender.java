@@ -14,6 +14,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
+import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
@@ -513,19 +514,20 @@ public final class GlockPackRender {
     }
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
-        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, 0);
+        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, 0, null);
     }
 
-    public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now) {
+    public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now,
+                                  Motion motion) {
         boolean scar = ExtendedMagazine.GUN_ID.equals(id);
         var held = player.getMainHandItem();
         int tier = scar && id.equals(GunPackIcons.ownedPackGun(held)) ? ScarMagazineRig.equippedTier(held) : 0;
         accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
-                player.getInventory().getSelectedSlot(), tier);
+                player.getInventory().getSelectedSlot(), tier, motion);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
-                               boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, int magazineTier) {
+                               boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, int magazineTier, Motion motion) {
         View previous = VIEWS.get(snapshot.entityId());
         if (own && (!snapshot.equipped() || previous == null || previous.gunType != gunType
                 || previous.snapshot.equipment() != snapshot.equipment())) {
@@ -552,7 +554,15 @@ public final class GlockPackRender {
         boolean fed = previous.fed;
         ObserverSmoke smoke = previous.smoke;
         PackFlash packFlash = previous.packFlash;
-        if (snapshot.effect() == Effect.SHOT) {
+        if (motion != null) {
+            clip = switch (motion) {
+                case INTRO -> snapshot.chambered() ? "reload_intro" : "reload_intro_empty";
+                case LOOP -> "reload_loop";
+                case END -> "reload_end";
+            };
+            started = now;
+            fed = false;
+        } else if (snapshot.effect() == Effect.SHOT) {
             packFlash = packId != null && showMuzzle ? new PackFlash() : null;
             clip = SHOOT;
             started = now;
@@ -564,7 +574,7 @@ public final class GlockPackRender {
             fed = false;
         } else if (snapshot.effect() == Effect.FED) {
             fed = true;
-        } else if (clip.startsWith("reload_") && (cue == AudioCue.CANCEL_RELOAD
+        } else if (clip.startsWith("reload_") && !clip.equals("reload_end") && (cue == AudioCue.CANCEL_RELOAD
                 || (previous.snapshot.reloading() && !snapshot.reloading() && !fed))) {
             clip = IDLE;
             started = now;
@@ -588,8 +598,11 @@ public final class GlockPackRender {
                 name = fallback;
             }
         }
-        PackAnimation clip = active.clips().get(name);
-        if (progress >= clip.duration()) {
+        PackAnimation clip = active.clips().getOrDefault(name, idle);
+        if (progress >= clip.duration() && clip != idle && view.snapshot.reloading()
+                && (name.startsWith("reload_intro") || name.equals("reload_loop"))) {
+            progress = clip.duration();
+        } else if (progress >= clip.duration()) {
             clip = idle;
             progress = 0;
         }

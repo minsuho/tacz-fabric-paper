@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.M4A1Impact;
+import io.github.minsuho.taczport.protocol.M1014ReloadState;
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.CraftClick;
@@ -33,6 +34,18 @@ final class PortPayloads {
 
         @Override
         public Type<PackObserverShotPayload> type() {
+            return TYPE;
+        }
+    }
+
+    record M1014ReloadPayload(M1014ReloadState state) implements CustomPacketPayload {
+        static final Type<M1014ReloadPayload> TYPE = new Type<>(Identifier.parse(M1014ReloadState.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, M1014ReloadPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
+                buffer -> new M1014ReloadPayload(M1014ReloadState.decode(readBytes(buffer, M1014ReloadState.BYTES))));
+
+        @Override
+        public Type<M1014ReloadPayload> type() {
             return TYPE;
         }
     }

@@ -344,8 +344,9 @@ public final class GunPackCatalog {
                 if (type != null && (!documents.containsKey(new Resource("index/ammo", type.packId))
                         || Integer.valueOf(type.stackSize).equals(ammo.get(type.packId)))) {
                     ExtendedMagazine.Timing base = ExtendedMagazine.GUN_ID.equals(id) ? scarBaseTiming() : null;
-                    externalGuns.put(id, base == null ? GunType.external(id, type, definition.capacity, definition.rpm)
-                            : GunType.external(id, type, definition.capacity, definition.rpm, base));
+                    var singleShell = M1014Reload.GUN_ID.equals(id) && "tacz:12g".equals(type.packId)
+                            ? m1014Timing() : null;
+                    externalGuns.put(id, GunType.external(id, type, definition.capacity, definition.rpm, base, singleShell));
                 }
             });
             var magazines = magazines(externalGuns.get(ExtendedMagazine.GUN_ID));
@@ -433,6 +434,22 @@ public final class GunPackCatalog {
             try {
                 return magazineTiming(gunData(ExtendedMagazine.GUN_ID), "");
             } catch (IllegalArgumentException | IllegalStateException failure) {
+                return null;
+            }
+        }
+
+        private M1014Reload.Timing m1014Timing() {
+            var gun = gunData(M1014Reload.GUN_ID);
+            try {
+                if (!"tacz:m1014_gun_logic".equals(string(gun, "script"))) {
+                    return null;
+                }
+                var time = object(gun, "script_param");
+                return new M1014Reload.Timing(toTicks(time, "intro_empty"), toTicks(time, "intro"),
+                        toTicks(time, "loop"), toTicks(time, "ending"),
+                        toTicks(time, "intro_empty_feed"), toTicks(time, "loop_feed"));
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack M1014 single-shell reload ignored: " + failure.getMessage());
                 return null;
             }
         }

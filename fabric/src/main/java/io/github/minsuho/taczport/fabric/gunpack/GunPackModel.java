@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.M1014Reload;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -72,6 +73,14 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             clips.put(id, external && clip == null
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
+        }
+        if (M1014Reload.GUN_ID.equals(packId)) {
+            for (String name : List.of("reload_intro_empty", "reload_intro", "reload_loop", "reload_end")) {
+                var animation = animations.getAsJsonObject(name);
+                if (animation != null) {
+                    clips.put(name, PackAnimation.read(animation, false));
+                }
+            }
         }
         if (scar) {
             for (var part : ExtendedMagazine.Part.values()) {

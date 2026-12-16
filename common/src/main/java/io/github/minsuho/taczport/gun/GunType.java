@@ -33,9 +33,17 @@ public final class GunType {
     final int emptyFeed;
     final int emptyReady;
     final int repeatRpm;
+    public final M1014Reload.Timing m1014Reload;
 
     private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm) {
+        this(kind, storageTag, name, packId, displayName, ammoType, capacity, drawTicks, shotTicks,
+                tacticalFeed, tacticalReady, emptyFeed, emptyReady, repeatRpm, null);
+    }
+
+    private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
+           int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm,
+           M1014Reload.Timing m1014Reload) {
         this.kind = kind;
         this.storageTag = storageTag;
         this.packRules = kind != null ? null : "1/" + ammoType.packId + "/" + ammoType.stackSize
@@ -53,16 +61,20 @@ public final class GunType {
         this.emptyFeed = emptyFeed;
         this.emptyReady = emptyReady;
         this.repeatRpm = repeatRpm;
+        this.m1014Reload = m1014Reload;
     }
 
     static GunType external(String id, AmmoType ammo, int capacity, int rpm) {
-        return external(id, ammo, capacity, rpm, new ExtendedMagazine.Timing(21, 30, 33, 38));
+        return external(id, ammo, capacity, rpm, null, null);
     }
 
-    static GunType external(String id, AmmoType ammo, int capacity, int rpm, ExtendedMagazine.Timing timing) {
+    static GunType external(String id, AmmoType ammo, int capacity, int rpm, ExtendedMagazine.Timing timing, M1014Reload.Timing m1014Reload) {
+        if (timing == null) {
+            timing = new ExtendedMagazine.Timing(21, 30, 33, 38);
+        }
         int shotTicks = (1200 + rpm - 1) / rpm;
         return new GunType(null, 0, id, id, id, ammo, capacity, 7, shotTicks,
-                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0);
+                timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0, m1014Reload);
     }
 
     public boolean external() {
