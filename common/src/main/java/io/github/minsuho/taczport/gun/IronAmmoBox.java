@@ -7,6 +7,17 @@ public record IronAmmoBox(AmmoType type, int count) {
     public static final String DEPOSIT_HINT = "함을 커서에 든 채 예비탄 칸을 우클릭해 넣기";
     public static final String WITHDRAW_HINT = "빈 칸을 우클릭해 한 스택 꺼내기";
     private static final String VERSION = "1";
+    private static final String PACK_AMMO_ID = "tacz:12g";
+    private static final int PACK_AMMO_STACK = 36;
+
+    public static AmmoType packAmmo(GunPackCatalog catalog) {
+        AmmoType type = catalog == null ? null : catalog.externalAmmo(PACK_AMMO_ID);
+        return supportedPackAmmo(type) ? type : null;
+    }
+
+    private static boolean supportedPackAmmo(AmmoType type) {
+        return type != null && type.external() && PACK_AMMO_ID.equals(type.packId) && type.stackSize == PACK_AMMO_STACK;
+    }
 
     public static int capacity(AmmoType type) {
         return type.stackSize * 3;
@@ -37,6 +48,10 @@ public record IronAmmoBox(AmmoType type, int count) {
     }
 
     public static IronAmmoBox decode(String value) {
+        return decode(value, null);
+    }
+
+    public static IronAmmoBox decode(String value, AmmoType packAmmo) {
         if (value == null) {
             return null;
         }
@@ -44,7 +59,8 @@ public record IronAmmoBox(AmmoType type, int count) {
         if (fields.length != 3 || !VERSION.equals(fields[0])) {
             return null;
         }
-        AmmoType type = AmmoType.fromPackId(fields[1]);
+        AmmoType type = PACK_AMMO_ID.equals(fields[1]) && supportedPackAmmo(packAmmo)
+                ? packAmmo : AmmoType.fromPackId(fields[1]);
         if (type == null) {
             return null;
         }

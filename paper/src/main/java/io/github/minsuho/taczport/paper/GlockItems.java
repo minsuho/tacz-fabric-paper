@@ -598,7 +598,7 @@ final class GlockItems {
             if (matchesAmmo(item, type)) {
                 return item.getAmount();
             }
-            var box = PaperIronAmmoBox.read(item);
+            var box = PaperIronAmmoBox.read(item, type);
             return box == null ? 0 : box.reserveFor(type);
         });
     }
@@ -611,7 +611,7 @@ final class GlockItems {
                 contents[slot] = taken == item.getAmount() ? null : item.asQuantity(item.getAmount() - taken);
                 return taken;
             }
-            var box = PaperIronAmmoBox.read(item);
+            var box = PaperIronAmmoBox.read(item, type);
             int taken = box == null ? 0 : Math.min(box.reserveFor(type), remaining);
             if (taken > 0) {
                 contents[slot] = PaperIronAmmoBox.write(item, box.withdraw(taken));
@@ -620,7 +620,7 @@ final class GlockItems {
         });
     }
 
-    private boolean matchesAmmo(ItemStack item, AmmoType type) {
+    boolean matchesAmmo(ItemStack item, AmmoType type) {
         if (!type.external()) {
             return ammoType(item) == type;
         }

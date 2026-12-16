@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.AmmoType;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.IronAmmoBox;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
@@ -19,13 +20,16 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 final class PaperIronAmmoBox implements Listener {
     private static final NamespacedKey CONTENTS = new NamespacedKey("taczport", "iron_ammo_box");
     private final GlockItems guns;
+    private final CompletableFuture<GunPackCatalog> packs;
 
-    PaperIronAmmoBox(GlockItems guns) {
+    PaperIronAmmoBox(GlockItems guns, CompletableFuture<GunPackCatalog> packs) {
         this.guns = guns;
+        this.packs = packs;
     }
 
     static ItemStack legacyItem() {
@@ -45,7 +49,7 @@ final class PaperIronAmmoBox implements Listener {
                 && name.key().equals(IronAmmoBox.NAME);
     }
 
-    static IronAmmoBox read(ItemStack item) {
+    static IronAmmoBox read(ItemStack item, AmmoType packAmmo) {
         if (!isBox(item) || item.getAmount() != 1) {
             return null;
         }
@@ -54,7 +58,7 @@ final class PaperIronAmmoBox implements Listener {
             return IronAmmoBox.EMPTY;
         }
         return data.has(CONTENTS, PersistentDataType.STRING)
-                ? IronAmmoBox.decode(data.get(CONTENTS, PersistentDataType.STRING)) : null;
+                ? IronAmmoBox.decode(data.get(CONTENTS, PersistentDataType.STRING), packAmmo) : null;
     }
 
     static ItemStack write(ItemStack box, IronAmmoBox contents) {
@@ -90,7 +94,8 @@ final class PaperIronAmmoBox implements Listener {
         if (!isBox(box) || box.getAmount() != 1 || event.getSlot() < 0) {
             return;
         }
-        IronAmmoBox contents = read(box);
+        AmmoType packAmmo = IronAmmoBox.packAmmo(packs.getNow(null));
+        IronAmmoBox contents = read(box, packAmmo);
         ItemStack target = event.getCurrentItem();
         if (contents == null) {
             event.setCancelled(true);
@@ -108,7 +113,7 @@ final class PaperIronAmmoBox implements Listener {
             return;
         }
         event.setCancelled(true);
-        AmmoType type = guns.ammoType(target);
+        AmmoType type = packAmmo != null && guns.matchesAmmo(target, packAmmo) ? packAmmo : guns.ammoType(target);
         int count = contents.depositSize(type, target.getAmount());
         if (count > 0) {
             event.setCurrentItem(count == target.getAmount() ? null : target.asQuantity(target.getAmount() - count));

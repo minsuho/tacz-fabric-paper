@@ -593,7 +593,7 @@ final class GlockSingleplayerItems {
             if (matchesAmmo(item, type)) {
                 return item.getCount();
             }
-            var box = FabricIronAmmoBox.read(item);
+            var box = FabricIronAmmoBox.read(item, type);
             return box == null ? 0 : box.reserveFor(type);
         });
     }
@@ -606,7 +606,7 @@ final class GlockSingleplayerItems {
                 inventory.removeItem(slot, taken);
                 return taken;
             }
-            var box = FabricIronAmmoBox.read(item);
+            var box = FabricIronAmmoBox.read(item, type);
             int taken = box == null ? 0 : Math.min(box.reserveFor(type), remaining);
             if (taken > 0) {
                 ItemStack updated = item.copy();
@@ -617,7 +617,7 @@ final class GlockSingleplayerItems {
         });
     }
 
-    private static boolean matchesAmmo(ItemStack item, AmmoType type) {
+    static boolean matchesAmmo(ItemStack item, AmmoType type) {
         if (!type.external()) {
             return ammoType(item) == type;
         }

@@ -29,11 +29,12 @@ public final class FabricIronAmmoBox {
     }
 
     public static boolean secondaryClick(ItemStack box, Slot slot, Player player) {
-        if (!(player instanceof ServerPlayer) || slot.container != player.getInventory()
+        if (!(player instanceof ServerPlayer serverPlayer) || slot.container != player.getInventory()
                 || slot.getContainerSlot() >= 36 || box.getCount() != 1 || !isBox(box)) {
             return false;
         }
-        IronAmmoBox contents = read(box);
+        AmmoType packAmmo = IronAmmoBox.packAmmo(FabricWorkbench.catalog(serverPlayer.level().getServer()));
+        IronAmmoBox contents = read(box, packAmmo);
         if (contents == null) {
             return true;
         }
@@ -51,7 +52,8 @@ public final class FabricIronAmmoBox {
             }
             return true;
         }
-        AmmoType type = GlockSingleplayerItems.ammoType(target);
+        AmmoType type = packAmmo != null && GlockSingleplayerItems.matchesAmmo(target, packAmmo)
+                ? packAmmo : GlockSingleplayerItems.ammoType(target);
         int count = contents.depositSize(type, target.getCount());
         if (count > 0) {
             ItemStack moved = slot.safeTake(count, count, player);
@@ -63,12 +65,12 @@ public final class FabricIronAmmoBox {
         return true;
     }
 
-    static IronAmmoBox read(ItemStack box) {
+    static IronAmmoBox read(ItemStack box, AmmoType packAmmo) {
         if (!isBox(box) || box.getCount() != 1) {
             return null;
         }
         var data = box.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return data.contains(CONTENTS) ? IronAmmoBox.decode(data.getStringOr(CONTENTS, "")) : IronAmmoBox.EMPTY;
+        return data.contains(CONTENTS) ? IronAmmoBox.decode(data.getStringOr(CONTENTS, ""), packAmmo) : IronAmmoBox.EMPTY;
     }
 
     static void write(ItemStack box, IronAmmoBox contents) {

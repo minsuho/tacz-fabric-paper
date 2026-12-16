@@ -46,4 +46,23 @@ class IronAmmoBoxTest {
         assertNull(IronAmmoBox.decode("1/tacz:556x45/not-a-count"));
         assertNull(IronAmmoBox.decode("1/tacz:m4a1/45"));
     }
+
+    @Test
+    void twelveGaugeBoxUsesTheValidatedFullIdAndOfficialStackSize() {
+        var shells = AmmoType.external("tacz:12g", 36);
+        var box = new IronAmmoBox(shells, 107);
+        assertEquals(108, IronAmmoBox.capacity(shells));
+        assertEquals(1, box.depositSize(shells, 18));
+        assertEquals(36, box.withdrawalSize());
+        assertEquals("1/tacz:12g/71", box.withdraw(36).encode());
+        assertEquals("1/tacz:12g/107", box.encode());
+        assertNull(IronAmmoBox.decode(box.encode()));
+        assertNull(IronAmmoBox.decode(box.encode(), AmmoType.external("other:12g", 36)));
+        assertNull(IronAmmoBox.decode(box.encode(), AmmoType.external("tacz:12g", 48)));
+        assertNull(IronAmmoBox.decode("1/tacz:12g/109", shells));
+        assertEquals(0, box.depositSize(NINE_MM, 1));
+        assertEquals(0, box.reserveFor(NINE_MM));
+        assertEquals(box, IronAmmoBox.decode(box.encode(), shells));
+        assertEquals(new IronAmmoBox(FIFTY_AE, 48), IronAmmoBox.decode("1/tacz:50ae/48", shells));
+    }
 }
