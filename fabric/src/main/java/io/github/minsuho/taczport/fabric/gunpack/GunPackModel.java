@@ -30,7 +30,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
-                    Set<Integer> oemStockBones, ScarMagazineRig scarMagazine) {
+                    Set<Integer> oemStockBones, ScarMagazineRig scarMagazine, MuzzleDisplay packMuzzle) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -113,7 +113,47 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 iron < 0 ? idle : locator(bones, iron), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
                 foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of(),
-                scar ? ScarMagazineRig.read(bones) : null);
+                scar ? ScarMagazineRig.read(bones) : null,
+                external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null);
+    }
+
+    record MuzzleDisplay(float scale, float seconds) {
+        static MuzzleDisplay read(JsonObject display, JsonArray geometry, int anchor, List<Bone> bones) {
+            if (anchor < 0 || bones.get(anchor).hidden()) {
+                return null;
+            }
+            // Missing explicit coordinates must not fall through to a flash at the model origin.
+            boolean validPivot = false;
+            for (var value : geometry) {
+                var bone = value.getAsJsonObject();
+                if ("muzzle_flash".equals(bone.get("name").getAsString())) {
+                    validPivot = bone.get("pivot") instanceof JsonArray pivot && pivot.size() == 3;
+                    break;
+                }
+            }
+            if (!validPivot) {
+                return null;
+            }
+            if (!display.has("muzzle_flash")) {
+                return new MuzzleDisplay(1.05f, .045f);
+            }
+            if (!(display.get("muzzle_flash") instanceof JsonObject config)
+                    || (config.has("first_person_flash") && config.get("first_person_flash").isJsonNull())) {
+                return null;
+            }
+            var declared = config.get("scale");
+            if (declared != null && (!declared.isJsonPrimitive() || !declared.getAsJsonPrimitive().isNumber())) {
+                return null;
+            }
+            float scale = declared == null ? 1f : declared.getAsFloat();
+            if (!(scale > 0f && scale <= 4f)) {
+                return null;
+            }
+            // Map the pack's relative scale onto the existing .4-scale pistol sprite.
+            boolean renew = config.has("type") && config.get("type").isJsonPrimitive()
+                    && "renew".equals(config.get("type").getAsString());
+            return new MuzzleDisplay(scale * (1.05f / .4f), renew ? .020f : .045f);
+        }
     }
 
     private static final class OptionalDisplay {

@@ -11,6 +11,7 @@ import java.util.Arrays;
 public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
     public static final String CHANNEL = "taczport:pack_gun_state";
     public static final String SCAR_CANCEL_CHANNEL = "taczport:scar_reload_cancel";
+    public static final String MUZZLE_CHANNEL = "taczport:pack_muzzle_shot";
     public static final int MAX_BYTES = GlockProtocol.STATE_BYTES + GunPackCatalog.MAX_ID_LENGTH;
 
     public byte[] encode() {

@@ -102,7 +102,13 @@ public final class GlockSingleplayer {
                         (payload, context) -> world.hello(context.player(), payload.hello()));
                 if (server.isSingleplayerOwner(handler.player.nameAndId())) {
                     ServerPlayNetworking.registerReceiver(handler, GlockActionPayload.TYPE,
-                            (payload, context) -> world.handle(context.player(), payload.request()));
+                            (payload, context) -> world.handle(context.player(), payload.request(), null));
+                    ServerPlayNetworking.registerReceiver(handler, PortPayloads.PackMuzzlePayload.TYPE, (payload, context) -> {
+                        var request = payload.request();
+                        if (request != null) {
+                            world.handle(context.player(), request.action(), request.id());
+                        }
+                    });
                 }
             }
         });
@@ -181,7 +187,7 @@ public final class GlockSingleplayer {
             }
         }
         if (equipped.window().takeBurstShot(tick, gun)) {
-            fire(player, gun);
+            fire(player, gun, false);
             return;
         }
         // Periodic snapshots refresh the client's expiring view and reflect reserve changes.
@@ -249,7 +255,7 @@ public final class GlockSingleplayer {
         }
     }
 
-    private void handle(ServerPlayer player, Request request) {
+    private void handle(ServerPlayer player, Request request, String muzzleId) {
         if (request == null || !player.getUUID().equals(owner) || !session.equals(request.session())) {
             return;
         }
@@ -263,7 +269,8 @@ public final class GlockSingleplayer {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
                         && window.tryShot(tick, gun, repeat)) {
-                    fire(player, gun);
+                    boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
+                    fire(player, gun, localMuzzle);
                 }
             }
             case SELECT_MODE -> {
@@ -314,7 +321,7 @@ public final class GlockSingleplayer {
         player.getInventory().setChanged();
     }
 
-    private void fire(ServerPlayer player, GlockState gun) {
+    private void fire(ServerPlayer player, GlockState gun, boolean packMuzzle) {
         if (gun.total() == 0) {
             publish(player, gun, Effect.DRY, null);
             return;
@@ -345,7 +352,8 @@ public final class GlockSingleplayer {
         Vec3 flash = eye.add(direction.scale(.65)).add(0, -.22, 0);
         var channels = GunPayload.CHANNELS.get(gun.gunType());
         var muzzle = gun.gunType().external() ? null : channels == null ? GunPayload.GLOCK_MUZZLE : channels.muzzle();
-        if (canUseMuzzle(player, muzzle)) {
+        boolean localPackMuzzle = packMuzzle && canUseMuzzle(player, PortPayloads.PackGunStatePayload.MUZZLE);
+        if (localPackMuzzle || canUseMuzzle(player, muzzle)) {
             for (ServerPlayer other : level.players()) {
                 if (other != player) {
                     level.sendParticles(other, ParticleTypes.FLAME, false, false,
@@ -356,7 +364,7 @@ public final class GlockSingleplayer {
             level.sendParticles(ParticleTypes.FLAME, flash.x, flash.y, flash.z, 3, .04, .04, .04, .01);
         }
         player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
-        publish(player, next, Effect.SHOT, AudioCue.START);
+        publish(player, next, Effect.SHOT, AudioCue.START, localPackMuzzle);
     }
 
     private static void sendBlockImpact(ServerLevel level, BlockHitResult hit) {
@@ -379,13 +387,17 @@ public final class GlockSingleplayer {
         }
     }
 
-    private static boolean canUseMuzzle(ServerPlayer player, CustomPacketPayload.Type<GunPayload> muzzle) {
+    private static boolean canUseMuzzle(ServerPlayer player, CustomPacketPayload.Type<?> muzzle) {
         return muzzle != null
                 && player.getOffhandItem().isEmpty() && !player.isFallFlying() && !player.isSwimming() && !player.isSleeping()
                 && ServerPlayNetworking.canSend(player, muzzle);
     }
 
     private void publish(ServerPlayer player, GlockState gun, Effect effect, AudioCue cue) {
+        publish(player, gun, effect, cue, false);
+    }
+
+    private void publish(ServerPlayer player, GlockState gun, Effect effect, AudioCue cue, boolean localPackMuzzle) {
         boolean hasGun = gun != null;
         reloading = hasGun && equipped.window().reloading(tick);
         Snapshot snapshot = new Snapshot(session, hasGun ? equipped.number() : 0, player.getId(),
@@ -398,7 +410,8 @@ public final class GlockSingleplayer {
         if (hasGun && gun.gunType().external()) {
             boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gun.gunType().packId)
                     && ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.SCAR_CANCEL);
-            var type = cancel ? PortPayloads.PackGunStatePayload.SCAR_CANCEL : PortPayloads.PackGunStatePayload.TYPE;
+            var type = localPackMuzzle ? PortPayloads.PackGunStatePayload.MUZZLE
+                    : cancel ? PortPayloads.PackGunStatePayload.SCAR_CANCEL : PortPayloads.PackGunStatePayload.TYPE;
             ServerPlayNetworking.send(player, new PortPayloads.PackGunStatePayload(type, new PackGunState(gun.gunType().packId, snapshot)));
         } else if (channels != null) {
             if (!ServerPlayNetworking.canSend(player, channels.state())) {

@@ -14,6 +14,8 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import io.github.minsuho.taczport.protocol.PackGunState;
+import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -22,6 +24,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,9 +64,11 @@ public final class GlockClient {
     void register() {
         GlockPackRender.register();
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.TYPE,
-                (payload, context) -> onPackState(context.client(), payload.state(), null));
+                (payload, context) -> onPackState(context.client(), payload.state(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.SCAR_CANCEL,
-                (payload, context) -> onPackState(context.client(), payload.state(), AudioCue.CANCEL_RELOAD));
+                (payload, context) -> onPackState(context.client(), payload.state(), AudioCue.CANCEL_RELOAD, false));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.MUZZLE,
+                (payload, context) -> onPackState(context.client(), payload.state(), null, true));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
                 (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
@@ -214,14 +219,7 @@ public final class GlockClient {
             showMuzzle = client.options.getCameraType().isFirstPerson() && client.getCameraEntity() == player
                     && GunModels.matches(player.getMainHandItem(), gunType);
             if (!showMuzzle) {
-                var flash = player.getEyePosition().add(player.getLookAngle().scale(.65)).add(0, -.22, 0);
-                var random = player.getRandom();
-                for (int i = 0; i < 3; i++) {
-                    client.level.addParticle(ParticleTypes.FLAME,
-                            flash.x + random.nextGaussian() * .04, flash.y + random.nextGaussian() * .04,
-                            flash.z + random.nextGaussian() * .04, random.nextGaussian() * .01,
-                            random.nextGaussian() * .01, random.nextGaussian() * .01);
-                }
+                vanillaMuzzle(client, player);
             }
         }
         onState(client, gunType, snapshot, packet.cue(), packet.cue() != null, showMuzzle);
@@ -263,7 +261,21 @@ public final class GlockClient {
         }
     }
 
-    private void onPackState(Minecraft client, io.github.minsuho.taczport.protocol.PackGunState state, AudioCue cue) {
+    private static void vanillaMuzzle(Minecraft client, LocalPlayer player) {
+        if (client.level == null) {
+            return;
+        }
+        var flash = player.getEyePosition().add(player.getLookAngle().scale(.65)).add(0, -.22, 0);
+        var random = player.getRandom();
+        for (int i = 0; i < 3; i++) {
+            client.level.addParticle(ParticleTypes.FLAME,
+                    flash.x + random.nextGaussian() * .04, flash.y + random.nextGaussian() * .04,
+                    flash.z + random.nextGaussian() * .04, random.nextGaussian() * .01,
+                    random.nextGaussian() * .01, random.nextGaussian() * .01);
+        }
+    }
+
+    private void onPackState(Minecraft client, PackGunState state, AudioCue cue, boolean muzzleRoute) {
         var player = client.player;
         if (state == null || player == null || !state.snapshot().session().equals(session)
                 || state.snapshot().entityId() != player.getId()) {
@@ -274,7 +286,15 @@ public final class GlockClient {
                 || snapshot.reloading() || snapshot.effect() != Effect.NONE)) {
             return;
         }
-        GlockPackRender.acceptPack(state.id(), snapshot, player, cue, System.nanoTime());
+        if (muzzleRoute && snapshot.effect() != Effect.SHOT) {
+            return;
+        }
+        boolean showMuzzle = muzzleRoute && GlockPackRender.canRenderPackMuzzle(client, player, state.id());
+        if (muzzleRoute && !showMuzzle) {
+            // The server excluded this receiver, but its local model or camera can change in flight.
+            vanillaMuzzle(client, player);
+        }
+        GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime());
         updateOwn(snapshot, null, state.id());
     }
 
@@ -310,8 +330,17 @@ public final class GlockClient {
 
     private void send(Action action) {
         if (controlsActive) {
-            ClientPlayNetworking.send(new PortPayloads.GlockActionPayload(
-                    new Request(session, own.equipment(), ++sequence, action)));
+            sendRequest(new Request(session, own.equipment(), ++sequence, action));
+        }
+    }
+
+    private void sendRequest(Request request) {
+        var client = Minecraft.getInstance();
+        if (request.action() == Action.FIRE && ClientPlayNetworking.canSend(PortPayloads.PackMuzzlePayload.TYPE)
+                && GlockPackRender.canRenderPackMuzzle(client, client.player, ownPackGun)) {
+            ClientPlayNetworking.send(new PortPayloads.PackMuzzlePayload(new PackMuzzleRequest(request, ownPackGun)));
+        } else {
+            ClientPlayNetworking.send(new PortPayloads.GlockActionPayload(request));
         }
     }
 

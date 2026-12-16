@@ -10,6 +10,7 @@ import io.github.minsuho.taczport.protocol.WorkbenchKindVisual;
 import io.github.minsuho.taczport.protocol.WorkbenchVisual;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PackGunState;
+import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -191,9 +192,22 @@ final class PortPayloads {
         }
     }
 
+    record PackMuzzlePayload(PackMuzzleRequest request) implements CustomPacketPayload {
+        static final Type<PackMuzzlePayload> TYPE = new Type<>(Identifier.parse(PackMuzzleRequest.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, PackMuzzlePayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.request().encode()),
+                buffer -> new PackMuzzlePayload(PackMuzzleRequest.decode(readBytes(buffer, PackMuzzleRequest.MAX_BYTES))));
+
+        @Override
+        public Type<PackMuzzlePayload> type() {
+            return TYPE;
+        }
+    }
+
     record PackGunStatePayload(Type<PackGunStatePayload> type, PackGunState state) implements CustomPacketPayload {
         static final Type<PackGunStatePayload> TYPE = new Type<>(Identifier.parse(PackGunState.CHANNEL));
         static final Type<PackGunStatePayload> SCAR_CANCEL = new Type<>(Identifier.parse(PackGunState.SCAR_CANCEL_CHANNEL));
+        static final Type<PackGunStatePayload> MUZZLE = new Type<>(Identifier.parse(PackGunState.MUZZLE_CHANNEL));
 
         static StreamCodec<RegistryFriendlyByteBuf, PackGunStatePayload> codec(Type<PackGunStatePayload> type) {
             return StreamCodec.of(

@@ -276,6 +276,17 @@ public final class GlockPackRender {
         return rifle != null && rifle.model().muzzleFlash() >= 0;
     }
 
+    public static boolean canRenderPackMuzzle(Minecraft client, LocalPlayer player, String id) {
+        if (id == null || player == null || !client.options.getCameraType().isFirstPerson()
+                || client.getCameraEntity() != player || player.isSpectator() || !player.getOffhandItem().isEmpty()
+                || player.isFallFlying() || player.isSwimming() || player.isSleeping()
+                || !id.equals(GunPackIcons.ownedPackGun(player.getMainHandItem()))) {
+            return false;
+        }
+        var loaded = PackDisplayAssets.model(id);
+        return loaded != null && loaded.model().packMuzzle() != null;
+    }
+
     public static float modelFov(LocalPlayer player, float original) {
         View view = firstPersonView(player);
         var loaded = view == null ? null : view.model();
@@ -346,7 +357,7 @@ public final class GlockPackRender {
             if (hk != null) {
                 var idle = hk.model().clips().get(IDLE);
                 return new Pose(GunType.HK416D, hk.model(), hk.textureId(), idle, idle, 0f, 0f, leftHanded, false,
-                        null, hkStockFor(stack), false, 0, false);
+                        null, hkStockFor(stack), false, 0, false, null);
             }
         }
         Loaded rifle = MODELS.get(GunType.M4A1);
@@ -356,7 +367,7 @@ public final class GlockPackRender {
         }
         var idle = rifle.model().clips().get(IDLE);
         return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack, rifle),
-                state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == RifleStock.EMPTY, 0, false);
+                state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == RifleStock.EMPTY, 0, false, null);
     }
 
     private static LoadedStock hkStockFor(ItemStack stack) {
@@ -429,12 +440,12 @@ public final class GlockPackRender {
         accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, 0);
     }
 
-    public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, long now) {
+    public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now) {
         boolean scar = ExtendedMagazine.GUN_ID.equals(id);
         var held = player.getMainHandItem();
         int tier = scar && id.equals(GunPackIcons.ownedPackGun(held)) ? ScarMagazineRig.equippedTier(held) : 0;
-        accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, false, now,
-                scar ? player.getInventory().getSelectedSlot() : -1, tier);
+        accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
+                player.getInventory().getSelectedSlot(), tier);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
@@ -458,13 +469,15 @@ public final class GlockPackRender {
         if (previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
                 || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot) {
             previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now,
-                    new Aim(0f, now), false, false, null, now, slot);
+                    new Aim(0f, now), false, false, null, now, slot, null);
         }
         String clip = previous.clip;
         long started = previous.started;
         boolean fed = previous.fed;
         ObserverSmoke smoke = previous.smoke;
+        PackFlash packFlash = previous.packFlash;
         if (snapshot.effect() == Effect.SHOT) {
+            packFlash = packId != null && showMuzzle ? new PackFlash() : null;
             clip = SHOOT;
             started = now;
             smoke = gunType == GunType.M4A1 && showMuzzle && !own ? new ObserverSmoke(now) : null;
@@ -482,7 +495,7 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot));
+        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot, packFlash));
     }
 
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack) {
@@ -509,7 +522,7 @@ public final class GlockPackRender {
         LoadedStock stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
                 : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null;
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
-                opticFor(stack, loaded), stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0);
+                opticFor(stack, loaded), stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash);
     }
 
     private static Pose idlePackPose(Loaded loaded, boolean leftHanded, ItemStack stack) {
@@ -520,7 +533,7 @@ public final class GlockPackRender {
         return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
                 opticFor(stack, loaded), null, false,
                 loaded.model().scarMagazine() == null ? 0 : loaded.model().scarMagazine().displayedTier(ScarMagazineRig.equippedTier(stack)),
-                false);
+                false, null);
     }
 
     private static float aimProgress(View view, long now) {
@@ -685,10 +698,16 @@ public final class GlockPackRender {
             poses.popPose();
         }
         if (frame.muzzle && frame.model.muzzleFlash() >= 0) {
+            var packFlash = frame.packFlash;
+            var display = frame.model.packMuzzle();
+            if (packFlash != null && (!firstPerson || display == null
+                    || (packFlash.shown && frame.seconds >= display.seconds()))) {
+                return;
+            }
             Loaded m4a1 = MODELS.get(GunType.M4A1);
             boolean observerFlash = !firstPerson && m4a1 != null && m4a1.model() == frame.model;
             if ((observerFlash && frame.seconds >= M4A1_OBSERVER_FLASH_SECONDS)
-                    || (firstPerson && frame.seconds >= FIRST_PERSON_FLASH_SECONDS)) {
+                    || (firstPerson && packFlash == null && frame.seconds >= FIRST_PERSON_FLASH_SECONDS)) {
                 return;
             }
             int index = frame.model.muzzleFlash();
@@ -699,7 +718,7 @@ public final class GlockPackRender {
             if (observerFlash) {
                 poses.scale(M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE, M4A1_OBSERVER_FLASH_SCALE);
             } else if (firstPerson) {
-                float scale = switch (frame.gunType.kind()) {
+                float scale = packFlash != null ? display.scale() : switch (frame.gunType.kind()) {
                     case DEAGLE -> 1.8f;
                     case B93R -> 1.35f;
                     case GLOCK_17 -> 1.05f;
@@ -712,6 +731,10 @@ public final class GlockPackRender {
                     : RenderTypes.entityTranslucentEmissive(observerFlash ? SPARK_TEXTURE : MUZZLE_TEXTURE);
             collector.submitCustomGeometry(poses, flash,
                     firstPerson ? GlockPackRender::firstPersonMuzzleMesh : GlockPackRender::muzzleMesh);
+            if (packFlash != null) {
+                // On a slower frame, present the approved flash once before applying the native lifetime.
+                packFlash.shown = true;
+            }
             poses.popPose();
         }
     }
@@ -844,7 +867,11 @@ public final class GlockPackRender {
 
     record Pose(GunType gunType, GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
                 boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedStock stock, boolean emptyStock,
-                int magazineTier, boolean magazineLoaded) {
+                int magazineTier, boolean magazineLoaded, PackFlash packFlash) {
+    }
+
+    private static final class PackFlash {
+        private boolean shown;
     }
 
     private record Aim(float from, long started) {
@@ -866,7 +893,7 @@ public final class GlockPackRender {
     }
 
     private record View(GunType gunType, String packId, float aimSeconds, Snapshot snapshot, String clip, long started, Aim aim,
-                        boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot) {
+                        boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot, PackFlash packFlash) {
         Loaded model() {
             return packId != null ? PackDisplayAssets.model(packId) : MODELS.get(gunType);
         }

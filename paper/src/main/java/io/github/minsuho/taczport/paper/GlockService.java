@@ -7,6 +7,7 @@ import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.protocol.PackGunState;
+import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -62,10 +63,17 @@ final class GlockService implements Listener {
         this.serverSession = serverSession;
         var messenger = plugin.getServer().getMessenger();
         messenger.registerIncomingPluginChannel(plugin, GlockProtocol.ACTION_CHANNEL,
-                (channel, player, data) -> handle(player, GlockProtocol.request(data)));
+                (channel, player, data) -> handle(player, GlockProtocol.request(data), null));
+        messenger.registerIncomingPluginChannel(plugin, PackMuzzleRequest.CHANNEL, (channel, player, data) -> {
+            var request = PackMuzzleRequest.decode(data);
+            if (request != null) {
+                handle(player, request.action(), request.id());
+            }
+        });
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.SCAR_CANCEL_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, PackGunState.MUZZLE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.GLOCK_MUZZLE_SHOT_CHANNEL);
@@ -107,7 +115,7 @@ final class GlockService implements Listener {
             if (state.window.takeFeed(tick)) {
                 feed(player, state, gun);
             } else if (state.window.takeBurstShot(tick, gun)) {
-                fire(player, state, gun);
+                fire(player, state, gun, false);
             } else if (state.wasReloading != state.window.reloading(tick) || tick % 10 == 0) {
                 publish(player, state, gun, Effect.NONE);
             }
@@ -159,7 +167,7 @@ final class GlockService implements Listener {
         return current;
     }
 
-    private void handle(Player player, Request request) {
+    private void handle(Player player, Request request, String muzzleId) {
         PlayerState state = players.get(player.getUniqueId());
         if (state == null || request == null || !serverSession.equals(request.session())) {
             return;
@@ -174,7 +182,8 @@ final class GlockService implements Listener {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
                         && window.tryShot(tick, gun, repeat)) {
-                    fire(player, state, gun);
+                    boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
+                    fire(player, state, gun, localMuzzle);
                 }
             }
             case SELECT_MODE -> {
@@ -228,7 +237,7 @@ final class GlockService implements Listener {
         inventory.setItemInMainHand(item);
     }
 
-    private void fire(Player player, PlayerState state, GlockState gun) {
+    private void fire(Player player, PlayerState state, GlockState gun, boolean packMuzzle) {
         if (gun.total() == 0) {
             publish(player, state, gun, Effect.DRY);
             return;
@@ -260,7 +269,7 @@ final class GlockService implements Listener {
             }
         }
         player.swingMainHand();
-        publish(player, state, next, Effect.SHOT);
+        publish(player, state, next, Effect.SHOT, AudioCue.START, packMuzzle);
     }
 
     private void sendBlockImpact(RayTraceResult hit, Location point) {
@@ -311,6 +320,10 @@ final class GlockService implements Listener {
     }
 
     private void publish(Player player, PlayerState state, GlockState gun, Effect effect, AudioCue cue) {
+        publish(player, state, gun, effect, cue, false);
+    }
+
+    private void publish(Player player, PlayerState state, GlockState gun, Effect effect, AudioCue cue, boolean packMuzzle) {
         boolean equipped = gun != null;
         boolean aiming = equipped && state.window.aiming();
         boolean reloading = equipped && state.window.reloading(tick);
@@ -328,8 +341,12 @@ final class GlockService implements Listener {
         if (gunType.external()) {
             boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gunType.packId)
                     && player.getListeningPluginChannels().contains(PackGunState.SCAR_CANCEL_CHANNEL);
-            player.sendPluginMessage(plugin, cancel ? PackGunState.SCAR_CANCEL_CHANNEL : PackGunState.CHANNEL,
-                    new PackGunState(gunType.packId, own).encode());
+            String channel = cancel ? PackGunState.SCAR_CANCEL_CHANNEL : PackGunState.CHANNEL;
+            if (packMuzzle && localMuzzle != null && player.getListeningPluginChannels().contains(PackGunState.MUZZLE_CHANNEL)) {
+                channel = PackGunState.MUZZLE_CHANNEL;
+                localMuzzle.add(player);
+            }
+            player.sendPluginMessage(plugin, channel, new PackGunState(gunType.packId, own).encode());
         } else {
             sendState(player, own, gunType, false, cue, localAudio, localMuzzle);
         }
