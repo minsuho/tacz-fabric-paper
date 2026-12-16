@@ -61,6 +61,24 @@ final class PackDisplayAssets {
         return find(new Asset(new Entry(id, Kind.GUN), true, null), null);
     }
 
+    static void loadShell(String id, GunPackModel gun) {
+        var source = catalog.getNow(Map.of()).get(new Entry(id, Kind.GUN));
+        if (source == null) {
+            return;
+        }
+        try {
+            if (source.archiveRoot == null) {
+                GunPackShellRender.loadPack(Minecraft.getInstance(), source.file, id, gun);
+            } else {
+                try (var archive = FileSystems.newFileSystem(source.file, Map.of())) {
+                    GunPackShellRender.loadPack(Minecraft.getInstance(), archive.getPath(source.archiveRoot), id, gun);
+                }
+            }
+        } catch (IOException | RuntimeException failure) {
+            LOGGER.warn("Could not open local TaCZ shell resources for {}: {}", id, failure.toString());
+        }
+    }
+
     static Identifier scopeIcon(String id) {
         var asset = find(new Asset(new Entry(id, Kind.ATTACHMENT), false, null), null);
         return asset == null ? null : asset.textureId;
@@ -289,7 +307,7 @@ final class PackDisplayAssets {
                 model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
     }
 
-    private static NativeImage readImage(Path texture, int width, int height, int limit) throws IOException {
+    static NativeImage readImage(Path texture, int width, int height, int limit) throws IOException {
         try (var stream = new BufferedInputStream(Files.newInputStream(texture))) {
             int scale = GlockPackRender.checkPng(stream, width, height, true);
             if (width * scale > limit || height * scale > limit) {

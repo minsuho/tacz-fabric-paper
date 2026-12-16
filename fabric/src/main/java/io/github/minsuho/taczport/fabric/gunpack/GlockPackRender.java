@@ -534,6 +534,11 @@ public final class GlockPackRender {
     public static void expire() {
         long now = System.nanoTime();
         VIEWS.values().removeIf(view -> now - view.received > MAX_SNAPSHOT_AGE);
+        var client = Minecraft.getInstance();
+        if (GunPackShellRender.hasActivePackShell()
+                && (!client.options.getCameraType().isFirstPerson() || firstPersonView(client.player) == null)) {
+            GunPackShellRender.clear();
+        }
     }
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
@@ -562,23 +567,26 @@ public final class GlockPackRender {
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
                                boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, int magazineTier, String eventClip) {
         View previous = VIEWS.get(snapshot.entityId());
-        if (own && (!snapshot.equipped() || previous == null || previous.gunType != gunType
-                || previous.snapshot.equipment() != snapshot.equipment())) {
+        boolean changed = previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
+                || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot;
+        if (own && (!snapshot.equipped() || changed)) {
             GunPackShellRender.clear();
         }
         if (!snapshot.equipped() || (loaded == null && slot < 0)) {
             VIEWS.remove(snapshot.entityId());
             return;
         }
-        if (own && gunType != null && snapshot.effect() == Effect.SHOT
-                && (previous == null || previous.gunType != gunType || previous.snapshot.equipment() != snapshot.equipment()
-                || previous.snapshot.effect() != Effect.SHOT || previous.snapshot.magazine() != snapshot.magazine()
-                || previous.snapshot.chambered() != snapshot.chambered())) {
-            GunPackShellRender.onShot(gunType, now);
+        boolean shot = snapshot.effect() == Effect.SHOT
+                && (changed || previous.snapshot.effect() != Effect.SHOT || previous.snapshot.magazine() != snapshot.magazine()
+                || previous.snapshot.chambered() != snapshot.chambered());
+        if (own && gunType != null && shot) {
+            GunPackShellRender.onShot(gunType.packId, now);
+        } else if (own && packId != null && loaded != null && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            String shellClip = changed || !Objects.equals(previous.clip, eventClip) ? eventClip : null;
+            GunPackShellRender.packEvent(packId, loaded.model(), shot, shellClip, now);
         }
         float aimSeconds = loaded == null ? .16f : loaded.model().aimSeconds();
-        if (previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
-                || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot) {
+        if (changed) {
             previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now,
                     new Aim(0f, now), false, false, null, now, slot, null);
         }
@@ -728,8 +736,9 @@ public final class GlockPackRender {
         }
         placeFirstPerson(frame, poses);
         submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded, true);
-        if (frame.gunType != null) {
-            GunPackShellRender.render(frame.gunType, frame.model, transforms, poses, collector, light, !frame.leftHanded, now);
+        if (loaded != null) {
+            String shellId = frame.gunType == null ? view.packId : frame.gunType.packId;
+            GunPackShellRender.render(shellId, frame.model, transforms, poses, collector, light, !frame.leftHanded, now);
         }
         if (!player.isInvisible()) {
             submitArm(frame, transforms, poses, collector, player, avatar, HumanoidArm.LEFT, frame.model.leftArm(), light);
