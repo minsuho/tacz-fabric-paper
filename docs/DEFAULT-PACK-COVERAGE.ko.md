@@ -75,7 +75,7 @@
 | `tacz:rpk` | 정의만 인식 | `tacz:gun/rpk` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | 정의만 인식 | `tacz:gun/scar_h` | 신규 품목의 모드 지원 semi / auto · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | 정의만 인식 | `tacz:gun/scar_l` | 신규 품목의 모드 지원 auto / burst / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` · EXP3 호환·회수 확인 · SCAR Mk20 1~3단계 확장 탄창의 제작·교환·장전·복원 확인 · 전용 3D 모델·애니메이션은 후속 |
+| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` · EXP3 호환·회수 확인 · SCAR Mk20 1~3단계 확장 탄창의 제작·교환·장전·복원 확인 · 1인칭의 개별 탄창 모델과 빈/잔탄 장전 8종 확인 · 관전자 단계별 장전은 후속 |
 | `tacz:sks_tactical` | 양 환경 실게임 | `tacz:gun/sks_tactical` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | 정의만 인식 | `tacz:gun/spas_12` | 수동 작동 · 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | 정의만 인식 | `tacz:gun/spr15hb` | 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:xmag_reload_logic` |

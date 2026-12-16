@@ -75,7 +75,7 @@ The SCAR Mk20 attachment checks after public main `4a451b7` cover all three stan
 | `tacz:rpk` | Definition read | `tacz:gun/rpk` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_h` | Definition read | `tacz:gun/scar_h` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | Definition read | `tacz:gun/scar_l` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · Dedicated 3D models and animations remain open |
+| `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · First-person tier-specific models and eight reload clips verified · Tier-specific observer reload remains open |
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |
 | `tacz:spr15hb` | Definition read | `tacz:gun/spr15hb` | Modes needed for new item: semi / burst · Upstream script `tacz:xmag_reload_logic` |

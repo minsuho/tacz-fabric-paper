@@ -9,6 +9,7 @@ import io.github.minsuho.taczport.fabric.PortPayloads.GunPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.M4A1ModePayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.HelloPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
@@ -395,7 +396,10 @@ public final class GlockSingleplayer {
         boolean b93r = hasGun && gun.gunType() == GunType.B93R;
         boolean ownerPlaysAudio = false;
         if (hasGun && gun.gunType().external()) {
-            ServerPlayNetworking.send(player, new PortPayloads.PackGunStatePayload(new PackGunState(gun.gunType().packId, snapshot)));
+            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gun.gunType().packId)
+                    && ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.SCAR_CANCEL);
+            var type = cancel ? PortPayloads.PackGunStatePayload.SCAR_CANCEL : PortPayloads.PackGunStatePayload.TYPE;
+            ServerPlayNetworking.send(player, new PortPayloads.PackGunStatePayload(type, new PackGunState(gun.gunType().packId, snapshot)));
         } else if (channels != null) {
             if (!ServerPlayNetworking.canSend(player, channels.state())) {
                 return;

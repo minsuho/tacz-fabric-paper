@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.fabric.gunpack.PackDisplayAssets.Loaded;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -310,7 +311,8 @@ public final class GlockPackRender {
 
     private static View firstPersonView(LocalPlayer player) {
         View view = player == null ? null : VIEWS.get(player.getId());
-        return view != null && view.matches(player.getMainHandItem()) ? view : null;
+        return view != null && view.matches(player.getMainHandItem())
+                && (view.slot < 0 || view.slot == player.getInventory().getSelectedSlot()) ? view : null;
     }
 
     public static void extractObserverPose(AvatarRenderState state, boolean offHandEmpty) {
@@ -344,7 +346,7 @@ public final class GlockPackRender {
             if (hk != null) {
                 var idle = hk.model().clips().get(IDLE);
                 return new Pose(GunType.HK416D, hk.model(), hk.textureId(), idle, idle, 0f, 0f, leftHanded, false,
-                        null, hkStockFor(stack), false);
+                        null, hkStockFor(stack), false, 0, false);
             }
         }
         Loaded rifle = MODELS.get(GunType.M4A1);
@@ -354,7 +356,7 @@ public final class GlockPackRender {
         }
         var idle = rifle.model().clips().get(IDLE);
         return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack, rifle),
-                state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == RifleStock.EMPTY);
+                state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == RifleStock.EMPTY, 0, false);
     }
 
     private static LoadedStock hkStockFor(ItemStack stack) {
@@ -424,21 +426,25 @@ public final class GlockPackRender {
     }
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
-        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now);
+        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, 0);
     }
 
-    public static void acceptPack(String id, Snapshot snapshot, long now) {
-        accept(null, id, PackDisplayAssets.model(id), snapshot, true, null, false, now);
+    public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, long now) {
+        boolean scar = ExtendedMagazine.GUN_ID.equals(id);
+        var held = player.getMainHandItem();
+        int tier = scar && id.equals(GunPackIcons.ownedPackGun(held)) ? ScarMagazineRig.equippedTier(held) : 0;
+        accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, false, now,
+                scar ? player.getInventory().getSelectedSlot() : -1, tier);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
-                               boolean own, AudioCue cue, boolean showMuzzle, long now) {
+                               boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, int magazineTier) {
         View previous = VIEWS.get(snapshot.entityId());
         if (own && (!snapshot.equipped() || previous == null || previous.gunType != gunType
                 || previous.snapshot.equipment() != snapshot.equipment())) {
             GunPackShellRender.clear();
         }
-        if (!snapshot.equipped() || loaded == null) {
+        if (!snapshot.equipped() || (loaded == null && slot < 0)) {
             VIEWS.remove(snapshot.entityId());
             return;
         }
@@ -448,10 +454,11 @@ public final class GlockPackRender {
                 || previous.snapshot.chambered() != snapshot.chambered())) {
             GunPackShellRender.onShot(gunType, now);
         }
-        float aimSeconds = loaded.model().aimSeconds();
+        float aimSeconds = loaded == null ? .16f : loaded.model().aimSeconds();
         if (previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
-                || previous.snapshot.equipment() != snapshot.equipment()) {
-            previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now, new Aim(0f, now), false, false, null, now);
+                || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot) {
+            previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now,
+                    new Aim(0f, now), false, false, null, now, slot);
         }
         String clip = previous.clip;
         long started = previous.started;
@@ -463,7 +470,7 @@ public final class GlockPackRender {
             smoke = gunType == GunType.M4A1 && showMuzzle && !own ? new ObserverSmoke(now) : null;
         } else if (snapshot.effect() == Effect.RELOAD) {
             boolean empty = own ? snapshot.magazine() == 0 && !snapshot.chambered() : cue == AudioCue.EMPTY_RELOAD;
-            clip = empty ? "reload_empty" : "reload_tactical";
+            clip = ScarMagazineRig.reloadClip(empty, magazineTier);
             started = now;
             fed = false;
         } else if (snapshot.effect() == Effect.FED) {
@@ -475,14 +482,24 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now));
+        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot));
     }
 
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack) {
         GunPackModel active = loaded.model();
         float progress = elapsed(now, view.started);
         PackAnimation idle = active.clips().get(IDLE);
-        PackAnimation clip = active.clips().get(view.clip);
+        String name = view.clip;
+        var magazine = active.scarMagazine();
+        int tier = magazine == null ? 0 : magazine.displayedTier(ScarMagazineRig.equippedTier(stack));
+        if (magazine != null && name.startsWith("reload_")) {
+            // A missing tier clip still uses the installed mesh and the base animation.
+            String fallback = ScarMagazineRig.reloadClip(name.startsWith("reload_empty"), 0);
+            if (!active.clips().containsKey(name) || tier == 0) {
+                name = fallback;
+            }
+        }
+        PackAnimation clip = active.clips().get(name);
         if (progress >= clip.duration()) {
             clip = idle;
             progress = 0;
@@ -492,7 +509,7 @@ public final class GlockPackRender {
         LoadedStock stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
                 : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null;
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
-                opticFor(stack, loaded), stock, state == RifleStock.EMPTY);
+                opticFor(stack, loaded), stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0);
     }
 
     private static Pose idlePackPose(Loaded loaded, boolean leftHanded, ItemStack stack) {
@@ -501,7 +518,9 @@ public final class GlockPackRender {
         }
         var idle = loaded.model().clips().get(IDLE);
         return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
-                opticFor(stack, loaded), null, false);
+                opticFor(stack, loaded), null, false,
+                loaded.model().scarMagazine() == null ? 0 : loaded.model().scarMagazine().displayedTier(ScarMagazineRig.equippedTier(stack)),
+                false);
     }
 
     private static float aimProgress(View view, long now) {
@@ -637,7 +656,7 @@ public final class GlockPackRender {
     private static void submitGun(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
                                   int light, int overlay, boolean mirrored, boolean firstPerson) {
         collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.texture),
-                (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, mirrored));
+                (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, mirrored, firstPerson));
         if (frame.stock != null) {
             StockPackModel attachment = frame.stock.model();
             Vector3f mount = frame.model.bones().get(attachment.mount()).pivot();
@@ -726,33 +745,64 @@ public final class GlockPackRender {
         Matrix4f[] result = new Matrix4f[bones.size()];
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
-            var sample = frame.clip.sample(bone.name(), frame.seconds, frame.idle);
             Matrix4f matrix = bone.parent() < 0 ? new Matrix4f() : new Matrix4f(result[bone.parent()]);
-            Vector3f pivot = bone.pivot();
-            matrix.translate(sample.position()).translate(pivot);
-            GunPackModel.rotate(matrix, bone.rotation());
-            GunPackModel.rotate(matrix, sample.rotation());
-            matrix.scale(sample.scale()).translate(-pivot.x, -pivot.y, -pivot.z);
-            result[i] = matrix;
+            result[i] = applyBone(frame, bone, matrix);
         }
         return result;
     }
 
+    private static Matrix4f applyBone(Pose frame, GunPackModel.Bone bone, Matrix4f matrix) {
+        var sample = frame.clip.sample(bone.name(), frame.seconds, frame.idle);
+        Vector3f pivot = bone.pivot();
+        matrix.translate(sample.position()).translate(pivot);
+        GunPackModel.rotate(matrix, bone.rotation());
+        GunPackModel.rotate(matrix, sample.rotation());
+        return matrix.scale(sample.scale()).translate(-pivot.x, -pivot.y, -pivot.z);
+    }
+
     private static void mesh(Pose frame, Matrix4f[] transforms, PoseStack.Pose root, VertexConsumer vertices,
-                             int light, int overlay, boolean mirrored) {
+                             int light, int overlay, boolean mirrored, boolean firstPerson) {
         var bones = frame.model.bones();
-        float width = frame.model.textureWidth();
-        float height = frame.model.textureHeight();
+        var rig = frame.model.scarMagazine();
+        int tier = firstPerson ? frame.magazineTier : 0;
+        Matrix4f extraAnchor = rig != null && firstPerson && rig.additional() >= 0 && rig.magazine() >= 0
+                && frame.clip.bones().containsKey("additional_magazine") ? transforms[rig.additional()] : null;
+        // A zero-scale keyframe hides the extra copy. Re-anchor its bones without inheriting the primary magazine's scale.
+        Matrix4f[] extra = extraAnchor != null && Math.abs(extraAnchor.determinant3x3()) > 1e-6f
+                ? new Matrix4f[bones.size()] : null;
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
-            if (bone.quads().isEmpty() || (frame.optic != null && bone.ironSight())
+            boolean magazine = rig != null && rig.tiers()[i] >= 0;
+            if (magazine && tier != rig.tiers()[i]) {
+                continue;
+            }
+            boolean magazineRounds = rig != null && rig.rounds()[i] == 2;
+            if (extra != null && (magazine || (magazineRounds && frame.magazineLoaded))) {
+                Matrix4f parent = bone.parent() < 0 ? null : extra[bone.parent()];
+                extra[i] = applyBone(frame, bone, new Matrix4f(parent == null ? extraAnchor : parent));
+                submitBone(frame, bone, extra[i], root, vertices, light, overlay, mirrored);
+            }
+            if (rig != null && ((!firstPerson && rig.rounds()[i] != 0)
+                    || (magazineRounds && !frame.magazineLoaded)
+                    || (rig.rounds()[i] == 1 && !frame.clip.bones().containsKey("bullet")))) {
+                continue;
+            }
+            if ((frame.optic != null && bone.ironSight())
                     || ((frame.stock != null || frame.emptyStock) && frame.model.oemStockBones().contains(i))) {
                 continue;
             }
-            PoseStack.Pose pose = root.copy();
-            pose.mulPose(transforms[i]);
-            meshQuads(bone.quads(), width, height, pose, vertices, light, overlay, mirrored);
+            submitBone(frame, bone, transforms[i], root, vertices, light, overlay, mirrored);
         }
+    }
+
+    private static void submitBone(Pose frame, GunPackModel.Bone bone, Matrix4f transform, PoseStack.Pose root,
+                                   VertexConsumer vertices, int light, int overlay, boolean mirrored) {
+        if (bone.quads().isEmpty() || (frame.model.scarMagazine() != null && Math.abs(transform.determinant3x3()) <= 1e-6f)) {
+            return;
+        }
+        PoseStack.Pose pose = root.copy();
+        pose.mulPose(transform);
+        meshQuads(bone.quads(), frame.model.textureWidth(), frame.model.textureHeight(), pose, vertices, light, overlay, mirrored);
     }
 
     static void attachmentMesh(List<GunPackModel.Part> parts, int width, int height, PoseStack.Pose root,
@@ -793,7 +843,8 @@ public final class GlockPackRender {
     }
 
     record Pose(GunType gunType, GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
-                boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedStock stock, boolean emptyStock) {
+                boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedStock stock, boolean emptyStock,
+                int magazineTier, boolean magazineLoaded) {
     }
 
     private record Aim(float from, long started) {
@@ -815,7 +866,7 @@ public final class GlockPackRender {
     }
 
     private record View(GunType gunType, String packId, float aimSeconds, Snapshot snapshot, String clip, long started, Aim aim,
-                        boolean fed, boolean muzzle, ObserverSmoke smoke, long received) {
+                        boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot) {
         Loaded model() {
             return packId != null ? PackDisplayAssets.model(packId) : MODELS.get(gunType);
         }

@@ -191,15 +191,14 @@ final class PortPayloads {
         }
     }
 
-    record PackGunStatePayload(PackGunState state) implements CustomPacketPayload {
+    record PackGunStatePayload(Type<PackGunStatePayload> type, PackGunState state) implements CustomPacketPayload {
         static final Type<PackGunStatePayload> TYPE = new Type<>(Identifier.parse(PackGunState.CHANNEL));
-        static final StreamCodec<RegistryFriendlyByteBuf, PackGunStatePayload> CODEC = StreamCodec.of(
-                (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
-                buffer -> new PackGunStatePayload(PackGunState.decode(readBytes(buffer, PackGunState.MAX_BYTES))));
+        static final Type<PackGunStatePayload> SCAR_CANCEL = new Type<>(Identifier.parse(PackGunState.SCAR_CANCEL_CHANNEL));
 
-        @Override
-        public Type<PackGunStatePayload> type() {
-            return TYPE;
+        static StreamCodec<RegistryFriendlyByteBuf, PackGunStatePayload> codec(Type<PackGunStatePayload> type) {
+            return StreamCodec.of(
+                    (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
+                    buffer -> new PackGunStatePayload(type, PackGunState.decode(readBytes(buffer, PackGunState.MAX_BYTES))));
         }
     }
 

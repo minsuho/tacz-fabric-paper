@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.FireMode;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.GunType;
@@ -64,6 +65,7 @@ final class GlockService implements Listener {
                 (channel, player, data) -> handle(player, GlockProtocol.request(data)));
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, PackGunState.SCAR_CANCEL_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.GLOCK_MUZZLE_SHOT_CHANNEL);
@@ -324,7 +326,10 @@ final class GlockService implements Listener {
         Set<Player> localMuzzle = shot && player.getInventory().getItemInOffHand().isEmpty()
                 && !player.isGliding() && !player.isSwimming() && !player.isSleeping() ? new HashSet<>() : null;
         if (gunType.external()) {
-            player.sendPluginMessage(plugin, PackGunState.CHANNEL, new PackGunState(gunType.packId, own).encode());
+            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.GUN_ID.equals(gunType.packId)
+                    && player.getListeningPluginChannels().contains(PackGunState.SCAR_CANCEL_CHANNEL);
+            player.sendPluginMessage(plugin, cancel ? PackGunState.SCAR_CANCEL_CHANNEL : PackGunState.CHANNEL,
+                    new PackGunState(gunType.packId, own).encode());
         } else {
             sendState(player, own, gunType, false, cue, localAudio, localMuzzle);
         }

@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -29,7 +30,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
-                    Set<Integer> oemStockBones) {
+                    Set<Integer> oemStockBones, ScarMagazineRig scarMagazine) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -39,14 +40,15 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         Path root = directory.toRealPath();
         JsonObject index = json(resource(root, "data", gunType.packId, "index/guns/", ".json"));
         JsonObject display = json(resource(root, "assets", index.get("display").getAsString(), "display/guns/", ".json"));
-        return readDisplay(root, index, display, gunType);
+        return readDisplay(root, index, display, gunType, gunType.packId);
     }
 
-    static GunPackModel readDisplay(Path root, JsonObject index, JsonObject display) throws IOException {
-        return readDisplay(root, index, display, null);
+    static GunPackModel readDisplay(Path root, JsonObject index, JsonObject display, String id) throws IOException {
+        return readDisplay(root, index, display, null, id);
     }
 
-    private static GunPackModel readDisplay(Path root, JsonObject index, JsonObject display, GunType gunType) throws IOException {
+    private static GunPackModel readDisplay(Path root, JsonObject index, JsonObject display, GunType gunType, String packId)
+            throws IOException {
         boolean external = gunType == null;
         JsonObject definition = external ? OptionalDisplay.definition(root, index)
                 : json(resource(root, "data", index.get("data").getAsString(), "data/guns/", ".json"));
@@ -58,7 +60,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (width < 1 || width > 4096 || height < 1 || height > 4096) {
             throw new IllegalArgumentException("Unsupported gun texture dimensions");
         }
-        List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of());
+        boolean scar = ExtendedMagazine.GUN_ID.equals(packId);
+        List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of(),
+                scar ? Set.of("bullet_in_barrel") : HIDDEN);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)
                 : json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
                         .getAsJsonObject("animations");
@@ -68,6 +72,17 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             clips.put(id, external && clip == null
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
+        }
+        if (scar) {
+            for (var part : ExtendedMagazine.Part.values()) {
+                for (boolean empty : new boolean[]{false, true}) {
+                    String name = ScarMagazineRig.reloadClip(empty, part.level);
+                    var animation = animations.getAsJsonObject(name);
+                    if (animation != null) {
+                        clips.put(name, PackAnimation.read(animation, false));
+                    }
+                }
+            }
         }
         float aim = external && !definition.has("aim_time") ? .16f : number(definition.get("aim_time"));
         float zoom = external && !display.has("iron_zoom") ? 1f : number(display.get("iron_zoom"));
@@ -97,7 +112,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 width, height, aim, zoom, modelFov, aimFov, idle,
                 iron < 0 ? idle : locator(bones, iron), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
-                foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of());
+                foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of(),
+                scar ? ScarMagazineRig.read(bones) : null);
     }
 
     private static final class OptionalDisplay {
@@ -175,7 +191,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         return index;
     }
 
-    private static int findBone(List<Bone> bones, String name) {
+    static int findBone(List<Bone> bones, String name) {
         for (int i = 0; i < bones.size(); i++) {
             if (bones.get(i).name.equals(name)) {
                 return i;
@@ -205,6 +221,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     static List<Bone> bones(JsonArray array, Set<String> hiddenParts) {
+        return bones(array, hiddenParts, HIDDEN);
+    }
+
+    private static List<Bone> bones(JsonArray array, Set<String> hiddenParts, Set<String> permanentlyHidden) {
         Map<String, JsonObject> byName = new LinkedHashMap<>();
         Map<String, Integer> indices = new LinkedHashMap<>();
         List<Bone> result = new ArrayList<>();
@@ -227,7 +247,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
                 String name = entry.getKey();
                 boolean arm = name.equals("lefthand_pos") || name.equals("righthand_pos");
-                boolean hidden = HIDDEN.contains(name) || hiddenParts.contains(name)
+                boolean hidden = permanentlyHidden.contains(name) || hiddenParts.contains(name)
                         || (parent >= 0 && result.get(parent).hidden);
                 boolean ironSight = name.equals("sight") || name.equals("sight_illuminated")
                         || (parent >= 0 && result.get(parent).ironSight);

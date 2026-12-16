@@ -10,6 +10,7 @@ import java.util.Arrays;
 /** Owner-only display state. The existing action request still addresses the equipped session. */
 public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
     public static final String CHANNEL = "taczport:pack_gun_state";
+    public static final String SCAR_CANCEL_CHANNEL = "taczport:scar_reload_cancel";
     public static final int MAX_BYTES = GlockProtocol.STATE_BYTES + GunPackCatalog.MAX_ID_LENGTH;
 
     public byte[] encode() {

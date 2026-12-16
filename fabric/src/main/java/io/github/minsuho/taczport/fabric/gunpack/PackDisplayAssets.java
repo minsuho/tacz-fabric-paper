@@ -281,7 +281,7 @@ final class PackDisplayAssets {
         var index = GunPackModel.json(GunPackModel.resource(root, "data", asset.entry.id, "index/" + kind, ".json"));
         var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/" + kind, ".json"));
-        GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display) : null;
+        GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display, asset.entry.id) : null;
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
         int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.Part.fromId(asset.entry.id) != null ? 32 : 64;

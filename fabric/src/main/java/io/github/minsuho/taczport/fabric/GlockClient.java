@@ -60,15 +60,10 @@ public final class GlockClient {
 
     void register() {
         GlockPackRender.register();
-        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.TYPE, (payload, context) -> {
-            var value = payload.state();
-            var player = context.client().player;
-            if (value != null && player != null && value.snapshot().session().equals(session)
-                    && value.snapshot().entityId() == player.getId()) {
-                GlockPackRender.acceptPack(value.id(), value.snapshot(), System.nanoTime());
-                updateOwn(value.snapshot(), null, value.id());
-            }
-        });
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.TYPE,
+                (payload, context) -> onPackState(context.client(), payload.state(), null));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.SCAR_CANCEL,
+                (payload, context) -> onPackState(context.client(), payload.state(), AudioCue.CANCEL_RELOAD));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockStatePayload.TYPE,
                 (payload, context) -> onState(context.client(), GunType.GLOCK_17, payload.snapshot(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.GlockEmptyReloadPayload.TYPE,
@@ -266,6 +261,21 @@ public final class GlockClient {
         } else {
             observers.remove(value.entityId());
         }
+    }
+
+    private void onPackState(Minecraft client, io.github.minsuho.taczport.protocol.PackGunState state, AudioCue cue) {
+        var player = client.player;
+        if (state == null || player == null || !state.snapshot().session().equals(session)
+                || state.snapshot().entityId() != player.getId()) {
+            return;
+        }
+        var snapshot = state.snapshot();
+        if (cue == AudioCue.CANCEL_RELOAD && (!ExtendedMagazine.GUN_ID.equals(state.id())
+                || snapshot.reloading() || snapshot.effect() != Effect.NONE)) {
+            return;
+        }
+        GlockPackRender.acceptPack(state.id(), snapshot, player, cue, System.nanoTime());
+        updateOwn(snapshot, null, state.id());
     }
 
     private void updateOwn(Snapshot value, GunType gunType, String packGun) {
