@@ -1775,6 +1775,51 @@ class GunPackCatalogTest {
         assertNull(PackGunState.decode(new PackGunState("trainer", shot).encode()));
     }
 
+    @Test
+    void mk18CraftsWithValidatedStockAndKeepsExistingMagazineRules() throws IOException {
+        put("sample", "data/tacz/index/guns/mk18.json", "{\"data\":\"tacz:mk18_load_test\"}");
+        put("sample", "data/tacz/data/guns/mk18_load_test.json", """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],"rpm":750,
+                 "draw_time":0.3,"reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic",
+                 "allow_attachment_types":["stock","extended_mag"],
+                 "script_param":{"reload_feed":1.4,"reload_cooldown":1.87,"empty_feed":1.87,"empty_cooldown":2.2,
+                 "reload_xmag_1_feed":1.46,"reload_xmag_1_cooldown":2.29,"empty_xmag_1_feed":2.29,"empty_xmag_1_cooldown":2.67,
+                 "reload_xmag_2_feed":1.46,"reload_xmag_2_cooldown":2.29,"empty_xmag_2_feed":2.29,"empty_xmag_2_cooldown":2.67,
+                 "reload_xmag_3_feed":1.46,"reload_xmag_3_cooldown":2.29,"empty_xmag_3_feed":2.29,"empty_xmag_3_cooldown":2.67}}
+                """);
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/mk18.json", "[\"#tacz:stock\"]");
+        String stockTag = "data/tacz/tacz_tags/attachments/stock.json";
+        put("sample", stockTag, "[\"tacz:stock_militech_b5\"]");
+        put("sample", "data/tacz/index/attachments/stock_militech_b5.json", """
+                {"data":"tacz:test_stock","type":"stock"}
+                """);
+        put("sample", "data/tacz/data/attachments/test_stock.json", "{}");
+        put("sample", "data/tacz/recipes/gun/mk18.json", """
+                {"type":"tacz:gun_smith_table_crafting",
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":48},
+                              {"item":{"tag":"forge:gems/lapis"},"count":8},{"item":{"tag":"minecraft:logs"},"count":10}],
+                 "result":{"type":"gun","id":"tacz:mk18","attachments":{"stock":"tacz:stock_militech_b5"}}}
+                """);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var gun = catalog.externalGun(GunType.MK18_ID);
+        assertSame(AmmoType.NATO_556, gun.ammoType);
+        assertEquals(List.of(38, 44, 28, 38), List.of(gun.emptyFeed, gun.emptyReady, gun.tacticalFeed, gun.tacticalReady));
+        assertEquals(List.of(FireMode.AUTO, FireMode.SEMI), gun.modes);
+        assertEquals(30, gun.craftItem().capacity());
+        assertFalse(catalog.hasMagazineSlot(gun));
+        assertFalse(catalog.hasScopeSlot(gun));
+        var recipe = catalog.externalRecipes().stream().filter(product -> product.gun() == gun)
+                .findFirst().orElseThrow().recipe();
+        assertEquals(1, recipe.resultCount());
+        assertEquals(GunType.MK18_STOCK_ID, recipe.defaultStock());
+        assertNull(recipe.defaultScope());
+
+        put("sample", stockTag, "[\"tacz:stock_m4ss\"]");
+        var changed = GunPackCatalog.load(packs, ignored -> {});
+        assertNotNull(changed.externalGun(GunType.MK18_ID));
+        assertTrue(changed.externalRecipes().stream().noneMatch(product -> GunType.MK18_ID.equals(product.id())));
+    }
+
     private void external(String namespace, int capacity) throws IOException {
         put(namespace, "data/" + namespace + "/index/guns/trainer.json",
                 "{\"data\":\"" + namespace + ":trainer\"}");

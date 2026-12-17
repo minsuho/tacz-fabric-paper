@@ -220,7 +220,8 @@ public final class GunPackCatalog {
             }
             String id = match.group(1) + ":" + match.group(3);
             String kind = match.group(2);
-            return validId(id) && (!kind.equals(ATTACHMENT_INDEX) || supportedScope(id) || ExtendedMagazine.Part.fromId(id) != null)
+            return validId(id) && (!kind.equals(ATTACHMENT_INDEX) || supportedScope(id)
+                    || GunType.MK18_STOCK_ID.equals(id) || ExtendedMagazine.Part.fromId(id) != null)
                     ? new Resource(kind, id) : null;
         }
     }
@@ -413,7 +414,7 @@ public final class GunPackCatalog {
                         && !GunType.M16A4_ID.equals(gunId) && !GunType.UMP45_ID.equals(gunId)
                         && !GunType.VECTOR45_ID.equals(gunId) && !GunType.CZ75_ID.equals(gunId)
                         && !GunType.QR_24_ID.equals(gunId) && !GunType.HCAR_ID.equals(gunId)
-                        && !GunType.SPR15HB_ID.equals(gunId) && hasScopeSlot(gunId)) {
+                        && !GunType.SPR15HB_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId) && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
@@ -565,7 +566,7 @@ public final class GunPackCatalog {
                             GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
                             GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
                             GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID,
-                            GunType.HCAR_ID, GunType.SPR15HB_ID -> true;
+                            GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID -> true;
                     default -> false;
                 };
                 boolean supportedProfile = switch (id) {
@@ -573,7 +574,7 @@ public final class GunPackCatalog {
                             "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.AK47_ID, GunType.RPK_ID, GunType.TYPE_81_ID -> "tacz:762x39".equals(ammo.packId)
                             && ammo.stackSize == 60 && definition.capacity == (GunType.RPK_ID.equals(id) ? 40 : 30);
-                    case GunType.G36K_ID, GunType.AUG_ID, GunType.URGI_ID, GunType.SCAR_L_ID, GunType.M16A4_ID ->
+                    case GunType.G36K_ID, GunType.AUG_ID, GunType.URGI_ID, GunType.SCAR_L_ID, GunType.M16A4_ID, GunType.MK18_ID ->
                             ammo == AmmoType.NATO_556 && definition.capacity == 30;
                     case GunType.MCX_SPEAR_LT_ID ->
                             "tacz:300blk".equals(ammo.packId) && ammo.stackSize == 50 && definition.capacity == 30;
@@ -789,6 +790,7 @@ public final class GunPackCatalog {
             String stock = entry == WorkbenchCrafting.M4A1 ? GunType.M4A1_STOCK_ID
                     : entry == WorkbenchCrafting.HK416D ? GunType.HK416D_STOCK_ID : null;
             String scope = null;
+            String defaultStock = null;
             if (type != null && M107_ID.equals(type.packId)) {
                 require(attachments.size() == 1 && CONTENDER_ID.equals(id(attachments, "scope")),
                         "M107 recipe requires its Contender scope");
@@ -798,6 +800,15 @@ public final class GunPackCatalog {
                 require(index != null && "scope".equals(string(index, "type")) && hasScopeSlot(type.packId)
                                 && allowedScopes(type.packId, Set.of(scope)).contains(scope),
                         "missing or incompatible M107 scope definition");
+            } else if (type != null && GunType.MK18_ID.equals(type.packId)) {
+                require(attachments.size() == 1 && GunType.MK18_STOCK_ID.equals(id(attachments, "stock")),
+                        "MK18 recipe requires its Militech B5 stock");
+                defaultStock = id(attachments, "stock");
+                var index = documents.get(new Resource(ATTACHMENT_INDEX, defaultStock));
+                require(index != null && "stock".equals(string(index, "type")) && hasSlot(gunData(type.packId), "stock")
+                                && documents.containsKey(new Resource("data/attachments", id(index, "data")))
+                                && allowedScopes(type.packId, Set.of(defaultStock)).contains(defaultStock),
+                        "missing or incompatible MK18 stock definition");
             } else {
                 require(stock == null ? attachments.isEmpty() : attachments.size() == 1 && stock.equals(id(attachments, "stock")),
                         "unsupported crafted attachments");
@@ -821,7 +832,7 @@ public final class GunPackCatalog {
                 int countNeeded = ingredient.has("count") ? integer(ingredient, "count", 1, MAX_INGREDIENT_COUNT) : 1;
                 materials.add(new Requirement(material, countNeeded));
             }
-            return new Recipe(materials, count, stackLimit, scope);
+            return new Recipe(materials, count, stackLimit, scope, defaultStock);
         }
     }
 

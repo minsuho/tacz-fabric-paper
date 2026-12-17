@@ -32,6 +32,7 @@ final class GlockSingleplayerItems {
     private static final String STATE = "taczport_glock";
     private static final String AMMO = "taczport_glock_ammo";
     private static final String PACK_AMMO = "taczport_pack_ammo";
+    private static final String PACK_STOCK = "taczport_pack_stock";
     private static final String PACK_SCOPE = "taczport_pack_scope";
     private static final String PACK_SCOPE_ITEM = "taczport_pack_scope_item";
     private static final String MAGAZINE_ITEM = "taczport_extended_magazine_item";
@@ -66,15 +67,20 @@ final class GlockSingleplayerItems {
         return item;
     }
 
-    static ItemStack createCrafted(GlockState state, String scope) {
+    static ItemStack createCrafted(GlockState state, WorkbenchCrafting.Recipe recipe) {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
             writeStock(item, state.gunType(), RifleStock.M4SS, null);
         } else if (state.gunType() == GunType.HK416D) {
             writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
         }
-        if (scope != null) {
-            writePackScope(item, scope, null);
+        if (recipe.defaultScope() != null) {
+            writePackScope(item, recipe.defaultScope(), null);
+        }
+        String stock = recipe.defaultStock();
+        if (stock != null) {
+            CustomData.update(DataComponents.CUSTOM_DATA, item, data -> data.putString(PACK_STOCK, stock));
+            writeStockMarker(item, stock);
         }
         return item;
     }

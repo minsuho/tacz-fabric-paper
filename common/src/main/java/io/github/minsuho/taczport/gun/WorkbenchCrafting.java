@@ -229,9 +229,10 @@ public enum WorkbenchCrafting {
         return defaultRecipe.plan(storage);
     }
 
-    public record Recipe(List<Requirement> materials, int resultCount, int resultStackLimit, String defaultScope) {
+    public record Recipe(List<Requirement> materials, int resultCount, int resultStackLimit, String defaultScope,
+                         String defaultStock) {
         public Recipe(List<Requirement> materials, int resultCount, int resultStackLimit) {
-            this(materials, resultCount, resultStackLimit, null);
+            this(materials, resultCount, resultStackLimit, null, null);
         }
 
         public Recipe {

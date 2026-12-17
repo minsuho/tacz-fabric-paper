@@ -33,6 +33,7 @@ final class GlockItems {
     private static final NamespacedKey PACK_GUN = key("pack_gun");
     private static final NamespacedKey PACK_RULES = key("pack_rules");
     private static final NamespacedKey PACK_AMMO = key("pack_ammo");
+    private static final NamespacedKey PACK_STOCK = key("pack_stock");
     private static final NamespacedKey PACK_SCOPE = key("pack_scope");
     private static final NamespacedKey PACK_SCOPE_ITEM = key("pack_scope_item");
     private static final NamespacedKey MAGAZINE_ITEM = key("extended_magazine_item");
@@ -67,15 +68,22 @@ final class GlockItems {
         return item;
     }
 
-    ItemStack createCrafted(GlockState state, String scope) {
+    ItemStack createCrafted(GlockState state, WorkbenchCrafting.Recipe recipe) {
         ItemStack item = create(state);
         if (state.gunType() == GunType.M4A1) {
             writeStock(item, state.gunType(), RifleStock.M4SS, null);
         } else if (state.gunType() == GunType.HK416D) {
             writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
         }
-        if (scope != null) {
-            writePackScope(item, scope, null);
+        if (recipe.defaultScope() != null) {
+            writePackScope(item, recipe.defaultScope(), null);
+        }
+        String stock = recipe.defaultStock();
+        if (stock != null) {
+            var meta = item.getItemMeta();
+            meta.getPersistentDataContainer().set(PACK_STOCK, PersistentDataType.STRING, stock);
+            writeStockMarker(meta, stock);
+            item.setItemMeta(meta);
         }
         return item;
     }

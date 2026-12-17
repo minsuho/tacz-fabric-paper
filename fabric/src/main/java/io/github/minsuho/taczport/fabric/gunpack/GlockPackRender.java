@@ -688,10 +688,15 @@ public final class GlockPackRender {
         boolean muzzle = view.muzzle && SHOOT.equals(view.clip) && now - view.started < MUZZLE_FLASH_NANOS;
         var state = GunModels.m4a1Stock(stack);
         LoadedAttachment stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
-                : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null;
+                : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : mk18StockFor(view.packId, stack, active);
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
                 opticFor(stack, loaded), stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash,
                 PackDisplayAssets.muzzle(active));
+    }
+
+    private static LoadedAttachment mk18StockFor(String id, ItemStack stack, GunPackModel model) {
+        return GunType.MK18_ID.equals(id) && stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
+                .strings().contains(GunType.MK18_STOCK_ID) ? PackDisplayAssets.mk18Stock(model) : null;
     }
 
     private static Pose idlePackPose(Loaded loaded, boolean leftHanded, ItemStack stack) {
@@ -700,9 +705,10 @@ public final class GlockPackRender {
         }
         var idle = loaded.model().clips().get(IDLE);
         var magazine = loaded.model().magazineRig();
-        int tier = magazine == null ? 0 : magazine.displayedTier(MagazineRig.equippedTier(GunPackIcons.ownedPackGun(stack), stack));
+        String id = GunPackIcons.ownedPackGun(stack);
+        int tier = magazine == null ? 0 : magazine.displayedTier(MagazineRig.equippedTier(id, stack));
         return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
-                opticFor(stack, loaded), null, false, tier,
+                opticFor(stack, loaded), mk18StockFor(id, stack, loaded.model()), false, tier,
                 false, null, PackDisplayAssets.muzzle(loaded.model()));
     }
 

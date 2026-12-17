@@ -69,7 +69,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         boolean magazineRig = MagazineRig.supports(packId);
         var geometry = geo.getAsJsonArray("bones");
         Set<String> hiddenParts = gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of();
-        if (GunType.HK_G3_ID.equals(packId) || GunType.URGI_ID.equals(packId)) {
+        if (GunType.HK_G3_ID.equals(packId) || GunType.URGI_ID.equals(packId) || GunType.MK18_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_tactical");
         } else if (GunType.RPK_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_heavy");
@@ -174,7 +174,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 width, height, aim, zoom, modelFov, aimFov, idle,
                 iron < 0 ? idle : locator(bones, iron), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
-                foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of(),
+                foregrip, muzzleFlash, gunType == GunType.M4A1 || GunType.MK18_ID.equals(packId)
+                        ? branch(bones, "oem_stock_tactical") : Set.of(),
                 magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
                 displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of(),

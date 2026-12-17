@@ -272,7 +272,7 @@ final class PaperWorkbench implements Listener {
         Plan plan = plan(menu, storage);
         if (plan.status() == Status.READY) {
             ItemStack output = product.gun() == null ? menu.output
-                    : guns.createCrafted(product.gun().craftItem(), product.recipe().defaultScope());
+                    : guns.createCrafted(product.gun().craftItem(), product.recipe());
             for (int i = 0; i < storage.length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
@@ -344,6 +344,9 @@ final class PaperWorkbench implements Listener {
         }
         if (definition.defaultScope() != null) {
             lore.add(Component.text("기본 조준경 · " + definition.defaultScope()));
+        }
+        if (definition.defaultStock() != null) {
+            lore.add(Component.text("기본 개머리판 · " + definition.defaultStock()));
         }
         for (var requirement : definition.extraMaterials()) {
             lore.add(Component.translatable("item." + requirement.material().item().replace(':', '.'))

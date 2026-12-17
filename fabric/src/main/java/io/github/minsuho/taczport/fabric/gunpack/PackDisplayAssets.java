@@ -98,6 +98,11 @@ final class PackDisplayAssets {
         return asset == null ? null : asset.attachment;
     }
 
+    static LoadedAttachment mk18Stock(GunPackModel gun) {
+        var asset = find(new Asset(new Entry(GunType.MK18_STOCK_ID, Kind.ATTACHMENT), true, GunType.MK18_ID), gun);
+        return asset == null ? null : asset.attachment;
+    }
+
     private static Loaded find(Asset asset, GunPackModel mount) {
         var slot = LOADED.get(asset);
         if (slot != null) {
@@ -262,7 +267,7 @@ final class PackDisplayAssets {
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id)
-                            || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id)
+                            || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || GunType.MK18_STOCK_ID.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;
@@ -310,6 +315,10 @@ final class PackDisplayAssets {
                         GunPackModel.branch(mount.bones(), "muzzle_default"));
                 return new Decoded(null, null, attachment,
                         readImage(attachment.texture(), attachment.width(), attachment.height(), 1024));
+            }
+            if (GunType.MK18_STOCK_ID.equals(asset.entry.id)) {
+                var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", mount.oemStockBones());
+                return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), 1024));
             }
             var optic = OpticPackModel.read(root, mount, asset.entry.id);
             return new Decoded(null, optic, null, readImage(optic.texture(), optic.width(), optic.height(), 1024));

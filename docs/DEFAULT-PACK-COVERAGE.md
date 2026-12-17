@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the HCAR and SPR-15 HB first-person extended magazine pass following public main `1a1affe` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes MK18 base crafting and display following public main `925f78c` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 45 guns and 25 ammo types, including `tacz:hcar` and `tacz:spr15hb`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 46 guns and 25 ammo types, including `tacz:mk18`.
 
-The runtime audit counts 30 official guns verified for crafting, equipping, loading and restoring in both environments. The new samples cover HCAR AUTO and BURST and SPR-15 HB SEMI and BURST. Sixteen official ammo types have verified crafting and persistence, and fifteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+The runtime audit counts 31 official guns verified for crafting, equipping, loading and restoring in both environments. The MK18 pass covers AUTO and SEMI. Sixteen official ammo types have verified crafting and persistence, and fifteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -486,11 +486,17 @@ The fixed HCAR Lua selects `reload_empty_xmag_3` with `PLAY_ONCE_STOP`. Its last
 
 Paper 26.4 and Fabric 26.4 single-player covered all 32 combinations. ADS, bursts, cancellation before and after feed, slot changes and regular or immediate post-feed re-entry were checked. The same attachments and modes restored with 50+1 and 30+1, with no resumed animation. Missing models or a missing local pack use the existing fallback display. Removing the dedicated tier-3 tactical clip falls back to the base tactical clip with the selected model branch and normal feed. Internal game input and capture were used. The Paper JAR matches the previously verified Java 21/1.21.4 PDC artifact. Unloading and other refits remain open.
 
+### MK18 base crafting and stock
+
+The MK18 recipe uses 48 iron ingots, eight lapis lazuli and ten logs, with `tacz:stock_militech_b5` stored in the result's stock slot. The virtual `tacz:oem_stock_tactical` does not grant a separate part. When Fabric loads the B5 from the local pack, it mounts the part at `stock_pos` and hides the built-in stock branch. If the B5 model is unavailable, the gun can display its built-in stock. A missing local display pack uses the existing item fallback.
+
+The base magazine holds 30 game rounds with the chamber counted separately. The fixed `xmag_reload_logic` level-0 feed and finish are 38/44 ticks when empty and 28/38 ticks with a chambered round. Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified crafting the MK18 and its 5.56, AUTO hold and release, one SEMI shot, cancellation before and after feed, slot changes and restoration of the original ID, stock, SEMI and 30+1. M4A1, URGI and HK416D also loaded from the same 5.56 inventory. HK416D retained its existing stock display. The same Java 21 Paper JAR round-tripped both MK18 modes, the B5 and 5.56 inventory items through PDC on 1.21.4. With the previous Fabric build and current Paper, one shot was approved in saved SEMI and the B5 marker persisted. That client lacks MK18 mode switching and the B5 display. Both environments verified reloading without the local display pack, retaining the saved state without the authoritative server pack, and resuming after pack restoration. Runtime tests used isolated in-game input. Physical controls and fixed Forge gameplay remain unverified. MK18 extended magazines, standalone stock crafting and refit remain open.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 25 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 24 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -538,7 +544,7 @@ Paper 26.4 and Fabric 26.4 single-player covered all 32 combinations. ADS, burst
 | `tacz:mcx_spear_lt` | Base and level 1–3 magazines, AUTO/SEMI and crafted .300 BLK | `tacz:gun/mcx_spear_lt` | Capacity 30/40/50/60 · Local Phantom S1 · Four first-person magazine branches and separate extended reload clips checked |
 | `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |
 | `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
-| `tacz:mk18` | Definition read | `tacz:gun/mk18` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` · Factory attachment `tacz:stock_militech_b5` |
+| `tacz:mk18` | Craft, equip, reload, use both modes and restore on both | `tacz:gun/mk18` | `tacz:556x45` · AUTO → SEMI · Base magazine 30 plus separate chamber · `xmag_reload_logic` level 0 · Stores the crafted Militech B5 stock · Extended magazines and refit remain open |
 | `tacz:mrad` | Definition read | `tacz:gun/mrad` | Manual action |
 | `tacz:p320` | Workbench entry | `tacz:gun/p320` | — |
 | `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · Local built-in sight verified · No attachment awarded by the recipe |

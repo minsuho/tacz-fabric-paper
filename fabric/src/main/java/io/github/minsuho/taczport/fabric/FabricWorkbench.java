@@ -136,7 +136,7 @@ final class FabricWorkbench extends HopperMenu {
         Plan plan = plan(inventory);
         if (plan.status() == Status.READY) {
             ItemStack crafted = product.gun() == null ? output
-                    : GlockSingleplayerItems.createCrafted(product.gun().craftItem(), product.recipe().defaultScope());
+                    : GlockSingleplayerItems.createCrafted(product.gun().craftItem(), product.recipe());
             for (int i = 0; i < plan.take().length; i++) {
                 int take = plan.take()[i];
                 int put = plan.put()[i];
@@ -199,6 +199,9 @@ final class FabricWorkbench extends HopperMenu {
         }
         if (definition.defaultScope() != null) {
             lore.add(Component.literal("기본 조준경 · " + definition.defaultScope()));
+        }
+        if (definition.defaultStock() != null) {
+            lore.add(Component.literal("기본 개머리판 · " + definition.defaultStock()));
         }
         for (var requirement : definition.extraMaterials()) {
             lore.add(Component.translatable("item." + requirement.material().item().replace(':', '.'))
