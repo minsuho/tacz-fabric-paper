@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the MCX Spear LT and URGI extended-magazine pass following public main `3730eec` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the MCX Spear LT and URGI first-person magazine rendering pass following public main `fe16d98` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 31 guns and 25 ammo types, including `tacz:mcx_spear_lt` and `tacz:urgi`.
 
@@ -196,11 +196,17 @@ Both fixed definitions allow `#tacz:extended_mag` and use `tacz:extended_mag_1` 
 | MCX Spear LT | 3 | 60 | 42 / 60 ticks | 35 / 52 ticks |
 | URGI | 1–3 | 40 / 50 / 60 | 46 / 54 ticks | 30 / 46 ticks |
 
-The existing magazine exchange preserves the chamber, item ID, mode and part metadata. It returns rounds in matching stacks and uses the existing split world return for overflow. The .300 BLK and 5.56 stack limits remain 50 and 60 respectively. This pass covers the workbench, refit, HUD, inventory settlement and saved state. Dedicated first-person magazine meshes and reload clips remain open.
+The existing magazine exchange preserves the chamber, item ID, mode and part metadata. It returns rounds in matching stacks and uses the existing split world return for overflow. The .300 BLK and 5.56 stack limits remain 50 and 60 respectively. This pass covers the workbench, refit, HUD, inventory settlement and saved state. First-person rendering uses the installed pack's magazine branches and reload clips.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted both calibers and two parts at every level. The checks covered 1→2→3→1, 24 empty/tactical reload combinations, cancellation before and after feed, and slot changes. The MCX loaded an exact 50+10 rounds from two stacks. Both environments returned 60 as 50+10 to inventory when space was available and as two world stacks when the inventory was full. Picking up the world stacks restored all 60. The other caliber, chamber, selected mode and equipment ID were preserved. Reconnect or world reopen restored the original tagged parts at 60+1 and at 40+1.
 
 Missing materials, insufficient space for the part, an incompatible M16A1 and replayed requests left the inventory intact. The same builds also passed base tactical reloads, the MCX Phantom S1 and URGI tactical stock display, and reload checks for G36K, FN FAL and HK G3. The previous Fabric build could still fire both new samples on Paper. Removing the local pack in singleplayer selected the default display. Removing the server pack on Paper blocked equipment use and preserved the saved items and inventory. Restoring each pack restored local models and allowed approved requests again. The identical Java 21 plugin JAR passed 12 Paper 1.21.4 PDC round trips across both guns, all three tiers and both fire modes. These game checks used isolated menu calls and product input callbacks. The fixed Forge build was checked against local pack and source data.
+
+The MCX display uses `mcx_spear_lt_state_machine` and separate empty and tactical clips for each extended tier. URGI uses `mk18_state_machine` and shares one empty and one tactical clip across the three extended tiers. Both models define four magazine branches. URGI's level 2 geometry lives in child bones. Additional magazines follow the animation track and scale. URGI's shared tactical clip sets the additional magazine's scale to zero. MCX Phantom S1 and the URGI tactical stock use the existing local display paths.
+
+Paper 26.4 and Fabric 26.4 singleplayer each verified all 16 first-person cases: two guns, four tiers, and empty or tactical reload. All cases returned to the idle pose with the expected amount in the magazine and chamber. Tests used isolated game input callbacks. The fixed Forge build was compared using its local pack and source data.
+
+Both environments verified cancellation before and after feed, slot changes, and restoration of the same equipment ID, part metadata, mode and 60+1 after reconnect or world reopen. Interrupting URGI immediately after the feed kept the new count and cleared the animation. Missing gun models or the entire local pack used the normal fallback. With the extended tactical clip missing, the level 3 mesh used the base tactical clip. G36K, FN FAL and HK G3 reloads passed the regression check, and the HK G3 tactical OEM mesh remained enabled. The Paper plugin matched the SHA-256 of the previous Java 21/Paper 1.21.4 PDC verification build.
 
 ## Remaining blockers
 
@@ -251,7 +257,7 @@ Missing materials, insufficient space for the part, an incompatible M16A1 and re
 | `tacz:m870` | Crafted, equipped, fired, cycled, loaded and restored on both | `tacz:gun/m870` | Five loaded plus separate chamber · Individual 12g feed · Base script branch · Pellet and attachment effects open |
 | `tacz:m95` | Definition read | `tacz:gun/m95` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
-| `tacz:mcx_spear_lt` | Base and level 1–3 magazines, AUTO/SEMI and crafted .300 BLK | `tacz:gun/mcx_spear_lt` | Capacity 30/40/50/60 · Local Phantom S1 · Extended first-person meshes and clips open |
+| `tacz:mcx_spear_lt` | Base and level 1–3 magazines, AUTO/SEMI and crafted .300 BLK | `tacz:gun/mcx_spear_lt` | Capacity 30/40/50/60 · Local Phantom S1 · Four first-person magazine branches and separate extended reload clips checked |
 | `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |
 | `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
 | `tacz:mk18` | Definition read | `tacz:gun/mk18` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` · Factory attachment `tacz:stock_militech_b5` |
@@ -279,7 +285,7 @@ Missing materials, insufficient space for the part, an incompatible M16A1 and re
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:type_81` | Definition read | `tacz:gun/type_81` | Modes needed for new item: auto / semi |
 | `tacz:ump45` | Definition read | `tacz:gun/ump45` | Modes needed for new item: auto / burst |
-| `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Extended first-person meshes and clips open |
+| `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Four first-person magazine branches and shared extended reload clips checked |
 | `tacz:uzi` | Definition read | `tacz:gun/uzi` | Open bolt · Modes needed for new item: auto |
 | `tacz:vector45` | Definition read | `tacz:gun/vector45` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
 
