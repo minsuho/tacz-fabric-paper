@@ -1781,13 +1781,23 @@ class GunPackCatalogTest {
         put("sample", "data/tacz/data/guns/mk18_load_test.json", """
                 {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],"rpm":750,
                  "draw_time":0.3,"reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic",
-                 "allow_attachment_types":["stock","extended_mag"],
+                 "allow_attachment_types":["stock","extended_mag"],"extended_mag_ammo_amount":[40,50,60],
                  "script_param":{"reload_feed":1.4,"reload_cooldown":1.87,"empty_feed":1.87,"empty_cooldown":2.2,
                  "reload_xmag_1_feed":1.46,"reload_xmag_1_cooldown":2.29,"empty_xmag_1_feed":2.29,"empty_xmag_1_cooldown":2.67,
                  "reload_xmag_2_feed":1.46,"reload_xmag_2_cooldown":2.29,"empty_xmag_2_feed":2.29,"empty_xmag_2_cooldown":2.67,
                  "reload_xmag_3_feed":1.46,"reload_xmag_3_cooldown":2.29,"empty_xmag_3_feed":2.29,"empty_xmag_3_cooldown":2.67}}
                 """);
-        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/mk18.json", "[\"#tacz:stock\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/mk18.json", "[\"#tacz:stock\",\"#tacz:extended_mag\",\"tacz:light_extended_mag_1\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json",
+                "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
+        for (var part : List.of(ExtendedMagazine.Part.LEVEL_1, ExtendedMagazine.Part.LEVEL_2,
+                ExtendedMagazine.Part.LEVEL_3, ExtendedMagazine.Part.LIGHT_LEVEL_1)) {
+            String name = part.id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"data\":\"tacz:" + name + "\",\"type\":\"extended_mag\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
         String stockTag = "data/tacz/tacz_tags/attachments/stock.json";
         put("sample", stockTag, "[\"tacz:stock_militech_b5\"]");
         put("sample", "data/tacz/index/attachments/stock_militech_b5.json", """
@@ -1812,7 +1822,17 @@ class GunPackCatalogTest {
         assertEquals(List.of(38, 44, 28, 38), List.of(gun.emptyFeed, gun.emptyReady, gun.tacticalFeed, gun.tacticalReady));
         assertEquals(List.of(FireMode.AUTO, FireMode.SEMI), gun.modes);
         assertEquals(30, gun.craftItem().capacity());
-        assertFalse(catalog.hasMagazineSlot(gun));
+        assertTrue(catalog.hasMagazineSlot(gun));
+        assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LIGHT_LEVEL_1));
+        var expected = new ExtendedMagazine.Timing(30, 46, 46, 54);
+        for (var magazine : List.of(ExtendedMagazine.Part.LEVEL_1, ExtendedMagazine.Part.LEVEL_2,
+                ExtendedMagazine.Part.LEVEL_3)) {
+            var profile = catalog.extendedMagazine(gun, magazine);
+            assertEquals(30 + 10 * magazine.level, profile.capacity());
+            assertEquals(expected, profile.timing());
+            assertEquals(profile.capacity(), gun.craftItem().exchangeMagazine(profile).capacity());
+        }
+        assertTrue(io.github.minsuho.taczport.protocol.PackGunState.supportsReloadCancel(gun.packId));
         assertFalse(catalog.hasScopeSlot(gun));
         var recipe = catalog.externalRecipes().stream().filter(product -> product.gun() == gun)
                 .findFirst().orElseThrow().recipe();

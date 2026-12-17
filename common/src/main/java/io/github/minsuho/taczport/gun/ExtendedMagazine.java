@@ -55,7 +55,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GUN_ID -> BASE_CAPACITY;
             case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                     GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID,
-                    GunType.TYPE_81_ID, GunType.M16A4_ID -> 30;
+                    GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.MK18_ID -> 30;
             case GunType.RPK_ID -> 40;
             case GunType.CZ75_ID -> 16;
             case GunType.QR_24_ID -> 32;
