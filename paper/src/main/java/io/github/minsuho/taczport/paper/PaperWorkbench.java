@@ -393,7 +393,8 @@ final class PaperWorkbench implements Listener {
             case KAR98_SCOPE -> GlockItems.scopeItem(GunPackCatalog.KAR98_SCOPE_ID);
             case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
-            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3 -> guns.magazineItem(product.builtIn().magazinePart());
+            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
+                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3 -> guns.magazineItem(product.builtIn().magazinePart());
             default -> throw new IllegalArgumentException("Missing workbench result");
         };
     }

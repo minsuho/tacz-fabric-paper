@@ -29,7 +29,10 @@ public enum WorkbenchCrafting {
             new Requirement(IRON, 42), new Requirement(BLAZE_ROD, 1))),
     HK416D(GunType.HK416D, List.of(new Requirement(GOLD, 16), new Requirement(IRON, 64), new Requirement(QUARTZ, 8))),
     B93R(GunType.B93R, List.of(new Requirement(IRON, 21), new Requirement(LOG, 5), new Requirement(LAPIS, 2))),
-    KAR98_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Mauser 4x Scope", 1, List.of());
+    KAR98_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Mauser 4x Scope", 1, List.of()),
+    LIGHT_EXTENDED_MAG_1(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_1),
+    LIGHT_EXTENDED_MAG_2(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_2),
+    LIGHT_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_3);
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -111,6 +114,9 @@ public enum WorkbenchCrafting {
             case EXTENDED_MAG_1 -> ExtendedMagazine.Part.LEVEL_1;
             case EXTENDED_MAG_2 -> ExtendedMagazine.Part.LEVEL_2;
             case EXTENDED_MAG_3 -> ExtendedMagazine.Part.LEVEL_3;
+            case LIGHT_EXTENDED_MAG_1 -> ExtendedMagazine.Part.LIGHT_LEVEL_1;
+            case LIGHT_EXTENDED_MAG_2 -> ExtendedMagazine.Part.LIGHT_LEVEL_2;
+            case LIGHT_EXTENDED_MAG_3 -> ExtendedMagazine.Part.LIGHT_LEVEL_3;
             default -> null;
         };
     }
@@ -136,7 +142,8 @@ public enum WorkbenchCrafting {
             case EXP3 -> M4A1_STOCK;
             case M4A1_STOCK -> HK416D_STOCK;
             case HK416D_STOCK -> EXP3;
-            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3, KAR98_SCOPE -> EXP3;
+            case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
+                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3, KAR98_SCOPE -> EXP3;
         };
     }
 

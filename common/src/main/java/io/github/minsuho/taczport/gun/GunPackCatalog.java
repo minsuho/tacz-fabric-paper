@@ -388,7 +388,7 @@ public final class GunPackCatalog {
             for (var id : List.of(ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID,
                     GunType.AK47_ID, GunType.G36K_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID,
                     GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.RPK_ID,
-                    GunType.SCAR_H_ID, GunType.SCAR_L_ID)) {
+                    GunType.SCAR_H_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID, GunType.MP7A1_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -608,7 +608,7 @@ public final class GunPackCatalog {
                     "unsupported scripted magazine with infinite reload");
             var base = magazineTiming(gun, "");
             // The official script checks all tier parameters before it selects the default tier.
-            for (int level = 1; level <= 3; level++) {
+            for (int level = 1; level <= ExtendedMagazine.LEVEL_COUNT; level++) {
                 magazineTiming(gun, "_xmag_" + level);
             }
             return base;
@@ -650,7 +650,7 @@ public final class GunPackCatalog {
             if (!hasSlot(definition, "extended_mag")) {
                 return profiles;
             }
-            var parts = ExtendedMagazine.Part.values();
+            var parts = ExtendedMagazine.partsFor(gun.packId);
             var ids = new HashSet<String>();
             for (var part : parts) {
                 ids.add(part.id);

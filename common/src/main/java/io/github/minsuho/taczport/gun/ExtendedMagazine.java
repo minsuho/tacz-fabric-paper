@@ -1,24 +1,32 @@
 package io.github.minsuho.taczport.gun;
 
+import java.util.List;
+
 /** A supported fixed-pack magazine profile and its game inventory settlement. */
 public record ExtendedMagazine(String gunId, Part part, int capacity, Timing timing) {
     public static final String GUN_ID = "tacz:scar_mk20";
     public static final int BASE_CAPACITY = 10;
+    public static final int LEVEL_COUNT = 3;
     public static final String CAPACITY_MARKER = "taczport:mag_capacity/";
+    private static final List<Part> STANDARD_PARTS = List.of(Part.LEVEL_1, Part.LEVEL_2, Part.LEVEL_3);
+    private static final List<Part> LIGHT_PARTS = List.of(Part.LIGHT_LEVEL_1, Part.LIGHT_LEVEL_2, Part.LIGHT_LEVEL_3);
 
     public enum Part {
-        LEVEL_1(1, "tacz:extended_mag_1"),
-        LEVEL_2(2, "tacz:extended_mag_2"),
-        LEVEL_3(3, "tacz:extended_mag_3");
+        LEVEL_1(1, "tacz:extended_mag_1", "확장 탄창 "),
+        LEVEL_2(2, "tacz:extended_mag_2", "확장 탄창 "),
+        LEVEL_3(3, "tacz:extended_mag_3", "확장 탄창 "),
+        LIGHT_LEVEL_1(1, "tacz:light_extended_mag_1", "경량 확장 탄창 "),
+        LIGHT_LEVEL_2(2, "tacz:light_extended_mag_2", "경량 확장 탄창 "),
+        LIGHT_LEVEL_3(3, "tacz:light_extended_mag_3", "경량 확장 탄창 ");
 
         public final int level;
         public final String id;
         public final String displayName;
 
-        Part(int level, String id) {
+        Part(int level, String id, String displayPrefix) {
             this.level = level;
             this.id = id;
-            this.displayName = "확장 탄창 " + level;
+            this.displayName = displayPrefix + level;
         }
 
         public static Part fromId(String id) {
@@ -26,6 +34,9 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
                 case "tacz:extended_mag_1" -> LEVEL_1;
                 case "tacz:extended_mag_2" -> LEVEL_2;
                 case "tacz:extended_mag_3" -> LEVEL_3;
+                case "tacz:light_extended_mag_1" -> LIGHT_LEVEL_1;
+                case "tacz:light_extended_mag_2" -> LIGHT_LEVEL_2;
+                case "tacz:light_extended_mag_3" -> LIGHT_LEVEL_3;
                 case null, default -> null;
             };
         }
@@ -43,15 +54,19 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (id) {
             case GUN_ID -> BASE_CAPACITY;
             case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
-                    GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.SCAR_L_ID -> 30;
+                    GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID -> 30;
             case GunType.RPK_ID -> 40;
-            case GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID -> 20;
+            case GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID, GunType.MP7A1_ID -> 20;
             case null, default -> 0;
         };
     }
 
     public static boolean usesCapacityMarker(String id) {
         return baseCapacity(id) > 0;
+    }
+
+    static List<Part> partsFor(String gunId) {
+        return GunType.MP5A5_ID.equals(gunId) || GunType.MP7A1_ID.equals(gunId) ? LIGHT_PARTS : STANDARD_PARTS;
     }
 
     public static int maxCapacity(String gunId) {
@@ -64,7 +79,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     }
 
     public boolean supports(GunType gun) {
-        return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId)
+        return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId) && partsFor(gunId).contains(part)
                 && capacity > gun.capacity && capacity <= maxCapacity(gunId);
     }
 

@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the MP5A5 and MP7A1 base-equipment pass following public main `669ae6d` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the MP5A5 and MP7A1 light-magazine pass following public main `ca07536` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 37 guns and 25 ammo types, including `tacz:hk_mp5a5` and `tacz:hk_mp7a1`.
 
@@ -307,11 +307,29 @@ Both environments separately loaded with the gun models missing, the level 3 tac
 
 Both recipes create one empty, closed-bolt item. The authority uses level 0 of `tacz:xmag_reload_logic`, including the MP7A1 timing that differs from its generic reload fields. Both ammo types stack to 60. MP5A5 shares the existing Glock 9mm ammo type. One MP5A5 burst initiates up to three approved shots. Continuing to hold the input starts no further group. MP7A1's listed modes are AUTO and SEMI. Its unused `burst_data` field remains outside the active profile.
 
-The local models select the virtual `oem_stock_unfolded` branch. The base and competing stock meshes are hidden where the official branch is available. The gun recipe has no separate attachment. Extended magazines and other refits remain open for these two guns.
+The local models select the virtual `oem_stock_unfolded` branch. The base and competing stock meshes are hidden where the official branch is available. The gun recipe has no separate attachment.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted both guns and both ammo types. Empty and tactical reloads showed the local clips and used only the matching reserve. The tests covered material and capacity failures, stale and repeated craft requests, cancellation before and after feed, slot changes, and the same IDs, rounds, reserves and modes after reconnect or world re-entry. MP5A5 approved three shots during a held burst; QBZ-95, P90 and SCAR-L approved three, ten and nine respectively in their held samples. Glock drew two rounds from the same crafted 9mm stack. The same Java 21 Paper JAR loaded on 1.21.4 and passed five equipment and two ammo PDC serialization round trips.
 
 The preceding Fabric build displayed both items on the updated Paper server and sent the initial attack, with owner mode display and held repeats unavailable for these new IDs. The server still completed a stored MP5A5 burst. Both environments retained gameplay and used the default hand visual when the local display pack was absent. With the authoritative pack absent, gameplay was blocked and the saved inventory was preserved. Restoring the pack recovered the models and approvals on the original items. Tests used isolated game input. The fixed Forge comparison used the local pack and source.
+
+### MP5A5 and MP7A1 light extended magazines
+
+The pack allows `#tacz:light_extended_mag` for these two guns. Each light part has its own full ID, `tacz:light_extended_mag_1`, `tacz:light_extended_mag_2` or `tacz:light_extended_mag_3`. Each recipe yields one item.
+
+| Level | Materials | MP5A5 capacity | MP5A5 empty / tactical feed and ready | MP7A1 capacity | MP7A1 empty / tactical feed and ready |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Eight iron | 40 | 61–68 / 34–43 ticks | 30 | 42–52 / 26–40 ticks |
+| 2 | 12 iron, eight lapis | 50 | 61–68 / 34–43 ticks | 40 | 42–52 / 26–40 ticks |
+| 3 | 16 iron, eight lapis, four quartz | 60 | 61–68 / 34–43 ticks | 60 | 56–72 / 33–50 ticks |
+
+The refit menu and stored item use the full part ID. Each gun's own profile supplies the capacity and reload times. The existing exchange preserves the chamber and returns the contents and the actual removed part. The 60-round stack limit applies to both ammo types. The unfolded stock uses the existing local model. Dedicated first-person extended-magazine models and clips, and other refits, remain open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted two of every tier and completed 24 combined empty and tactical reload cases. A 1→2→3→1 exchange on both guns returned all 60 magazine rounds at level 3 and preserved the chamber, equipped mode, tagged part and other ammo type. Reload cancellation before and after feed, slot switches, a full inventory, material shortage and stale or duplicate actions passed. Both refit directions rejected incompatible magazine IDs. Reconnect and world re-entry restored the same equipment and parts, including 60+1 at level 3. The same Java 21 Paper JAR passed 15 gun, mode and attached-part round trips and four ammo round trips on Paper 1.21.4.
+
+Glock used the shared 9mm reserve, MP5A5 kept one burst group per press, and SCAR-L and SCAR Mk20 still used the standard family. The previous Fabric build on the updated Paper server showed 60+1 and the selected mode and could operate both guns. The capacity suffix is visible on the current Fabric build. Those checks used isolated game input and the reference used fixed Forge data and source.
+
+Both environments used the default hand visual and accepted actions with the local display pack removed. Removing the authoritative pack blocked use while preserving the inventory. Restoring it brought back the original installed parts, models and approvals.
 
 ## Remaining blockers
 
@@ -343,8 +361,8 @@ The preceding Fabric build displayed both items on the updated Paper server and 
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
-| `tacz:hk_mp5a5` | Base craft, equip, reload and mode selection | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30 · AUTO/BURST/SEMI · one burst group per press · virtual unfolded stock |
-| `tacz:hk_mp7a1` | Base craft, equip, reload and mode selection | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20 · AUTO/SEMI · virtual unfolded stock |
+| `tacz:hk_mp5a5` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30/40/50/60 · AUTO/BURST/SEMI · one burst group per press · virtual unfolded stock |
+| `tacz:hk_mp7a1` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20/30/40/60 · AUTO/SEMI · virtual unfolded stock |
 | `tacz:hm50b` | Definition read | `tacz:gun/hm50b` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:kar98` | Craft, load, fire, cycle, refit and restore on both | `tacz:gun/kar98` | Four in the magazine plus the chamber · Empty clip with iron sights · Individual insertion and dedicated first-person clips with `tacz:scope_98k` · Unload, inspect, shell effects and remaining Lua behavior are open |
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |

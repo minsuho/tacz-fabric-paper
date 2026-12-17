@@ -125,7 +125,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             }
         }
         if (magazineRig) {
-            int clipTiers = MagazineRig.sharedExtendedReload(packId) ? 1 : ExtendedMagazine.Part.values().length;
+            int clipTiers = MagazineRig.sharedExtendedReload(packId) ? 1 : ExtendedMagazine.LEVEL_COUNT;
             for (int tier = 1; tier <= clipTiers; tier++) {
                 for (String base : List.of("reload_empty", "reload_tactical")) {
                     String name = MagazineRig.reloadClip(packId, base, tier);
