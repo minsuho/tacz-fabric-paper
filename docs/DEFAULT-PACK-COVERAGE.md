@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the HM50B and M95 base equipment checks after public main `657700c`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers HM50B and M95 base equipment and sniper magazines after public main `413e700`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 50 guns and 25 ammo types, including `tacz:ai_awp` and `tacz:m700`.
 
@@ -611,7 +611,24 @@ Both environments confirmed local model and Contender aim, empty and tactical re
 
 Without the local display pack, both environments used fallback visuals and still approved a shot and a cycle for each gun. Removing the authoritative pack blocked use and preserved the saved items and reserve stacks. Restoring the pack restored use. The archived `79ebb86` Fabric client also completed one shot and one manual cycle per ID on the current Paper server. M107 used the shared .50 BMG stock. Existing AI AWP and M700 sniper magazines and the MP7A1 light magazine passed representative checks.
 
-The runtime checks used an isolated in-game input harness and hidden frame capture. The original was checked against the fixed pack and Forge source. Physical input and a new Forge runtime capture were unmeasured. Sniper extensions, additional refit, and separate ammo unloading remain open for these two IDs.
+The runtime checks used an isolated in-game input harness and hidden frame capture. The original was checked against the fixed pack and Forge source. Physical input and a new Forge runtime capture were unmeasured.
+
+### HM50B and M95 sniper magazines and first-person reloads
+
+The fixed pack allows `#tacz:sniper_extended_mag` on both guns. The three full IDs, `tacz:sniper_extended_mag_1/2/3`, use the existing workbench and refit path also used by AI AWP and M700.
+
+| Gun | Base / levels 1–3 | Empty feed / ready | Tactical feed / ready | Local clip duration empty / tactical |
+| --- | --- | --- | --- | --- |
+| HM50B | 10 / 12 / 15 / 18 | 98 / 111 ticks | 64 / 91 ticks | 5.7 / 4.7333 s |
+| M95 | 5 / 6 / 8 / 10 | 99 / 105 ticks | 56 / 82 ticks | 5.6 / 4.5 s |
+
+The base and three extended capacities share their gun's server timings. The local state machines select `reload_empty` or `reload_tactical` for every level, and the renderer selects `mag_standard` or `mag_extended_1/2/3`, including the child meshes on M95. Neither local model has an `additional_magazine` bone. The clip lengths do not determine server feed or completion. Additional refit types, attachment stat modifiers, and separate ammo unloading remain outside this check.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival covered 32 cases across both guns, four magazine levels and two reload modes. Each case paired feed and reserve counts with the visible branch, selected clip and return to idle. Both environments crafted the three sniper parts and made the 1→2→3→1 exchange. The 3→1 exchange returned all 18 or 10 rounds while keeping the chambered round. They also checked detachment, insufficient materials and space, stale and repeated requests, and rejection of standard and light extended magazines. The identical Java 21 plugin JAR passed 12 PDC round trips on Paper 1.21.4 across these guns and the existing AI AWP and M700.
+
+Both environments confirmed Contender aim and that manual cycling used the loaded magazine without spending reserve ammo. Reload cancellation, switching slots, and disconnecting before or just after feed preserved the appropriate ammo state. Normal reconnect or world reopen restored the same IDs, named parts with their lore and tags, and 18+1 / 10+1. Previous reload animations returned to idle.
+
+Both environments retained the icon with the gun model missing, used the level-3 branch with an idle pose when the tactical clip was missing, and used fallback visuals when the local pack was absent. Feed and storage worked through these visual fallbacks. Removing the authoritative pack blocked use and preserved the saved items. Restoring the pack recovered the local model and reload clip. The archived `79ebb86` Fabric build fired, cycled and reloaded both guns on current Paper. AI AWP and M700 passed representative cycle checks with their existing sniper parts. M107 reloaded from the shared .50 BMG inventory.
 
 ## Remaining blockers
 
@@ -645,7 +662,7 @@ The runtime checks used an isolated in-game input harness and hidden frame captu
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
 | `tacz:hk_mp5a5` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30/40/50/60 · AUTO/BURST/SEMI · one burst group per press · virtual unfolded stock |
 | `tacz:hk_mp7a1` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20/30/40/60 · AUTO/SEMI · virtual unfolded stock |
-| `tacz:hm50b` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/hm50b` | `tacz:50bmg` · Base 10 · SEMI · Factory `tacz:scope_contender` · Extensions and refit pending |
+| `tacz:hm50b` | Craft, refit, equip, aim, load, cycle and restore on both | `tacz:gun/hm50b` | `tacz:50bmg` · Base 10 and sniper extensions 12/15/18 · SEMI · Factory `tacz:scope_contender` · Four magazine branches and shared reload clips |
 | `tacz:kar98` | Craft, load, fire, cycle, refit and restore on both | `tacz:gun/kar98` | Four in the magazine plus the chamber · Empty clip with iron sights · Individual insertion and dedicated first-person clips with `tacz:scope_98k` · Unload, inspect, shell effects and remaining Lua behavior are open |
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
@@ -660,7 +677,7 @@ The runtime checks used an isolated in-game input harness and hidden frame captu
 | `tacz:m4a1` | Built-in workbench entry | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:m700` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m700` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:30_06` · Sniper extensions 6/8/10 · Four first-person magazine branches and shared reload clips |
 | `tacz:m870` | Crafted, equipped, fired, cycled, loaded and restored on both | `tacz:gun/m870` | Five loaded plus separate chamber · Individual 12g feed · Base script branch · Pellet and attachment effects open |
-| `tacz:m95` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m95` | `tacz:50bmg` · Base 5 · SEMI · Factory `tacz:scope_contender` · Extensions and refit pending |
+| `tacz:m95` | Craft, refit, equip, aim, load, cycle and restore on both | `tacz:gun/m95` | `tacz:50bmg` · Base 5 and sniper extensions 6/8/10 · SEMI · Factory `tacz:scope_contender` · Four magazine branches and shared reload clips |
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
 | `tacz:mcx_spear_lt` | Base and level 1–3 magazines, AUTO/SEMI and crafted .300 BLK | `tacz:gun/mcx_spear_lt` | Capacity 30/40/50/60 · Local Phantom S1 · Four first-person magazine branches and separate extended reload clips checked |
 | `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |

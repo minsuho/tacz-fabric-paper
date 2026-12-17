@@ -42,9 +42,6 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     }
 
     static int equippedTier(String gunId, ItemStack stack) {
-        if (baseMagazineOnly(gunId)) {
-            return 0;
-        }
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom == null) {
             return 0;
@@ -96,7 +93,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     }
 
     static String reloadClip(String gunId, String baseClip, int tier) {
-        if (tier == 0 || sniperGun(gunId) || baseMagazineOnly(gunId)
+        if (tier == 0 || sniperGun(gunId)
                 || GunType.TYPE_81_ID.equals(gunId) || GunType.M16A4_ID.equals(gunId)
                 || GunType.UMP45_ID.equals(gunId) || GunType.CZ75_ID.equals(gunId) || GunType.QR_24_ID.equals(gunId)
                 || GunType.P320_ID.equals(gunId) || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
@@ -109,11 +106,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     }
 
     private static boolean sniperGun(String gunId) {
-        return GunType.AI_AWP_ID.equals(gunId) || GunType.M700_ID.equals(gunId);
-    }
-
-    private static boolean baseMagazineOnly(String gunId) {
-        return GunType.HM50B_ID.equals(gunId) || GunType.M95_ID.equals(gunId);
+        return GunType.usesManualMagazine(gunId);
     }
 
     static String localReloadClip(String gunId, String baseClip, int tier, long started) {

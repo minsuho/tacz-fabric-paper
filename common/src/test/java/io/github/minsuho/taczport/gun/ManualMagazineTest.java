@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -97,10 +98,22 @@ class ManualMagazineTest {
         put("index/ammo/30_06", "{\"stack_size\":36}");
         fixture("ai_awp", "338", 171, "2.05", "3.25", "0.9");
         fixture("m700", "30_06", 180, "1.75", "3.45", "0.75");
-        for (var id : new String[]{"ai_awp", "m700"}) {
+        put("index/ammo/50bmg", "{\"stack_size\":30}");
+        fixture("hm50b", "50bmg", 180, "3.17", "5.53", "1.2");
+        fixture("m95", "50bmg", 151, "2.8", "5.23", "1.43");
+        var capacities = Map.of("ai_awp", new int[]{6, 7, 8}, "m700", new int[]{6, 8, 10},
+                "hm50b", new int[]{12, 15, 18}, "m95", new int[]{6, 8, 10});
+        for (var id : capacities.keySet()) {
             var raw = pack.resolve("sample/data/tacz/data/guns/" + id + "_data.json");
-            String levels = id.equals("ai_awp") ? "[6,7,8]" : "[6,8,10]";
-            Files.writeString(raw, Files.readString(raw).replace("[\"scope\"]", "[\"scope\",\"extended_mag\"]")
+            String levels = java.util.Arrays.toString(capacities.get(id));
+            String definition = Files.readString(raw);
+            if ("hm50b".equals(id)) {
+                definition = definition.replace("\"ammo_amount\":5", "\"ammo_amount\":10")
+                        .replace("2.85", "4.87").replace("2.25", "4.53");
+            } else if ("m95".equals(id)) {
+                definition = definition.replace("2.85", "4.93").replace("2.25", "4.07");
+            }
+            Files.writeString(raw, definition.replace("[\"scope\"]", "[\"scope\",\"extended_mag\"]")
                     .replace("\"reload\":", "\"extended_mag_ammo_amount\":" + levels + ",\"reload\":"));
             put("tacz_tags/attachments/allow_attachments/" + id, """
                     ["#tacz:sniper_extended_mag","tacz:extended_mag_1","tacz:light_extended_mag_1"]
@@ -115,15 +128,15 @@ class ManualMagazineTest {
             put("data/attachments/" + part + "_data", "{\"extended_mag_level\":" + level + "}");
         }
         var catalog = GunPackCatalog.load(pack, ignored -> {});
-        for (var id : new String[]{GunType.AI_AWP_ID, GunType.M700_ID}) {
-            var gun = catalog.externalGun(id);
-            int[] limits = id.equals(GunType.AI_AWP_ID) ? new int[]{6, 7, 8} : new int[]{6, 8, 10};
+        for (var id : capacities.keySet()) {
+            var gun = catalog.externalGun("tacz:" + id);
+            int[] limits = capacities.get(id);
             for (int tier = 1; tier <= 3; tier++) {
                 var part = ExtendedMagazine.Part.fromId("tacz:sniper_extended_mag_" + tier);
                 var profile = catalog.extendedMagazine(gun, part);
                 assertEquals(limits[tier - 1], profile.capacity());
-                assertEquals(gun.tacticalFeed, profile.timing().tacticalFeed());
-                assertEquals(gun.emptyFeed, profile.timing().emptyFeed());
+                assertEquals(new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady),
+                        profile.timing());
                 var full = gun.craftItem().load(1).exchangeMagazine(profile).load(profile.capacity());
                 assertEquals(profile.capacity(), full.magazine());
                 assertTrue(full.exchangeMagazine(null).chambered());
