@@ -46,12 +46,13 @@ class GunPackCatalogTest {
             put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
             put("sample", "data/tacz/data/guns/" + name + ".json", """
                     {%s "ammo":"tacz:45acp","ammo_amount":%d,"bolt":"closed_bolt","fire_mode":[%s],
+                     "extended_mag_ammo_amount":[%s],
                      "rpm":%d,"draw_time":0.53,"reload":{"type":"magazine","feed":{"empty":2.37,"tactical":1.57},
                      "cooldown":{"empty":2.87,"tactical":2.17}},"allow_attachment_types":["extended_mag","scope"],
                      "burst_data":{"continuous_shoot":false,"count":2,"bpm":%d,"min_interval":%s}}
                     """.formatted(scripted, pistol ? 7 : vector ? 20 : 25,
                     pistol ? "\"semi\"" : vector ? "\"auto\",\"burst\",\"semi\"" : "\"auto\",\"burst\"",
-                    vector ? 1200 : 660, vector ? 900 : 700, vector ? "0.3" : "0.35"));
+                    vector ? "30,40,50" : "32,40,48", vector ? 1200 : 660, vector ? 900 : 700, vector ? "0.3" : "0.35"));
             put("sample", "data/tacz/recipes/gun/" + name + ".json", """
                     {"type":"tacz:gun_smith_table_crafting",
                      "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
@@ -85,6 +86,45 @@ class GunPackCatalogTest {
             assertFalse(window.takeBurstShot(23, state.fire().fire()));
             assertFalse(window.tryShot(40, state, true));
             assertTrue(window.tryShot(41, state, false));
+        }
+
+        for (var part : ExtendedMagazine.Part.values()) {
+            String name = part.id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"data\":\"" + part.id + "\",\"type\":\"extended_mag\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
+        put("sample", "data/tacz/tacz_tags/attachments/light_extended_mag.json",
+                "[\"tacz:light_extended_mag_1\",\"tacz:light_extended_mag_2\",\"tacz:light_extended_mag_3\"]");
+        for (String name : List.of("ump45", "vector45", "m1911")) {
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + name + ".json",
+                    "[\"#tacz:light_extended_mag\",\"tacz:extended_mag_1\"]");
+        }
+        var upgraded = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(upgraded.hasMagazineSlot(upgraded.externalGun("tacz:m1911")));
+        var vectorTimings = List.of(
+                new ExtendedMagazine.Timing(38, 54, 50, 64),
+                new ExtendedMagazine.Timing(42, 60, 53, 72),
+                new ExtendedMagazine.Timing(42, 60, 53, 72));
+        for (var gun : List.of(ump, vector)) {
+            assertSame(upgraded.externalGun(gun.packId), upgraded.resolveGun(gun.packId, gun.packRules));
+            assertTrue(upgraded.hasMagazineSlot(gun));
+            assertNull(upgraded.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_1));
+            for (var part : ExtendedMagazine.partsFor(gun.packId)) {
+                var profile = upgraded.extendedMagazine(gun, part);
+                var caps = gun == ump ? List.of(32, 40, 48) : List.of(30, 40, 50);
+                assertEquals(caps.get(part.level - 1), profile.capacity());
+                assertEquals(gun == ump ? new ExtendedMagazine.Timing(32, 44, 48, 58)
+                        : vectorTimings.get(part.level - 1), profile.timing());
+                var before = gun.craftItem().load(gun.capacity).selectFireMode();
+                var after = before.exchangeMagazine(profile);
+                assertEquals(before.id(), after.id());
+                assertEquals(before.fireMode(), after.fireMode());
+                assertTrue(after.chambered());
+                assertEquals(0, after.magazine());
+                assertEquals(profile.capacity(), after.load(profile.capacity()).magazine());
+            }
         }
     }
 
