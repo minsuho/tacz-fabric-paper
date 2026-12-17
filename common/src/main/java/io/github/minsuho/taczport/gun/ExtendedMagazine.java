@@ -10,6 +10,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     public static final String CAPACITY_MARKER = "taczport:mag_capacity/";
     private static final List<Part> STANDARD_PARTS = List.of(Part.LEVEL_1, Part.LEVEL_2, Part.LEVEL_3);
     private static final List<Part> LIGHT_PARTS = List.of(Part.LIGHT_LEVEL_1, Part.LIGHT_LEVEL_2, Part.LIGHT_LEVEL_3);
+    private static final List<Part> SNIPER_PARTS = List.of(Part.SNIPER_LEVEL_1, Part.SNIPER_LEVEL_2, Part.SNIPER_LEVEL_3);
 
     public enum Part {
         LEVEL_1(1, "tacz:extended_mag_1", "확장 탄창 "),
@@ -17,7 +18,10 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         LEVEL_3(3, "tacz:extended_mag_3", "확장 탄창 "),
         LIGHT_LEVEL_1(1, "tacz:light_extended_mag_1", "경량 확장 탄창 "),
         LIGHT_LEVEL_2(2, "tacz:light_extended_mag_2", "경량 확장 탄창 "),
-        LIGHT_LEVEL_3(3, "tacz:light_extended_mag_3", "경량 확장 탄창 ");
+        LIGHT_LEVEL_3(3, "tacz:light_extended_mag_3", "경량 확장 탄창 "),
+        SNIPER_LEVEL_1(1, "tacz:sniper_extended_mag_1", "저격총 확장 탄창 "),
+        SNIPER_LEVEL_2(2, "tacz:sniper_extended_mag_2", "저격총 확장 탄창 "),
+        SNIPER_LEVEL_3(3, "tacz:sniper_extended_mag_3", "저격총 확장 탄창 ");
 
         public final int level;
         public final String id;
@@ -37,6 +41,9 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
                 case "tacz:light_extended_mag_1" -> LIGHT_LEVEL_1;
                 case "tacz:light_extended_mag_2" -> LIGHT_LEVEL_2;
                 case "tacz:light_extended_mag_3" -> LIGHT_LEVEL_3;
+                case "tacz:sniper_extended_mag_1" -> SNIPER_LEVEL_1;
+                case "tacz:sniper_extended_mag_2" -> SNIPER_LEVEL_2;
+                case "tacz:sniper_extended_mag_3" -> SNIPER_LEVEL_3;
                 case null, default -> null;
             };
         }
@@ -53,6 +60,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     static int baseCapacity(String id) {
         return switch (id) {
             case GUN_ID -> BASE_CAPACITY;
+            case GunType.AI_AWP_ID, GunType.M700_ID -> 5;
             case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                     GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID,
                     GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.MK18_ID -> 30;
@@ -73,6 +81,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
 
     static List<Part> partsFor(String gunId) {
         return switch (gunId) {
+            case GunType.AI_AWP_ID, GunType.M700_ID -> SNIPER_PARTS;
             case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID -> LIGHT_PARTS;
             case null, default -> STANDARD_PARTS;

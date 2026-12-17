@@ -33,7 +33,10 @@ public enum WorkbenchCrafting {
     LIGHT_EXTENDED_MAG_1(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_1),
     LIGHT_EXTENDED_MAG_2(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_2),
     LIGHT_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_3),
-    MILITECH_B5(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.MILITECH_B5.itemName, 1, List.of());
+    MILITECH_B5(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.MILITECH_B5.itemName, 1, List.of()),
+    SNIPER_EXTENDED_MAG_1(EXP3, ExtendedMagazine.Part.SNIPER_LEVEL_1),
+    SNIPER_EXTENDED_MAG_2(EXP3, ExtendedMagazine.Part.SNIPER_LEVEL_2),
+    SNIPER_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.SNIPER_LEVEL_3);
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -121,6 +124,9 @@ public enum WorkbenchCrafting {
             case LIGHT_EXTENDED_MAG_1 -> ExtendedMagazine.Part.LIGHT_LEVEL_1;
             case LIGHT_EXTENDED_MAG_2 -> ExtendedMagazine.Part.LIGHT_LEVEL_2;
             case LIGHT_EXTENDED_MAG_3 -> ExtendedMagazine.Part.LIGHT_LEVEL_3;
+            case SNIPER_EXTENDED_MAG_1 -> ExtendedMagazine.Part.SNIPER_LEVEL_1;
+            case SNIPER_EXTENDED_MAG_2 -> ExtendedMagazine.Part.SNIPER_LEVEL_2;
+            case SNIPER_EXTENDED_MAG_3 -> ExtendedMagazine.Part.SNIPER_LEVEL_3;
             default -> null;
         };
     }
@@ -147,7 +153,8 @@ public enum WorkbenchCrafting {
             case M4A1_STOCK -> HK416D_STOCK;
             case HK416D_STOCK -> EXP3;
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
-                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3, KAR98_SCOPE, MILITECH_B5 -> EXP3;
+                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3,
+                    SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3, KAR98_SCOPE, MILITECH_B5 -> EXP3;
         };
     }
 

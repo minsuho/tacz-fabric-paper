@@ -399,7 +399,9 @@ final class PaperWorkbench implements Listener {
             case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
             case MILITECH_B5 -> guns.stockItem(RifleStock.MILITECH_B5);
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
-                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3 -> guns.magazineItem(product.builtIn().magazinePart());
+                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3,
+                    SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3 ->
+                    guns.magazineItem(product.builtIn().magazinePart());
             default -> throw new IllegalArgumentException("Missing workbench result");
         };
     }
