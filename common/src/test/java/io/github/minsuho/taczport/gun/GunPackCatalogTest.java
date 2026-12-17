@@ -323,6 +323,35 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void goldenDeagleAndP320UseOfficialBaseReloadWithoutChangingSavedRules() throws IOException {
+        put("sample", "data/tacz/index/ammo/357mag.json", "{\"stack_size\":48}");
+        put("sample", "data/tacz/index/ammo/45acp.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/index/guns/deagle_golden.json", "{\"data\":\"tacz:deagle_golden_data\"}");
+        put("sample", "data/tacz/index/guns/p320.json", "{\"data\":\"tacz:p320_data\"}");
+        put("sample", "data/tacz/data/guns/deagle_golden_data.json", """
+                {"ammo":"tacz:357mag","ammo_amount":9,"bolt":"closed_bolt","fire_mode":["semi"],"rpm":350,
+                 "reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic",
+                 "script_param":{"reload_feed":1.2,"reload_cooldown":1.64,"empty_feed":1.67,"empty_cooldown":2}}
+                """);
+        put("sample", "data/tacz/data/guns/p320_data.json", """
+                {"ammo":"tacz:45acp","ammo_amount":12,"bolt":"closed_bolt","fire_mode":["semi"],"rpm":450,
+                 "reload":{"type":"magazine","feed":{"empty":1.96,"tactical":1.16},
+                           "cooldown":{"empty":2.48,"tactical":1.98}}}
+                """);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var golden = catalog.resolveGun("tacz:deagle_golden", "1/tacz:357mag/48/9/4");
+        var p320 = catalog.resolveGun("tacz:p320", "1/tacz:45acp/60/12/3");
+        assertNotNull(golden);
+        assertNotNull(p320);
+        assertArrayEquals(new int[]{24, 33, 34, 40},
+                new int[]{golden.tacticalFeed, golden.tacticalReady, golden.emptyFeed, golden.emptyReady});
+        assertArrayEquals(new int[]{24, 40, 40, 50},
+                new int[]{p320.tacticalFeed, p320.tacticalReady, p320.emptyFeed, p320.emptyReady});
+        assertEquals(List.of(FireMode.SEMI), golden.modes);
+        assertEquals(List.of(FireMode.SEMI), p320.modes);
+    }
+
+    @Test
     void externalDefinitionsAndRecipeReachTheExistingInventoryPlanner() throws IOException {
         put("sample", "data/example/index/guns/practice.json", "{\"data\":\"example:practice_data\"}");
         put("sample", "data/example/data/guns/practice_data.json",

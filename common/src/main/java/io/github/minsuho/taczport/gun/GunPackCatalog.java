@@ -398,7 +398,7 @@ public final class GunPackCatalog {
                         }
                         return;
                     }
-                    ExtendedMagazine.Timing base = ExtendedMagazine.GUN_ID.equals(id) ? scarBaseTiming() : null;
+                    ExtendedMagazine.Timing base = externalBaseTiming(id);
                     var singleShell = M1014Reload.GUN_ID.equals(id) && "tacz:12g".equals(type.packId)
                             ? m1014Timing() : null;
                     externalGuns.put(id, GunType.external(id, type, definition.capacity, definition.rpm, base, singleShell));
@@ -512,9 +512,13 @@ public final class GunPackCatalog {
                     && slots.contains(new JsonPrimitive(slot));
         }
 
-        private ExtendedMagazine.Timing scarBaseTiming() {
+        private ExtendedMagazine.Timing externalBaseTiming(String id) {
             try {
-                return magazineTiming(ExtendedMagazine.GUN_ID, gunData(ExtendedMagazine.GUN_ID), 0);
+                return switch (id) {
+                    case ExtendedMagazine.GUN_ID, "tacz:deagle_golden" -> magazineTiming(id, gunData(id), 0);
+                    case "tacz:p320" -> selectorReloadTiming(gunData(id));
+                    default -> null;
+                };
             } catch (IllegalArgumentException | IllegalStateException failure) {
                 return null;
             }

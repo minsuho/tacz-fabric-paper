@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit covers AI AWP and M700 sniper magazine gameplay and their first-person rendering following public main `dd7f639`. It uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the Golden Desert Eagle and P320 verification after public main `79ebb86`. This audit covers AI AWP and M700 sniper magazine gameplay and their first-person rendering following public main `dd7f639`. It uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 48 guns and 25 ammo types, including `tacz:ai_awp` and `tacz:m700`.
 
-The workbench audit identifies 41 official gun IDs with crafting, equipping, loading and restoring recorded in both environments. The row-by-row evidence audit corrects the earlier summary of 33. The five original built-in items and two menu-only entries (`tacz:deagle_golden` and `tacz:p320`) are tracked separately. Twenty-one definitions and one index are outside the menu. This pass adds three attachments and leaves the number of gun entries unchanged. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 43 official gun IDs. The workbench lists 48 guns, including five original built-in items. The Golden Desert Eagle and P320 now have both-environment checks. Twenty-one definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -551,6 +551,21 @@ Without the local pack, both models and their icons fell back while reloads and 
 
 The MK18 standard extended magazine reload, MP7A1 light magazine reload, M107 reload and Kar98 manual cycle also passed representative checks in both environments.
 
+### Golden Desert Eagle and P320 base crafting and reloads
+
+Each uses its own fixed official model, icon and full ID. Both use SEMI. The table lists magazine capacity separately from the chamber.
+
+| Gun ID | Gun recipe ingredients | Ammo · base magazine | Empty feed/finish | Tactical feed/finish |
+| --- | --- | --- | --- | --- |
+| `tacz:deagle_golden` | 1 diamond, 32 gold ingots, 16 iron ingots, 1 blaze rod | `tacz:357mag` · 9 | 34/40 ticks | 24/33 ticks |
+| `tacz:p320` | 4 gold ingots, 28 iron ingots, 2 lapis lazuli | `tacz:45acp` · 12 | 40/50 ticks | 24/40 ticks |
+
+The Golden Desert Eagle uses the base stage of `xmag_reload_logic` and the P320 uses its standard magazine reload definition. The baseline JAR used the generic empty 33/38 and tactical 21/30 tick timings on both. The corrected profiles keep the existing ammo, capacity, gun IDs and saved rules. The ordinary Desert Eagle uses `tacz:deagle`, `tacz:50ae` and a seven-round base magazine.
+
+A non-operator in Paper 26.4 survival and a player in Fabric 26.4 singleplayer survival crafted both items and their ammunition using the official recipes. The checks covered material consumption, insufficient materials and inventory space, replayed requests, workbench previews, inventory and first-person aiming. The corrected JAR verified both reload types and one approved shot per tap or held press. Cancellation before and after feed and slot changes were checked against loaded ammunition and reserves.
+
+The same crafted items restored at 9+1 and 12+1 with their IDs and reserves on reconnect or world re-entry. Rhino 357 used the same crafted .357 supply as the Golden Desert Eagle, M1911 used the P320’s .45 ACP supply, and the ordinary Desert Eagle fed from its separate .50 AE stack. The current client kept basic display and reloads without its local pack. Removing the server rules pack blocked both items without changing storage, and reinstalling the pack restored use. The `79ebb86` Fabric client also fired and reloaded both items on the corrected Paper server. The same Java 21 JAR passed four weapon and four ammo PDC round trips on Paper 1.21.4. Input and captures came from the guarded game-internal test path. Physical input and upstream Forge gameplay were unmeasured. Extended magazines and other refits remain open.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
@@ -572,7 +587,7 @@ The MK18 standard extended magazine reload, MP7A1 light magazine reload, M107 re
 | `tacz:db_long` | Definition read | `tacz:gun/db_long` | Open bolt |
 | `tacz:db_short` | Definition read | `tacz:gun/db_short` | Open bolt · Modes needed for new item: burst / semi · Upstream script `tacz:db_short_gun_logic` |
 | `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:deagle_golden` | Workbench entry | `tacz:gun/deagle_golden` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:deagle_golden` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/deagle_golden` | `tacz:357mag` · Base 9 · SEMI · Base stage of `xmag_reload_logic` |
 | `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
 | `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended 25/30/35 · Local first-person magazine branches and clips |
 | `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
@@ -605,7 +620,7 @@ The MK18 standard extended magazine reload, MP7A1 light magazine reload, M107 re
 | `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
 | `tacz:mk18` | Craft, equip, reload, use both modes and restore on both | `tacz:gun/mk18` | `tacz:556x45` · AUTO → SEMI · Base magazine 30 plus separate chamber · `xmag_reload_logic` level 0 · Stores the crafted Militech B5 stock · B5 crafting, fitting, removal and replacement verified · Standard extended limits 40/50/60 · Tier-specific first-person models and shared extended reload clips verified · Other refits remain open |
 | `tacz:mrad` | Definition read | `tacz:gun/mrad` | Manual action |
-| `tacz:p320` | Workbench entry | `tacz:gun/p320` | — |
+| `tacz:p320` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/p320` | `tacz:45acp` · Base 12 · SEMI · Standard magazine reload definition |
 | `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · Local built-in sight verified · No attachment awarded by the recipe |
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
 | `tacz:qbz_191` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/qbz_191` | `tacz:58x42` · 30/40/50/75 · Local stock · Dedicated extended-magazine visuals and ammo removal remain open |
