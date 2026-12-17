@@ -108,7 +108,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
         }
-        if (GunType.usesOpenBoltAuto(packId) && animations.get("static_bolt_caught") instanceof JsonObject empty) {
+        if (GunType.usesOpenBoltMagazine(packId) && animations.get("static_bolt_caught") instanceof JsonObject empty) {
             clips.put("static_bolt_caught", clips.get("static_idle").withStaticOverlay(PackAnimation.read(empty, true)));
         }
         if (M1014Reload.GUN_ID.equals(packId)) {

@@ -350,10 +350,10 @@ public final class GunPackCatalog {
                 boolean manualMagazine = GunType.usesManualMagazine(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
                 var modes = GunType.packModes(id);
-                int baseCapacityLimit = Math.max(GunType.MAX_PACK_CAPACITY, GunType.openBoltAutoBaseCapacity(id));
+                int baseCapacityLimit = Math.max(GunType.MAX_PACK_CAPACITY, GunType.openBoltMagazineCapacity(id));
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
                         || !definition.bolt.equals(kar98 || m870 || manualMagazine ? "manual_action"
-                                : rhino || GunType.usesOpenBoltAuto(id) ? "open_bolt" : "closed_bolt")
+                                : rhino || GunType.usesOpenBoltMagazine(id) ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(modes)
                         || definition.capacity > baseCapacityLimit
                         || definition.rpm < 1 || definition.rpm > 1200) {
@@ -440,7 +440,7 @@ public final class GunPackCatalog {
                         && !GunType.VECTOR45_ID.equals(gunId) && !GunType.CZ75_ID.equals(gunId)
                         && !GunType.QR_24_ID.equals(gunId) && !GunType.HCAR_ID.equals(gunId)
                         && !GunType.SPR15HB_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId)
-                        && !GunType.usesManualMagazine(gunId) && !GunType.usesOpenBoltAuto(gunId)
+                        && !GunType.usesManualMagazine(gunId) && !GunType.usesOpenBoltMagazine(gunId)
                         && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
@@ -651,6 +651,8 @@ public final class GunPackCatalog {
                     case GunType.CZ75_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 16;
                     case GunType.UZI_ID, GunType.TEC_9_ID -> ammo == AmmoType.NINE_MM
                             && definition.capacity == GunType.OPEN_BOLT_AUTO_CAPACITY;
+                    case GunType.AA12_ID -> "tacz:12g".equals(ammo.packId) && ammo.stackSize == 36
+                            && definition.capacity == GunType.AA12_CAPACITY;
                     case GunType.M249_ID -> ammo == AmmoType.NATO_556 && definition.capacity == GunType.BELT_CAPACITY;
                     case GunType.PKM_ID -> "tacz:762x54".equals(ammo.packId) && ammo.stackSize == 60
                             && definition.capacity == GunType.BELT_CAPACITY;

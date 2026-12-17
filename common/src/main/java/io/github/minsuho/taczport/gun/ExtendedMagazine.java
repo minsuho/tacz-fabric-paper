@@ -99,6 +99,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
 
     public static int maxCapacity(String gunId) {
         return switch (gunId) {
+            case GunType.AA12_ID -> GunType.AA12_CAPACITY;
             case GunType.G36K_ID -> 100;
             case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
             case GunType.M249_ID, GunType.PKM_ID -> 200;

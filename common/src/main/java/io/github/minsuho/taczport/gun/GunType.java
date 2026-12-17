@@ -32,6 +32,8 @@ public final class GunType {
     public static final String M16A1_ID = "tacz:m16a1";
     public static final String M16A4_ID = "tacz:m16a4";
     public static final String CZ75_ID = "tacz:cz75";
+    public static final String AA12_ID = "tacz:aa12";
+    public static final int AA12_CAPACITY = 8;
     public static final String UZI_ID = "tacz:uzi";
     public static final String TEC_9_ID = "tacz:tec_9";
     public static final int OPEN_BOLT_AUTO_CAPACITY = 20;
@@ -214,15 +216,16 @@ public final class GunType {
     }
 
     public boolean openBolt() {
-        return RHINO_357_ID.equals(packId) || usesOpenBoltAuto(packId);
+        return RHINO_357_ID.equals(packId) || usesOpenBoltMagazine(packId);
     }
 
-    public static boolean usesOpenBoltAuto(String id) {
-        return openBoltAutoBaseCapacity(id) > 0;
+    public static boolean usesOpenBoltMagazine(String id) {
+        return openBoltMagazineCapacity(id) > 0;
     }
 
-    public static int openBoltAutoBaseCapacity(String id) {
+    public static int openBoltMagazineCapacity(String id) {
         return switch (id) {
+            case AA12_ID -> AA12_CAPACITY;
             case UZI_ID, TEC_9_ID -> OPEN_BOLT_AUTO_CAPACITY;
             case M249_ID, PKM_ID, FN_EVOLYS_ID -> BELT_CAPACITY;
             case null, default -> 0;
@@ -300,7 +303,7 @@ public final class GunType {
                     List.of(FireMode.AUTO, FireMode.SEMI);
             case M16A4_ID -> List.of(FireMode.BURST, FireMode.SEMI);
             case SPR15HB_ID -> List.of(FireMode.SEMI, FireMode.BURST);
-            case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
+            case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID, AA12_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case CZ75_ID, UZI_ID, TEC_9_ID, M249_ID, PKM_ID, FN_EVOLYS_ID -> List.of(FireMode.AUTO);
             case P90_ID, UMP45_ID, HCAR_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);

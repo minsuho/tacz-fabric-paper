@@ -153,7 +153,7 @@ class OpenBoltAutoTest {
         for (String id : List.of(GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID)) {
             var gun = catalog.externalGun(id);
             assertNotNull(gun);
-            assertEquals(75, GunType.openBoltAutoBaseCapacity(id));
+            assertEquals(75, GunType.openBoltMagazineCapacity(id));
             assertEquals(GunType.PKM_ID.equals(id) ? 206 : 152, gun.emptyReady);
             assertTrue(gun.openBolt());
             assertTrue(PackGunState.supportsReloadCancel(id));
@@ -187,7 +187,7 @@ class OpenBoltAutoTest {
         assertNotNull(PackGunState.decode(beltPayload("test:m249", 64).encode()));
         assertNull(PackGunState.decode(beltPayload("test:m249", 65).encode()));
         assertEquals(100, ExtendedMagazine.maxCapacity(GunType.G36K_ID));
-        assertEquals(20, GunType.openBoltAutoBaseCapacity(GunType.UZI_ID));
+        assertEquals(20, GunType.openBoltMagazineCapacity(GunType.UZI_ID));
 
         belt("m249", 74, "556x45");
         belt("pkm", 75, "308");
@@ -241,6 +241,67 @@ class OpenBoltAutoTest {
                 assertEquals(0, returned.overflow());
             }
         }
+    }
+
+    @Test
+    void aa12SettlesMagazineReloadsWithoutChamberingInEitherMode() throws IOException {
+        put("index/ammo/12g", "{\"stack_size\":36}");
+        put("index/guns/aa12", "{\"data\":\"tacz:aa12\"}");
+        put("data/guns/aa12", """
+                {"ammo":"tacz:12g","ammo_amount":8,"bolt":"open_bolt","fire_mode":["semi","auto"],
+                 "rpm":350,"draw_time":0.55,"allow_attachment_types":["scope","extended_mag"],
+                 "reload":{"type":"magazine","feed":{"empty":3,"tactical":2.3},
+                           "cooldown":{"empty":3.65,"tactical":2.95}}}
+                """);
+        put("recipes/gun/aa12", """
+                {"type":"tacz:gun_smith_table_crafting",
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":80}],
+                 "result":{"type":"gun","id":"tacz:aa12"}}
+                """);
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var gun = catalog.externalGun(GunType.AA12_ID);
+        assertNotNull(gun);
+        assertSame(IronAmmoBox.packAmmo(catalog), gun.ammoType);
+        assertEquals(8, GunType.openBoltMagazineCapacity(gun.packId));
+        assertTrue(gun.openBolt());
+        assertTrue(gun.hasFireSelector());
+        assertNull(gun.m1014Reload);
+        assertFalse(gun.manualAction());
+        assertFalse(catalog.hasScopeSlot(gun));
+        assertFalse(ExtendedMagazine.usesCapacityMarker(gun.packId));
+        assertTrue(PackGunState.supportsReloadCancel(gun.packId));
+        assertArrayEquals(new int[]{60, 73, 46, 59}, timings(gun));
+        assertEquals(List.of(FireMode.SEMI, FireMode.AUTO), gun.modes);
+
+        var recipe = catalog.externalRecipes().stream().filter(entry -> entry.gun() == gun).findFirst().orElseThrow().recipe();
+        assertNull(recipe.defaultScope());
+        assertNull(recipe.defaultStock());
+        var empty = gun.craftItem();
+        var loaded = empty.load(8);
+        assertEquals(FireMode.SEMI, loaded.fireMode());
+        assertFalse(loaded.chambered());
+        var window = new GlockActionWindow(0, gun);
+        window.beginReload(20, empty);
+        assertFalse(window.takeFeed(79));
+        assertTrue(window.takeFeed(80));
+        assertFalse(window.takeFeed(81));
+        assertFalse(window.tryShot(93, loaded, true));
+        assertTrue(window.tryShot(93, loaded, false));
+        var partial = loaded.fire().selectFireMode();
+        assertEquals(FireMode.AUTO, partial.fireMode());
+        assertFalse(window.tryShot(96, partial, true));
+        assertTrue(window.tryShot(97, partial, true));
+        assertFalse(partial.fire().chambered());
+        assertEquals(6, partial.fire().magazine());
+        window.beginReload(110, partial);
+        assertFalse(window.takeFeed(155));
+        assertTrue(window.takeFeed(156));
+        assertFalse(window.takeFeed(157));
+        assertEquals(8, partial.load(1).magazine());
+        assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+        assertNull(GunPackCatalog.empty().resolveGun(gun.packId, gun.packRules));
+        assertNotNull(PackGunState.decode(beltPayload(gun.packId, 8).encode()));
+        assertNull(PackGunState.decode(beltPayload(gun.packId, 9).encode()));
     }
 
     private static PackGunState beltPayload(String id, int magazine) {
