@@ -29,6 +29,62 @@ class GunPackCatalogTest {
     @TempDir Path packs;
 
     @Test
+    void hcarAndSprUseTheirOwnBaseReloadAndRepeatTheirOfficialBurstSizes() throws IOException {
+        put("sample", "data/tacz/index/ammo/30_06.json", "{\"stack_size\":36}");
+        for (String name : List.of("hcar", "spr15hb")) {
+            boolean hcar = name.equals("hcar");
+            put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/data/guns/" + name + ".json", """
+                    {"ammo":"%s","ammo_amount":%d,"bolt":"closed_bolt","rpm":%d,"draw_time":0.57,
+                     "fire_mode":["%s","burst"],"allow_attachment_types":["scope","extended_mag"],
+                     "burst_data":{"count":%d,"bpm":%d,"min_interval":%s,"continuous_shoot":true},
+                     "fire_mode_adjust":{"semi":{"rpm":-400}},
+                     "reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic","script_param":{
+                         "reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
+                         "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":3,"empty_xmag_1_cooldown":4,
+                         "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":3,"empty_xmag_2_cooldown":4,
+                         "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":3.47,"empty_xmag_3_cooldown":%s}}
+                    """.formatted(hcar ? "tacz:30_06" : "tacz:556x45", hcar ? 20 : 15, hcar ? 350 : 700,
+                    hcar ? "auto" : "semi", hcar ? 1 : 2, hcar ? 480 : 850, hcar ? "0.125" : "0.50",
+                    hcar ? "2.07" : "1.17", hcar ? "2.92" : "1.71", hcar ? "2.93" : "2.00",
+                    hcar ? "3.57" : "2.46", hcar ? "3.15" : "4"));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var hcar = catalog.externalGun(GunType.HCAR_ID);
+        var spr = catalog.externalGun(GunType.SPR15HB_ID);
+        assertEquals(List.of(FireMode.AUTO, FireMode.BURST), hcar.modes);
+        assertEquals(List.of(FireMode.SEMI, FireMode.BURST), spr.modes);
+        assertEquals(List.of(59, 72, 42, 59), List.of(hcar.emptyFeed, hcar.emptyReady, hcar.tacticalFeed, hcar.tacticalReady));
+        assertEquals(List.of(40, 50, 24, 35), List.of(spr.emptyFeed, spr.emptyReady, spr.tacticalFeed, spr.tacticalReady));
+        assertEquals(350, hcar.repeatRpm);
+        assertEquals(4, spr.shotTicks(FireMode.SEMI));
+        assertEquals(new GunType.BurstProfile(1, 480, 3, true), hcar.burst);
+        assertEquals(new GunType.BurstProfile(2, 850, 10, true), spr.burst);
+        assertThrows(IllegalArgumentException.class, () -> new GunType.BurstProfile(1, 480, 3, false));
+
+        var hcarBurst = hcar.newItem().selectFireMode();
+        var window = new GlockActionWindow(0, hcar);
+        assertTrue(window.tryShot(20, hcarBurst, false));
+        assertFalse(window.takeBurstShot(21, hcarBurst.fire()));
+        assertFalse(window.tryShot(22, hcarBurst.fire(), true));
+        assertTrue(window.tryShot(23, hcarBurst.fire(), true));
+        assertFalse(window.takeBurstShot(26, hcarBurst.fire().fire()));
+
+        var sprBurst = spr.newItem().selectFireMode();
+        window = new GlockActionWindow(0, spr);
+        assertTrue(window.tryShot(20, sprBurst, false));
+        assertFalse(window.takeBurstShot(21, sprBurst.fire()));
+        assertTrue(window.takeBurstShot(22, sprBurst.fire()));
+        assertFalse(window.tryShot(29, sprBurst.fire().fire(), true));
+        assertTrue(window.tryShot(30, sprBurst.fire().fire(), true));
+        for (var gun : List.of(hcar, spr)) {
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            assertFalse(catalog.hasScopeSlot(gun));
+        }
+    }
+
+    @Test
     void cz75UsesFixedAutoAndQr24ReadsOnlyTheActiveBurstProfile() throws IOException {
         put("sample", "data/tacz/index/ammo/545x39.json", "{\"stack_size\":60}");
         put("sample", "data/tacz/index/guns/cz75.json", "{\"data\":\"tacz:cz75\"}");

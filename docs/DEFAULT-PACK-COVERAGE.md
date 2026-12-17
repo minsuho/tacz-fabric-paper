@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the CZ75 and QR-24 first-person magazine pass following public main `3bbed79` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the HCAR and SPR-15 HB base equipment pass following public main `7542e31` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 43 guns and 25 ammo types, including `tacz:cz75` and `tacz:qr_24`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 45 guns and 25 ammo types, including `tacz:hcar` and `tacz:spr15hb`.
 
-The runtime audit counts 28 official guns verified for crafting, equipping, loading and restoring in both environments. The new samples cover fixed CZ75 AUTO and QR-24 AUTO, BURST and SEMI. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+The runtime audit counts 30 official guns verified for crafting, equipping, loading and restoring in both environments. The new samples cover HCAR AUTO and BURST and SPR-15 HB SEMI and BURST. Sixteen official ammo types have verified crafting and persistence, and fifteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -448,11 +448,24 @@ Both guns have four distinct magazine model branches. The CZ75 uses the light at
 
 The Paper 26.4 and Fabric 26.4 single-player comparison covered 32 cases across the two guns, four magazine levels and two reload types. Cancellation, slot changes and normal or immediate post-feed disconnects cleared the old animation and preserved the saved attachment, mode and rounds. Level 3 restored at 27+1 and 72+1. Missing geometry or the whole local pack used the fallback display; removing both shared reload clips left the model in its idle pose with normal server feed in the tactical reload sample. The updated Paper JAR matches the existing Java 21/1.21.4 PDC-tested artifact byte for byte. Input and capture used the guarded, hidden in-game test path. The original Forge runtime and physical input were outside this comparison. Unloading and other refits remain open.
 
+### HCAR and SPR-15 HB base equipment
+
+| Gun | Recipe | Ammo / capacity | Modes | Empty / tactical feed and ready |
+| --- | --- | --- | --- | --- |
+| HCAR | 130 iron, 18 gold, four diamonds, six blaze rods and four quartz | `tacz:30_06` / 20 | AUTO → BURST | 59/72 · 42/59 ticks |
+| SPR-15 HB | 72 iron, eight gold, two diamonds and five blaze rods | `tacz:556x45` / 15 | SEMI → BURST | 40/50 · 24/35 ticks |
+
+Both recipes produce one empty weapon without separately granting a part. The fixed pack's `xmag_reload_logic` applies the base reload timings above. HCAR uses an AUTO rate of 350 game rounds per minute. Its BURST has one shot per repeated group, with a 125 ms minimum between group starts represented by three game ticks. SPR-15 HB's SEMI adjustment gives 300 game rounds per minute, or four ticks. Its BURST has two shots at 850 game rounds per minute, with a 500 ms minimum between group starts. Releasing the input stops new groups. The existing approval path finishes any already accepted group.
+
+Paper 26.4 non-operator survival and Fabric 26.4 single-player survival verified both weapons and ammo recipes. Iron for HCAR was consumed from three stacks as 64+64+2. The .30-06 recipe produced 32 per craft with a stack limit of 36. The 5.56 recipe produced 45 per craft with a stack limit of 60 and fed the existing SCAR-L. Empty and tactical reloads, cancellation, slot changes and normal re-entry preserved item IDs, mode and ammo. In the baseline Fabric build, the first request used the saved server mode, with mode labels and held repeat unavailable for the two new IDs. Local display and authoritative pack absence were tested independently and the saved inventory survived restoration. The same Java 21 Paper JAR passed four weapon-state and four ammo-stack PDC round trips on Paper 1.21.4.
+
+Extended magazines, unloading, other refits and the official mode-dependent damage or projectile adjustments remain open. The unsupported HCAR level-3 empty reload data has a completion value earlier than feed. The port reads the fields required by the official script for the supported base step and uses the base timing only. The original Forge runtime and physical input were outside this verification.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 27 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 25 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -474,7 +487,7 @@ The Paper 26.4 and Fabric 26.4 single-player comparison covered 32 cases across 
 | `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended 25/30/35 · Local first-person magazine branches and clips |
 | `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
 | `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:hcar` | Definition read | `tacz:gun/hcar` | Modes needed for new item: auto / burst · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hcar` | Craft, equip, reload and restore on both | `tacz:gun/hcar` | .30-06 · Base 20 · AUTO → BURST · Repeating one-shot groups |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
@@ -516,7 +529,7 @@ The Paper 26.4 and Fabric 26.4 single-player comparison covered 32 cases across 
 | `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · First-person tier-specific models and eight reload clips verified · Tier-specific observer reload remains open |
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |
-| `tacz:spr15hb` | Definition read | `tacz:gun/spr15hb` | Modes needed for new item: semi / burst · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:spr15hb` | Craft, equip, reload and restore on both | `tacz:gun/spr15hb` | 5.56 · Base 15 · SEMI → BURST · Repeating two-shot groups |
 | `tacz:springfield1873` | Definition read | `tacz:gun/springfield1873` | Open bolt |
 | `tacz:svd` | Craft, equip, load, fire and restore on both · 1 per craft | `tacz:gun/svd` | Five ingredients · The result tooltip shows lapis · Uses `tacz:762x54` |
 | `tacz:taurus500` | Definition read | `tacz:gun/taurus500` | Open bolt |
@@ -537,7 +550,7 @@ The Paper 26.4 and Fabric 26.4 single-player comparison covered 32 cases across 
 | `tacz:22wmr` | Craft and restore on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 into empty destination slots |
 | `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | MCX Spear LT · stack limit 50 |
 | `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 and Mk14 |
-| `tacz:30_06` | Workbench entry · 32 per craft | `tacz:ammo/30_06` | No matching gun in the current workbench list |
+| `tacz:30_06` | Craft, store and load on both · 32 per craft | `tacz:ammo/30_06` | Used by HCAR · Stack limit 36 |
 | `tacz:338` | Workbench entry · 18 per craft | `tacz:ammo/338` | No matching gun in the current workbench list |
 | `tacz:357mag` | Crafted, loaded and restored on both · 48 per craft | `tacz:ammo/357mag` | Loose game ammo for the Rhino 357 · Stack limit 48 |
 | `tacz:40mm` | Workbench entry · 6 per craft | `tacz:ammo/40mm` | No matching gun in the current workbench list |

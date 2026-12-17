@@ -33,6 +33,8 @@ public final class GunType {
     public static final String M16A4_ID = "tacz:m16a4";
     public static final String CZ75_ID = "tacz:cz75";
     public static final String QR_24_ID = "tacz:qr_24";
+    public static final String HCAR_ID = "tacz:hcar";
+    public static final String SPR15HB_ID = "tacz:spr15hb";
     public static final String UMP45_ID = "tacz:ump45";
     public static final String VECTOR45_ID = "tacz:vector45";
     public static final String MK14_ID = "tacz:mk14";
@@ -83,7 +85,7 @@ public final class GunType {
 
     record BurstProfile(int count, int rpm, int cooldownTicks, boolean continuous) {
         BurstProfile {
-            if (count < 2 || count > 8 || rpm < 1 || rpm > 1200
+            if (count < (continuous ? 1 : 2) || count > 8 || rpm < 1 || rpm > 1200
                     || cooldownTicks <= ((count - 1) * 1200 + rpm - 1) / rpm) {
                 throw new IllegalArgumentException("Invalid pack burst timing");
             }
@@ -254,9 +256,10 @@ public final class GunType {
                     QBZ_191_ID, RPK_ID, MP7A1_ID, TYPE_81_ID ->
                     List.of(FireMode.AUTO, FireMode.SEMI);
             case M16A4_ID -> List.of(FireMode.BURST, FireMode.SEMI);
+            case SPR15HB_ID -> List.of(FireMode.SEMI, FireMode.BURST);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case CZ75_ID -> List.of(FireMode.AUTO);
-            case P90_ID, UMP45_ID -> List.of(FireMode.AUTO, FireMode.BURST);
+            case P90_ID, UMP45_ID, HCAR_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);
             case SCAR_L_ID, MP5A5_ID, VECTOR45_ID, QR_24_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);
             case null, default -> List.of(FireMode.SEMI);
@@ -264,7 +267,8 @@ public final class GunType {
     }
 
     public static boolean packRepeatsBurst(String id) {
-        return P90_ID.equals(id) || SCAR_L_ID.equals(id) || QR_24_ID.equals(id);
+        return P90_ID.equals(id) || SCAR_L_ID.equals(id) || QR_24_ID.equals(id)
+                || HCAR_ID.equals(id) || SPR15HB_ID.equals(id);
     }
 
     public GlockState craftItem() {

@@ -412,7 +412,8 @@ public final class GunPackCatalog {
                 if (!GunType.MP5A5_ID.equals(gunId) && !GunType.MP7A1_ID.equals(gunId)
                         && !GunType.M16A4_ID.equals(gunId) && !GunType.UMP45_ID.equals(gunId)
                         && !GunType.VECTOR45_ID.equals(gunId) && !GunType.CZ75_ID.equals(gunId)
-                        && !GunType.QR_24_ID.equals(gunId) && hasScopeSlot(gunId)) {
+                        && !GunType.QR_24_ID.equals(gunId) && !GunType.HCAR_ID.equals(gunId)
+                        && !GunType.SPR15HB_ID.equals(gunId) && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
@@ -563,7 +564,8 @@ public final class GunPackCatalog {
                     case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                             GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
                             GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
-                            GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID -> true;
+                            GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID,
+                            GunType.HCAR_ID, GunType.SPR15HB_ID -> true;
                     default -> false;
                 };
                 boolean supportedProfile = switch (id) {
@@ -581,6 +583,8 @@ public final class GunPackCatalog {
                     case GunType.MP5A5_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 30;
                     case GunType.CZ75_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 16;
                     case GunType.QR_24_ID -> "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 32;
+                    case GunType.HCAR_ID -> "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36 && definition.capacity == 20;
+                    case GunType.SPR15HB_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 15;
                     case GunType.MP7A1_ID -> "tacz:46x30".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 20;
                     case GunType.UMP45_ID, GunType.VECTOR45_ID -> "tacz:45acp".equals(ammo.packId)
                             && ammo.stackSize == 60 && definition.capacity == (GunType.UMP45_ID.equals(id) ? 25 : 20);
@@ -589,13 +593,18 @@ public final class GunPackCatalog {
                     default -> false;
                 };
                 require(supportedProfile && !gun.has("charging"), "unsupported selector rules");
-                var timing = scriptedMagazine ? scriptedBaseMagazineTiming(gun) : selectorReloadTiming(gun);
+                var timing = scriptedMagazine ? scriptedBaseMagazineTiming(id, gun) : selectorReloadTiming(gun);
                 GunType.BurstProfile burst = null;
                 if (definition.modes.contains(FireMode.BURST)) {
                     var data = object(gun, "burst_data");
                     require(new JsonPrimitive(repeatsBurst).equals(data.get("continuous_shoot")),
                             "unsupported burst input");
-                    burst = new GunType.BurstProfile(integer(data, "count", 2, 8), integer(data, "bpm", 1, 1200),
+                    int count = switch (id) {
+                        case GunType.HCAR_ID -> integer(data, "count", 1, 1);
+                        case GunType.SPR15HB_ID -> integer(data, "count", 2, 2);
+                        default -> integer(data, "count", 2, 8);
+                    };
+                    burst = new GunType.BurstProfile(count, integer(data, "bpm", 1, 1200),
                             toTicks(data, "min_interval"), repeatsBurst);
                 }
                 int autoRpm = definition.modes.contains(FireMode.AUTO) ? definition.rpm : 0;
@@ -604,7 +613,7 @@ public final class GunPackCatalog {
                     autoRpm += integer(auto, "rpm", 1 - autoRpm, 1200 - autoRpm);
                 }
                 int semiRpm = definition.rpm;
-                if (GunType.TYPE_81_ID.equals(id)) {
+                if (GunType.TYPE_81_ID.equals(id) || GunType.SPR15HB_ID.equals(id)) {
                     var semi = object(object(gun, "fire_mode_adjust"), "semi");
                     semiRpm += integer(semi, "rpm", 1 - semiRpm, 1200 - semiRpm);
                 }
@@ -616,14 +625,25 @@ public final class GunPackCatalog {
             }
         }
 
-        private static ExtendedMagazine.Timing scriptedBaseMagazineTiming(JsonObject gun) {
+        private static ExtendedMagazine.Timing scriptedBaseMagazineTiming(String id, JsonObject gun) {
             var reload = object(gun, "reload");
             require(!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite")),
                     "unsupported scripted magazine with infinite reload");
             var base = magazineTiming(gun, "");
             // The official script checks all tier parameters before it selects the default tier.
             for (int level = 1; level <= ExtendedMagazine.LEVEL_COUNT; level++) {
-                magazineTiming(gun, "_xmag_" + level);
+                String suffix = "_xmag_" + level;
+                if (GunType.HCAR_ID.equals(id) && level == 3) {
+                    // The HCAR pack has an inverted empty interval at level 3. The Lua requires
+                    // the fields to exist, but the base item only uses the level 0 interval.
+                    var time = object(gun, "script_param");
+                    for (String key : List.of("reload", "empty")) {
+                        toTicks(time, key + suffix + "_feed");
+                        toTicks(time, key + suffix + "_cooldown");
+                    }
+                } else {
+                    magazineTiming(gun, suffix);
+                }
             }
             return base;
         }
