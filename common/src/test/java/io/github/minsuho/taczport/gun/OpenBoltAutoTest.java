@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.gun;
 
+import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -8,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -135,6 +137,76 @@ class OpenBoltAutoTest {
             assertFalse(ExtendedMagazine.acceptsPartFamily(gun.packId, ExtendedMagazine.Part.SNIPER_LEVEL_1));
             assertNull(GunPackCatalog.empty().resolveGun(gun.packId, gun.packRules));
         }
+    }
+
+    @Test
+    void beltCapacityIsLimitedToVerifiedIdsAndKeepsTheExistingWireFormat() throws IOException {
+        put("index/ammo/762x54", "{\"stack_size\":60}");
+        put("index/ammo/308", "{\"stack_size\":48}");
+        belt("m249", 75, "556x45");
+        belt("pkm", 75, "762x54");
+        belt("fn_evolys", 75, "308");
+        belt("unverified", 75, "556x45");
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        assertNull(catalog.externalGun("tacz:unverified"));
+
+        for (String id : List.of(GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID)) {
+            var gun = catalog.externalGun(id);
+            assertNotNull(gun);
+            assertEquals(75, GunType.openBoltAutoBaseCapacity(id));
+            assertEquals(GunType.PKM_ID.equals(id) ? 206 : 152, gun.emptyReady);
+            assertTrue(gun.openBolt());
+            assertTrue(PackGunState.supportsReloadCancel(id));
+            assertFalse(gun.hasFireSelector());
+            assertFalse(catalog.hasScopeSlot(gun));
+            for (var part : ExtendedMagazine.Part.values()) {
+                assertFalse(ExtendedMagazine.acceptsPartFamily(id, part));
+                assertNull(catalog.extendedMagazine(gun, part));
+            }
+            var fresh = gun.craftItem();
+            assertEquals(FireMode.AUTO, fresh.fireMode());
+            assertSame(fresh, fresh.selectFireMode());
+            assertSame(gun, catalog.resolveGun(id, gun.packRules));
+            assertNull(GunPackCatalog.empty().resolveGun(id, gun.packRules));
+            for (int count : new int[]{0, 64, 65, 75}) {
+                var loaded = fresh.load(count);
+                assertFalse(loaded.chambered());
+                assertEquals(count, loaded.total());
+                if (count > 0) assertEquals(count - 1, loaded.fire().total());
+                var payload = beltPayload(id, count);
+                assertEquals(payload, PackGunState.decode(payload.encode()));
+            }
+            assertNull(PackGunState.decode(beltPayload(id, 76).encode()));
+            assertThrows(IllegalArgumentException.class, () -> fresh.load(76));
+            assertThrows(IllegalArgumentException.class, () -> new GlockState(fresh.id(), 75, true, gun, FireMode.AUTO));
+        }
+        assertNotNull(PackGunState.decode(beltPayload("test:m249", 64).encode()));
+        assertNull(PackGunState.decode(beltPayload("test:m249", 65).encode()));
+        assertEquals(100, ExtendedMagazine.maxCapacity(GunType.G36K_ID));
+        assertEquals(20, GunType.openBoltAutoBaseCapacity(GunType.UZI_ID));
+
+        belt("m249", 74, "556x45");
+        belt("pkm", 75, "308");
+        belt("fn_evolys", 76, "308");
+        var incompatible = GunPackCatalog.load(pack, ignored -> {});
+        assertNull(incompatible.externalGun(GunType.M249_ID));
+        assertNull(incompatible.externalGun(GunType.PKM_ID));
+        assertNull(incompatible.externalGun(GunType.FN_EVOLYS_ID));
+    }
+
+    private static PackGunState beltPayload(String id, int magazine) {
+        return new PackGunState(id, new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, magazine, 20,
+                false, false, false, GlockProtocol.Effect.NONE));
+    }
+
+    private void belt(String id, int capacity, String ammo) throws IOException {
+        put("index/guns/" + id, "{\"data\":\"tacz:" + id + "\"}");
+        put("data/guns/" + id, """
+                {"ammo":"tacz:%s","ammo_amount":%d,"bolt":"open_bolt","fire_mode":["auto"],"rpm":750,
+                 "draw_time":1.0,"allow_attachment_types":["scope","extended_mag"],
+                 "reload":{"type":"magazine","feed":{"empty":6.4,"tactical":4.7},
+                           "cooldown":{"empty":%s,"tactical":5.9}}}
+                """.formatted(ammo, capacity, "pkm".equals(id) ? "10.3" : "7.57"));
     }
 
     private static int[] timings(GunType gun) {

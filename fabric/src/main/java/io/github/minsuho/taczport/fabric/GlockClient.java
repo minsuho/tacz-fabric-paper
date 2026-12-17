@@ -446,6 +446,17 @@ public final class GlockClient {
         }
     }
 
+    static String roundsLabel(String id, Snapshot snapshot, String limit) {
+        if (GunType.RHINO_357_ID.equals(id)) {
+            return snapshot.magazine() + "/" + GunType.RHINO_357_CAPACITY;
+        }
+        int openBoltCapacity = GunType.openBoltAutoBaseCapacity(id);
+        if (openBoltCapacity > 0) {
+            return snapshot.magazine() + (limit.isEmpty() ? "/" + openBoltCapacity : limit);
+        }
+        return snapshot.magazine() + limit + " + " + (snapshot.chambered() ? 1 : 0);
+    }
+
     private void drawHud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
         if (controlsActive && own != null && hasModel(client)) {
@@ -461,14 +472,7 @@ public final class GlockClient {
                     }
                 }
             }
-            String rounds;
-            if (GunType.RHINO_357_ID.equals(ownPackGun)) {
-                rounds = own.magazine() + "/" + GunType.RHINO_357_CAPACITY;
-            } else if (GunType.usesOpenBoltAuto(ownPackGun)) {
-                rounds = own.magazine() + (limit.isEmpty() ? "/" + GunType.OPEN_BOLT_AUTO_CAPACITY : limit);
-            } else {
-                rounds = own.magazine() + limit + " + " + (own.chambered() ? 1 : 0);
-            }
+            String rounds = roundsLabel(ownPackGun, own, limit);
             String label = name + "  " + rounds
                     + "  |  예비 " + own.reserve() + "  |  " + status;
             if (fireMode != null) {

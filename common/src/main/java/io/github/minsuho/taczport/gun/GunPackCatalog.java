@@ -350,11 +350,12 @@ public final class GunPackCatalog {
                 boolean manualMagazine = GunType.usesManualMagazine(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
                 var modes = GunType.packModes(id);
+                int baseCapacityLimit = Math.max(GunType.MAX_PACK_CAPACITY, GunType.openBoltAutoBaseCapacity(id));
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
                         || !definition.bolt.equals(kar98 || m870 || manualMagazine ? "manual_action"
                                 : rhino || GunType.usesOpenBoltAuto(id) ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(modes)
-                        || definition.capacity > GunType.MAX_PACK_CAPACITY
+                        || definition.capacity > baseCapacityLimit
                         || definition.rpm < 1 || definition.rpm > 1200) {
                     return;
                 }
@@ -649,6 +650,11 @@ public final class GunPackCatalog {
                     case GunType.CZ75_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 16;
                     case GunType.UZI_ID, GunType.TEC_9_ID -> ammo == AmmoType.NINE_MM
                             && definition.capacity == GunType.OPEN_BOLT_AUTO_CAPACITY;
+                    case GunType.M249_ID -> ammo == AmmoType.NATO_556 && definition.capacity == GunType.BELT_CAPACITY;
+                    case GunType.PKM_ID -> "tacz:762x54".equals(ammo.packId) && ammo.stackSize == 60
+                            && definition.capacity == GunType.BELT_CAPACITY;
+                    case GunType.FN_EVOLYS_ID -> "tacz:308".equals(ammo.packId) && ammo.stackSize == 48
+                            && definition.capacity == GunType.BELT_CAPACITY;
                     case GunType.QR_24_ID -> "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 32;
                     case GunType.HCAR_ID -> "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36 && definition.capacity == 20;
                     case GunType.SPR15HB_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 15;
@@ -660,7 +666,8 @@ public final class GunPackCatalog {
                     default -> false;
                 };
                 require(supportedProfile && !gun.has("charging"), "unsupported selector rules");
-                var timing = scriptedMagazine ? scriptedBaseMagazineTiming(id, gun) : selectorReloadTiming(gun);
+                var timing = scriptedMagazine ? scriptedBaseMagazineTiming(id, gun)
+                        : selectorReloadTiming(gun, GunType.PKM_ID.equals(id) ? 10.3 : 10);
                 GunType.BurstProfile burst = null;
                 if (definition.modes.contains(FireMode.BURST)) {
                     var data = object(gun, "burst_data");
@@ -705,12 +712,16 @@ public final class GunPackCatalog {
         }
 
         private static ExtendedMagazine.Timing selectorReloadTiming(JsonObject gun) {
+            return selectorReloadTiming(gun, 10);
+        }
+
+        private static ExtendedMagazine.Timing selectorReloadTiming(JsonObject gun, double maxEmptyCooldown) {
             var reload = object(gun, "reload");
             require(!gun.has("script") && "magazine".equals(string(reload, "type")), "unsupported selector reload");
             var feed = object(reload, "feed");
             var ready = object(reload, "cooldown");
             return new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
-                    toTicks(feed, "empty"), toTicks(ready, "empty"));
+                    toTicks(feed, "empty"), toTicks(ready, "empty", maxEmptyCooldown));
         }
 
         private M1014Reload.Timing m1014Timing() {
@@ -791,10 +802,14 @@ public final class GunPackCatalog {
         }
 
         private static int toTicks(JsonObject time, String key) {
+            return toTicks(time, key, 10);
+        }
+
+        private static int toTicks(JsonObject time, String key, double maximum) {
             var value = time.get(key);
             require(value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber(), "invalid " + key);
             double seconds = value.getAsDouble();
-            require(seconds > 0 && seconds <= 10, "invalid " + key);
+            require(seconds > 0 && seconds <= maximum, "invalid " + key);
             return value.getAsBigDecimal().multiply(java.math.BigDecimal.valueOf(20))
                     .setScale(0, java.math.RoundingMode.CEILING).intValueExact();
         }

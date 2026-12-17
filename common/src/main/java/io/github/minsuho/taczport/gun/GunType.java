@@ -35,6 +35,10 @@ public final class GunType {
     public static final String UZI_ID = "tacz:uzi";
     public static final String TEC_9_ID = "tacz:tec_9";
     public static final int OPEN_BOLT_AUTO_CAPACITY = 20;
+    public static final String M249_ID = "tacz:m249";
+    public static final String PKM_ID = "tacz:pkm";
+    public static final String FN_EVOLYS_ID = "tacz:fn_evolys";
+    static final int BELT_CAPACITY = 75;
     public static final String GOLDEN_DEAGLE_ID = "tacz:deagle_golden";
     public static final String P320_ID = "tacz:p320";
     public static final String QR_24_ID = "tacz:qr_24";
@@ -214,7 +218,15 @@ public final class GunType {
     }
 
     public static boolean usesOpenBoltAuto(String id) {
-        return UZI_ID.equals(id) || TEC_9_ID.equals(id);
+        return openBoltAutoBaseCapacity(id) > 0;
+    }
+
+    public static int openBoltAutoBaseCapacity(String id) {
+        return switch (id) {
+            case UZI_ID, TEC_9_ID -> OPEN_BOLT_AUTO_CAPACITY;
+            case M249_ID, PKM_ID, FN_EVOLYS_ID -> BELT_CAPACITY;
+            case null, default -> 0;
+        };
     }
 
     public boolean external() {
@@ -289,7 +301,7 @@ public final class GunType {
             case M16A4_ID -> List.of(FireMode.BURST, FireMode.SEMI);
             case SPR15HB_ID -> List.of(FireMode.SEMI, FireMode.BURST);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
-            case CZ75_ID, UZI_ID, TEC_9_ID -> List.of(FireMode.AUTO);
+            case CZ75_ID, UZI_ID, TEC_9_ID, M249_ID, PKM_ID, FN_EVOLYS_ID -> List.of(FireMode.AUTO);
             case P90_ID, UMP45_ID, HCAR_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);
             case SCAR_L_ID, MP5A5_ID, VECTOR45_ID, QR_24_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);

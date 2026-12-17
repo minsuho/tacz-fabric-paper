@@ -100,6 +100,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (gunId) {
             case GunType.G36K_ID -> 100;
             case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
+            case GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID -> GunType.BELT_CAPACITY;
             case GunType.QR_24_ID -> 72;
             case GunType.SCAR_L_ID -> 70;
             case null, default -> GunType.MAX_PACK_CAPACITY;
