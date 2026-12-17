@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the AI AWP and M700 sniper magazine pass following public main `886be4f` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit covers AI AWP and M700 sniper magazine gameplay and their first-person rendering following public main `dd7f639`. It uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 48 guns and 25 ammo types, including `tacz:ai_awp` and `tacz:m700`.
 
@@ -531,11 +531,25 @@ The fixed pack allows `#tacz:sniper_extended_mag` for `tacz:ai_awp` and `tacz:m7
 | `tacz:sniper_extended_mag_2` | 26 iron, 12 gold, 12 lapis | 7 | 8 |
 | `tacz:sniper_extended_mag_3` | 36 iron, 16 gold, eight quartz, five diamonds | 8 | 10 |
 
-At 20 ticks per second, AI AWP feeds/finishes at 57/65 ticks empty and 41/45 tactical. M700 uses 57/69 empty and 35/45 tactical. Refit accepts the compatible official sniper part IDs on these two guns. The existing exchange returns the magazine contents and the actual part while retaining the chamber, weapon ID, mode, and scope. The local pack provides a separate icon for each part. Extended first-person models and clips, other refits, and manual unloading remain open.
+At 20 ticks per second, AI AWP feeds/finishes at 57/65 ticks empty and 41/45 tactical. M700 uses 57/69 empty and 35/45 tactical. Refit accepts the compatible official sniper part IDs on these two guns. The existing exchange returns the magazine contents and the actual part while retaining the chamber, weapon ID, mode, and scope. The local pack provides a separate icon for each part. First-person magazine models and clips are covered below. Other refits and manual unloading remain open.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted the three parts and used the corresponding crafted ammunition. All 24 empty and tactical cases reached the approved feed. Both environments tested 1→2→3→1 exchange, ammo return and chamber preservation, manual cycling without reserve consumption, insufficient materials and space, stale or repeated requests, and rejection of general and light parts. Cancellation and slot changes before feed kept the reserves, and after feed kept the transfer. Reconnecting restored the same gun ID, mode, Contender, and named part at 8+1 or 10+1. Paper 1.21.4 loaded the same Java 21 plugin JAR and passed 12 PDC rows covering the sniper, general and light profiles. Game input and 960×600 captures used guarded, hidden test clients. Physical input and upstream Forge gameplay were unmeasured.
 
 With the local display pack absent, both environments kept their fallback display and accepted a shot, manual cycling and a reload. Removing the server or world rules pack blocked both guns’ inputs and preserved the saved state. Restoring the pack made the items usable again. The older `815aadf` Fabric client also shot, cycled and reloaded on the new Paper server, including a stored M700 with tier 3. In both environments, MK18 and MP7A1 rejected the sniper part and reloaded with their own general and light parts respectively. M107 and Kar98 each approved a representative shot.
+
+### AI AWP and M700 first-person magazine models and reload clips
+
+Each local model has a base `mag_standard` branch and extended branches `mag_extended_1/2/3`. The AI AWP uses the parent `magzine` and the extended mesh children `mag`, `mag2` and `mag3`. The M700 uses `magazine` with `mag_default` for the base mesh and `mag2`, `mag3`, `mag4` and their children for the extended meshes. Neither model nor the two reload clips use a separate `additional_magazine`.
+
+The AI AWP selects its clips in `ai_awp_state_machine`. The M700 delegates from `manual_action_state_machine` to `default_state_machine_v2`. Both use `reload_empty` when the chamber and magazine are empty and `reload_tactical` when either holds ammunition, regardless of tier. The local clip lengths are 3.7167 seconds empty and 3 seconds tactical on the AI AWP, and 3.7 and 2.6 seconds on the M700. Existing server rules govern feeding, cycling and attachments. First-person extended branches require one of the official sniper part IDs on one of the two matching gun IDs.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each verified 16 combinations: two guns, four magazine states, and empty and tactical reloads. The measured frames selected the expected magazine branch and shared clip, then returned to the idle pose. Both environments kept the Contender reticle and manual-cycle clip, and restored the same weapon IDs, parts and 8+1 or 10+1 after both a normal exit and an exit immediately after feeding. Canceling and changing slots before feed transferred no rounds. After feed, those actions kept the completed transfer and cleared the old animation.
+
+Removing only the two held models kept the item icons and switched the hands to the existing fallback. Removing only the shared tactical clip kept the local model and selected magazine branch in the static pose while the server completed the reload.
+
+Without the local pack, both models and their icons fell back while reloads and saved parts remained available. Restoring the pack restored the original model, icon and clip. The Paper JAR matched the previous Java 21 Paper 1.21.4 PDC-tested SHA-256. Hidden test clients supplied game-internal input and captured the frames. Physical input and an upstream Forge gameplay comparison remain unmeasured.
+
+The MK18 standard extended magazine reload, MP7A1 light magazine reload, M107 reload and Kar98 manual cycle also passed representative checks in both environments.
 
 ## Remaining blockers
 
@@ -548,7 +562,7 @@ With the local display pack absent, both environments kept their fallback displa
 | Full ID | Status | Official recipe ID | Boundary or dependency |
 | --- | --- | --- | --- |
 | `tacz:aa12` | Definition read | `tacz:gun/aa12` | Open bolt · Modes needed for new item: semi / auto |
-| `tacz:ai_awp` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/ai_awp` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:338` · Sniper extensions 6/7/8 |
+| `tacz:ai_awp` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/ai_awp` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:338` · Sniper extensions 6/7/8 · Four first-person magazine branches and shared reload clips |
 | `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · other script behavior remains open |
 | `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · Base 30, extended 34/37/40 · Shared local extended mesh and reload clips · OEM display remains open |
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
@@ -582,7 +596,7 @@ With the local display pack absent, both environments kept their fallback displa
 | `tacz:m249` | Definition read | `tacz:gun/m249` | Open bolt · Modes needed for new item: auto |
 | `tacz:m320` | Definition read | `tacz:gun/m320` | Open bolt |
 | `tacz:m4a1` | Built-in workbench entry | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:m700` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m700` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:30_06` · Sniper extensions 6/8/10 |
+| `tacz:m700` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m700` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:30_06` · Sniper extensions 6/8/10 · Four first-person magazine branches and shared reload clips |
 | `tacz:m870` | Crafted, equipped, fired, cycled, loaded and restored on both | `tacz:gun/m870` | Five loaded plus separate chamber · Individual 12g feed · Base script branch · Pellet and attachment effects open |
 | `tacz:m95` | Definition read | `tacz:gun/m95` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
