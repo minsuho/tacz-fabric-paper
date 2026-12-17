@@ -2,7 +2,7 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-공개 main `59e03c7` 이후의 CZ75·QR-24 기본 장비까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+공개 main `16ab0d8` 이후의 CZ75·QR-24 확장 탄창까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
 공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 `tacz:cz75`와 `tacz:qr_24`를 포함해 총기 43종·탄종 25종이다.
 
@@ -431,6 +431,19 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 
 
 직전 Fabric과 새 Paper 조합에서 두 장비와 탄약 상태를 읽고 로컬 모델을 표시했다. CZ75는 첫 발이 승인됐고 QR-24는 저장된 점사 한 묶음이 승인됐다. 직전 클라이언트는 두 ID의 모드 라벨과 유지 반복을 지원하지 않는다. 새 클라이언트에서 로컬 팩 누락 시 대체 표시가 나왔고 서버 판정 팩 누락 시 양쪽에서 조작을 차단하며 아이템과 재고를 보존했다. 같은 Java 21 Paper JAR의 1.21.4에서 장비 상태 4건과 탄약 4건의 PDC 왕복을 확인했다. 화면과 입력은 포커스 가드를 적용한 격리 게임 내부 경로로 검증했다. 고정 Forge 실게임과 물리 입력은 이번에 검증하지 않았다.
 
+#### CZ75·QR-24 확장 탄창
+
+| 장비 | 부품 전체 ID | 단계별 장탄 한도 | 빈 급탄 / 완료 | 잔탄 급탄 / 완료 |
+| --- | --- | --- | --- | --- |
+| CZ75 | `tacz:light_extended_mag_1`, `tacz:light_extended_mag_2`, `tacz:light_extended_mag_3` | 19 / 23 / 27 | 35 / 43틱 | 20 / 29틱 |
+| QR-24 | `tacz:extended_mag_1`, `tacz:extended_mag_2`, `tacz:extended_mag_3` | 40 / 52 / 72 | 40 / 55틱 | 25 / 44틱 |
+
+고정 팩은 CZ75에 `#tacz:light_extended_mag`, QR-24에 `#tacz:extended_mag`를 허용한다. 두 장비 모두 일반 서버 장전 시점을 전 단계에 사용한다. 두 종류의 제작 레시피와 부품 전체 ID를 각각 사용한다. 기존 부호 없는 장탄 바이트에서 QR-24의 상한만 72로 검증한다. 약실과 기존 저장·메시지 형식 및 다른 장비의 상한을 유지한다. CZ75 고정 AUTO와 QR-24의 선택 모드·유지 점사도 이어진다.
+
+Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 부품 레시피 6개와 빈·잔탄 장전 24조합을 확인했다. 같은 장비 ID·모드·부품으로 3단계 27+1과 72+1을 복원했다. QR-24는 60+12 두 스택을 급탄하고 같은 크기로 72개 전량을 반환했다. 직전 Fabric은 64+1에서 표시와 조작이 이어지고 72+1에서는 제한됐으며 저장은 보존됐다. 로컬 표시 팩과 서버 판정 팩의 누락·복원을 각각 확인했다. 같은 Java 21 Paper JAR은 Paper 1.21.4에서 장비 12건과 탄약 4건의 PDC 왕복을 통과했다.
+
+전용 1인칭 탄창 외형과 장전 클립, 탄약 빼기, 추가 개조는 후속이다.
+
 ## 다음 차단 항목
 
 - 개조 및 기본 부착물. 범용 `stock`과 추가 조준경 정의, 어댑터를 확인한다. 건팩 조준경 개조는 EXP3, Contender, Kar98 전용 조준경을 검증했다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
@@ -448,7 +461,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 
 | `tacz:ak74m` | 양 환경 제작·장착·장전·두 모드·복원 | `tacz:gun/ak74m` | AUTO → SEMI · 제작한 `tacz:545x39` · `tacz:xmag_reload_logic` 레벨 0–3 · 1인칭 탄창 모델·장전 확인 · OEM 개머리판 미검증 |
 | `tacz:aug` | 양 환경에서 제작·장착·AUTO/SEMI 전환·발사·장전·저장 복원 | `tacz:gun/aug` | `tacz:556x45` · AUTO로 시작 · 제작 결과에 부착물 없음 · 내장 조준경 표시 확인 · 확장 탄창과 다른 부착 효과는 후속 |
 | `tacz:b93r` | 기존 제작 품목 | `tacz:gun/b93r` | 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:cz75` | 양 환경 제작·장착·장전·복원 | `tacz:gun/cz75` | 고정 AUTO · 9mm · 기본 16 · 확장 부착은 후속 |
+| `tacz:cz75` | 양 환경 제작·장착·장전·복원 | `tacz:gun/cz75` | 고정 AUTO · 9mm · 기본 16 · 확장 탄창 1~3단계 |
 | `tacz:db_long` | 정의만 인식 | `tacz:gun/db_long` | 오픈 볼트 |
 | `tacz:db_short` | 정의만 인식 | `tacz:gun/db_short` | 오픈 볼트 · 신규 품목의 모드 지원 burst / semi · 원작 스크립트 `tacz:db_short_gun_logic` |
 | `tacz:deagle` | 기존 제작 품목 | `tacz:gun/deagle` | 원작 스크립트 `tacz:xmag_reload_logic` |
@@ -490,7 +503,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 
 | `tacz:pkm` | 정의만 인식 | `tacz:gun/pkm` | 오픈 볼트 · 신규 품목의 모드 지원 auto |
 | `tacz:qbz_191` | 양 환경 제작·장착·장전·AUTO/SEMI·복원 | `tacz:gun/qbz_191` | `tacz:58x42` · 30/40/50/75개 · 로컬 기본 개머리판 · 전용 탄창 표시와 탄약 꺼내기는 후속 |
 | `tacz:qbz_95` | 양 환경 제작·장착·장전·세 모드·복원 | `tacz:gun/qbz_95` | AUTO → SEMI → BURST · 입력당 점사 한 묶음 · 제작한 `tacz:58x42` 사용 |
-| `tacz:qr_24` | 양 환경 제작·장착·장전·세 모드·복원 | `tacz:gun/qr_24` | AUTO → BURST → SEMI · 5.45×39 · 기본 32 · 4발 반복 점사 · 확장 부착은 후속 |
+| `tacz:qr_24` | 양 환경 제작·장착·장전·세 모드·복원 | `tacz:gun/qr_24` | AUTO → BURST → SEMI · 5.45×39 · 기본 32 · 4발 반복 점사 · 확장 탄창 1~3단계 |
 | `tacz:rhino357` | 양 환경 제작·장착·단발·장전·복원 | `tacz:gun/rhino357` | 오픈 볼트 게임 상태 · 장탄 최대 6개 · 별도 약실 탄수 없음 · 충전 애니메이션과 물리 입력은 미검증 |
 | `tacz:rpg7` | 정의만 인식 | `tacz:gun/rpg7` | 오픈 볼트 |
 | `tacz:rpk` | 양 환경 제작·장착·장전·AUTO/SEMI·복원 | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75개 · 가상 heavy OEM 개머리판 · 전용 탄창 표시와 탄약 꺼내기는 후속 |

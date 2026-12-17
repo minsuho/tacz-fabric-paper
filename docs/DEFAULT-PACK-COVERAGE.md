@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the CZ75 and QR-24 base equipment pass following public main `59e03c7` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the CZ75 and QR-24 extended magazine pass following public main `16ab0d8` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 43 guns and 25 ammo types, including `tacz:cz75` and `tacz:qr_24`.
 
@@ -431,6 +431,19 @@ Paper 26.4 non-operator survival and Fabric 26.4 single-player survival exercise
 
 The previous Fabric build acquired both items on updated Paper, kept their ammo and displayed their local models. CZ75 approved its first shot and QR-24 approved the saved burst group; the old HUD has no mode label or held-repeat support for these IDs. Without local assets the updated client used the existing fallback appearance. Without authoritative definitions, both environments blocked use and retained the items and inventory. The same Java 21 Paper JAR passed four equipment-state and four ammo PDC round trips on 1.21.4. Window capture and input came from the isolated in-game path with the focus guard enabled. The original Forge runtime and physical input were outside this verification.
 
+#### CZ75 and QR-24 extended magazines
+
+| Gun | Attachment IDs | Capacity by level | Empty feed / ready | Tactical feed / ready |
+| --- | --- | --- | --- | --- |
+| CZ75 | `tacz:light_extended_mag_1`, `tacz:light_extended_mag_2`, `tacz:light_extended_mag_3` | 19 / 23 / 27 | 35 / 43 ticks | 20 / 29 ticks |
+| QR-24 | `tacz:extended_mag_1`, `tacz:extended_mag_2`, `tacz:extended_mag_3` | 40 / 52 / 72 | 40 / 55 ticks | 25 / 44 ticks |
+
+The fixed pack admits `#tacz:light_extended_mag` on the CZ75 and `#tacz:extended_mag` on the QR-24. Each uses the official general server reload timing at all levels. The two families retain their own crafting recipes and full attachment IDs. QR-24 alone gets a 72-round upper bound on the existing unsigned magazine byte. The chamber, state format and other guns' bounds retain their current meanings. The CZ75 stays fixed in AUTO, and the QR-24 keeps its selected mode and repeated burst rules.
+
+In Paper 26.4 survival and Fabric 26.4 single-player survival, all six attachment recipes and the 24 empty and tactical reload cases were verified. Level 3 restored at 27+1 and 72+1 with the same item ID, mode and attachment details. QR-24 fed 60+12 from two stacks and returned the 72 rounds in the same two stack sizes. The previous Fabric build handled 64+1, while its display and input were limited at 72+1 and the saved state was retained. Local visual pack and server definition omissions and restoration were tested separately. The same Java 21 Paper JAR passed 12 equipment and four ammo PDC round trips on Paper 1.21.4.
+
+Dedicated first-person magazine models and clip selection, unloading, and additional refits remain open.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
@@ -448,7 +461,7 @@ The previous Fabric build acquired both items on updated Paper, kept their ammo 
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
 | `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:cz75` | Craft, equip, reload and restore on both | `tacz:gun/cz75` | Fixed AUTO · 9mm · Base 16 · Extended refits remain open |
+| `tacz:cz75` | Craft, equip, reload and restore on both | `tacz:gun/cz75` | Fixed AUTO · 9mm · Base 16 · Extended magazines at levels 1–3 |
 | `tacz:db_long` | Definition read | `tacz:gun/db_long` | Open bolt |
 | `tacz:db_short` | Definition read | `tacz:gun/db_short` | Open bolt · Modes needed for new item: burst / semi · Upstream script `tacz:db_short_gun_logic` |
 | `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
@@ -490,7 +503,7 @@ The previous Fabric build acquired both items on updated Paper, kept their ammo 
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
 | `tacz:qbz_191` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/qbz_191` | `tacz:58x42` · 30/40/50/75 · Local stock · Dedicated extended-magazine visuals and ammo removal remain open |
 | `tacz:qbz_95` | Craft, equip, load, use three modes and restore on both | `tacz:gun/qbz_95` | AUTO → SEMI → BURST · One group per BURST input · Crafted `tacz:58x42` used |
-| `tacz:qr_24` | Craft, equip, reload, use all three modes and restore on both | `tacz:gun/qr_24` | AUTO → BURST → SEMI · 5.45×39 · Base 32 · Repeating four-shot burst · Extended refits remain open |
+| `tacz:qr_24` | Craft, equip, reload, use all three modes and restore on both | `tacz:gun/qr_24` | AUTO → BURST → SEMI · 5.45×39 · Base 32 · Repeating four-shot burst · Extended magazines at levels 1–3 |
 | `tacz:rhino357` | Crafted, equipped, fired, loaded and restored on both | `tacz:gun/rhino357` | Open-bolt game state · Six loaded rounds · No separate chamber count · Charge animations and physical input unverified |
 | `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
 | `tacz:rpk` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75 · Virtual heavy OEM stock · Dedicated extended-magazine visuals and ammo removal remain open |

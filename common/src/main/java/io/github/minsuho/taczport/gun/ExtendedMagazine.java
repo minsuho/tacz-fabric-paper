@@ -57,6 +57,8 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
                     GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID,
                     GunType.TYPE_81_ID, GunType.M16A4_ID -> 30;
             case GunType.RPK_ID -> 40;
+            case GunType.CZ75_ID -> 16;
+            case GunType.QR_24_ID -> 32;
             case GunType.UMP45_ID -> 25;
             case GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID -> 20;
             case null, default -> 0;
@@ -69,7 +71,8 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
 
     static List<Part> partsFor(String gunId) {
         return switch (gunId) {
-            case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID -> LIGHT_PARTS;
+            case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
+                    GunType.CZ75_ID -> LIGHT_PARTS;
             case null, default -> STANDARD_PARTS;
         };
     }
@@ -78,6 +81,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (gunId) {
             case GunType.G36K_ID -> 100;
             case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
+            case GunType.QR_24_ID -> 72;
             case GunType.SCAR_L_ID -> 70;
             case null, default -> GunType.MAX_PACK_CAPACITY;
         };
