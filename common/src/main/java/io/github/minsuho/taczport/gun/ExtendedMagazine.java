@@ -68,6 +68,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.RPK_ID -> 40;
             case GunType.CZ75_ID -> 16;
             case GunType.UZI_ID, GunType.TEC_9_ID -> GunType.OPEN_BOLT_AUTO_CAPACITY;
+            case GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID -> GunType.BELT_CAPACITY;
             case GunType.GOLDEN_DEAGLE_ID -> 9;
             case GunType.P320_ID -> 12;
             case GunType.QR_24_ID -> 32;
@@ -100,7 +101,8 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (gunId) {
             case GunType.G36K_ID -> 100;
             case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
-            case GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID -> GunType.BELT_CAPACITY;
+            case GunType.M249_ID, GunType.PKM_ID -> 200;
+            case GunType.FN_EVOLYS_ID -> 150;
             case GunType.QR_24_ID -> 72;
             case GunType.SCAR_L_ID -> 70;
             case null, default -> GunType.MAX_PACK_CAPACITY;
@@ -108,8 +110,15 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     }
 
     public boolean supports(GunType gun) {
-        return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId) && acceptsPartFamily(gunId, part)
-                && capacity > gun.capacity && capacity <= maxCapacity(gunId);
+        if (!gun.packId.equals(gunId) || gun.capacity != baseCapacity(gunId) || !acceptsPartFamily(gunId, part)
+                || capacity <= gun.capacity || capacity > maxCapacity(gunId)) {
+            return false;
+        }
+        return switch (gunId) {
+            case GunType.M249_ID, GunType.PKM_ID -> capacity == 50 + 50 * part.level;
+            case GunType.FN_EVOLYS_ID -> capacity == GunType.BELT_CAPACITY + 25 * part.level;
+            default -> true;
+        };
     }
 
     public record ReturnPlan(int[] put, int overflow) {

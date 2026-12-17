@@ -160,7 +160,8 @@ class OpenBoltAutoTest {
             assertFalse(gun.hasFireSelector());
             assertFalse(catalog.hasScopeSlot(gun));
             for (var part : ExtendedMagazine.Part.values()) {
-                assertFalse(ExtendedMagazine.acceptsPartFamily(id, part));
+                assertEquals(part == ExtendedMagazine.Part.LEVEL_1 || part == ExtendedMagazine.Part.LEVEL_2
+                        || part == ExtendedMagazine.Part.LEVEL_3, ExtendedMagazine.acceptsPartFamily(id, part));
                 assertNull(catalog.extendedMagazine(gun, part));
             }
             var fresh = gun.craftItem();
@@ -176,7 +177,10 @@ class OpenBoltAutoTest {
                 var payload = beltPayload(id, count);
                 assertEquals(payload, PackGunState.decode(payload.encode()));
             }
-            assertNull(PackGunState.decode(beltPayload(id, 76).encode()));
+            int top = GunType.FN_EVOLYS_ID.equals(id) ? 150 : 200;
+            assertNotNull(PackGunState.decode(beltPayload(id, 128).encode()));
+            assertEquals(top, PackGunState.decode(beltPayload(id, top).encode()).snapshot().magazine());
+            assertNull(PackGunState.decode(beltPayload(id, top + 1).encode()));
             assertThrows(IllegalArgumentException.class, () -> fresh.load(76));
             assertThrows(IllegalArgumentException.class, () -> new GlockState(fresh.id(), 75, true, gun, FireMode.AUTO));
         }
@@ -194,6 +198,51 @@ class OpenBoltAutoTest {
         assertNull(incompatible.externalGun(GunType.FN_EVOLYS_ID));
     }
 
+    @Test
+    void beltExtensionsLoadOnlyTheOfficialLevelsAndKeepBaseReloadTiming() throws IOException {
+        put("index/ammo/762x54", "{\"stack_size\":60}");
+        put("index/ammo/308", "{\"stack_size\":48}");
+        var parts = List.of(ExtendedMagazine.Part.LEVEL_1, ExtendedMagazine.Part.LEVEL_2, ExtendedMagazine.Part.LEVEL_3);
+        put("tacz_tags/attachments/extended_mag",
+                "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
+        for (var part : parts) {
+            String name = part.id.substring(5);
+            put("index/attachments/" + name, "{\"type\":\"extended_mag\",\"data\":\"" + part.id + "\"}");
+            put("data/attachments/" + name, "{\"extended_mag_level\":" + part.level + "}");
+        }
+        belt("m249", 75, "556x45");
+        belt("pkm", 75, "762x54");
+        belt("fn_evolys", 75, "308");
+        for (var name : List.of("m249", "pkm", "fn_evolys")) {
+            put("tacz_tags/attachments/allow_attachments/" + name, "[\"#tacz:extended_mag\"]");
+        }
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        for (var id : List.of(GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID)) {
+            var gun = catalog.externalGun(id);
+            for (var part : parts) {
+                int expected = (GunType.FN_EVOLYS_ID.equals(id) ? new int[]{100, 125, 150}
+                        : new int[]{100, 150, 200})[part.level - 1];
+                var ext = catalog.extendedMagazine(gun, part);
+                assertNotNull(ext);
+                assertEquals(expected, ext.capacity());
+                assertEquals(new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady),
+                        ext.timing());
+                assertFalse(new ExtendedMagazine(id, part, expected - 1, ext.timing()).supports(gun));
+                assertFalse(new ExtendedMagazine(id, ExtendedMagazine.Part.LIGHT_LEVEL_1, expected, ext.timing()).supports(gun));
+                var loaded = gun.craftItem().exchangeMagazine(ext).load(expected);
+                assertEquals(expected, loaded.magazine());
+                assertFalse(loaded.chambered());
+                assertEquals(FireMode.AUTO, loaded.fireMode());
+                assertThrows(IllegalArgumentException.class, () -> loaded.load(1));
+
+                var returned = ExtendedMagazine.returnRounds(expected, gun.ammoType.stackSize, new int[]{0, 0, 0, 0});
+                assertEquals(expected, java.util.Arrays.stream(returned.put()).sum());
+                assertTrue(java.util.Arrays.stream(returned.put()).allMatch(n -> n <= gun.ammoType.stackSize));
+                assertEquals(0, returned.overflow());
+            }
+        }
+    }
+
     private static PackGunState beltPayload(String id, int magazine) {
         return new PackGunState(id, new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, magazine, 20,
                 false, false, false, GlockProtocol.Effect.NONE));
@@ -204,9 +253,11 @@ class OpenBoltAutoTest {
         put("data/guns/" + id, """
                 {"ammo":"tacz:%s","ammo_amount":%d,"bolt":"open_bolt","fire_mode":["auto"],"rpm":750,
                  "draw_time":1.0,"allow_attachment_types":["scope","extended_mag"],
+                 "extended_mag_ammo_amount":%s,
                  "reload":{"type":"magazine","feed":{"empty":6.4,"tactical":4.7},
                            "cooldown":{"empty":%s,"tactical":5.9}}}
-                """.formatted(ammo, capacity, "pkm".equals(id) ? "10.3" : "7.57"));
+                """.formatted(ammo, capacity, "fn_evolys".equals(id) ? "[100,125,150]" : "[100,150,200]",
+                        "pkm".equals(id) ? "10.3" : "7.57"));
     }
 
     private static int[] timings(GunType gun) {
