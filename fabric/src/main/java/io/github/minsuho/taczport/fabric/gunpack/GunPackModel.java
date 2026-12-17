@@ -116,6 +116,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (GunType.DB_SHORT_ID.equals(packId) && animations.get("shoot_burst") instanceof JsonObject burst) {
             clips.put("shoot_burst", PackAnimation.read(burst, false));
         }
+        if (GunType.TAURUS_500_ID.equals(packId)) {
+            addOptionalClip(animations, clips, "charge_in");
+            addOptionalClip(animations, clips, "charge_out");
+        }
         if ((GunType.usesOpenBoltMagazine(packId) || GunType.M1897_ID.equals(packId))
                 && animations.get("static_bolt_caught") instanceof JsonObject empty) {
             clips.put("static_bolt_caught", clips.get("static_idle").withStaticOverlay(PackAnimation.read(empty, true)));

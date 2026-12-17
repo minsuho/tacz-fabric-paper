@@ -449,6 +449,47 @@ class OpenBoltAutoTest {
     }
 
     @Test
+    void taurus500UsesOnlyItsFixedChargedProfileAndOpenBoltLimit() throws IOException {
+        put("index/ammo/500mag", "{\"stack_size\":42}");
+        String fixture = """
+                {"ammo":"tacz:500mag","ammo_amount":5,"bolt":"open_bolt","fire_mode":["semi"],"rpm":120,
+                 "draw_time":0.47,"allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[5,5,5],
+                 "reload":{"type":"magazine","feed":{"empty":2.28,"tactical":2.28},"cooldown":{"empty":2.72,"tactical":2.72}},
+                 "charging":{"semi":{"type":"auto","increase_per_tick":0.1,"decrease_per_tick":0.1,
+                   "decrease_on_fire":0.5,"max_charge":0.5,"fire_threshold":0.5,"charge_during_cooldown":false}}}
+                """;
+        put("index/guns/taurus500", "{\"data\":\"tacz:taurus500\"}");
+        put("data/guns/taurus500", fixture);
+        put("index/guns/taurus943", "{\"data\":\"tacz:taurus943\"}");
+        put("data/guns/taurus943", fixture.replace("\"draw_time\"", "\"script\":\"tacz:taurus943_gun_logic\",\"draw_time\""));
+        put("recipes/gun/taurus500", """
+                {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":85}],
+                 "result":{"type":"gun","id":"tacz:taurus500"}}
+                """);
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var gun = catalog.externalGun(GunType.TAURUS_500_ID);
+        assertNotNull(gun);
+        assertNull(catalog.externalGun("tacz:taurus943"));
+        assertEquals(List.of(FireMode.SEMI), gun.modes);
+        assertEquals(10, gun.shotTicks);
+        assertEquals(10, gun.drawTicks);
+        assertArrayEquals(new int[]{46, 55, 46, 55}, timings(gun));
+        assertFalse(catalog.hasMagazineSlot(gun));
+        assertEquals(1, catalog.externalRecipes().size());
+        var empty = gun.craftItem();
+        var full = empty.load(5);
+        assertEquals(4, full.fire().magazine());
+        assertFalse(full.chambered());
+        assertThrows(IllegalArgumentException.class, () -> full.load(1));
+        assertNotNull(PackGunState.decode(beltPayload(gun.packId, 5).encode()));
+        assertNull(PackGunState.decode(beltPayload(gun.packId, 6).encode()));
+        var chambered = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 1, 0, true, false, false, GlockProtocol.Effect.NONE);
+        assertNull(PackGunState.decode(new PackGunState(gun.packId, chambered).encode()));
+        put("data/guns/taurus500", fixture.replace("0.5", "0.3"));
+        assertNull(GunPackCatalog.load(pack, warning -> {}).externalGun(gun.packId));
+    }
+
+    @Test
     void shortBurstConsumesAvailableRoundsInOneRequestWithoutSchedulingAnExtraShot() throws IOException {
         doubleBarrels();
         var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);

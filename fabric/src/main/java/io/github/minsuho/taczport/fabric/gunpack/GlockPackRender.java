@@ -667,6 +667,18 @@ public final class GlockPackRender {
         }
     }
 
+    public static void taurusCharge(LocalPlayer player, long equipment, boolean charging, boolean interrupted, long now) {
+        View view = player == null ? null : VIEWS.get(player.getId());
+        if (view == null || !GunType.TAURUS_500_ID.equals(view.packId) || view.snapshot.equipment() != equipment
+                || view.snapshot.reloading() || view.slot != player.getInventory().getSelectedSlot()
+                || (!charging && !"charge_in".equals(view.clip))) {
+            return;
+        }
+        String clip = charging ? "charge_in" : interrupted ? IDLE : "charge_out";
+        VIEWS.put(player.getId(), new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, clip, now, view.aim,
+                view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, view.spasBurst));
+    }
+
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack, boolean firstPerson) {
         GunPackModel active = loaded.model();
         float progress = elapsed(now, view.started);
@@ -675,6 +687,9 @@ public final class GlockPackRender {
         PackAnimation idle = firstPerson && caught
                 ? active.clips().getOrDefault("static_bolt_caught", active.clips().get(IDLE)) : active.clips().get(IDLE);
         String name = view.clip;
+        if (!firstPerson && GunType.TAURUS_500_ID.equals(view.packId) && name.startsWith("charge_")) {
+            name = IDLE;
+        }
         if (GunType.M1866_ID.equals(view.packId) && !view.snapshot.chambered()) {
             idle = active.clips().getOrDefault("static_hammer", idle);
         }
@@ -716,8 +731,8 @@ public final class GlockPackRender {
             }
         }
         PackAnimation clip = IDLE.equals(name) ? idle : active.clips().getOrDefault(name, idle);
-        if (progress >= clip.duration() && clip != idle && view.snapshot.reloading()
-                && (name.startsWith("reload_intro") || name.startsWith("reload_empty_intro") || name.startsWith("reload_loop"))) {
+        if (progress >= clip.duration() && clip != idle && ("charge_in".equals(name) || view.snapshot.reloading()
+                && (name.startsWith("reload_intro") || name.startsWith("reload_empty_intro") || name.startsWith("reload_loop")))) {
             progress = clip.duration();
         } else if (progress >= clip.duration()) {
             clip = idle;

@@ -348,12 +348,12 @@ public final class GunPackCatalog {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
                 boolean manualTube = GunType.M870_ID.equals(id) || GunType.usesPreciseTubeReload(id);
                 boolean manualMagazine = GunType.usesManualMagazine(id);
-                boolean rhino = GunType.RHINO_357_ID.equals(id);
+                var charged = ChargedTrigger.profile(id);
                 var modes = GunType.packModes(id);
                 int baseCapacityLimit = Math.max(GunType.MAX_PACK_CAPACITY, GunType.openBoltMagazineCapacity(id));
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
                         || !definition.bolt.equals(kar98 || manualTube || manualMagazine ? "manual_action"
-                                : rhino || GunType.usesOpenBoltMagazine(id) ? "open_bolt" : "closed_bolt")
+                                : charged != null || GunType.usesOpenBoltMagazine(id) ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(modes)
                         || definition.capacity > baseCapacityLimit
                         || definition.rpm < 1 || definition.rpm > 1200) {
@@ -386,8 +386,8 @@ public final class GunPackCatalog {
                         }
                         return;
                     }
-                    if (rhino) {
-                        var profile = rhino357(definition, type);
+                    if (charged != null) {
+                        var profile = chargedSemi(id, definition, type, charged);
                         if (profile != null) {
                             externalGuns.put(id, profile);
                         }
@@ -612,29 +612,36 @@ public final class GunPackCatalog {
             }
         }
 
-        private GunType rhino357(Gun definition, AmmoType ammo) {
+        private GunType chargedSemi(String id, Gun definition, AmmoType ammo, ChargedTrigger.Profile profile) {
             try {
-                var gun = gunData(GunType.RHINO_357_ID);
-                require("tacz:357mag".equals(ammo.packId) && ammo.stackSize == 48
-                                && definition.capacity == GunType.RHINO_357_CAPACITY && definition.rpm == 200
-                                && !gun.has("script"), "unsupported Rhino 357 rules");
+                var gun = gunData(id);
+                boolean taurus = profile == ChargedTrigger.Profile.TAURUS_500;
+                int capacity = taurus ? GunType.TAURUS_500_CAPACITY : GunType.RHINO_357_CAPACITY;
+                int draw = toTicks(gun, "draw_time");
+                require((taurus ? "tacz:500mag" : "tacz:357mag").equals(ammo.packId)
+                                && ammo.stackSize == (taurus ? 42 : 48) && definition.capacity == capacity
+                                && definition.rpm == 1200 / profile.shotTicks && !gun.has("script")
+                                && (!taurus || draw == profile.drawTicks && !gun.has("script_param")),
+                        "unsupported charged SEMI rules");
                 var reload = object(gun, "reload");
-                require("magazine".equals(string(reload, "type")), "unsupported Rhino 357 reload");
+                require("magazine".equals(string(reload, "type"))
+                                && (!taurus || !reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite"))),
+                        "unsupported charged SEMI reload");
                 var charge = object(object(gun, "charging"), "semi");
                 var step = new JsonPrimitive(.1);
-                var maximum = new JsonPrimitive(.3);
+                var maximum = new JsonPrimitive(java.math.BigDecimal.valueOf(profile.chargeTicks, 1));
                 require("auto".equals(string(charge, "type")) && step.equals(charge.get("increase_per_tick"))
                                 && step.equals(charge.get("decrease_per_tick")) && maximum.equals(charge.get("max_charge"))
                                 && maximum.equals(charge.get("fire_threshold")) && maximum.equals(charge.get("decrease_on_fire"))
                                 && new JsonPrimitive(false).equals(charge.get("charge_during_cooldown")),
-                        "unsupported Rhino 357 trigger timing");
+                        "unsupported charge timing");
                 var feed = object(reload, "feed");
                 var ready = object(reload, "cooldown");
                 var timing = new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
                         toTicks(feed, "empty"), toTicks(ready, "empty"));
-                return GunType.rhino357(ammo, toTicks(gun, "draw_time"), timing);
+                return GunType.chargedSemi(id, ammo, capacity, draw, timing);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
-                warning.accept("TaCZ pack Rhino 357 ignored: " + failure.getMessage());
+                warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
                 return null;
             }
         }

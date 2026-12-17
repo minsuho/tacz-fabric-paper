@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
+import io.github.minsuho.taczport.gun.ChargedTrigger;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
@@ -65,8 +66,7 @@ public final class GlockClient {
     private long triggerEquipment;
     private int triggerSlot;
     private int nextTriggerTick;
-    private int rhinoCooldown;
-    private int rhinoChargeTicks;
+    private final ChargedTrigger chargedTrigger = new ChargedTrigger();
 
     void register() {
         GlockPackRender.register();
@@ -146,8 +146,9 @@ public final class GlockClient {
                 return false;
             }
             if (presses > 0 && client.gui.screen() == null && client.isWindowActive()) {
-                if (GunType.RHINO_357_ID.equals(ownPackGun)) {
+                if (ChargedTrigger.profile(ownPackGun) != null) {
                     if (!own.reloading()) {
+                        chargedTrigger.press();
                         triggerEquipment = own.equipment();
                         triggerSlot = player.getInventory().getSelectedSlot();
                     }
@@ -183,8 +184,7 @@ public final class GlockClient {
         desiredAim = false;
         fireMode = null;
         triggerEquipment = 0;
-        rhinoCooldown = ticks;
-        rhinoChargeTicks = 0;
+        chargedTrigger.reset(ticks, null);
         nextAim = ticks;
     }
 
@@ -211,25 +211,23 @@ public final class GlockClient {
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;
-            rhinoChargeTicks = 0;
+            cancelCharge(client.player);
             return;
         }
         boolean inGame = client.gui.screen() == null && client.isWindowActive();
         if (inGame && refitPressed && (ownGunType == GunType.M4A1 || ownGunType == GunType.HK416D || ownPackGun != null)
                 && RefitClient.available()) {
             triggerEquipment = 0;
-            rhinoChargeTicks = 0;
+            cancelCharge(client.player);
             client.getConnection().sendCommand(RefitSession.COMMAND);
             return;
         }
         if (reloadPressed || modePressed || !inGame || own.reloading()
                 || triggerSlot != client.player.getInventory().getSelectedSlot()) {
             triggerEquipment = 0;
-            rhinoChargeTicks = 0;
+            cancelCharge(client.player);
         } else if (!client.options.keyAttack.isDown()) {
             triggerEquipment = 0;
-            // The fixed Rhino profile loses one of its three charge steps per released tick.
-            rhinoChargeTicks = Math.max(0, rhinoChargeTicks - 1);
         }
         if (inGame) {
             if (modePressed && fireMode != null && (ownGunType != null
@@ -239,19 +237,13 @@ public final class GlockClient {
             if (reloadPressed) {
                 send(own.reloading() ? Action.CANCEL : Action.RELOAD);
             }
-            // An AUTO request can authorize at most one shot. Releasing attack sends no further requests.
-            if (triggerEquipment == own.equipment()) {
-                if (GunType.RHINO_357_ID.equals(ownPackGun)) {
-                    if (ticks - rhinoCooldown >= 0 && ++rhinoChargeTicks == GunType.RHINO_357_CHARGE_TICKS) {
-                        rhinoChargeTicks = 0;
-                        triggerEquipment = 0;
-                        rhinoCooldown = ticks + GunType.RHINO_357_SHOT_TICKS;
-                        send(Action.FIRE);
-                    }
-                } else if (repeatsWhileHeld() && ticks - nextTriggerTick >= 0
-                        && (own.magazine() > 0 || own.chambered())) {
-                    send(Action.AUTO_FIRE);
-                }
+            var profile = ChargedTrigger.profile(ownPackGun);
+            if (profile != null) {
+                tickCharge(client, profile);
+            } else if (triggerEquipment == own.equipment() && repeatsWhileHeld() && ticks - nextTriggerTick >= 0
+                    && (own.magazine() > 0 || own.chambered())) {
+                // An AUTO request can authorize at most one shot.
+                send(Action.AUTO_FIRE);
             }
         }
         boolean held = client.gui.screen() == null && client.options.keyUse.isDown();
@@ -260,6 +252,26 @@ public final class GlockClient {
             nextAim = ticks + 4;
             send(held ? Action.AIM : Action.LOWER);
         }
+    }
+
+    private void tickCharge(Minecraft client, ChargedTrigger.Profile profile) {
+        boolean wasCharging = chargedTrigger.charging();
+        boolean shot = chargedTrigger.tick(ticks, profile, client.options.keyAttack.isDown(),
+                triggerEquipment == own.equipment() && (profile != ChargedTrigger.Profile.TAURUS_500 || own.magazine() > 0));
+        if (wasCharging != chargedTrigger.charging() && profile == ChargedTrigger.Profile.TAURUS_500) {
+            GlockPackRender.taurusCharge(client.player, own.equipment(), chargedTrigger.charging(), shot, System.nanoTime());
+        }
+        if (shot) {
+            triggerEquipment = 0;
+            send(Action.FIRE);
+        }
+    }
+
+    private void cancelCharge(LocalPlayer player) {
+        if (chargedTrigger.charging() && own != null && GunType.TAURUS_500_ID.equals(ownPackGun)) {
+            GlockPackRender.taurusCharge(player, own.equipment(), false, true, System.nanoTime());
+        }
+        chargedTrigger.cancel();
     }
 
     private void onManualMotion(Minecraft client, String gun, Kar98Motion state) {
@@ -393,20 +405,20 @@ public final class GlockClient {
     }
 
     private void updateOwn(Snapshot value, GunType gunType, String packGun) {
-        if (own == null || own.equipment() != value.equipment()) {
+        var chargeProfile = ChargedTrigger.profile(packGun);
+        if (own == null || own.equipment() != value.equipment() || !java.util.Objects.equals(ownPackGun, packGun)) {
             sequence = 0;
             desiredAim = false;
             fireMode = null;
             triggerEquipment = 0;
-            rhinoCooldown = ticks;
-            rhinoChargeTicks = 0;
+            chargedTrigger.reset(ticks, chargeProfile);
         }
         if (value.reloading()) {
             triggerEquipment = 0;
-            rhinoChargeTicks = 0;
+            chargedTrigger.cancel();
         }
-        if (GunType.RHINO_357_ID.equals(packGun) && value.effect() == Effect.SHOT) {
-            rhinoCooldown = ticks + GunType.RHINO_357_SHOT_TICKS;
+        if (chargeProfile != null && value.effect() == Effect.SHOT) {
+            chargedTrigger.acknowledgeShot(ticks, chargeProfile);
         }
         own = value;
         ownGunType = value.equipped() ? gunType : null;

@@ -74,6 +74,8 @@ public final class GunType {
     public static final int RHINO_357_CAPACITY = 6;
     public static final int RHINO_357_SHOT_TICKS = 6;
     public static final int RHINO_357_CHARGE_TICKS = 3;
+    public static final String TAURUS_500_ID = "tacz:taurus500";
+    public static final int TAURUS_500_CAPACITY = 5;
 
     public enum Kind { GLOCK_17, DEAGLE, M4A1, HK416D, B93R }
     public static final String PACK_MODEL_PREFIX = "taczport:pack_gun/";
@@ -143,9 +145,10 @@ public final class GunType {
                 ? List.of(FireMode.BURST, FireMode.SEMI)
                 : repeatRpm > 0 ? List.of(FireMode.AUTO, FireMode.SEMI) : List.of(FireMode.SEMI);
         String ammoRules = ammoType.packId + "/" + ammoType.stackSize + "/" + capacity + "/" + shotTicks;
-        this.packRules = kind != null ? null : RHINO_357_ID.equals(packId)
-                ? "2/rhino357/" + ammoRules + "/" + drawTicks + "/" + tacticalFeed + "/" + tacticalReady
-                        + "/" + emptyFeed + "/" + emptyReady + "/" + RHINO_357_CHARGE_TICKS
+        var charged = ChargedTrigger.profile(packId);
+        this.packRules = kind != null ? null : charged != null
+                ? "2/" + packId.substring("tacz:".length()) + "/" + ammoRules + "/" + drawTicks + "/" + tacticalFeed + "/" + tacticalReady
+                        + "/" + emptyFeed + "/" + emptyReady + "/" + charged.chargeTicks
                 : kar98 != null ? "2/kar98/" + ammoRules + "/" + kar98.storageRules()
                 : cycle != null && m1014Reload == null ? "2/manual_magazine/" + ammoRules + "/" + drawTicks
                         + "/" + cycle.feed() + "/" + cycle.end()
@@ -210,8 +213,8 @@ public final class GunType {
                 null, null, null, burst);
     }
 
-    static GunType rhino357(AmmoType ammo, int draw, ExtendedMagazine.Timing timing) {
-        return new GunType(null, 0, RHINO_357_ID, RHINO_357_ID, RHINO_357_ID, ammo, RHINO_357_CAPACITY, draw, RHINO_357_SHOT_TICKS,
+    static GunType chargedSemi(String id, AmmoType ammo, int capacity, int draw, ExtendedMagazine.Timing timing) {
+        return new GunType(null, 0, id, id, id, ammo, capacity, draw, ChargedTrigger.profile(id).shotTicks,
                 timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0,
                 null, null, null, null);
     }
@@ -274,6 +277,7 @@ public final class GunType {
 
     public static int openBoltMagazineCapacity(String id) {
         return switch (id) {
+            case TAURUS_500_ID -> TAURUS_500_CAPACITY;
             case SPRINGFIELD1873_ID, LONETRAIL_ID -> 1;
             case DB_LONG_ID, DB_SHORT_ID -> DOUBLE_BARREL_CAPACITY;
             case AA12_ID -> AA12_CAPACITY;
