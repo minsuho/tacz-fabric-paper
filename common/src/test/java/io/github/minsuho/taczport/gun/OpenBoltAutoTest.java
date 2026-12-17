@@ -250,6 +250,7 @@ class OpenBoltAutoTest {
         put("data/guns/aa12", """
                 {"ammo":"tacz:12g","ammo_amount":8,"bolt":"open_bolt","fire_mode":["semi","auto"],
                  "rpm":350,"draw_time":0.55,"allow_attachment_types":["scope","extended_mag"],
+                 "extended_mag_ammo_amount":[16,24,32],
                  "reload":{"type":"magazine","feed":{"empty":3,"tactical":2.3},
                            "cooldown":{"empty":3.65,"tactical":2.95}}}
                 """);
@@ -258,6 +259,21 @@ class OpenBoltAutoTest {
                  "materials":[{"item":{"tag":"forge:ingots/iron"},"count":80}],
                  "result":{"type":"gun","id":"tacz:aa12"}}
                 """);
+        var shotgunParts = List.of(ExtendedMagazine.Part.SHOTGUN_LEVEL_1, ExtendedMagazine.Part.SHOTGUN_LEVEL_2,
+                ExtendedMagazine.Part.SHOTGUN_LEVEL_3);
+        put("tacz_tags/attachments/allow_attachments/aa12", "[\"#tacz:shotgun_extended_mag\"]");
+        put("tacz_tags/attachments/shotgun_extended_mag",
+                "[\"tacz:shotgun_extended_mag_1\",\"tacz:shotgun_extended_mag_2\",\"tacz:shotgun_extended_mag_3\"]");
+        for (var part : shotgunParts) {
+            String name = part.id.substring(5);
+            put("index/attachments/" + name, "{\"type\":\"extended_mag\",\"data\":\"" + part.id + "\"}");
+            put("data/attachments/" + name, "{\"extended_mag_level\":" + part.level + "}");
+            put("recipes/attachments/" + name, """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"attachment","id":"%s"}}
+                    """.formatted(10 + part.level, part.id));
+        }
         var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
         var gun = catalog.externalGun(GunType.AA12_ID);
         assertNotNull(gun);
@@ -268,7 +284,7 @@ class OpenBoltAutoTest {
         assertNull(gun.m1014Reload);
         assertFalse(gun.manualAction());
         assertFalse(catalog.hasScopeSlot(gun));
-        assertFalse(ExtendedMagazine.usesCapacityMarker(gun.packId));
+        assertTrue(ExtendedMagazine.usesCapacityMarker(gun.packId));
         assertTrue(PackGunState.supportsReloadCancel(gun.packId));
         assertArrayEquals(new int[]{60, 73, 46, 59}, timings(gun));
         assertEquals(List.of(FireMode.SEMI, FireMode.AUTO), gun.modes);
@@ -301,7 +317,36 @@ class OpenBoltAutoTest {
         assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
         assertNull(GunPackCatalog.empty().resolveGun(gun.packId, gun.packRules));
         assertNotNull(PackGunState.decode(beltPayload(gun.packId, 8).encode()));
-        assertNull(PackGunState.decode(beltPayload(gun.packId, 9).encode()));
+        assertNotNull(PackGunState.decode(beltPayload(gun.packId, 9).encode()));
+        assertNotNull(PackGunState.decode(beltPayload(gun.packId, 32).encode()));
+        assertNull(PackGunState.decode(beltPayload(gun.packId, 33).encode()));
+        assertThrows(IllegalArgumentException.class, () -> empty.load(9));
+        for (var part : ExtendedMagazine.Part.values()) {
+            assertEquals(shotgunParts.contains(part), ExtendedMagazine.acceptsPartFamily(gun.packId, part));
+        }
+        for (var part : shotgunParts) {
+            assertFalse(ExtendedMagazine.acceptsPartFamily("tacz:m1014", part));
+            assertFalse(ExtendedMagazine.acceptsPartFamily("tacz:m870", part));
+            assertFalse(ExtendedMagazine.acceptsPartFamily(GunType.UZI_ID, part));
+            assertFalse(ExtendedMagazine.acceptsPartFamily(GunType.PKM_ID, part));
+            assertFalse(ExtendedMagazine.acceptsPartFamily(GunType.AI_AWP_ID, part));
+            var profile = catalog.extendedMagazine(gun, part);
+            assertNotNull(profile);
+            assertEquals(8 * (part.level + 1), profile.capacity());
+            assertEquals(new ExtendedMagazine.Timing(46, 59, 60, 73), profile.timing());
+            assertFalse(new ExtendedMagazine(gun.packId, part, profile.capacity() - 1, profile.timing()).supports(gun));
+            var state = empty.selectFireMode().exchangeMagazine(profile).load(profile.capacity());
+            assertEquals(FireMode.AUTO, state.fireMode());
+            assertEquals(empty.id(), state.id());
+            assertFalse(state.chambered());
+            assertThrows(IllegalArgumentException.class, () -> state.load(1));
+            assertEquals(empty, state.exchangeMagazine(null).selectFireMode());
+            var craft = WorkbenchCrafting.forPackResult("attachment", part.id);
+            assertTrue(catalog.hasPackRecipe(craft));
+            assertEquals(1, catalog.product(craft).recipe().resultCount());
+            assertFalse(GunPackCatalog.empty().hasPackRecipe(craft));
+        }
+
     }
 
     private static PackGunState beltPayload(String id, int magazine) {

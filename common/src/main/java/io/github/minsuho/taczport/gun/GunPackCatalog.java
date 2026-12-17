@@ -416,7 +416,7 @@ public final class GunPackCatalog {
                     GunType.CZ75_ID, GunType.QR_24_ID, GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID,
                     GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
-                    GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID)) {
+                    GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -779,7 +779,7 @@ public final class GunPackCatalog {
                                 GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID ->
                                 new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady);
                         case GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.CZ75_ID,
-                                GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID -> selectorReloadTiming(definition);
+                                GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID, GunType.AA12_ID -> selectorReloadTiming(definition);
                         default -> magazineTiming(gun.packId, definition, part.level);
                     };
                     var profile = new ExtendedMagazine(gun.packId, part, capacity, timing);

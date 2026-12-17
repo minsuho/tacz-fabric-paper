@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers base AA-12 crafting, reloading and mode switching after public main `1cf582d`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers AA-12 crafting, reloading, mode switching and dedicated magazine tiers after public main `825ba8b`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 57 guns and 25 ammo types, including AA-12.
 
@@ -702,13 +702,15 @@ Non-operator Paper 26.4 survival and Fabric 26.4 singleplayer survival completed
 
 The magazine count uses the same unsigned byte. The new 200/200/150 limits are specific to the three full IDs. The preceding Fabric client can decode their base counts through 75 and rejects 76 and above. The identical Java 21 Paper JAR tested each tier on 1.21.4, including 127/128, 150/200 and rejection of values above the equipped tier's capacity. In both 26.4 environments, disconnecting during the PKM tier-3 tactical reload saved 199 rounds before feed and 200 after it. Removing and restoring the packs preserved the recorded equipment IDs, parts and quantities.
 
-### AA-12 base crafting and magazine reloads
+### AA-12 crafting and dedicated magazine tiers
 
 The official `tacz:aa12` recipe uses 80 iron ingots, 16 gold ingots, two diamonds and four blaze rods for one item with no factory attachment. The gun starts empty in SEMI. The base magazine holds eight `tacz:12g` rounds. Its open-bolt state uses a zero chamber count and cycles SEMI → AUTO. Feed and completion take 60/73 ticks when empty and 46/59 ticks when tactical. AA-12 uses the ordinary magazine transfer. M1014 and M870 retain their separate per-round transfer.
 
-Non-operator Paper 26.4 survival and Fabric 26.4 singleplayer survival crafted one AA-12 and 36 rounds each. Starting with nine loose rounds and 27 in the iron box, the empty reload drew eight loose rounds. The next tactical reload drew one loose and one boxed round. The final tactical reload drew three boxed rounds. Server checks covered accepted SEMI and AUTO actions, replayed requests, cancellation on both sides of feed, slot changes, one-short ingredients and an inventory without output space. Both environments finished with eight loaded, chamber zero, AUTO and 23 boxed rounds. Other ammunition and ordinary iron nuggets were unchanged. Reconnect and world re-entry restored the same equipment IDs and counts after the server and local display packs were removed and restored.
+The official tag `#tacz:shotgun_extended_mag` supplies three dedicated parts: `tacz:shotgun_extended_mag_1`, `tacz:shotgun_extended_mag_2` and `tacz:shotgun_extended_mag_3`. The recipes make one part from 10 iron ingots, 16 iron and two gold ingots, or 24 iron and five gold ingots plus eight lapis. The capacities are 16, 24 and 32, with an empty chamber. All four tiers share the server reload schedule and stock `reload_empty` and `reload_tactical` clips. Fabric reads the part icons and `mag_standard` and `mag_extended_1/2/3` branches from the local pack. The shared magazine bone animates without a separate auxiliary magazine.
 
-Fabric automation exercised the base magazine mesh, empty and tactical clips, the empty-bolt pose, aiming transforms, the eight-round HUD and the missing local display pack. The Minecraft 26.4 mcuse target was unavailable. First-person pixels and physical input remain unverified. The previous Fabric build reads the existing snapshot format and is unaware of the AA-12 mode selector and cancel cue. Using the same Java 21 Paper JAR on 1.21.4 verified 0/7/8 in both modes, rejection of nine rounds, a 36-round stack and a 23-round iron box. Dedicated extensions, other refits, multiple projectiles and additional effects are outside this pass.
+Non-operator Paper 26.4 survival and Fabric 26.4 singleplayer survival crafted the gun, 12g and all three parts, then checked the 16 empty and tactical reload cases. Server scenarios checked loose and iron-box supply, ammunition conservation and isolation, SEMI and AUTO, and rejected replays. The 1→2→3→1 swaps and detachment retained item metadata. Full inventory denied detachment and produced one recoverable 32-round 12g stack during replacement. Cancellation on either side of feed and slot changes preserved the committed counts. Disconnecting before feed preserved 31 loaded and 35 rounds in the iron box. Disconnecting just after feed preserved 32 loaded and 34 rounds in the iron box. Removing and restoring the server and local packs preserved the item ID, attachment, mode and counts in both environments.
+
+Fabric automation checked the four magazine branches, shared reload clips, aiming and the 8/16/24/32-round HUD and local pack fallback. The previous Fabric codec reads AA-12 snapshots through eight rounds and rejects counts of nine or more. The current codec reads 32 and rejects 33. The same Java 21 Paper JAR on 1.21.4 round-tripped base 0/7/8 and 18 extended equipment, mode and metadata combinations. The 26.4 mcuse target was unavailable. Verification used the Paper server console and an integrated-server harness. First-person pixels and input remain unverified.
 
 ## Remaining blockers
 
@@ -720,7 +722,7 @@ Fabric automation exercised the base magazine mesh, empty and tactical clips, th
 
 | Full ID | Status | Official recipe ID | Boundary or dependency |
 | --- | --- | --- | --- |
-| `tacz:aa12` | Craft, equip, load, switch modes and restore on both | `tacz:gun/aa12` | Open bolt · Base eight · Loose or boxed `tacz:12g` · SEMI → AUTO · Base model and clip automation |
+| `tacz:aa12` | Craft, equip, load, switch modes, trade magazines and restore on both | `tacz:gun/aa12` | Open bolt · 8/16/24/32 rounds · Loose or boxed `tacz:12g` · SEMI → AUTO · Tiered model and shared reload clip automation |
 | `tacz:ai_awp` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/ai_awp` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:338` · Sniper extensions 6/7/8 · Four first-person magazine branches and shared reload clips |
 | `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · other script behavior remains open |
 | `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · Base 30, extended 34/37/40 · Shared local extended mesh and reload clips · OEM display remains open |
