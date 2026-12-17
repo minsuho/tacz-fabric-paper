@@ -103,16 +103,21 @@ public final class GunPackIcons {
                 }
             }
         }
+        if (stack.getCount() == 1 && stack.is(Items.BRICK) && GunType.MK18_STOCK_ID.equals(storedAttachment(stack))) {
+            return PackDisplayAssets.scopeIcon(GunType.MK18_STOCK_ID);
+        }
         if (stack.is(Items.NETHER_BRICK) && stack.getCount() == 1) {
-            var part = ExtendedMagazine.Part.fromId(storedAttachment(stack));
+            String id = storedAttachment(stack);
+            var part = ExtendedMagazine.Part.fromId(id);
             if (part == null) {
                 var preview = previewData(stack, screen, WorkbenchCrafting.EXP3);
                 if (preview != null) {
-                    part = ExtendedMagazine.Part.fromId(idFromMarker(preview.getString(2), WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER));
+                    id = idFromMarker(preview.getString(2), WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER);
+                    part = ExtendedMagazine.Part.fromId(id);
                 }
             }
-            if (part != null) {
-                return PackDisplayAssets.scopeIcon(part.id);
+            if (part != null || GunType.MK18_STOCK_ID.equals(id)) {
+                return PackDisplayAssets.scopeIcon(id);
             }
         }
         if (TEXTURES.isEmpty()) {

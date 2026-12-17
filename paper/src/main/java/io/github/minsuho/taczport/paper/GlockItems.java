@@ -34,6 +34,7 @@ final class GlockItems {
     private static final NamespacedKey PACK_RULES = key("pack_rules");
     private static final NamespacedKey PACK_AMMO = key("pack_ammo");
     private static final NamespacedKey PACK_STOCK = key("pack_stock");
+    private static final NamespacedKey PACK_STOCK_ITEM = key("pack_stock_item");
     private static final NamespacedKey PACK_SCOPE = key("pack_scope");
     private static final NamespacedKey PACK_SCOPE_ITEM = key("pack_scope_item");
     private static final NamespacedKey MAGAZINE_ITEM = key("extended_magazine_item");
@@ -78,12 +79,8 @@ final class GlockItems {
         if (recipe.defaultScope() != null) {
             writePackScope(item, recipe.defaultScope(), null);
         }
-        String stock = recipe.defaultStock();
-        if (stock != null) {
-            var meta = item.getItemMeta();
-            meta.getPersistentDataContainer().set(PACK_STOCK, PersistentDataType.STRING, stock);
-            writeStockMarker(meta, stock);
-            item.setItemMeta(meta);
+        if (GunType.MK18_STOCK_ID.equals(recipe.defaultStock())) {
+            writeStock(item, state.gunType(), RifleStock.MILITECH_B5, null);
         }
         return item;
     }
@@ -497,10 +494,16 @@ final class GlockItems {
     }
 
     private static NamespacedKey stockKey(GunType gunType) {
+        if (GunType.MK18_ID.equals(gunType.packId)) {
+            return PACK_STOCK;
+        }
         return gunType == GunType.HK416D ? HK416D_STOCK : STOCK;
     }
 
     private static NamespacedKey stockItemKey(GunType gunType) {
+        if (GunType.MK18_ID.equals(gunType.packId)) {
+            return PACK_STOCK_ITEM;
+        }
         return gunType == GunType.HK416D ? HK416D_STOCK_ITEM : STOCK_ITEM;
     }
 
@@ -526,7 +529,7 @@ final class GlockItems {
     private static void writeStock(ItemStack rifle, GunType gunType, RifleStock stock, byte[] source) {
         var meta = rifle.getItemMeta();
         var data = meta.getPersistentDataContainer();
-        String id = gunType == GunType.HK416D && stock == RifleStock.EMPTY ? null : stock.id;
+        String id = gunType != GunType.M4A1 && stock.itemName == null ? null : stock.id;
         if (id == null) {
             data.remove(stockKey(gunType));
         } else {
@@ -580,11 +583,13 @@ final class GlockItems {
             return RifleStock.INVALID;
         }
         ItemStack held = inventory.getItemInMainHand();
-        if (gunType == GunType.HK416D && current == RifleStock.EMPTY) {
-            return "인벤토리에서 HK416D 기본 개머리판을 클릭하세요.";
+        if (gunType != GunType.M4A1 && current.itemName == null) {
+            return RefitSession.stockHint(gunType);
         }
         ItemStack updated = held.clone();
-        writeStock(updated, gunType, current == RifleStock.EMPTY ? RifleStock.OEM : RifleStock.EMPTY, null);
+        RifleStock next = current == RifleStock.EMPTY || current == RifleStock.MILITECH_B5
+                ? RifleStock.OEM : RifleStock.EMPTY;
+        writeStock(updated, gunType, next, null);
         if (current.itemName != null) {
             int destination = inventory.firstEmpty();
             if (destination < 0) {

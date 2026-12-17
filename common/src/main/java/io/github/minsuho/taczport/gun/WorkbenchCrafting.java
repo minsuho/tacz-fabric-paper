@@ -32,7 +32,8 @@ public enum WorkbenchCrafting {
     KAR98_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Mauser 4x Scope", 1, List.of()),
     LIGHT_EXTENDED_MAG_1(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_1),
     LIGHT_EXTENDED_MAG_2(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_2),
-    LIGHT_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_3);
+    LIGHT_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.LIGHT_LEVEL_3),
+    MILITECH_B5(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.MILITECH_B5.itemName, 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -94,6 +95,9 @@ public enum WorkbenchCrafting {
     }
 
     static WorkbenchCrafting forPackResult(String kind, String id) {
+        if (kind.equals("attachment") && GunType.MK18_STOCK_ID.equals(id)) {
+            return MILITECH_B5;
+        }
         if (kind.equals("attachment") && GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
             return KAR98_SCOPE;
         }
@@ -126,7 +130,7 @@ public enum WorkbenchCrafting {
     }
 
     boolean requiresPackRecipe() {
-        return magazinePart() != null || this == KAR98_SCOPE;
+        return magazinePart() != null || this == KAR98_SCOPE || this == MILITECH_B5;
     }
 
     WorkbenchCrafting nextRecipe(Predicate<GunType> available) {
@@ -143,7 +147,7 @@ public enum WorkbenchCrafting {
             case M4A1_STOCK -> HK416D_STOCK;
             case HK416D_STOCK -> EXP3;
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
-                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3, KAR98_SCOPE -> EXP3;
+                    LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3, KAR98_SCOPE, MILITECH_B5 -> EXP3;
         };
     }
 

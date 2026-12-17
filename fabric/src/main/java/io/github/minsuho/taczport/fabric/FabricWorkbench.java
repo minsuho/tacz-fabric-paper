@@ -186,7 +186,8 @@ final class FabricWorkbench extends HopperMenu {
             getSlot(slot++).set(ItemStack.EMPTY);
         }
         // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
-        var preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK ? Items.NETHER_BRICK : output.getItem();
+        var preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK || product.builtIn() == WorkbenchCrafting.MILITECH_B5
+                ? Items.NETHER_BRICK : output.getItem();
         var result = new ItemStack(preview, definition.previewCount());
         if (product.gun() != null) {
             result.set(DataComponents.ITEM_MODEL, GunModels.id(product.gun()));
@@ -228,6 +229,7 @@ final class FabricWorkbench extends HopperMenu {
             case KAR98_SCOPE -> GlockSingleplayerItems.scopeItem(GunPackCatalog.KAR98_SCOPE_ID);
             case M4A1_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.HK_SLIM_LINE);
+            case MILITECH_B5 -> GlockSingleplayerItems.stockItem(RifleStock.MILITECH_B5);
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3, LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3 ->
                     GlockSingleplayerItems.magazineItem(product.builtIn().magazinePart());
             default -> throw new IllegalArgumentException("Missing workbench result");

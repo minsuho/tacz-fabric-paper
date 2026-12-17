@@ -59,7 +59,7 @@ public final class GunPackCatalog {
     public static final String CONTENDER_ID = "tacz:scope_contender";
     public static final String KAR98_SCOPE_ID = "tacz:scope_98k";
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            List.of(), Set.of(), Map.of(), Map.of());
+            List.of(), Set.of(), Map.of(), Map.of(), false);
 
     public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
         public Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
@@ -94,11 +94,12 @@ public final class GunPackCatalog {
     private final Set<String> scopes;
     private final Map<String, Set<String>> scopeSlots;
     private final Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines;
+    private final boolean mk18Stock;
 
     private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
                            Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes,
                            Set<String> scopes, Map<String, Set<String>> scopeSlots,
-                           Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines) {
+                           Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines, boolean mk18Stock) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
@@ -108,6 +109,7 @@ public final class GunPackCatalog {
         this.scopes = Set.copyOf(scopes);
         this.scopeSlots = Map.copyOf(scopeSlots);
         this.magazines = Map.copyOf(magazines);
+        this.mk18Stock = mk18Stock;
     }
 
     public static GunPackCatalog empty() {
@@ -149,6 +151,11 @@ public final class GunPackCatalog {
 
     boolean hasPackRecipe(WorkbenchCrafting entry) {
         return recipes.containsKey(entry);
+    }
+
+    public boolean hasStockSlot(GunType gun) {
+        var stock = RifleStock.supportedPart(gun);
+        return stock != null && (stock != RifleStock.MILITECH_B5 || mk18Stock);
     }
 
     public boolean hasScopeSlot(GunType gun) {
@@ -418,6 +425,7 @@ public final class GunPackCatalog {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
+            boolean mk18Stock = externalGuns.containsKey(GunType.MK18_ID) && validMk18Stock();
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
             var recipes = new EnumMap<WorkbenchCrafting, Recipe>(WorkbenchCrafting.class);
@@ -436,8 +444,10 @@ public final class GunPackCatalog {
                     var part = ExtendedMagazine.Part.fromId(id);
                     boolean scopeRecipe = KAR98_SCOPE_ID.equals(id)
                             && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id);
+                    boolean stockRecipe = mk18Stock && GunType.MK18_STOCK_ID.equals(id);
                     if (!kind.equals("gun") && !kind.equals("ammo")
-                            && !(kind.equals("attachment") && (scopeRecipe || part != null && magazineParts.contains(part)))) {
+                            && !(kind.equals("attachment") && (scopeRecipe || stockRecipe
+                                    || part != null && magazineParts.contains(part)))) {
                         return;
                     }
                     var entry = WorkbenchCrafting.forPackResult(kind, id);
@@ -470,7 +480,7 @@ public final class GunPackCatalog {
                 warning.accept("TaCZ pack has multiple recipes for " + key);
             }
             var sorted = products.values().stream().sorted(Comparator.comparing(Product::id)).toList();
-            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines);
+            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines, mk18Stock);
         }
 
         private boolean hasScopeSlot(String gunId) {
@@ -767,6 +777,16 @@ public final class GunPackCatalog {
                     string(json, "bolt"), modes, json.has("rpm") ? integer(json, "rpm", 1, Integer.MAX_VALUE) : 400);
         }
 
+        private boolean validMk18Stock() {
+            String stock = GunType.MK18_STOCK_ID;
+            var index = documents.get(new Resource(ATTACHMENT_INDEX, stock));
+            return index != null && new JsonPrimitive("stock").equals(index.get("type"))
+                    && index.get("data") instanceof JsonPrimitive data && data.isString()
+                    && documents.get(new Resource("data/attachments", data.getAsString())) != null
+                    && hasSlot(gunData(GunType.MK18_ID), "stock")
+                    && allowedScopes(GunType.MK18_ID, Set.of(stock)).contains(stock);
+        }
+
         private Recipe recipe(WorkbenchCrafting entry, GunType type, AmmoType outputAmmo, JsonObject json,
                               Map<String, Gun> guns, Map<String, Integer> ammo) {
             var result = object(json, "result");
@@ -804,11 +824,7 @@ public final class GunPackCatalog {
                 require(attachments.size() == 1 && GunType.MK18_STOCK_ID.equals(id(attachments, "stock")),
                         "MK18 recipe requires its Militech B5 stock");
                 defaultStock = id(attachments, "stock");
-                var index = documents.get(new Resource(ATTACHMENT_INDEX, defaultStock));
-                require(index != null && "stock".equals(string(index, "type")) && hasSlot(gunData(type.packId), "stock")
-                                && documents.containsKey(new Resource("data/attachments", id(index, "data")))
-                                && allowedScopes(type.packId, Set.of(defaultStock)).contains(defaultStock),
-                        "missing or incompatible MK18 stock definition");
+                require(validMk18Stock(), "missing or incompatible MK18 stock definition");
             } else {
                 require(stock == null ? attachments.isEmpty() : attachments.size() == 1 && stock.equals(id(attachments, "stock")),
                         "unsupported crafted attachments");
@@ -859,6 +875,7 @@ public final class GunPackCatalog {
             case "forge:gems/amethyst" -> Material.AMETHYST;
             case "forge:rods/blaze" -> Material.BLAZE_ROD;
             case "forge:gunpowder" -> Material.GUNPOWDER;
+            case "forge:leather" -> Material.LEATHER;
             case "minecraft:logs" -> Material.LOG;
             default -> null;
         };

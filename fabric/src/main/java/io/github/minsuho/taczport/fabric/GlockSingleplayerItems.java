@@ -33,6 +33,7 @@ final class GlockSingleplayerItems {
     private static final String AMMO = "taczport_glock_ammo";
     private static final String PACK_AMMO = "taczport_pack_ammo";
     private static final String PACK_STOCK = "taczport_pack_stock";
+    private static final String PACK_STOCK_ITEM = "taczport_pack_stock_item";
     private static final String PACK_SCOPE = "taczport_pack_scope";
     private static final String PACK_SCOPE_ITEM = "taczport_pack_scope_item";
     private static final String MAGAZINE_ITEM = "taczport_extended_magazine_item";
@@ -77,10 +78,8 @@ final class GlockSingleplayerItems {
         if (recipe.defaultScope() != null) {
             writePackScope(item, recipe.defaultScope(), null);
         }
-        String stock = recipe.defaultStock();
-        if (stock != null) {
-            CustomData.update(DataComponents.CUSTOM_DATA, item, data -> data.putString(PACK_STOCK, stock));
-            writeStockMarker(item, stock);
+        if (GunType.MK18_STOCK_ID.equals(recipe.defaultStock())) {
+            writeStock(item, state.gunType(), RifleStock.MILITECH_B5, null);
         }
         return item;
     }
@@ -503,10 +502,16 @@ final class GlockSingleplayerItems {
     }
 
     private static String stockKey(GunType gunType) {
+        if (GunType.MK18_ID.equals(gunType.packId)) {
+            return PACK_STOCK;
+        }
         return gunType == GunType.HK416D ? HK416D_STOCK : STOCK;
     }
 
     private static String stockItemKey(GunType gunType) {
+        if (GunType.MK18_ID.equals(gunType.packId)) {
+            return PACK_STOCK_ITEM;
+        }
         return gunType == GunType.HK416D ? HK416D_STOCK_ITEM : STOCK_ITEM;
     }
 
@@ -529,7 +534,7 @@ final class GlockSingleplayerItems {
     }
 
     private static void writeStock(ItemStack rifle, GunType gunType, RifleStock stock, Tag source) {
-        String id = gunType == GunType.HK416D && stock == RifleStock.EMPTY ? null : stock.id;
+        String id = gunType != GunType.M4A1 && stock.itemName == null ? null : stock.id;
         String key = stockKey(gunType);
         String itemKey = stockItemKey(gunType);
         CustomData.update(DataComponents.CUSTOM_DATA, rifle, data -> {
@@ -589,11 +594,13 @@ final class GlockSingleplayerItems {
         }
         var inventory = player.getInventory();
         var held = player.getMainHandItem();
-        if (gunType == GunType.HK416D && current == RifleStock.EMPTY) {
-            return "인벤토리에서 HK416D 기본 개머리판을 클릭하세요.";
+        if (gunType != GunType.M4A1 && current.itemName == null) {
+            return RefitSession.stockHint(gunType);
         }
         var updated = held.copy();
-        writeStock(updated, gunType, current == RifleStock.EMPTY ? RifleStock.OEM : RifleStock.EMPTY, null);
+        RifleStock next = current == RifleStock.EMPTY || current == RifleStock.MILITECH_B5
+                ? RifleStock.OEM : RifleStock.EMPTY;
+        writeStock(updated, gunType, next, null);
         if (current.itemName != null) {
             int destination = inventory.getFreeSlot();
             if (destination < 0) {

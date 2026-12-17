@@ -9,7 +9,6 @@ public final class RefitSession {
     public static final int MAGAZINE_SLOT = 4;
     public static final String COMMAND = "taczrefit";
     public static final String NO_OPTIC = "지원하는 조준경 없음";
-    public static final String HK_STOCK_HINT = "인벤토리에서 HK416D 기본 개머리판을 클릭하세요";
     public static final String EMPTY_SLOT = "인벤토리에서 EXP3를 클릭하세요";
     public static final String NO_SPACE = "EXP3를 돌려받을 빈 인벤토리 칸이 필요합니다.";
     public static final String PACK_SCOPE_HINT = "인벤토리에서 호환 조준경을 클릭하세요";
@@ -59,8 +58,12 @@ public final class RefitSession {
     }
 
     public static boolean supports(GlockState gun, GunPackCatalog catalog) {
-        return gun != null && (RifleStock.supportedPart(gun.gunType()) != null || catalog.hasScopeSlot(gun.gunType())
+        return gun != null && (catalog.hasStockSlot(gun.gunType()) || catalog.hasScopeSlot(gun.gunType())
                 || catalog.hasMagazineSlot(gun.gunType()));
+    }
+
+    public static String stockHint(GunType gun) {
+        return "인벤토리에서 " + RifleStock.supportedPart(gun).itemName + "을 클릭하세요";
     }
 
     public UUID token() {

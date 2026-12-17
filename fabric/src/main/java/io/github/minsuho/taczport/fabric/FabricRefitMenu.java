@@ -60,19 +60,19 @@ public final class FabricRefitMenu extends HopperMenu {
         var held = player.getMainHandItem();
         var state = GlockSingleplayerItems.stockState(held, gun.gunType());
         boolean m4a1 = gun.gunType() == GunType.M4A1;
-        var stock = state != null && state.itemName != null
+        var stock = catalog.hasStockSlot(gun.gunType()) && state != null && state.itemName != null
                 ? GlockSingleplayerItems.installedStock(player, held, gun.gunType(), state) : ItemStack.EMPTY;
         if (!stock.isEmpty()) {
             addHint(stock, "클릭하여 개머리판 해제");
-        } else if (state == RifleStock.OEM) {
+        } else if (catalog.hasStockSlot(gun.gunType()) && state == RifleStock.OEM) {
             stock = tile(Items.STAINED_GLASS_PANE.gray(), Component.literal("가상 OEM 개머리판"));
-            addHint(stock, "클릭하여 비우기");
+            addHint(stock, m4a1 ? "클릭하여 비우기" : RefitSession.stockHint(gun.gunType()));
         } else {
             stock = tile(Items.STAINED_GLASS_PANE.lightGray(), Component.literal(
-                    gun.gunType().external() ? "지원하는 개머리판 없음" : state == RifleStock.EMPTY ? "개머리판 슬롯" : RifleStock.INVALID));
+                    !catalog.hasStockSlot(gun.gunType()) ? "지원하는 개머리판 없음" : state == RifleStock.EMPTY ? "개머리판 슬롯" : RifleStock.INVALID));
             if (state == RifleStock.EMPTY) {
                 addHint(stock, m4a1 ? "클릭하여 가상 OEM 장착 · 인벤토리의 개머리판도 장착 가능"
-                        : RefitSession.HK_STOCK_HINT);
+                        : RefitSession.stockHint(gun.gunType()));
             }
         }
         getSlot(RefitSession.STOCK_SLOT).set(stock);
@@ -164,7 +164,7 @@ public final class FabricRefitMenu extends HopperMenu {
             completeExchange(player);
             return;
         }
-        if (slot == RefitSession.STOCK_SLOT && packGun) {
+        if (slot == RefitSession.STOCK_SLOT && !catalog.hasStockSlot(gun.gunType())) {
             return;
         }
         if (slot == RefitSession.STOCK_SLOT || ((gun.optic() || scope != null) && slot == RefitSession.OPTIC_SLOT)) {
@@ -186,8 +186,9 @@ public final class FabricRefitMenu extends HopperMenu {
             }
             int sourceSlot = source.getContainerSlot();
             boolean exchanged = packGun ? GlockSingleplayerItems.installPackScope(player, gun.gunType(), catalog, sourceSlot)
-                    : (gun.gunType() == GunType.M4A1 && GlockSingleplayerItems.installOptic(player, gun, sourceSlot))
-                    || GlockSingleplayerItems.installStock(player, gun.gunType(), stock, sourceSlot);
+                    : (gun.gunType() == GunType.M4A1 && GlockSingleplayerItems.installOptic(player, gun, sourceSlot));
+            exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
+                    && GlockSingleplayerItems.installStock(player, gun.gunType(), stock, sourceSlot));
             if (!exchanged) {
                 return;
             }

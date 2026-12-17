@@ -1794,6 +1794,12 @@ class GunPackCatalogTest {
                 {"data":"tacz:test_stock","type":"stock"}
                 """);
         put("sample", "data/tacz/data/attachments/test_stock.json", "{}");
+        put("sample", "data/tacz/recipes/attachments/stock_militech_b5.json", """
+                {"type":"tacz:gun_smith_table_crafting",
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":16},
+                              {"item":{"tag":"forge:leather"},"count":5}],
+                 "result":{"type":"attachment","id":"tacz:stock_militech_b5"}}
+                """);
         put("sample", "data/tacz/recipes/gun/mk18.json", """
                 {"type":"tacz:gun_smith_table_crafting",
                  "materials":[{"item":{"tag":"forge:ingots/iron"},"count":48},
@@ -1814,9 +1820,24 @@ class GunPackCatalogTest {
         assertEquals(GunType.MK18_STOCK_ID, recipe.defaultStock());
         assertNull(recipe.defaultScope());
 
+        assertTrue(catalog.hasStockSlot(gun));
+        assertTrue(RefitSession.supports(gun.craftItem(), catalog));
+        assertEquals(RifleStock.MILITECH_B5, RifleStock.readState(gun, recipe.defaultStock(), false));
+        assertEquals(RifleStock.OEM, RifleStock.readState(gun, null, false));
+        assertNull(RifleStock.readState(gun, null, true));
+        assertNull(RifleStock.readState(GunType.HK416D, recipe.defaultStock(), false));
+        var part = catalog.recipe(WorkbenchCrafting.MILITECH_B5);
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.IRON, 16),
+                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.LEATHER, 5)), part.materials());
+        assertEquals(1, part.resultCount());
+        assertEquals(1, part.resultStackLimit());
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.MILITECH_B5));
+
         put("sample", stockTag, "[\"tacz:stock_m4ss\"]");
         var changed = GunPackCatalog.load(packs, ignored -> {});
         assertNotNull(changed.externalGun(GunType.MK18_ID));
+        assertFalse(changed.hasStockSlot(changed.externalGun(GunType.MK18_ID)));
+        assertFalse(changed.hasPackRecipe(WorkbenchCrafting.MILITECH_B5));
         assertTrue(changed.externalRecipes().stream().noneMatch(product -> GunType.MK18_ID.equals(product.id())));
     }
 

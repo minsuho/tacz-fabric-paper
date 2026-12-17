@@ -64,19 +64,19 @@ final class PaperRefit implements Listener {
         var held = player.getInventory().getItemInMainHand();
         var state = items.stockState(held, gun.gunType());
         boolean m4a1 = gun.gunType() == GunType.M4A1;
-        ItemStack stock = state != null && state.itemName != null
+        ItemStack stock = catalog.hasStockSlot(gun.gunType()) && state != null && state.itemName != null
                 ? items.installedStock(held, gun.gunType(), state) : null;
         if (stock != null) {
             addHint(stock, "클릭하여 개머리판 해제");
-        } else if (state == RifleStock.OEM) {
+        } else if (catalog.hasStockSlot(gun.gunType()) && state == RifleStock.OEM) {
             stock = tile(Material.GRAY_STAINED_GLASS_PANE, Component.text("가상 OEM 개머리판"));
-            addHint(stock, "클릭하여 비우기");
+            addHint(stock, m4a1 ? "클릭하여 비우기" : RefitSession.stockHint(gun.gunType()));
         } else {
             stock = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE, Component.text(
-                    gun.gunType().external() ? "지원하는 개머리판 없음" : state == RifleStock.EMPTY ? "개머리판 슬롯" : RifleStock.INVALID));
+                    !catalog.hasStockSlot(gun.gunType()) ? "지원하는 개머리판 없음" : state == RifleStock.EMPTY ? "개머리판 슬롯" : RifleStock.INVALID));
             if (state == RifleStock.EMPTY) {
                 addHint(stock, m4a1 ? "클릭하여 가상 OEM 장착 · 인벤토리의 개머리판도 장착 가능"
-                        : RefitSession.HK_STOCK_HINT);
+                        : RefitSession.stockHint(gun.gunType()));
             }
         }
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
@@ -166,7 +166,7 @@ final class PaperRefit implements Listener {
             return;
         }
         boolean packGun = gun.gunType().external();
-        if (clicked == RefitSession.STOCK_SLOT && packGun) {
+        if (clicked == RefitSession.STOCK_SLOT && !catalog.hasStockSlot(gun.gunType())) {
             return;
         }
         if (clicked == RefitSession.STOCK_SLOT || ((gun.optic() || scope != null) && clicked == RefitSession.OPTIC_SLOT)) {
@@ -186,8 +186,9 @@ final class PaperRefit implements Listener {
                 return;
             }
             boolean exchanged = packGun ? items.installPackScope(inventory, gun.gunType(), catalog, slot)
-                    : (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot))
-                    || items.installStock(inventory, gun.gunType(), stock, slot);
+                    : (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
+            exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
+                    && items.installStock(inventory, gun.gunType(), stock, slot));
             if (!exchanged) {
                 return;
             }

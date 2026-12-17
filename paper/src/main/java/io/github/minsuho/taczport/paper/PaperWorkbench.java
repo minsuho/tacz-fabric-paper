@@ -330,7 +330,8 @@ final class PaperWorkbench implements Listener {
             menu.inventory.setItem(slot++, null);
         }
         // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
-        Material preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK ? Material.NETHER_BRICK : menu.output.getType();
+        Material preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK || product.builtIn() == WorkbenchCrafting.MILITECH_B5
+                ? Material.NETHER_BRICK : menu.output.getType();
         ItemStack result = item(preview, definition.previewCount(), Component.text(product.previewName()));
         var meta = result.getItemMeta();
         if (product.gun() != null) {
@@ -396,6 +397,7 @@ final class PaperWorkbench implements Listener {
             case KAR98_SCOPE -> GlockItems.scopeItem(GunPackCatalog.KAR98_SCOPE_ID);
             case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
+            case MILITECH_B5 -> guns.stockItem(RifleStock.MILITECH_B5);
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
                     LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3 -> guns.magazineItem(product.builtIn().magazinePart());
             default -> throw new IllegalArgumentException("Missing workbench result");
