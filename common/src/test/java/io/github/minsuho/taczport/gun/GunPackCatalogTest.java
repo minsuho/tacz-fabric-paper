@@ -484,23 +484,36 @@ class GunPackCatalogTest {
     }
 
     @Test
-    void ak47AndG36kUseTheirOwnBaseMagazineProfiles() throws IOException {
+    void ak47AndG36kUseTheirOwnBaseAndExtendedMagazineProfiles() throws IOException {
         put("sample", "data/tacz/index/ammo/762x39.json", "{\"stack_size\":60}");
         put("sample", "data/tacz/index/ammo/556x45.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json",
+                "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
+        for (var part : ExtendedMagazine.Part.values()) {
+            String name = part.id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"data\":\"tacz:" + name + "\",\"type\":\"extended_mag\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
         var ids = List.of("ak47", "g36k", "unverified");
         for (var id : ids) {
             boolean ak47 = !id.equals("g36k");
             put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + id + ".json",
+                    "[\"#tacz:extended_mag\"]");
             put("sample", "data/tacz/data/guns/" + id + ".json", """
                     {"ammo":"tacz:%s","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
                      "rpm":%d,"draw_time":%s,"script":"tacz:xmag_reload_logic","reload":{"type":"magazine","infinite":false},
-                     "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[40,50,60],
+                     "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":%s,
                      "script_param":{"empty_feed":%s,"empty_cooldown":%s,"reload_feed":%s,"reload_cooldown":%s,
                         "empty_xmag_1_feed":2.5,"empty_xmag_1_cooldown":2.85,"reload_xmag_1_feed":1.54,"reload_xmag_1_cooldown":2.29,
                         "empty_xmag_2_feed":2.5,"empty_xmag_2_cooldown":2.85,"reload_xmag_2_feed":1.54,"reload_xmag_2_cooldown":2.29,
-                        "empty_xmag_3_feed":2.5,"empty_xmag_3_cooldown":2.85,"reload_xmag_3_feed":1.54,"reload_xmag_3_cooldown":2.29}}
+                        "empty_xmag_3_feed":%s,"empty_xmag_3_cooldown":%s,"reload_xmag_3_feed":%s,"reload_xmag_3_cooldown":%s}}
                     """.formatted(ak47 ? "762x39" : "556x45", ak47 ? 600 : 780, ak47 ? "0.35" : "0.6",
-                    ak47 ? "2.25" : "2.4", ak47 ? "2.6" : "2.97", ak47 ? "1.55" : "1.8", ak47 ? "2.0" : "2.33"));
+                    ak47 ? "[34,37,40]" : "[50,75,100]", ak47 ? "2.25" : "2.4", ak47 ? "2.6" : "2.97", ak47 ? "1.55" : "1.8", ak47 ? "2.0" : "2.33",
+                    ak47 ? "2.5" : "3.45", ak47 ? "2.85" : "4.0",
+                    ak47 ? "1.54" : "2.7", ak47 ? "2.29" : "3.35"));
             put("sample", "data/tacz/recipes/gun/" + id + ".json", """
                     {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
                      "result":{"type":"gun","id":"tacz:%s"}}
@@ -521,9 +534,18 @@ class GunPackCatalogTest {
             assertEquals(FireMode.AUTO, item.fireMode());
             assertEquals(FireMode.SEMI, item.selectFireMode().fireMode());
             assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
-            assertFalse(catalog.hasMagazineSlot(gun));
-            assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_1));
+            assertTrue(catalog.hasMagazineSlot(gun));
+            var capacities = gun == ak47 ? List.of(34, 37, 40) : List.of(50, 75, 100);
+            for (var part : ExtendedMagazine.Part.values()) {
+                assertEquals(capacities.get(part.level - 1), catalog.extendedMagazine(gun, part).capacity());
+            }
         }
+        assertEquals(new ExtendedMagazine.Timing(54, 67, 69, 80),
+                catalog.extendedMagazine(g36k, ExtendedMagazine.Part.LEVEL_3).timing());
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/g36k.json", "[]");
+        var noTag = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(noTag.hasMagazineSlot(noTag.externalGun(GunType.G36K_ID)));
+        assertTrue(noTag.hasMagazineSlot(noTag.externalGun(GunType.AK47_ID)));
     }
 
     @Test

@@ -385,7 +385,8 @@ public final class GunPackCatalog {
             });
             var magazines = new HashMap<String, Map<ExtendedMagazine.Part, ExtendedMagazine>>();
             var magazineParts = EnumSet.noneOf(ExtendedMagazine.Part.class);
-            for (var id : List.of(ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID)) {
+            for (var id : List.of(ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID,
+                    GunType.AK47_ID, GunType.G36K_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -657,7 +658,7 @@ public final class GunPackCatalog {
                     var levels = definition.get("extended_mag_ammo_amount");
                     require(levels instanceof JsonArray values && values.size() >= part.level, "missing capacity level");
                     int capacity = exactInteger(levels.getAsJsonArray().get(part.level - 1),
-                            gun.capacity + 1, GunType.MAX_PACK_CAPACITY);
+                            gun.capacity + 1, ExtendedMagazine.maxCapacity(gun.packId));
                     profiles.put(part, new ExtendedMagazine(gun.packId, part, capacity,
                             magazineTiming(definition, "_xmag_" + part.level)));
                 } catch (IllegalArgumentException | IllegalStateException failure) {

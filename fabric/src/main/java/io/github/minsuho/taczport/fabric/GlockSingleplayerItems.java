@@ -349,10 +349,21 @@ final class GlockSingleplayerItems {
             }
             if (returned.overflow() > 0) {
                 var level = player.level();
-                var drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), ammo.copyWithCount(returned.overflow()));
-                drop.setDefaultPickUpDelay();
-                if (!level.addFreshEntity(drop) || !ItemStack.listMatches(before, inventory.getNonEquipmentItems())) {
-                    drop.discard();
+                var drops = new ArrayList<ItemEntity>();
+                for (int remaining = returned.overflow(); remaining > 0;) {
+                    int count = Math.min(remaining, ammo.getMaxStackSize());
+                    var drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), ammo.copyWithCount(count));
+                    drop.setDefaultPickUpDelay();
+                    if (!level.addFreshEntity(drop)) {
+                        drop.discard();
+                        drops.forEach(ItemEntity::discard);
+                        return RefitSession.MAGAZINE_OVERFLOW_FAILED;
+                    }
+                    drops.add(drop);
+                    remaining -= count;
+                }
+                if (!ItemStack.listMatches(before, inventory.getNonEquipmentItems())) {
+                    drops.forEach(ItemEntity::discard);
                     return RefitSession.MAGAZINE_OVERFLOW_FAILED;
                 }
             }

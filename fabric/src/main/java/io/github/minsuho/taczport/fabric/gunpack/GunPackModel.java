@@ -65,7 +65,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (width < 1 || width > 4096 || height < 1 || height > 4096) {
             throw new IllegalArgumentException("Unsupported gun texture dimensions");
         }
-        boolean magazineRig = ExtendedMagazine.usesCapacityMarker(packId);
+        boolean magazineRig = ExtendedMagazine.GUN_ID.equals(packId)
+                || GunType.AK12_ID.equals(packId) || GunType.AK74M_ID.equals(packId);
         List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of(),
                 magazineRig ? Set.of("bullet_in_barrel") : HIDDEN);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)

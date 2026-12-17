@@ -13,6 +13,7 @@ import io.github.minsuho.taczport.gun.RefitSession;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -327,10 +328,21 @@ final class GlockItems {
                 }
             }
             if (returned.overflow() > 0) {
-                var drop = player.getWorld().dropItem(player.getLocation(), ammo.asQuantity(returned.overflow()),
-                        entity -> entity.setPickupDelay(20));
-                if (!drop.isValid() || !java.util.Arrays.equals(before, inventory.getStorageContents())) {
-                    drop.remove();
+                var drops = new ArrayList<Item>();
+                for (int remaining = returned.overflow(); remaining > 0;) {
+                    int count = Math.min(remaining, ammo.getMaxStackSize());
+                    var drop = player.getWorld().dropItem(player.getLocation(), ammo.asQuantity(count),
+                            entity -> entity.setPickupDelay(20));
+                    drops.add(drop);
+                    if (!drop.isValid()) {
+                        drops.forEach(Item::remove);
+                        return RefitSession.MAGAZINE_OVERFLOW_FAILED;
+                    }
+                    remaining -= count;
+                }
+                if (drops.stream().anyMatch(drop -> !drop.isValid())
+                        || !java.util.Arrays.equals(before, inventory.getStorageContents())) {
+                    drops.forEach(Item::remove);
                     return RefitSession.MAGAZINE_OVERFLOW_FAILED;
                 }
             }

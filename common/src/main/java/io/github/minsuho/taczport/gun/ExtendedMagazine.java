@@ -42,7 +42,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     static int baseCapacity(String id) {
         return switch (id) {
             case GUN_ID -> BASE_CAPACITY;
-            case GunType.AK12_ID, GunType.AK74M_ID -> 30;
+            case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID -> 30;
             case null, default -> 0;
         };
     }
@@ -51,9 +51,13 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return baseCapacity(id) > 0;
     }
 
+    public static int maxCapacity(String gunId) {
+        return GunType.G36K_ID.equals(gunId) ? 100 : GunType.MAX_PACK_CAPACITY;
+    }
+
     public boolean supports(GunType gun) {
         return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId)
-                && capacity > gun.capacity && capacity <= GunType.MAX_PACK_CAPACITY;
+                && capacity > gun.capacity && capacity <= maxCapacity(gunId);
     }
 
     public record ReturnPlan(int[] put, int overflow) {

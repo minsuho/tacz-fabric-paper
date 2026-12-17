@@ -1,6 +1,11 @@
 package io.github.minsuho.taczport.gun;
 
+import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
+import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import io.github.minsuho.taczport.protocol.PackGunState;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,6 +39,28 @@ class ExtendedMagazineTest {
         var almostFull = ExtendedMagazine.returnRounds(12, 48, new int[]{-1, 46, 48});
         assertArrayEquals(new int[]{0, 2, 0}, almostFull.put());
         assertEquals(10, almostFull.overflow());
+    }
+
+    @Test
+    void g36kStageThreeKeepsThreeDigitGameStateAndStackBoundaries() {
+        var gun = GunType.external(GunType.G36K_ID, AmmoType.NATO_556, 30, 780);
+        var part = new ExtendedMagazine(gun.packId, ExtendedMagazine.Part.LEVEL_3, 100,
+                new ExtendedMagazine.Timing(54, 67, 69, 80));
+        var full = gun.craftItem().exchangeMagazine(part).load(100).load(1);
+        assertEquals(100, full.magazine());
+        assertEquals(101, full.total());
+        assertTrue(full.exchangeMagazine(null).chambered());
+        var session = UUID.randomUUID();
+        var snapshot = new Snapshot(session, 1, 1, 100, 101, true, false, false, Effect.FED);
+        var packet = new PackGunState(gun.packId, snapshot);
+        assertEquals(packet, PackGunState.decode(packet.encode()));
+        assertNull(PackGunState.decode(new PackGunState(GunType.AK47_ID, snapshot).encode()));
+        var excess = new Snapshot(session, 1, 1, 101, 0, true, false, false, Effect.NONE);
+        assertNull(PackGunState.decode(new PackGunState(gun.packId, excess).encode()));
+        var returned = ExtendedMagazine.returnRounds(full.magazine(), 60, new int[]{-1, 59, 0, 0});
+        assertArrayEquals(new int[]{0, 1, 60, 39}, returned.put());
+        assertEquals(0, returned.overflow());
+        assertEquals(100, ExtendedMagazine.returnRounds(full.magazine(), 60, new int[]{-1, 60}).overflow());
     }
 
     @Test

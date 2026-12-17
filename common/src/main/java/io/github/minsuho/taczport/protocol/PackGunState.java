@@ -1,7 +1,7 @@
 package io.github.minsuho.taczport.protocol;
 
 import io.github.minsuho.taczport.gun.GunPackCatalog;
-import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -24,8 +24,11 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
         if (bytes.length <= GlockProtocol.STATE_BYTES || bytes.length > MAX_BYTES) {
             return null;
         }
-        var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), GunType.MAX_PACK_CAPACITY);
         String id = new String(bytes, GlockProtocol.STATE_BYTES, bytes.length - GlockProtocol.STATE_BYTES, StandardCharsets.US_ASCII);
-        return snapshot != null && snapshot.equipped() && GunPackCatalog.validId(id) ? new PackGunState(id, snapshot) : null;
+        if (!GunPackCatalog.validId(id)) {
+            return null;
+        }
+        var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), ExtendedMagazine.maxCapacity(id));
+        return snapshot != null && snapshot.equipped() ? new PackGunState(id, snapshot) : null;
     }
 }

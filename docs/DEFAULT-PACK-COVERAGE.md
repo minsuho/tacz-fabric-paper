@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the AK-47 and G36K base-magazine pass following public main `b28d3a1` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the AK-47 and G36K extended-magazine pass following public main `b273b628` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 27 guns and 25 ammo types, including `tacz:ak47` and `tacz:g36k`.
 
@@ -93,6 +93,21 @@ Both fixed definitions use AUTO → SEMI and a 30-round base magazine. The table
 
 An older Fabric client retained ordinary shot approval with the new Paper server. The new mode label was unavailable in that client. A current Fabric client without local art kept the game state. Removing the Paper server pack disabled the two guns and preserved their full item data and reserves. Reinstalling the server pack restored use of both existing items.
 
+### AK-47 and G36K extended magazines at levels 1–3
+
+The official `extended_mag` slot and `#tacz:extended_mag` allow the same three parts on both guns. The existing workbench recipes produce one part each. Their materials are 16 iron and four gold ingots, 20 iron and eight gold ingots with eight lapis lazuli, and 32 iron and 12 gold ingots with three diamonds.
+
+| Gun | Level 1–3 capacity | Empty feed and ready ticks | Tactical feed and ready ticks |
+|---|---|---|---|
+| AK-47 | 34/37/40 | 50 / 57 at each level | 31 / 46 at each level |
+| G36K | 50/75/100 | 54 / 64, 59 / 70, 69 / 80 | 41 / 50, 45 / 56, 54 / 67 |
+
+The full gun ID selects the official timing for each part. On survival exchange or removal, the full magazine count is returned and the chamber is preserved. The 5.56 game item retains its stack limit of 60 in the inventory and in world returns. The G36K owner state and HUD can carry a 100-round magazine on the existing wire format. This pass covers crafting, exchange, reload, persistence and HUD. Dedicated models and reload animations remain open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer verified crafting all three parts, 1→2→3→1 exchanges, both reload types, cancellation before and after feed, and save/restore. Duplicate, incompatible, low-stock and full-inventory requests preserved inventory where applicable. The G36K empty reload drew 100 from multiple 5.56 stacks. A 3→1 exchange returned all 100 to inventory, or dropped stacks of 60 and 40 when full. The 100-round magazine and the chambered round persisted on reconnect. Current clients retained server approval without local art. An older client preserved the item data but could neither display nor operate the G36K at 100 rounds. The same Java 21 JAR completed 12 Paper 1.21.4 PDC round trips across both guns, all three levels and both modes.
+
+Removing the Paper server pack disabled use while preserving both items and their ammo. With the same pack restored, the G36K resumed normal approval at a magazine count of 100.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
@@ -106,7 +121,7 @@ An older Fabric client retained ordinary shot approval with the new Paper server
 | `tacz:aa12` | Definition read | `tacz:gun/aa12` | Open bolt · Modes needed for new item: semi / auto |
 | `tacz:ai_awp` | Definition read | `tacz:gun/ai_awp` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · other script behavior remains open |
-| `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · 30-round base magazine · Extended magazines and OEM display remain open |
+| `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · Base 30, extended 34/37/40 · Dedicated 3D, reload motion and OEM display remain open |
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
 | `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
@@ -117,7 +132,7 @@ An older Fabric client retained ordinary shot approval with the new Paper server
 | `tacz:deagle_golden` | Workbench entry | `tacz:gun/deagle_golden` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
 | `tacz:fn_fal` | Definition read | `tacz:gun/fn_fal` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · 30-round base magazine · Extended magazines and special attachments remain open |
+| `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Dedicated 3D, reload motion and special attachments remain open |
 | `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hcar` | Definition read | `tacz:gun/hcar` | Modes needed for new item: auto / burst · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
