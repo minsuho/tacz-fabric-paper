@@ -412,7 +412,7 @@ public final class GunPackCatalog {
                     GunType.SCAR_H_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID, GunType.MP7A1_ID,
                     GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID, GunType.QR_24_ID, GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID,
-                    GunType.AI_AWP_ID, GunType.M700_ID)) {
+                    GunType.AI_AWP_ID, GunType.M700_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -515,8 +515,8 @@ public final class GunPackCatalog {
         private ExtendedMagazine.Timing externalBaseTiming(String id) {
             try {
                 return switch (id) {
-                    case ExtendedMagazine.GUN_ID, "tacz:deagle_golden" -> magazineTiming(id, gunData(id), 0);
-                    case "tacz:p320" -> selectorReloadTiming(gunData(id));
+                    case ExtendedMagazine.GUN_ID, GunType.GOLDEN_DEAGLE_ID -> magazineTiming(id, gunData(id), 0);
+                    case GunType.P320_ID -> selectorReloadTiming(gunData(id));
                     default -> null;
                 };
             } catch (IllegalArgumentException | IllegalStateException failure) {
@@ -754,7 +754,7 @@ public final class GunPackCatalog {
                         case GunType.AI_AWP_ID, GunType.M700_ID -> new ExtendedMagazine.Timing(gun.tacticalFeed,
                                 gun.tacticalReady, gun.emptyFeed, gun.emptyReady);
                         case GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.CZ75_ID,
-                                GunType.QR_24_ID -> selectorReloadTiming(definition);
+                                GunType.QR_24_ID, GunType.P320_ID -> selectorReloadTiming(definition);
                         default -> magazineTiming(gun.packId, definition, part.level);
                     };
                     profiles.put(part, new ExtendedMagazine(gun.packId, part, capacity, timing));

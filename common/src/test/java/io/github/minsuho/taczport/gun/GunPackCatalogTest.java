@@ -323,18 +323,23 @@ class GunPackCatalogTest {
     }
 
     @Test
-    void goldenDeagleAndP320UseOfficialBaseReloadWithoutChangingSavedRules() throws IOException {
+    void goldenDeagleAndP320UseOfficialReloadsAndOnlyTheirLightMagazines() throws IOException {
         put("sample", "data/tacz/index/ammo/357mag.json", "{\"stack_size\":48}");
         put("sample", "data/tacz/index/ammo/45acp.json", "{\"stack_size\":60}");
         put("sample", "data/tacz/index/guns/deagle_golden.json", "{\"data\":\"tacz:deagle_golden_data\"}");
         put("sample", "data/tacz/index/guns/p320.json", "{\"data\":\"tacz:p320_data\"}");
         put("sample", "data/tacz/data/guns/deagle_golden_data.json", """
-                {"ammo":"tacz:357mag","ammo_amount":9,"bolt":"closed_bolt","fire_mode":["semi"],"rpm":350,
+                {"ammo":"tacz:357mag","ammo_amount":9,"extended_mag_ammo_amount":[12,15,17],
+                 "bolt":"closed_bolt","fire_mode":["semi"],"rpm":350,"allow_attachment_types":["extended_mag"],
                  "reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic",
-                 "script_param":{"reload_feed":1.2,"reload_cooldown":1.64,"empty_feed":1.67,"empty_cooldown":2}}
+                 "script_param":{"reload_feed":1.2,"reload_cooldown":1.64,"empty_feed":1.67,"empty_cooldown":2,
+                   "reload_xmag_1_feed":1.53,"reload_xmag_1_cooldown":1.93,"empty_xmag_1_feed":1.93,"empty_xmag_1_cooldown":2.33,
+                   "reload_xmag_2_feed":1.53,"reload_xmag_2_cooldown":1.93,"empty_xmag_2_feed":1.93,"empty_xmag_2_cooldown":2.33,
+                   "reload_xmag_3_feed":1.53,"reload_xmag_3_cooldown":1.93,"empty_xmag_3_feed":1.93,"empty_xmag_3_cooldown":2.33}}
                 """);
         put("sample", "data/tacz/data/guns/p320_data.json", """
-                {"ammo":"tacz:45acp","ammo_amount":12,"bolt":"closed_bolt","fire_mode":["semi"],"rpm":450,
+                {"ammo":"tacz:45acp","ammo_amount":12,"extended_mag_ammo_amount":[14,16,18],
+                 "bolt":"closed_bolt","fire_mode":["semi"],"rpm":450,"allow_attachment_types":["extended_mag"],
                  "reload":{"type":"magazine","feed":{"empty":1.96,"tactical":1.16},
                            "cooldown":{"empty":2.48,"tactical":1.98}}}
                 """);
@@ -349,6 +354,46 @@ class GunPackCatalogTest {
                 new int[]{p320.tacticalFeed, p320.tacticalReady, p320.emptyFeed, p320.emptyReady});
         assertEquals(List.of(FireMode.SEMI), golden.modes);
         assertEquals(List.of(FireMode.SEMI), p320.modes);
+        assertFalse(catalog.hasMagazineSlot(golden));
+        assertFalse(catalog.hasMagazineSlot(p320));
+
+        for (var part : ExtendedMagazine.Part.values()) {
+            String name = part.id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"extended_mag\",\"data\":\"" + part.id + "\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
+        put("sample", "data/tacz/tacz_tags/attachments/light_extended_mag.json",
+                "[\"tacz:light_extended_mag_1\",\"tacz:light_extended_mag_2\",\"tacz:light_extended_mag_3\"]");
+        for (String name : List.of("deagle_golden", "p320")) {
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + name + ".json",
+                    "[\"#tacz:light_extended_mag\",\"tacz:extended_mag_1\",\"tacz:sniper_extended_mag_1\"]");
+        }
+        var upgraded = GunPackCatalog.load(packs, message -> fail(message));
+        for (var oldGun : List.of(golden, p320)) {
+            var gun = upgraded.resolveGun(oldGun.packId, oldGun.packRules);
+            assertNotNull(gun);
+            assertTrue(upgraded.hasMagazineSlot(gun));
+            var capacities = oldGun == golden ? List.of(12, 15, 17) : List.of(14, 16, 18);
+            var timing = oldGun == golden ? new ExtendedMagazine.Timing(31, 39, 39, 47)
+                    : new ExtendedMagazine.Timing(24, 40, 40, 50);
+            var oldState = oldGun.craftItem().load(oldGun.capacity);
+            for (var part : ExtendedMagazine.Part.values()) {
+                var profile = upgraded.extendedMagazine(gun, part);
+                if (part.name().startsWith("LIGHT_")) {
+                    assertEquals(new ExtendedMagazine(gun.packId, part, capacities.get(part.level - 1), timing), profile);
+                    var exchanged = oldState.exchangeMagazine(profile);
+                    assertEquals(oldState.id(), exchanged.id());
+                    assertEquals(oldState.fireMode(), exchanged.fireMode());
+                    assertTrue(exchanged.chambered());
+                    assertEquals(0, exchanged.magazine());
+                } else {
+                    assertNull(profile);
+                }
+            }
+        }
+        assertFalse(upgraded.hasMagazineSlot(GunType.DEAGLE));
     }
 
     @Test

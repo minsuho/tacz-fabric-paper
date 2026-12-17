@@ -32,6 +32,8 @@ public final class GunType {
     public static final String M16A1_ID = "tacz:m16a1";
     public static final String M16A4_ID = "tacz:m16a4";
     public static final String CZ75_ID = "tacz:cz75";
+    public static final String GOLDEN_DEAGLE_ID = "tacz:deagle_golden";
+    public static final String P320_ID = "tacz:p320";
     public static final String QR_24_ID = "tacz:qr_24";
     public static final String HCAR_ID = "tacz:hcar";
     public static final String SPR15HB_ID = "tacz:spr15hb";

@@ -564,7 +564,24 @@ The Golden Desert Eagle uses the base stage of `xmag_reload_logic` and the P320 
 
 A non-operator in Paper 26.4 survival and a player in Fabric 26.4 singleplayer survival crafted both items and their ammunition using the official recipes. The checks covered material consumption, insufficient materials and inventory space, replayed requests, workbench previews, inventory and first-person aiming. The corrected JAR verified both reload types and one approved shot per tap or held press. Cancellation before and after feed and slot changes were checked against loaded ammunition and reserves.
 
-The same crafted items restored at 9+1 and 12+1 with their IDs and reserves on reconnect or world re-entry. Rhino 357 used the same crafted .357 supply as the Golden Desert Eagle, M1911 used the P320’s .45 ACP supply, and the ordinary Desert Eagle fed from its separate .50 AE stack. The current client kept basic display and reloads without its local pack. Removing the server rules pack blocked both items without changing storage, and reinstalling the pack restored use. The `79ebb86` Fabric client also fired and reloaded both items on the corrected Paper server. The same Java 21 JAR passed four weapon and four ammo PDC round trips on Paper 1.21.4. Input and captures came from the guarded game-internal test path. Physical input and upstream Forge gameplay were unmeasured. Extended magazines and other refits remain open.
+The same crafted items restored at 9+1 and 12+1 with their IDs and reserves on reconnect or world re-entry. Rhino 357 used the same crafted .357 supply as the Golden Desert Eagle, M1911 used the P320’s .45 ACP supply, and the ordinary Desert Eagle fed from its separate .50 AE stack. The current client kept basic display and reloads without its local pack. Removing the server rules pack blocked both items without changing storage, and reinstalling the pack restored use. The `79ebb86` Fabric client also fired and reloaded both items on the corrected Paper server. The same Java 21 JAR passed four weapon and four ammo PDC round trips on Paper 1.21.4. Input and captures came from the guarded game-internal test path. Physical input and upstream Forge gameplay were unmeasured. Stage-specific first-person rendering and other refits remain open.
+
+### Golden Desert Eagle and P320 light extended magazines
+
+Both guns accept the three official `tacz:light_extended_mag_1/2/3` parts through `#tacz:light_extended_mag`. The existing recipes yield one part. Stage 1 requires eight iron ingots, stage 2 requires twelve iron ingots and eight lapis lazuli, and stage 3 requires sixteen iron ingots, eight lapis lazuli and four quartz. The magazine limit excludes the chamber.
+
+| Gun ID | Base / stages 1?3 | Empty feed/finish, stages 1?3 | Tactical feed/finish, stages 1?3 |
+| --- | --- | --- | --- |
+| `tacz:deagle_golden` | 9 / 12 · 15 · 17 | 39/47 ticks | 31/39 ticks |
+| `tacz:p320` | 12 / 14 · 16 · 18 | 40/50 ticks | 24/40 ticks |
+
+Each Golden Desert Eagle extension stage specifies the same values in `xmag_reload_logic`. The P320 keeps its standard reload values across all stages. Both use the existing light-part transactions and save the returned component?s own metadata. This step covers crafting, refit, server reload state, HUD and persistence. Stage-specific first-person meshes and clips remain open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted the three parts and verified stages 1 → 2 → 3 → 1, removal, ammo return, and preservation of the chamber and the other ammo types. Both environments completed 24 extended reload combinations and eight base controls in total. Cancellation and slot changes before and after feed, clean reconnects and disconnects immediately after feed preserved the same gun IDs and tagged parts, with 17+1 and 18+1 restored at stage 3. The same Java 21 Paper JAR passed all six new item and ammo PDC combinations on Paper 1.21.4. The counts of listed guns and guns verified in both environments are unchanged.
+
+Without the client display pack, the basic display, loaded state and transactions remained available. Without the server rules pack, the game refused new actions and kept the stored quantities and parts. Reinstalling the server pack restored both items. The ordinary Desert Eagle still required its separate .50 AE, while Rhino 357 and M1911 used the shared .357 Magnum and .45 ACP inventory respectively. MP7A1 light-magazine reloads also passed.
+
+The older `79ebb86` Fabric client also passed an approved single shot and tactical reload at stage 3 for each gun on the updated Paper server. The guarded internal game path supplied the inputs and captured the frames. Physical input and upstream Forge gameplay were not measured.
 
 ## Remaining blockers
 
@@ -587,7 +604,7 @@ The same crafted items restored at 9+1 and 12+1 with their IDs and reserves on r
 | `tacz:db_long` | Definition read | `tacz:gun/db_long` | Open bolt |
 | `tacz:db_short` | Definition read | `tacz:gun/db_short` | Open bolt · Modes needed for new item: burst / semi · Upstream script `tacz:db_short_gun_logic` |
 | `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:deagle_golden` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/deagle_golden` | `tacz:357mag` · Base 9 · SEMI · Base stage of `xmag_reload_logic` |
+| `tacz:deagle_golden` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/deagle_golden` | `tacz:357mag` · Base 9 · SEMI · Light magazines 12/15/17 · `xmag_reload_logic` levels 0–3 · Stage-specific first-person rendering pending |
 | `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
 | `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended 25/30/35 · Local first-person magazine branches and clips |
 | `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
@@ -620,7 +637,7 @@ The same crafted items restored at 9+1 and 12+1 with their IDs and reserves on r
 | `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
 | `tacz:mk18` | Craft, equip, reload, use both modes and restore on both | `tacz:gun/mk18` | `tacz:556x45` · AUTO → SEMI · Base magazine 30 plus separate chamber · `xmag_reload_logic` level 0 · Stores the crafted Militech B5 stock · B5 crafting, fitting, removal and replacement verified · Standard extended limits 40/50/60 · Tier-specific first-person models and shared extended reload clips verified · Other refits remain open |
 | `tacz:mrad` | Definition read | `tacz:gun/mrad` | Manual action |
-| `tacz:p320` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/p320` | `tacz:45acp` · Base 12 · SEMI · Standard magazine reload definition |
+| `tacz:p320` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/p320` | `tacz:45acp` · Base 12 · SEMI · Light magazines 14/16/18 · Standard reload timing across all stages · Stage-specific first-person rendering pending |
 | `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · Local built-in sight verified · No attachment awarded by the recipe |
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
 | `tacz:qbz_191` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/qbz_191` | `tacz:58x42` · 30/40/50/75 · Local stock · Dedicated extended-magazine visuals and ammo removal remain open |
