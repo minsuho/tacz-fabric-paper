@@ -447,6 +447,48 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void mcxAndUrgiUseOnlyTheirOwnBaseMagazineAndAmmunitionProfiles() throws IOException {
+        put("sample", "data/tacz/index/ammo/300blk.json", "{\"stack_size\":50}");
+        for (String name : List.of("mcx_spear_lt", "urgi")) {
+            boolean mcx = name.equals("mcx_spear_lt");
+            put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/data/guns/" + name + ".json", """
+                    {"ammo":"tacz:%s","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],"rpm":%d,
+                     "draw_time":0.4,"reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic",
+                     "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[40,50,60],
+                     "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
+                     "reload_xmag_1_feed":1.8,"reload_xmag_1_cooldown":2.7,"empty_xmag_1_feed":2.2,"empty_xmag_1_cooldown":3.1,
+                     "reload_xmag_2_feed":1.8,"reload_xmag_2_cooldown":2.7,"empty_xmag_2_feed":2.2,"empty_xmag_2_cooldown":3.1,
+                     "reload_xmag_3_feed":1.8,"reload_xmag_3_cooldown":2.7,"empty_xmag_3_feed":2.2,"empty_xmag_3_cooldown":3.1}}
+                    """.formatted(mcx ? "300blk" : "556x45", mcx ? 1000 : 750, mcx ? "1.32" : "1.4",
+                    mcx ? "2.27" : "1.87", mcx ? "1.65" : "1.87", mcx ? "2.55" : "2.2"));
+            put("sample", "data/tacz/recipes/gun/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(mcx ? 48 : 56, name));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var mcx = catalog.externalGun(GunType.MCX_SPEAR_LT_ID);
+        var urgi = catalog.externalGun(GunType.URGI_ID);
+        assertEquals("tacz:300blk", mcx.ammoType.packId);
+        assertEquals(50, mcx.ammoType.stackSize);
+        assertSame(AmmoType.NATO_556, urgi.ammoType);
+        assertEquals(List.of(GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).sorted().toList());
+        assertEquals(List.of(33, 51, 27, 46), List.of(mcx.emptyFeed, mcx.emptyReady, mcx.tacticalFeed, mcx.tacticalReady));
+        assertEquals(List.of(38, 44, 28, 38), List.of(urgi.emptyFeed, urgi.emptyReady, urgi.tacticalFeed, urgi.tacticalReady));
+        for (var gun : List.of(mcx, urgi)) {
+            var crafted = gun.craftItem();
+            assertEquals(30, crafted.capacity());
+            assertFalse(crafted.chambered());
+            assertEquals(FireMode.AUTO, crafted.fireMode());
+            assertEquals(FireMode.SEMI, crafted.selectFireMode().fireMode());
+            assertEquals(crafted, crafted.selectFireMode().selectFireMode());
+            assertFalse(catalog.hasMagazineSlot(gun));
+        }
+    }
+
+    @Test
     void akPairUsesItsOwnMagazineProfilesAndKeepsTheBaseRules() throws IOException {
         var definition = """
                 {"ammo":"tacz:545x39","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],

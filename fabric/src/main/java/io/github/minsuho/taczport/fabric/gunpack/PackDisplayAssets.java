@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedAttachment;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -89,6 +90,14 @@ final class PackDisplayAssets {
         return asset == null ? null : asset.optic;
     }
 
+    static LoadedAttachment muzzle(GunPackModel gun) {
+        if (gun.displayMuzzle() == null) {
+            return null;
+        }
+        var asset = find(new Asset(new Entry(gun.displayMuzzle(), Kind.ATTACHMENT), true, GunType.MCX_SPEAR_LT_ID), gun);
+        return asset == null ? null : asset.attachment;
+    }
+
     private static Loaded find(Asset asset, GunPackModel mount) {
         var slot = LOADED.get(asset);
         if (slot != null) {
@@ -154,7 +163,8 @@ final class PackDisplayAssets {
                     icons++;
                 }
                 var optic = decoded.optic == null ? null : new LoadedOptic(decoded.optic, textureId, texture);
-                LOADED.put(asset, new Slot(index, new Loaded(decoded.model, textureId, texture, optic), frame));
+                var attachment = decoded.attachment == null ? null : new LoadedAttachment(decoded.attachment, textureId, texture);
+                LOADED.put(asset, new Slot(index, new Loaded(decoded.model, textureId, texture, optic, attachment), frame));
                 if (optic != null) {
                     LOGGER.info("Loaded local TaCZ {} on scope_pos; ADS zoom={}, model FOV={}",
                             asset.entry.id, optic.model().zoom(), optic.model().modelFov());
@@ -252,6 +262,7 @@ final class PackDisplayAssets {
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id)
+                            || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;
@@ -294,8 +305,14 @@ final class PackDisplayAssets {
 
     private static Decoded decode(Path root, Asset asset, GunPackModel mount) throws IOException {
         if (asset.mountGunId != null) {
+            if (GunPackModel.MCX_DEFAULT_MUZZLE.equals(asset.entry.id)) {
+                var attachment = AttachmentPackModel.read(root, mount, asset.entry.id, "muzzle",
+                        GunPackModel.branch(mount.bones(), "muzzle_default"));
+                return new Decoded(null, null, attachment,
+                        readImage(attachment.texture(), attachment.width(), attachment.height(), 1024));
+            }
             var optic = OpticPackModel.read(root, mount, asset.entry.id);
-            return new Decoded(null, optic, readImage(optic.texture(), optic.width(), optic.height(), 1024));
+            return new Decoded(null, optic, null, readImage(optic.texture(), optic.width(), optic.height(), 1024));
         }
         String kind = asset.entry.kind.folder;
         var index = GunPackModel.json(GunPackModel.resource(root, "data", asset.entry.id, "index/" + kind, ".json"));
@@ -305,7 +322,7 @@ final class PackDisplayAssets {
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
         int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.Part.fromId(asset.entry.id) != null ? 32 : 64;
-        return new Decoded(model, null, readImage(texture, model == null ? base : model.textureWidth(),
+        return new Decoded(model, null, null, readImage(texture, model == null ? base : model.textureWidth(),
                 model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
     }
 
@@ -319,9 +336,10 @@ final class PackDisplayAssets {
         }
     }
 
-    record Loaded(GunPackModel model, Identifier textureId, TextureResources texture, LoadedOptic optic) {
+    record Loaded(GunPackModel model, Identifier textureId, TextureResources texture, LoadedOptic optic,
+                  LoadedAttachment attachment) {
         Loaded(GunPackModel model, Identifier textureId, TextureResources texture) {
-            this(model, textureId, texture, null);
+            this(model, textureId, texture, null, null);
         }
     }
 
@@ -356,6 +374,6 @@ final class PackDisplayAssets {
     private record Asset(Entry entry, boolean model, String mountGunId) {
     }
 
-    private record Decoded(GunPackModel model, OpticPackModel optic, NativeImage image) {
+    private record Decoded(GunPackModel model, OpticPackModel optic, AttachmentPackModel attachment, NativeImage image) {
     }
 }

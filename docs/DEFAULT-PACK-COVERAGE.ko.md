@@ -2,9 +2,9 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-공개 main `90fb8ab` 이후의 FN FAL·HK G3 1인칭 탄창까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+공개 main `53a590b` 이후의 MCX Spear LT·URGI까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
-공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 `tacz:fn_fal`과 `tacz:hk_g3`를 포함해 총기 29종·탄종 25종이다.
+공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 `tacz:mcx_spear_lt`와 `tacz:urgi`를 포함해 총기 31종·탄종 25종이다.
 
 양 환경에서 제작·장착·장전·저장 복원까지 확인한 공식 총기는 누적 20종이며, 그중 18종은 단발도 확인했다. 누적 15종의 공식 탄종은 제작·저장을 확인했고 그중 14종을 표본 장전에 사용했다. Kar98은 제작한 `tacz:792x57`을 사용했다. M1014와 M870에는 제작한 12g 낱탄과 호환되는 철 함의 12g를 사용했다. P90은 제작대에서 만든 `tacz:57x28`로 장전했다.
 
@@ -170,11 +170,26 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비·�
 
 두 환경에서 확장 잔탄 클립, 모델 파일, 로컬 팩을 각각 빼고 시험했다. 급탄 후 `35+1` / `40+1`이 유지됐고 전체 로컬 팩을 다시 연결하자 장착된 3단계 모델이 돌아왔다. Paper JAR 해시는 Java 21 / Paper 1.21.4에서 PDC 12조합을 통과한 검증품과 일치했다. Forge 실게임과 물리 입력은 이번에 실측하지 않았다.
 
+### MCX Spear LT·URGI 기본 탄창
+
+| 장비 | 제작대 재료 | 탄종 | 빈 장전 급탄 / 완료 | 잔탄 장전 급탄 / 완료 |
+|---|---|---|---|---|
+| MCX Spear LT | 철괴 48개, 금괴 8개, 석영 6개, 다이아몬드 2개 | `tacz:300blk` | 33 / 51틱 | 27 / 46틱 |
+| URGI | 철괴 56개, 청금석 10개, 통나무 12개 | `tacz:556x45` | 38 / 44틱 | 28 / 38틱 |
+
+고정 팩의 두 장비는 기본 탄창 30개, 게임 표식 `closed_bolt`, AUTO → SEMI를 사용한다. 두 게임 탄종은 각각 구리괴 15개와 화약 3개로 45개를 만든다. 스택 한도는 .300 BLK 50개와 5.56 60개다. 포팅은 `tacz:xmag_reload_logic` 레벨 0과 기존 모드·저장 형식을 사용한다.
+
+MCX는 로컬 Phantom S1 모델과 텍스처가 준비되면 `muzzle_pos`에 모델을 붙이고 기본 총구 메시를 숨긴다. URGI는 모델의 `oem_stock_tactical` 가지를 선택한다. 두 가상 OEM은 표시용이다. 확장 탄창·개조 및 OEM의 게임 효과·음향 변화는 후속 범위다.
+
+Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 각 탄종 45개를 제작했다. 급탄 중 다른 탄종의 재고는 그대로였다. 빈 장전은 `29+1`, 잔탄 장전은 `30+1`까지 채웠다. 급탄 전 취소와 슬롯 변경 때 재고가 유지됐고 급탄 후 취소 때는 넣은 수량이 보존됐다. 재료 부족, 가득 찬 재고, 제작 토큰 및 발사 요청 재전송에서도 추가 차감은 없었다. 두 환경에서 AUTO·SEMI 저장을 각각 열어 같은 ID·장탄·예비탄을 확인했다. G36K·M4A1·FN FAL·HK G3는 회귀 시험에서 각 한 발을 승인했다.
+
+구형 Fabric은 Paper에서 두 장비 각각 한 발을 승인했고 모드 라벨은 나타나지 않았다. 싱글은 로컬 팩 없이도 사용했고 팩 복원 뒤 로컬 모델을 다시 표시했다. Paper 서버 팩 누락 때는 사용을 거절하고 두 저장품과 예비탄을 보존했고, 팩을 복원하자 다시 승인했다. 같은 Java 21 Paper JAR을 1.21.4에서 로드해 장비 PDC 4건과 탄약 PDC 2건을 확인했다. 포팅판은 격리 게임 콜백으로 시험했으며 원작은 고정 팩과 소스를 대조했다.
+
 ## 다음 차단 항목
 
 - 개조 및 기본 부착물. 범용 `stock`과 추가 조준경 정의, 어댑터를 확인한다. 건팩 조준경 개조는 EXP3, Contender, Kar98 전용 조준경을 검증했다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
 - 조작. 나머지 총기의 수동 작동, 다른 오픈 볼트 품목, M1014와 M870의 산탄 처리, Minigun의 열·별도 공급을 각각 재현해야 한다. AUTO가 첫 모드인 AK-12·AK-74M, SEMI가 첫 모드인 Mk14 등의 전환 순서를 확인했다. 다른 총기의 자동·점사 프로필은 각각 별도로 확인해야 한다.
-- 제작대. 색인에 있으나 제작대에 없는 총기 41종은 아래 표에 표시했다. 지원되는 발사 모드·작동 방식·기본 부품·재료에 따라 목록이 제한된다. Minigun 정의는 별도 탄약 용량 처리도 필요하다. 원작의 `tacz:misc/blood_strike_1` 부품 레시피는 별도 결과 형식을 쓴다.
+- 제작대. 색인에 있으나 제작대에 없는 총기 39종은 아래 표에 표시했다. 지원되는 발사 모드·작동 방식·기본 부품·재료에 따라 목록이 제한된다. Minigun 정의는 별도 탄약 용량 처리도 필요하다. 원작의 `tacz:misc/blood_strike_1` 부품 레시피는 별도 결과 형식을 쓴다.
 
 ## 총기
 
@@ -219,7 +234,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비·�
 | `tacz:m870` | 양 환경 제작·장착·단발·순환·장전·복원 | `tacz:gun/m870` | 장탄 5개와 별도 약실 · 12g 한 개씩 삽입 · 기본 스크립트 분기 · 산탄 및 부착 효과 후속 |
 | `tacz:m95` | 정의만 인식 | `tacz:gun/m95` | 수동 작동 · 기본 부착물 `tacz:scope_contender` |
 | `tacz:m9a4` | 양 환경 실게임 | `tacz:gun/m9a4` | — |
-| `tacz:mcx_spear_lt` | 정의만 인식 | `tacz:gun/mcx_spear_lt` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:mcx_spear_lt` | 기본 탄창, AUTO/SEMI 및 제작 .300 BLK | `tacz:gun/mcx_spear_lt` | 기본 30·로컬 Phantom S1 표시 · 확장 탄창·개조 후속 |
 | `tacz:minigun` | 색인만 | `tacz:gun/minigun` | 장탄수 필드 없음, 원작 열·공급 규칙 필요 · 오픈 볼트 · 신규 품목의 모드 지원 auto / burst |
 | `tacz:mk14` | 양 환경 제작·장착·장전·두 모드·복원 | `tacz:gun/mk14` | SEMI → AUTO · 제작한 `tacz:308` 사용 · AUTO 간격 확인 · 모드별 기타 효과 미검증 |
 | `tacz:mk18` | 정의만 인식 | `tacz:gun/mk18` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` · 기본 부착물 `tacz:stock_militech_b5` |
@@ -247,7 +262,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비·�
 | `tacz:timeless50` | 양 환경 실게임 | `tacz:gun/timeless50` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:type_81` | 정의만 인식 | `tacz:gun/type_81` | 신규 품목의 모드 지원 auto / semi |
 | `tacz:ump45` | 정의만 인식 | `tacz:gun/ump45` | 신규 품목의 모드 지원 auto / burst |
-| `tacz:urgi` | 정의만 인식 | `tacz:gun/urgi` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:urgi` | 기본 탄창, AUTO/SEMI 및 제작 5.56 | `tacz:gun/urgi` | 기본 30·로컬 전술 OEM 표시 · 확장 탄창·개조 후속 |
 | `tacz:uzi` | 정의만 인식 | `tacz:gun/uzi` | 오픈 볼트 · 신규 품목의 모드 지원 auto |
 | `tacz:vector45` | 정의만 인식 | `tacz:gun/vector45` | 신규 품목의 모드 지원 auto / burst / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
 
@@ -257,7 +272,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비·�
 | --- | --- | --- | --- |
 | `tacz:12g` | 양 환경 제작·철 함 보관·장전·저장 · 18개 | `tacz:ammo/12g` | 스택 한도 36개 · 철 함 108개 · 서버 팩의 일치하는 정의 필요 · `forge:nuggets/iron`은 일반 철 조각에 대응 |
 | `tacz:22wmr` | 양 환경 제작·저장 · 100개 | `tacz:ammo/22wmr` | 빈 결과 칸에 64+36 |
-| `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
+| `tacz:300blk` | 제작대 목록 · 45개 | `tacz:ammo/300blk` | MCX Spear LT · 스택 한도 50 |
 | `tacz:308` | 양 환경 제작·장전·저장 · 60개 | `tacz:ammo/308` | 빈 결과 칸에 48+12 · SCAR Mk20과 Mk14 사용 |
 | `tacz:30_06` | 제작대 목록 · 32개 | `tacz:ammo/30_06` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |
 | `tacz:338` | 제작대 목록 · 18개 | `tacz:ammo/338` | 현재 제작 목록의 장착 가능 총기에 연결되지 않음 |

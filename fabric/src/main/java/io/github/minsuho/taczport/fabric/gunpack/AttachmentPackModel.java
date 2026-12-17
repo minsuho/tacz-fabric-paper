@@ -6,14 +6,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-record StockPackModel(Path texture, int width, int height, int mount, Set<Integer> replacedBones,
-                      List<GunPackModel.Part> parts) {
-    static StockPackModel read(Path directory, GunPackModel gun, String stockId) throws IOException {
+record AttachmentPackModel(Path texture, int width, int height, int mount, Set<Integer> replacedBones,
+                           List<GunPackModel.Part> parts) {
+    static AttachmentPackModel read(Path directory, GunPackModel gun, String id, String type,
+                                    Set<Integer> replacedBones) throws IOException {
         Path root = directory.toRealPath();
-        var index = GunPackModel.json(GunPackModel.resource(root, "data", stockId,
+        var index = GunPackModel.json(GunPackModel.resource(root, "data", id,
                 "index/attachments/", ".json"));
-        if (!"stock".equals(index.get("type").getAsString())) {
-            throw new IllegalArgumentException("Expected a stock attachment");
+        if (!type.equals(index.get("type").getAsString())) {
+            throw new IllegalArgumentException("Expected a " + type + " attachment");
         }
         var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/attachments/", ".json"));
@@ -23,7 +24,7 @@ record StockPackModel(Path texture, int width, int height, int mount, Set<Intege
         int width = info.get("texture_width").getAsInt();
         int height = info.get("texture_height").getAsInt();
         if (width < 1 || width > 4096 || height < 1 || height > 4096) {
-            throw new IllegalArgumentException("Invalid stock texture dimensions");
+            throw new IllegalArgumentException("Invalid attachment texture dimensions");
         }
 
         var bones = GunPackModel.bones(geo.getAsJsonArray("bones"), Set.of());
@@ -35,11 +36,12 @@ record StockPackModel(Path texture, int width, int height, int mount, Set<Intege
             }
         }
         if (parts.isEmpty()) {
-            throw new IllegalArgumentException("Missing stock mesh");
+            throw new IllegalArgumentException("Missing attachment mesh");
         }
 
-        int mount = GunPackModel.boneIndex(gun.bones(), "stock_pos");
+        int mount = GunPackModel.boneIndex(gun.bones(), type + "_pos");
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
-        return new StockPackModel(texture, width, height, mount, gun.oemStockBones(), List.copyOf(parts));
+        boolean keepMuzzle = "muzzle".equals(type) && display.has("show_muzzle") && display.get("show_muzzle").getAsBoolean();
+        return new AttachmentPackModel(texture, width, height, mount, keepMuzzle ? Set.of() : replacedBones, List.copyOf(parts));
     }
 }

@@ -35,11 +35,12 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
                     Set<Integer> oemStockBones, MagazineRig magazineRig, MuzzleDisplay packMuzzle,
-                    String displayScope, Set<Integer> scopeMountBones) {
+                    String displayScope, Set<Integer> scopeMountBones, String displayMuzzle) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
     private static final Set<String> M4A1_OPTIONAL = Set.of("handguard_tactical", "oem_side_cover", "oem_grip_cover");
+    static final String MCX_DEFAULT_MUZZLE = "tacz:muzzle_silencer_phantom_s1";
 
     static GunPackModel read(Path directory, GunType gunType) throws IOException {
         Path root = directory.toRealPath();
@@ -68,8 +69,16 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         boolean magazineRig = MagazineRig.supports(packId);
         var geometry = geo.getAsJsonArray("bones");
         Set<String> hiddenParts = gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of();
-        if (GunType.HK_G3_ID.equals(packId)) {
-            hiddenParts = g3OptionalStock(geometry, definition);
+        if (GunType.HK_G3_ID.equals(packId) || GunType.URGI_ID.equals(packId)) {
+            hiddenParts = tacticalOemStock(geometry, definition);
+        }
+        if (GunType.MCX_SPEAR_LT_ID.equals(packId) || GunType.URGI_ID.equals(packId)) {
+            hiddenParts = new HashSet<>(hiddenParts);
+            hiddenParts.add("handguard_tactical");
+            hiddenParts.add("sight_folded");
+            if (GunType.MCX_SPEAR_LT_ID.equals(packId)) {
+                hiddenParts.add("attachment_adapter");
+            }
         }
         List<Bone> bones = bones(geometry, hiddenParts, magazineRig ? Set.of("bullet_in_barrel") : HIDDEN);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)
@@ -148,13 +157,19 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 foregrip, muzzleFlash, gunType == GunType.M4A1 ? branch(bones, "oem_stock_tactical") : Set.of(),
                 magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
-                displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of());
+                displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of(),
+                GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
+                        ? MCX_DEFAULT_MUZZLE : null);
     }
 
-    private static Set<String> g3OptionalStock(JsonArray geometry, JsonObject definition) {
-        if (definition.get("builtin_attachments") instanceof JsonObject options
-                && options.get("stock") instanceof JsonObject stock
-                && new JsonPrimitive("tacz:oem_stock_tactical").equals(stock.get("default_attached"))) {
+    private static boolean hasOemDefault(JsonObject definition, String type, String id) {
+        return definition.get("builtin_attachments") instanceof JsonObject options
+                && options.get(type) instanceof JsonObject attachment
+                && new JsonPrimitive(id).equals(attachment.get("default_attached"));
+    }
+
+    private static Set<String> tacticalOemStock(JsonArray geometry, JsonObject definition) {
+        if (hasOemDefault(definition, "stock", "tacz:oem_stock_tactical")) {
             boolean hasDefault = false;
             var hidden = new java.util.HashSet<String>();
             for (JsonElement element : geometry) {
@@ -260,7 +275,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         }
     }
 
-    private static Set<Integer> branch(List<Bone> bones, String name) {
+    static Set<Integer> branch(List<Bone> bones, String name) {
         int root = findBone(bones, name);
         if (root < 0) {
             return Set.of();
