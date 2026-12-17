@@ -93,6 +93,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M870_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M1897_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M1866_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.SPAS_12_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
@@ -139,7 +140,7 @@ final class GlockService implements Listener {
                 continue;
             }
             if (state.window.startAutomaticCycle(tick, gun)) {
-                publishKar98(player, state, gun, Effect.NONE, Clip.BOLT);
+                publishKar98(player, state, gun, Effect.NONE, state.window.fastCycle(tick) ? Clip.BOLT_FAST : Clip.BOLT);
                 continue;
             }
             var step = state.window.takeM1014Step(tick, gun,
@@ -148,6 +149,13 @@ final class GlockService implements Listener {
                 switch (step) {
                     case NONE -> { }
                     case CHAMBER, INSERT -> feed(player, state, gun, step);
+                    case END_CHAMBER -> {
+                        var cycled = gun.cycleManual();
+                        if (cycled != gun) {
+                            writeHeld(player, cycled);
+                            publish(player, state, cycled, Effect.FED);
+                        }
+                    }
                     case LOOP -> publish(player, state, gun, Effect.NONE, null, false, Motion.LOOP);
                     case END -> publish(player, state, gun, Effect.NONE, null, false, Motion.END);
                 }
@@ -220,7 +228,7 @@ final class GlockService implements Listener {
             case FIRE, AUTO_FIRE -> {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
                 if (!repeat && window.startManualCycle(tick, gun)) {
-                    publishKar98(player, state, gun, Effect.NONE, Clip.BOLT);
+                    publishKar98(player, state, gun, Effect.NONE, window.fastCycle(tick) ? Clip.BOLT_FAST : Clip.BOLT);
                     return;
                 }
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
@@ -241,13 +249,13 @@ final class GlockService implements Listener {
                 }
             }
             case AIM -> {
-                if (window.ready(tick)) {
-                    window.aim(true);
+                if (window.canAim(tick)) {
+                    window.aim(true, tick);
                 }
                 publish(player, state, gun, Effect.NONE);
             }
             case LOWER -> {
-                window.aim(false);
+                window.aim(false, tick);
                 publish(player, state, gun, Effect.NONE);
             }
             case RELOAD -> {
@@ -448,12 +456,20 @@ final class GlockService implements Listener {
         boolean manualMagazine = GunType.usesManualMagazine(gunType.packId);
         String cycleChannel = switch (gunType.packId) {
             case GunType.M1897_ID -> Kar98Motion.M1897_CHANNEL;
+            case GunType.M1866_ID -> Kar98Motion.M1866_CHANNEL;
             case GunType.SPAS_12_ID -> Kar98Motion.SPAS_12_CHANNEL;
             case GunType.M870_ID -> Kar98Motion.M870_CHANNEL;
             default -> Kar98Motion.CHANNEL;
         };
         boolean tactical = own.chambered() || preciseTube && own.magazine() > 0;
         Clip ownerClip = manualTube && motion != null ? Kar98Motion.fromSingleShell(motion, tactical) : kar98;
+        if (GunType.M1866_ID.equals(gunType.packId)) {
+            if (motion == Motion.INTRO) {
+                ownerClip = Clip.INTRO;
+            } else if (motion == Motion.END && state.window.emptySingleShellEnding()) {
+                ownerClip = Clip.EMPTY_END;
+            }
+        }
         if (!manualMagazine && ownerClip != null && player.getListeningPluginChannels().contains(cycleChannel)) {
             player.sendPluginMessage(plugin, cycleChannel, new Kar98Motion(ownerClip, own).encode());
         } else if (!manualTube && motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {

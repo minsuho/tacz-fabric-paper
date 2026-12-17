@@ -30,6 +30,7 @@ public final class Kar98Action {
     private final GunType.CycleTiming cycle;
     private Phase phase;
     private long due;
+    private long cycleStarted;
 
     Kar98Action(Timing timing, GunType.CycleTiming cycle) {
         this.timing = timing;
@@ -37,6 +38,7 @@ public final class Kar98Action {
     }
 
     void bolt(long tick) {
+        cycleStarted = tick;
         schedule(Phase.BOLT_FEED, tick + cycle.feed());
     }
 
@@ -60,7 +62,10 @@ public final class Kar98Action {
         return true;
     }
 
-    Step advance(long tick, GlockState gun, BooleanSupplier hasAmmo) {
+    Step advance(long tick, GlockState gun, BooleanSupplier hasAmmo, boolean fastCycle) {
+        if (cycling() && cycle.fastFeed() > 0) {
+            return advanceAimedCycle(tick, fastCycle);
+        }
         if (phase == null || tick < due) {
             return null;
         }
@@ -98,6 +103,19 @@ public final class Kar98Action {
                 yield null;
             }
         };
+    }
+
+    private Step advanceAimedCycle(long tick, boolean fast) {
+        int feed = fast ? cycle.fastFeed() : cycle.feed();
+        int end = fast ? cycle.fastEnd() : cycle.end();
+        long elapsed = tick - cycleStarted;
+        boolean shouldFeed = phase == Phase.BOLT_FEED && elapsed >= feed;
+        if (elapsed >= end) {
+            phase = null;
+        } else if (shouldFeed) {
+            phase = Phase.BOLT_END;
+        }
+        return shouldFeed ? Step.BOLT_FEED : null;
     }
 
     private void schedule(Phase phase, long due) {

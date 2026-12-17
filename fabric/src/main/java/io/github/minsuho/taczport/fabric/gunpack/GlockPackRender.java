@@ -636,7 +636,8 @@ public final class GlockPackRender {
             started = now;
             smoke = gunType == GunType.M4A1 && showMuzzle && !own ? new ObserverSmoke(now) : null;
         } else if (eventClip != null) {
-            clip = eventClip;
+            clip = GunType.M1866_ID.equals(packId) && eventClip.equals("reload_loop")
+                    ? m1866LoopClip(previous.clip, GunType.M870_CAPACITY - snapshot.magazine()) : eventClip;
             started = now;
             fed = false;
         } else if (snapshot.effect() == Effect.RELOAD) {
@@ -646,7 +647,7 @@ public final class GlockPackRender {
             fed = false;
         } else if (snapshot.effect() == Effect.FED) {
             fed = true;
-        } else if (clip.startsWith("reload_") && !clip.equals("reload_end") && (cue == AudioCue.CANCEL_RELOAD
+        } else if (clip.startsWith("reload_") && !clip.startsWith("reload_end") && (cue == AudioCue.CANCEL_RELOAD
                 || (previous.snapshot.reloading() && !snapshot.reloading() && (!fed || GunType.RHINO_357_ID.equals(packId))))) {
             clip = IDLE;
             started = now;
@@ -673,6 +674,9 @@ public final class GlockPackRender {
         PackAnimation idle = firstPerson && caught
                 ? active.clips().getOrDefault("static_bolt_caught", active.clips().get(IDLE)) : active.clips().get(IDLE);
         String name = view.clip;
+        if (GunType.M1866_ID.equals(view.packId) && !view.snapshot.chambered()) {
+            idle = active.clips().getOrDefault("static_hammer", idle);
+        }
         if (GunType.SPAS_12_ID.equals(view.packId)) {
             if (view.spasBurst) {
                 String idleName = view.snapshot.magazine() == 0 && !view.snapshot.chambered()
@@ -725,6 +729,13 @@ public final class GlockPackRender {
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
                 opticFor(stack, loaded), stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash,
                 PackDisplayAssets.muzzle(active));
+    }
+
+    static String m1866LoopClip(String previous, int remaining) {
+        if ("reload_intro".equals(previous)) {
+            return remaining == 1 ? "reload_loop_1_load" : "reload_loop_intro";
+        }
+        return remaining == 1 ? "reload_loop_end" : "reload_loop_next";
     }
 
     static String spasClip(String name, boolean burst, boolean emptyTube, boolean chambered) {

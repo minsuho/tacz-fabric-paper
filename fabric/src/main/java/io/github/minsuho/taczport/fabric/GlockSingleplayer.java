@@ -196,7 +196,7 @@ public final class GlockSingleplayer {
             return;
         }
         if (equipped.window().startAutomaticCycle(tick, gun)) {
-            publishKar98(player, gun, Effect.NONE, Clip.BOLT);
+            publishKar98(player, gun, Effect.NONE, equipped.window().fastCycle(tick) ? Clip.BOLT_FAST : Clip.BOLT);
             return;
         }
         var step = equipped.window().takeM1014Step(tick, gun,
@@ -208,6 +208,13 @@ public final class GlockSingleplayer {
                     if (!feed(player, gun, step)) {
                         equipped.window().finishM1014Reload(tick);
                         publish(player, gun, Effect.NONE, null, false, Motion.END);
+                    }
+                }
+                case END_CHAMBER -> {
+                    var cycled = gun.cycleManual();
+                    if (cycled != gun) {
+                        writeHeld(player, cycled);
+                        publish(player, cycled, Effect.FED, null);
                     }
                 }
                 case LOOP -> publish(player, gun, Effect.NONE, null, false, Motion.LOOP);
@@ -313,7 +320,7 @@ public final class GlockSingleplayer {
             case FIRE, AUTO_FIRE -> {
                 boolean repeat = request.action() == Action.AUTO_FIRE;
                 if (!repeat && window.startManualCycle(tick, gun)) {
-                    publishKar98(player, gun, Effect.NONE, Clip.BOLT);
+                    publishKar98(player, gun, Effect.NONE, window.fastCycle(tick) ? Clip.BOLT_FAST : Clip.BOLT);
                     return;
                 }
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
@@ -334,13 +341,13 @@ public final class GlockSingleplayer {
                 }
             }
             case AIM -> {
-                if (window.ready(tick)) {
-                    window.aim(true);
+                if (window.canAim(tick)) {
+                    window.aim(true, tick);
                 }
                 publish(player, gun, Effect.NONE, null);
             }
             case LOWER -> {
-                window.aim(false);
+                window.aim(false, tick);
                 publish(player, gun, Effect.NONE, null);
             }
             case RELOAD -> {
@@ -535,11 +542,21 @@ public final class GlockSingleplayer {
         boolean b93r = hasGun && gun.gunType() == GunType.B93R;
         boolean ownerPlaysAudio = false;
         boolean spas = hasGun && GunType.SPAS_12_ID.equals(gun.gunType().packId);
+        boolean m1866 = hasGun && GunType.M1866_ID.equals(gun.gunType().packId);
         boolean m1897 = hasGun && GunType.M1897_ID.equals(gun.gunType().packId);
         boolean m870 = hasGun && GunType.M870_ID.equals(gun.gunType().packId);
         boolean tactical = snapshot.chambered() || (m1897 || spas) && snapshot.magazine() > 0;
-        Clip ownerClip = (m870 || m1897 || spas) && motion != null ? Kar98Motion.fromSingleShell(motion, tactical) : kar98;
-        if (spas && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.Spas12MotionPayload.TYPE)) {
+        Clip ownerClip = (m870 || m1897 || spas || m1866) && motion != null ? Kar98Motion.fromSingleShell(motion, tactical) : kar98;
+        if (m1866) {
+            if (motion == Motion.INTRO) {
+                ownerClip = Clip.INTRO;
+            } else if (motion == Motion.END && equipped.window().emptySingleShellEnding()) {
+                ownerClip = Clip.EMPTY_END;
+            }
+        }
+        if (m1866 && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.M1866MotionPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new PortPayloads.M1866MotionPayload(new Kar98Motion(ownerClip, snapshot)));
+        } else if (spas && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.Spas12MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.Spas12MotionPayload(new Kar98Motion(ownerClip, snapshot)));
         } else if (m1897 && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.M1897MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1897MotionPayload(new Kar98Motion(ownerClip, snapshot)));
@@ -548,7 +565,7 @@ public final class GlockSingleplayer {
         } else if (kar98 != null && Kar98Action.GUN_ID.equals(gun.gunType().packId)
                 && ServerPlayNetworking.canSend(player, PortPayloads.Kar98MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.Kar98MotionPayload(new Kar98Motion(kar98, snapshot)));
-        } else if (!m870 && !m1897 && !spas && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
+        } else if (!m870 && !m1897 && !spas && !m1866 && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
         } else if (hasGun && gun.gunType().external()) {
             String id = gun.gunType().packId;

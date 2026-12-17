@@ -99,6 +99,18 @@ final class PortPayloads {
         }
     }
 
+    record M1866MotionPayload(Kar98Motion state) implements CustomPacketPayload {
+        static final Type<M1866MotionPayload> TYPE = new Type<>(Identifier.parse(Kar98Motion.M1866_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, M1866MotionPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
+                buffer -> new M1866MotionPayload(Kar98Motion.decodeM1866(readBytes(buffer, Kar98Motion.BYTES))));
+
+        @Override
+        public Type<M1866MotionPayload> type() {
+            return TYPE;
+        }
+    }
+
     record M870MotionPayload(Kar98Motion state) implements CustomPacketPayload {
         static final Type<M870MotionPayload> TYPE = new Type<>(Identifier.parse(Kar98Motion.M870_CHANNEL));
         static final StreamCodec<RegistryFriendlyByteBuf, M870MotionPayload> CODEC = StreamCodec.of(

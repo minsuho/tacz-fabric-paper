@@ -558,18 +558,31 @@ public final class GunPackCatalog {
             try {
                 var gun = gunData(id);
                 boolean spas = GunType.SPAS_12_ID.equals(id);
-                String script = spas ? "tacz:spas_12_gun_logic" : "tacz:m870_unload_gun_logic";
-                require("tacz:12g".equals(ammo.packId) && ammo.stackSize == 36
+                boolean m1866 = GunType.M1866_ID.equals(id);
+                String script = m1866 ? "tacz:m1866_gun_logic" : spas ? "tacz:spas_12_gun_logic" : "tacz:m870_unload_gun_logic";
+                require((m1866 ? "tacz:45acp".equals(ammo.packId) && ammo.stackSize == 60
+                                : "tacz:12g".equals(ammo.packId) && ammo.stackSize == 36)
                                 && definition.capacity == GunType.M870_CAPACITY && script.equals(string(gun, "script")),
                         "unsupported manual tube rules");
                 var time = object(gun, "script_param");
                 require(!time.has("unload_time"), "optional unload script is unsupported");
                 var cycle = new GunType.CycleTiming(toTicks(time, "bolt_feed_time"), toTicks(time, "bolt_time"));
+                if (m1866) {
+                    require(!new JsonPrimitive(true).equals(gun.get("force_aim_exit_on_bolt"))
+                                    && !new JsonPrimitive(true).equals(gun.get("force_aim_exit_on_reload")),
+                            "unsupported M1866 aim rules");
+                }
                 if (GunType.usesPreciseTubeReload(id)) {
                     var reload = new M1014Reload.Timing(toMillis(time, "intro_empty"), toMillis(time, "intro"),
-                            toMillis(time, "loop"), toMillis(time, "ending"), toMillis(time, "intro_empty_feed"),
+                            toMillis(time, "loop"), toMillis(time, "ending"), m1866 ? 0 : toMillis(time, "intro_empty_feed"),
                             toMillis(time, "loop_feed"), spas ? toMillis(time, "intro_empty_semi") : 0,
-                            spas ? toMillis(time, "intro_empty_feed_semi") : 0);
+                            spas ? toMillis(time, "intro_empty_feed_semi") : 0,
+                            m1866 ? toMillis(time, "ending_empty") : 0, m1866 ? toMillis(time, "ending_empty_feed") : 0);
+                    if (m1866) {
+                        var aimed = new GunType.CycleTiming(cycle.feed(), cycle.end(), toTicks(time, "bolt_feed_fast_time"),
+                                toTicks(time, "bolt_fast_time"), toMillis(gun, "aim_time"));
+                        return GunType.m1866(ammo, definition.rpm, toTicks(gun, "draw_time"), aimed, reload);
+                    }
                     if (spas) {
                         require(cycle.feed() < cycle.end(), "unsupported SPAS-12 cycle timing");
                         var data = object(gun, "burst_data");

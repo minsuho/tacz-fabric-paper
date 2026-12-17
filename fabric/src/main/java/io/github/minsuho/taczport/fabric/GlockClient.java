@@ -90,6 +90,8 @@ public final class GlockClient {
                 (payload, context) -> onManualMotion(context.client(), GunType.M870_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M1897MotionPayload.TYPE,
                 (payload, context) -> onManualMotion(context.client(), GunType.M1897_ID, payload.state()));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M1866MotionPayload.TYPE,
+                (payload, context) -> onManualMotion(context.client(), GunType.M1866_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.Spas12MotionPayload.TYPE,
                 (payload, context) -> onManualMotion(context.client(), GunType.SPAS_12_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackObserverShotPayload.TYPE, (payload, context) -> {

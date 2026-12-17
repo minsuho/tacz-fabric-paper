@@ -140,6 +140,15 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
             }
         }
+        if (GunType.M1866_ID.equals(packId)) {
+            for (String clip : List.of("bolt_fast", "reload_end_empty", "reload_loop_1_load",
+                    "reload_loop_intro", "reload_loop_next", "reload_loop_end")) {
+                addOptionalClip(animations, clips, clip);
+            }
+            if (animations.get("static_hammer") instanceof JsonObject pose) {
+                clips.put("static_hammer", clips.get("static_idle").withStaticOverlay(PackAnimation.read(pose, true)));
+            }
+        }
         if (GunType.SPAS_12_ID.equals(packId)) {
             for (var name : List.of("reload_empty_intro", "reload_empty_intro_semi", "reload_intro_semi",
                     "reload_loop_semi", "reload_end_semi", "shoot_semi", "shoot_semi_last", "draw_semi", "draw_semi_caught")) {

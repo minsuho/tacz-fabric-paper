@@ -17,6 +17,8 @@ public final class GlockActionWindow {
     private M1014Reload m1014Reload;
     private final Kar98Action kar98;
     private boolean aiming;
+    private long aimChangedAt;
+    private long aimedMillis;
 
     public GlockActionWindow(long equippedAt) {
         this(equippedAt, GunType.GLOCK_17);
@@ -142,7 +144,9 @@ public final class GlockActionWindow {
             return;
         }
         cancelBurst();
-        aiming = false;
+        if (!GunType.M1866_ID.equals(gunType.packId)) {
+            aiming = false;
+        }
         boolean precise = GunType.usesPreciseTubeReload(gunType.packId);
         m1014Reload = new M1014Reload(tick, gunType.m1014Reload.forMode(gun.fireMode()),
                 precise ? gun.total() == 0 : !gun.chambered(), precise);
@@ -161,7 +165,7 @@ public final class GlockActionWindow {
     }
 
     public Kar98Action.Step takeManualStep(long tick, GlockState gun, BooleanSupplier hasAmmo) {
-        return kar98 == null ? null : kar98.advance(tick, gun, hasAmmo);
+        return kar98 == null ? null : kar98.advance(tick, gun, hasAmmo, fastCycle(tick));
     }
 
     public boolean cancelKar98Reload(long tick) {
@@ -206,7 +210,28 @@ public final class GlockActionWindow {
         return aiming;
     }
 
-    public void aim(boolean aim) {
+    public boolean canAim(long tick) {
+        return GunType.M1866_ID.equals(gunType.packId) ? tick >= equippedAt + gunType.drawTicks : ready(tick);
+    }
+
+    public void aim(boolean aim, long tick) {
+        if (aim != aiming && GunType.M1866_ID.equals(gunType.packId)) {
+            aimedMillis = aimMillis(tick);
+            aimChangedAt = tick;
+        }
         aiming = aim;
+    }
+
+    public boolean fastCycle(long tick) {
+        return GunType.M1866_ID.equals(gunType.packId) && aimMillis(tick) * 2 < gunType.cycle.aimMillis();
+    }
+
+    private long aimMillis(long tick) {
+        long change = (tick - aimChangedAt) * 50;
+        return Math.clamp(aimedMillis + (aiming ? change : -change), 0, gunType.cycle.aimMillis());
+    }
+
+    public boolean emptySingleShellEnding() {
+        return m1014Reload != null && m1014Reload.emptyEnding();
     }
 }
