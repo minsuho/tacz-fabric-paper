@@ -2,9 +2,9 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the QBZ-191 and RPK first-person magazine and reload pass following public main `7de2964` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the SCAR-H and SCAR-L base-equipment pass following public main `d39e34b` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 33 guns and 25 ammo types, including `tacz:qbz_191` and `tacz:rpk`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 35 guns and 25 ammo types, including `tacz:scar_h` and `tacz:scar_l`.
 
 Across runtime passes, both environments have verified crafting, equipping, loading and restoring twenty-two official guns, with a single shot verified for twenty. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
@@ -247,11 +247,26 @@ The previous Fabric build from `b3ce26a` showed the held RPK model at 75+1, but 
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each completed all 16 first-person combinations. The tests matched the selected magazine branch, reload clip and spare visibility with the approved feed and a return to idle. At level 3, canceling before feed kept the reserve, canceling after feed kept the transferred round, and slot changes stopped the animation. Both environments restored the two tagged magazines and 75+1 after a normal exit and after an exit while the server still reported `FED`. G36K at 100+1, MCX Phantom S1 and the URGI tactical stock passed representative reload checks. The product input callback was driven by an isolated game hook. The exact feed-frame exit used the isolated session hook. The Forge evidence for these clips is the fixed pack and its source.
 
+### SCAR-H and SCAR-L base equipment
+
+| Item | Workbench materials | Ammo | Mode order | Empty feed / ready | Tactical feed / ready |
+|---|---|---|---|---|---|
+| SCAR-H | 96 iron, 16 gold, two diamonds, four blaze rods | `tacz:308` | SEMI → AUTO | 41 / 51 ticks | 24 / 41 ticks |
+| SCAR-L | 48 iron, six gold, three quartz | `tacz:556x45` | AUTO → BURST → SEMI | 37 / 46 ticks | 23 / 38 ticks |
+
+Both recipes create one empty, closed-bolt item. The port reads level 0 of `tacz:xmag_reload_logic` for base capacities 20 and 30. SCAR-L uses three-round bursts at 800 rounds per minute within a burst and a nine-tick minimum between burst starts. Holding the input can start another burst. Releasing it stops new bursts, while the approved burst may finish. The fixed pack selects a virtual side cover with the base stock. The grip cover and stock adapter branches stay hidden in the base pose. The virtual cover is not an inventory item. Extended magazines, additional attachments and ammo unloading were outside this pass.
+
+A non-operator on Paper 26.4 and a survival player in Fabric 26.4 singleplayer each crafted both items and both ammo recipes. SCAR-H drew from two iron stacks and used the slot freed by the recipe in a full inventory. With 95 of 96 iron the craft was denied. The SCAR-L craft was denied with no output space. The .308 recipe produced 60 in stacks of 48 and 12; the 5.56 recipe produced 45. Both types stayed separate during empty and tactical reloads. Canceling before feed kept the reserve; canceling after feed kept the transferred ammo. Normal exit and reconnect or world re-entry restored the same IDs, reserve and stored modes (SCAR-H AUTO and SCAR-L BURST). The SCAR-L short press approved three shots and the held sample approved nine in each environment. No new burst started after release or after switching away. QBZ-95 stopped after a single three-shot burst, while P90 produced two five-shot bursts during the held sample. SCAR Mk20 base and one extended reload, plus FN FAL, HK G3 and URGI, passed representative checks.
+
+The port was driven through isolated Minecraft input callbacks. The reference was the fixed Forge pack and source. The identical Java 21 Paper JAR passed five gun-mode and two ammo serialization round trips on Paper 1.21.4.
+
+The baseline Fabric client could display the new item and send its first attack request. It lacked owner mode display and held repeats for the new IDs, while the server could still finish the stored SCAR-L burst. Removing a local display pack left the existing fallback and approvals available. Removing the authoritative pack blocked use without changing the stored items. After restoring the pack, both environments recovered the same inventories before approving new actions. Stale workbench tokens and duplicate requests left the inventory intact.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 37 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 35 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -310,8 +325,8 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each comp
 | `tacz:rhino357` | Crafted, equipped, fired, loaded and restored on both | `tacz:gun/rhino357` | Open-bolt game state · Six loaded rounds · No separate chamber count · Charge animations and physical input unverified |
 | `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
 | `tacz:rpk` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75 · Virtual heavy OEM stock · Dedicated extended-magazine visuals and ammo removal remain open |
-| `tacz:scar_h` | Definition read | `tacz:gun/scar_h` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:scar_l` | Definition read | `tacz:gun/scar_l` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:scar_h` | Base recipe and selector | `tacz:gun/scar_h` | `tacz:308` · base 20 · SEMI/AUTO · level 0 reload |
+| `tacz:scar_l` | Base recipe and selector | `tacz:gun/scar_l` | `tacz:556x45` · base 30 · AUTO/BURST/SEMI · held burst repeat and level 0 reload |
 | `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · First-person tier-specific models and eight reload clips verified · Tier-specific observer reload remains open |
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |

@@ -529,6 +529,70 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void scarSelectorsUseLevelZeroAndKeepTheirBurstAndRecipeBoundaries() throws IOException {
+        put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
+        for (String gun : List.of("scar_h", "scar_l")) {
+            boolean light = gun.equals("scar_l");
+            put("sample", "data/tacz/index/guns/" + gun + ".json", "{\"data\":\"tacz:" + gun + "\"}");
+            put("sample", "data/tacz/data/guns/" + gun + ".json", """
+                    {"ammo":"tacz:%s","ammo_amount":%d,"bolt":"closed_bolt","rpm":%d,"fire_mode":%s,
+                     "draw_time":0.43,"reload":{"type":"magazine","feed":{"tactical":1,"empty":1}},
+                     "allow_attachment_types":["extended_mag"],"script":"tacz:xmag_reload_logic",
+                     "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
+                     "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":2,"empty_xmag_1_cooldown":3,
+                     "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":2,"empty_xmag_2_cooldown":3,
+                     "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":2,"empty_xmag_3_cooldown":3}%s}
+                    """.formatted(light ? "556x45" : "308", light ? 30 : 20, light ? 625 : 570,
+                    light ? "[\"auto\",\"burst\",\"semi\"]" : "[\"semi\",\"auto\"]",
+                    light ? "1.13" : "1.2", light ? "1.9" : "2.03", light ? "1.83" : "2.05", light ? "2.3" : "2.53",
+                    light ? ",\"burst_data\":{\"continuous_shoot\":true,\"count\":3,\"bpm\":800,\"min_interval\":0.45}" : ""));
+            put("sample", "data/tacz/recipes/gun/" + gun + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[
+                     {"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"id":"tacz:%s","type":"gun"}}
+                    """.formatted(light ? 48 : 96, gun));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var heavy = catalog.externalGun(GunType.SCAR_H_ID);
+        var light = catalog.externalGun(GunType.SCAR_L_ID);
+        assertEquals(List.of(41, 51, 24, 41), List.of(heavy.emptyFeed, heavy.emptyReady, heavy.tacticalFeed, heavy.tacticalReady));
+        assertEquals(List.of(37, 46, 23, 38), List.of(light.emptyFeed, light.emptyReady, light.tacticalFeed, light.tacticalReady));
+        assertSame(AmmoType.NATO_556, light.ammoType);
+        assertSame(catalog.externalAmmo("tacz:308"), heavy.ammoType);
+        assertEquals(List.of(FireMode.SEMI, FireMode.AUTO), GunType.packModes(heavy.packId));
+        assertEquals(List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), GunType.packModes(light.packId));
+        for (var gun : List.of(heavy, light)) {
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+            assertTrue(PackGunState.supportsReloadCancel(gun.packId));
+            assertFalse(catalog.hasMagazineSlot(gun));
+        }
+        var recipe = catalog.externalRecipes().stream().filter(product -> product.gun() == heavy).findFirst().orElseThrow();
+        var stacks = List.of(new Stack(Material.IRON, 64, false), new Stack(Material.IRON, 33, false));
+        assertEquals(WorkbenchCrafting.Status.READY, recipe.recipe().plan(stacks).status());
+        assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, recipe.recipe().plan(stacks.subList(0, 1)).status());
+
+        var auto = light.craftItem().load(30);
+        var burst = auto.selectFireMode();
+        assertEquals(FireMode.BURST, burst.fireMode());
+        assertEquals(FireMode.SEMI, burst.selectFireMode().fireMode());
+        assertEquals(auto, burst.selectFireMode().selectFireMode());
+        var window = new GlockActionWindow(0, light);
+        assertTrue(window.tryShot(9, burst, false));
+        burst = burst.fire();
+        assertFalse(window.takeBurstShot(10, burst));
+        assertTrue(window.takeBurstShot(11, burst));
+        burst = burst.fire();
+        assertTrue(window.takeBurstShot(12, burst));
+        burst = burst.fire();
+        assertEquals(27, burst.total());
+        assertFalse(window.takeBurstShot(13, burst));
+        assertFalse(window.tryShot(17, burst, true));
+        assertTrue(window.tryShot(18, burst, true));
+        window.cancelBurst();
+        assertFalse(window.takeBurstShot(20, burst));
+    }
+
+    @Test
     void qbz191AndRpkUseTheirOwnBaseAndExtendedMagazineProfiles() throws IOException {
         for (String caliber : List.of("58x42", "762x39")) {
             put("sample", "data/tacz/index/ammo/" + caliber + ".json", "{\"stack_size\":60}");

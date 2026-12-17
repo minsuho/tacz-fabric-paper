@@ -409,7 +409,7 @@ public final class GlockClient {
     }
 
     private boolean repeatsWhileHeld() {
-        return fireMode == FireMode.AUTO || fireMode == FireMode.BURST && GunType.P90_ID.equals(ownPackGun);
+        return fireMode == FireMode.AUTO || fireMode == FireMode.BURST && GunType.packRepeatsBurst(ownPackGun);
     }
 
     private void send(Action action) {

@@ -76,6 +76,11 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         } else if (GunType.QBZ_191_ID.equals(packId)) {
             hiddenParts = Set.of("attachment_adapter");
         }
+        if (GunType.SCAR_H_ID.equals(packId) || GunType.SCAR_L_ID.equals(packId)) {
+            hiddenParts = hasOemDefault(definition, "laser", "tacz:oem_side_cover")
+                    ? Set.of("ar_stock_adapter", "oem_grip_cover", "sight_folded")
+                    : Set.of("attachment_adapter", "sight_folded");
+        }
         if (GunType.MCX_SPEAR_LT_ID.equals(packId) || GunType.URGI_ID.equals(packId)) {
             hiddenParts = new HashSet<>(hiddenParts);
             hiddenParts.add("handguard_tactical");

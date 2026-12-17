@@ -552,11 +552,11 @@ public final class GunPackCatalog {
         private GunType packSelector(String id, Gun definition, AmmoType ammo) {
             try {
                 var gun = gunData(id);
-                boolean p90 = GunType.P90_ID.equals(id);
+                boolean repeatsBurst = GunType.packRepeatsBurst(id);
                 boolean scriptedMagazine = switch (id) {
                     case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                             GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
-                            GunType.QBZ_191_ID, GunType.RPK_ID -> true;
+                            GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID -> true;
                     default -> false;
                 };
                 boolean supportedProfile = switch (id) {
@@ -564,14 +564,14 @@ public final class GunPackCatalog {
                             "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.AK47_ID, GunType.RPK_ID -> "tacz:762x39".equals(ammo.packId)
                             && ammo.stackSize == 60 && definition.capacity == (GunType.RPK_ID.equals(id) ? 40 : 30);
-                    case GunType.G36K_ID, GunType.AUG_ID, GunType.URGI_ID ->
+                    case GunType.G36K_ID, GunType.AUG_ID, GunType.URGI_ID, GunType.SCAR_L_ID ->
                             ammo == AmmoType.NATO_556 && definition.capacity == 30;
                     case GunType.MCX_SPEAR_LT_ID ->
                             "tacz:300blk".equals(ammo.packId) && ammo.stackSize == 50 && definition.capacity == 30;
                     case GunType.P90_ID -> "tacz:57x28".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 50;
                     case GunType.QBZ_95_ID, GunType.QBZ_191_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
-                    case GunType.MK14_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID -> "tacz:308".equals(ammo.packId)
+                    case GunType.MK14_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID -> "tacz:308".equals(ammo.packId)
                             && ammo.stackSize == 48 && definition.capacity == (GunType.MK14_ID.equals(id) ? 10 : 20);
                     default -> false;
                 };
@@ -580,10 +580,10 @@ public final class GunPackCatalog {
                 GunType.BurstProfile burst = null;
                 if (definition.modes.contains(FireMode.BURST)) {
                     var data = object(gun, "burst_data");
-                    require(new JsonPrimitive(p90).equals(data.get("continuous_shoot")),
+                    require(new JsonPrimitive(repeatsBurst).equals(data.get("continuous_shoot")),
                             "unsupported burst input");
                     burst = new GunType.BurstProfile(integer(data, "count", 2, 8), integer(data, "bpm", 1, 1200),
-                            toTicks(data, "min_interval"), p90);
+                            toTicks(data, "min_interval"), repeatsBurst);
                 }
                 int autoRpm = definition.rpm;
                 if (GunType.MK14_ID.equals(id) || GunType.FN_FAL_ID.equals(id) || GunType.HK_G3_ID.equals(id)) {

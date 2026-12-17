@@ -24,6 +24,8 @@ public final class GunType {
     public static final String QBZ_95_ID = "tacz:qbz_95";
     public static final String QBZ_191_ID = "tacz:qbz_191";
     public static final String RPK_ID = "tacz:rpk";
+    public static final String SCAR_H_ID = "tacz:scar_h";
+    public static final String SCAR_L_ID = "tacz:scar_l";
     public static final String M16A1_ID = "tacz:m16a1";
     public static final String MK14_ID = "tacz:mk14";
     public static final String FN_FAL_ID = "tacz:fn_fal";
@@ -239,11 +241,16 @@ public final class GunType {
             case AK12_ID, AK74M_ID, AK47_ID, G36K_ID, AUG_ID, M16A1_ID, MCX_SPEAR_LT_ID, URGI_ID,
                     QBZ_191_ID, RPK_ID ->
                     List.of(FireMode.AUTO, FireMode.SEMI);
-            case MK14_ID, FN_FAL_ID, HK_G3_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
+            case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case P90_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);
+            case SCAR_L_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);
             case null, default -> List.of(FireMode.SEMI);
         };
+    }
+
+    public static boolean packRepeatsBurst(String id) {
+        return P90_ID.equals(id) || SCAR_L_ID.equals(id);
     }
 
     public GlockState craftItem() {
