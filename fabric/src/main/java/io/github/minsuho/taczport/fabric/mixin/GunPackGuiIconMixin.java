@@ -22,14 +22,14 @@ abstract class GunPackGuiIconMixin {
         if (icon != null) {
             var graphics = (GuiGraphicsExtractor) (Object) this;
             // The icon lookup only returns an iron nugget texture for recognized ammunition.
-            boolean stacked = stack.getCount() > 1;
-            if (stacked && !stack.is(Items.IRON_NUGGET)) {
+            if (stack.is(Items.IRON_NUGGET)) {
+                // Leave room for the vanilla count while keeping the full texture inside the slot.
+                graphics.blit(icon, x, y, x + 15, y + 15, 0, 1, 0, 1);
+            } else if (stack.getCount() > 1) {
                 // Keep the existing count clearance for other pack icons.
                 graphics.blit(icon, x + 2, y - 1, x + 13, y + 10, 0, 1, 0, 1);
             } else {
-                // Keep the caliber label above the vanilla count at the bottom of the slot.
-                int top = stacked ? y - 2 : y;
-                graphics.blit(icon, x, top, x + 16, top + 16, 0, 1, 0, 1);
+                graphics.blit(icon, x, y, x + 16, y + 16, 0, 1, 0, 1);
             }
             ci.cancel();
         }
