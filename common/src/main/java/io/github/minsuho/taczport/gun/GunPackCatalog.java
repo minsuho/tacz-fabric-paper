@@ -388,7 +388,8 @@ public final class GunPackCatalog {
             for (var id : List.of(ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID,
                     GunType.AK47_ID, GunType.G36K_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID,
                     GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.RPK_ID,
-                    GunType.SCAR_H_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID, GunType.MP7A1_ID)) {
+                    GunType.SCAR_H_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID, GunType.MP7A1_ID,
+                    GunType.TYPE_81_ID, GunType.M16A4_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -676,8 +677,11 @@ public final class GunPackCatalog {
                     require(levels instanceof JsonArray values && values.size() >= part.level, "missing capacity level");
                     int capacity = exactInteger(levels.getAsJsonArray().get(part.level - 1),
                             gun.capacity + 1, ExtendedMagazine.maxCapacity(gun.packId));
-                    profiles.put(part, new ExtendedMagazine(gun.packId, part, capacity,
-                            magazineTiming(definition, "_xmag_" + part.level)));
+                    var timing = switch (gun.packId) {
+                        case GunType.TYPE_81_ID, GunType.M16A4_ID -> selectorReloadTiming(definition);
+                        default -> magazineTiming(definition, "_xmag_" + part.level);
+                    };
+                    profiles.put(part, new ExtendedMagazine(gun.packId, part, capacity, timing));
                 } catch (IllegalArgumentException | IllegalStateException failure) {
                     warning.accept("TaCZ pack " + gun.packId + " attachment " + part.id + " ignored: " + failure.getMessage());
                 }
