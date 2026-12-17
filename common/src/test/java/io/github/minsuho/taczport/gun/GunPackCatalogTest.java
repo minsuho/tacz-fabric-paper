@@ -529,23 +529,31 @@ class GunPackCatalogTest {
     }
 
     @Test
-    void qbz191AndRpkUseTheirOwnBaseProfilesWithoutEnablingAttachments() throws IOException {
+    void qbz191AndRpkUseTheirOwnBaseAndExtendedMagazineProfiles() throws IOException {
         for (String caliber : List.of("58x42", "762x39")) {
             put("sample", "data/tacz/index/ammo/" + caliber + ".json", "{\"stack_size\":60}");
         }
         for (String name : List.of("qbz_191", "rpk")) {
             boolean qbz = name.equals("qbz_191");
+            var tactical = qbz ? List.of("1.42", "2.32", "1.57", "2.55", "2.17", "3.2")
+                    : List.of("2.03", "3.12", "2.03", "3.12", "2.03", "3.12");
+            var empty = qbz ? List.of("1.98", "2.68", "2.1", "2.85", "2.53", "3.28")
+                    : List.of("3.43", "4.2", "3.43", "4.2", "3.43", "4.2");
             put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
             put("sample", "data/tacz/data/guns/" + name + ".json", """
                     {"ammo":"tacz:%s","ammo_amount":%d,"bolt":"closed_bolt","fire_mode":["auto","semi"],
                      "rpm":%d,"draw_time":0.7,"reload":{"type":"magazine","feed":{"empty":1,"tactical":1}},
-                     "script":"tacz:xmag_reload_logic","allow_attachment_types":["extended_mag"],
+                     "script":"tacz:xmag_reload_logic","allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":%s,
                      "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
-                     "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":3,"empty_xmag_1_cooldown":4,
-                     "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":3,"empty_xmag_2_cooldown":4,
-                     "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":3,"empty_xmag_3_cooldown":4}}
+                     "reload_xmag_1_feed":%s,"reload_xmag_1_cooldown":%s,"empty_xmag_1_feed":%s,"empty_xmag_1_cooldown":%s,
+                     "reload_xmag_2_feed":%s,"reload_xmag_2_cooldown":%s,"empty_xmag_2_feed":%s,"empty_xmag_2_cooldown":%s,
+                     "reload_xmag_3_feed":%s,"reload_xmag_3_cooldown":%s,"empty_xmag_3_feed":%s,"empty_xmag_3_cooldown":%s}}
                     """.formatted(qbz ? "58x42" : "762x39", qbz ? 30 : 40, qbz ? 750 : 600,
-                    qbz ? "1.3" : "1.95", qbz ? "2.08" : "2.77", qbz ? "1.87" : "2.95", qbz ? "2.53" : "3.69"));
+                    qbz ? "[40,50,75]" : "[50,60,75]",
+                    qbz ? "1.3" : "1.95", qbz ? "2.08" : "2.77", qbz ? "1.87" : "2.95", qbz ? "2.53" : "3.69",
+                    tactical.get(0), tactical.get(1), empty.get(0), empty.get(1),
+                    tactical.get(2), tactical.get(3), empty.get(2), empty.get(3),
+                    tactical.get(4), tactical.get(5), empty.get(4), empty.get(5)));
             put("sample", "data/tacz/recipes/gun/" + name + ".json", """
                     {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
                      "result":{"type":"gun","id":"tacz:%s"}}
@@ -575,6 +583,35 @@ class GunPackCatalogTest {
             assertTrue(PackGunState.supportsReloadCancel(gun.packId));
         }
         assertFalse(PackGunState.supportsReloadCancel(GunType.QBZ_95_ID));
+
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json",
+                "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
+        for (var part : ExtendedMagazine.Part.values()) {
+            String name = "extended_mag_" + part.level;
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"data\":\"tacz:" + name + "\",\"type\":\"extended_mag\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
+        for (String name : List.of("qbz_191", "rpk")) {
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + name + ".json",
+                    "[\"#tacz:extended_mag\"]");
+        }
+        var withMagazines = GunPackCatalog.load(packs, message -> fail(message));
+        for (var base : List.of(qbz, rpk)) {
+            var gun = withMagazines.resolveGun(base.packId, base.packRules);
+            assertTrue(withMagazines.hasMagazineSlot(gun));
+            var capacities = base == qbz ? List.of(40, 50, 75) : List.of(50, 60, 75);
+            var timings = base == qbz ? List.of(new ExtendedMagazine.Timing(29, 47, 40, 54),
+                    new ExtendedMagazine.Timing(32, 51, 42, 57), new ExtendedMagazine.Timing(44, 64, 51, 66))
+                    : java.util.Collections.nCopies(3, new ExtendedMagazine.Timing(41, 63, 69, 84));
+            for (var part : ExtendedMagazine.Part.values()) {
+                var profile = withMagazines.extendedMagazine(gun, part);
+                assertEquals(capacities.get(part.level - 1), profile.capacity());
+                assertEquals(timings.get(part.level - 1), profile.timing());
+                assertFalse(profile.supports(base == qbz ? rpk : qbz));
+            }
+        }
     }
 
     @Test

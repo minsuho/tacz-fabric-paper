@@ -64,6 +64,25 @@ class ExtendedMagazineTest {
     }
 
     @Test
+    void qbz191AndRpkAccept75OnlyForTheirFullIds() {
+        var session = UUID.randomUUID();
+        for (String id : java.util.List.of(GunType.QBZ_191_ID, GunType.RPK_ID)) {
+            var snapshot = new Snapshot(session, 1, 1, 75, 15, true, false, false, Effect.FED);
+            var packet = new PackGunState(id, snapshot);
+            assertEquals(packet, PackGunState.decode(packet.encode()));
+            var excess = new Snapshot(session, 1, 1, 76, 0, true, false, false, Effect.NONE);
+            assertNull(PackGunState.decode(new PackGunState(id, excess).encode()));
+        }
+        var standard = new Snapshot(session, 1, 1, 65, 0, true, false, false, Effect.NONE);
+        assertNull(PackGunState.decode(new PackGunState(GunType.MCX_SPEAR_LT_ID, standard).encode()));
+        assertNull(PackGunState.decode(new PackGunState("other:qbz_191", standard).encode()));
+        var returned = ExtendedMagazine.returnRounds(75, 60, new int[]{-1, 0, 0});
+        assertArrayEquals(new int[]{0, 60, 15}, returned.put());
+        assertEquals(0, returned.overflow());
+        assertEquals(75, ExtendedMagazine.returnRounds(75, 60, new int[]{-1, 60}).overflow());
+    }
+
+    @Test
     void pendingFeedAndRecoveryBothBlockAChange() {
         verifyReloadTiming(extension, 43, 52, 26, 44);
         verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_2, 15,

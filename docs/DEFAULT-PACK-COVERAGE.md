@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the QBZ-191 and RPK base equipment pass following public main `16246a8` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the QBZ-191 and RPK extended-magazine pass following public main `b3ce26a` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 33 guns and 25 ammo types, including `tacz:qbz_191` and `tacz:rpk`.
 
@@ -215,11 +215,28 @@ Both environments verified cancellation before and after feed, slot changes, and
 | QBZ-191 | 64 iron, eight gold, 16 lapis, eight quartz | 40 `tacz:58x42` per craft | 38 / 51 ticks | 26 / 42 ticks |
 | RPK | 56 iron, eight gold, eight quartz, 12 logs | 35 `tacz:762x39` per craft | 59 / 74 ticks | 39 / 56 ticks |
 
-Both use a closed bolt and start in AUTO before switching to SEMI. The pack uses 750 RPM for QBZ-191 and 600 for RPK, without mode-specific RPM offsets. Base capacities are 30 and 40. Both ammo recipes use 15 copper and three gunpowder, and the resulting stacks are limited to 60. The port reads the level 0 timing from `tacz:xmag_reload_logic`. RPK uses the local heavy OEM stock branch. QBZ-191 uses its base stock. The crafted items have no separate parts. Extended magazines, optional ammo removal, and additional attachment behavior remain open.
+Both use a closed bolt and start in AUTO before switching to SEMI. The pack uses 750 RPM for QBZ-191 and 600 for RPK, without mode-specific RPM offsets. Base capacities are 30 and 40. Both ammo recipes use 15 copper and three gunpowder, and the resulting stacks are limited to 60. The port reads the level 0 timing from `tacz:xmag_reload_logic`. RPK uses the local heavy OEM stock branch. QBZ-191 uses its base stock. The crafted items have no separate parts. That base-equipment pass covered the level 0 profiles.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival both crafted the two guns and both calibers. A 15-tick AUTO hold recorded nine and eight approved shots respectively, with no continued requests after release. A 13-tick SEMI hold recorded one each. Empty reloads reached 29+1 and 39+1. Tactical reloads reached 30+1 and 40+1. Reload cancellation before and after feed, slot changes, insufficient materials and full inventories, expired and duplicate requests, and restoration of both modes with the same items and reserves passed. QBZ-95 and AK-47 drew from the same crafted ammo, while MCX Spear LT and URGI retained shooting and visual behavior. Game inputs came from isolated callbacks. The fixed Forge build was compared through its pack and source.
 
 The previous Fabric build could fire either new item once on Paper but did not report the selected mode in its HUD. In both environments removing the local display pack selected the fallback. Removing the Paper server pack blocked the two items and preserved the raw inventory. Restoring the packs recovered models and approved inputs. Paper 1.21.4 on Java 21 loaded the identical plugin JAR and passed four gun and two ammo PDC round trips.
+
+### QBZ-191 and RPK extended magazines
+
+Both fixed definitions allow `#tacz:extended_mag`. The existing recipes produce one part each. Level 1 uses 16 iron and four gold. Level 2 uses 20 iron, eight gold and eight lapis. Level 3 uses 32 iron, 12 gold and three diamonds.
+
+| Item | Level | Capacity | Empty feed / ready | Tactical feed / ready |
+|---|---|---|---|---|
+| QBZ-191 | 1 | 40 | 40 / 54 ticks | 29 / 47 ticks |
+| QBZ-191 | 2 | 50 | 42 / 57 ticks | 32 / 51 ticks |
+| QBZ-191 | 3 | 75 | 51 / 66 ticks | 44 / 64 ticks |
+| RPK | 1–3 | 50 / 60 / 75 | 69 / 84 ticks | 41 / 63 ticks |
+
+The owner-state decoder accepts up to 75 magazine rounds for these two full IDs. G36K retains its separate 100-round limit. Other IDs keep the default limit of 64. Both ammo types retain the stack limit of 60 and use the existing split return path. This pass covers the workbench, refit, HUD, inventory settlement and saved state. Dedicated first-person magazine meshes and reload clips remain open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted two of each tier and both calibers. The 1→2→3→1 exchanges preserved the equipment ID, selected mode, chamber, tagged part metadata and the other caliber. Both environments verified 24 empty and tactical cases in total, cancellation before and after feed, a slot change and restoration of 75+1 and the level 1 states. For each caliber, an exact 60+15 fed the 75-round magazine. The same split returned to inventory when there was room. A full inventory caused a split world return, and both stacks could be recovered in full. Resource shortages, duplicate requests and the incompatible QBZ-95 left the inventory intact. Regression checks covered G36K at 100+1, the stored MCX and URGI extended magazines, RPK heavy OEM and base reload cancellation. The port was checked with isolated game input. The fixed Forge build was compared through its local pack and source.
+
+The previous Fabric build from `b3ce26a` showed the held RPK model at 75+1, but on a fresh Paper connection it lacked an owner HUD and neither trigger request was approved. At exactly 64+1, its HUD showed the round count and each gun received one approved shot. It did not show the new /75 capacity. The current build showed 75+1 and accepted actions at that count with the local display pack removed in singleplayer. With the Paper server pack missing, both 75+1 items retained raw inventory data while use was blocked. Pack restoration recovered the expected behavior. The same Java 21 plugin JAR passed 12 gun and four ammo PDC round trips on Paper 1.21.4.
 
 ## Remaining blockers
 
@@ -278,12 +295,12 @@ The previous Fabric build could fire either new item once on Paper but did not r
 | `tacz:p320` | Workbench entry | `tacz:gun/p320` | — |
 | `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · Local built-in sight verified · No attachment awarded by the recipe |
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
-| `tacz:qbz_191` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/qbz_191` | `tacz:58x42` · Base 30 · Local stock · Extended magazines and ammo removal remain open |
+| `tacz:qbz_191` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/qbz_191` | `tacz:58x42` · 30/40/50/75 · Local stock · Dedicated extended-magazine visuals and ammo removal remain open |
 | `tacz:qbz_95` | Craft, equip, load, use three modes and restore on both | `tacz:gun/qbz_95` | AUTO → SEMI → BURST · One group per BURST input · Crafted `tacz:58x42` used |
 | `tacz:qr_24` | Definition read | `tacz:gun/qr_24` | Modes needed for new item: auto / burst / semi |
 | `tacz:rhino357` | Crafted, equipped, fired, loaded and restored on both | `tacz:gun/rhino357` | Open-bolt game state · Six loaded rounds · No separate chamber count · Charge animations and physical input unverified |
 | `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
-| `tacz:rpk` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/rpk` | `tacz:762x39` · Base 40 · Virtual heavy OEM stock · Extended magazines and ammo removal remain open |
+| `tacz:rpk` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75 · Virtual heavy OEM stock · Dedicated extended-magazine visuals and ammo removal remain open |
 | `tacz:scar_h` | Definition read | `tacz:gun/scar_h` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_l` | Definition read | `tacz:gun/scar_l` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · First-person tier-specific models and eight reload clips verified · Tier-specific observer reload remains open |
