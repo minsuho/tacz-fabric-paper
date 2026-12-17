@@ -173,7 +173,7 @@ public final class GunPackCatalog {
 
     private static boolean factoryContender(String id) {
         return M107_ID.equals(id) || GunType.AI_AWP_ID.equals(id) || GunType.M700_ID.equals(id)
-                || GunType.HM50B_ID.equals(id) || GunType.M95_ID.equals(id);
+                || GunType.HM50B_ID.equals(id) || GunType.M95_ID.equals(id) || GunType.LONETRAIL_ID.equals(id);
     }
 
     Product product(WorkbenchCrafting entry) {
@@ -395,6 +395,13 @@ public final class GunPackCatalog {
                     }
                     if (GunType.isDoubleBarrel(id)) {
                         var profile = doubleBarrel(id, definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
+                        }
+                        return;
+                    }
+                    if (GunType.isSingleRoundMagazine(id)) {
+                        var profile = singleRoundMagazine(id, definition, type);
                         if (profile != null) {
                             externalGuns.put(id, profile);
                         }
@@ -657,6 +664,32 @@ public final class GunPackCatalog {
                         new GunType.CycleTiming(cycleFeed, end),
                         new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(cooldown, "tactical"),
                                 toTicks(feed, "empty"), toTicks(cooldown, "empty")));
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
+        private GunType singleRoundMagazine(String id, Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(id);
+                boolean springfield = GunType.SPRINGFIELD1873_ID.equals(id);
+                require(definition.capacity == 1 && ammo.packId.equals(springfield ? "tacz:45_70" : "tacz:30_06")
+                                && ammo.stackSize == (springfield ? 48 : 36)
+                                && !gun.has("script") && !gun.has("script_param") && !gun.has("charging"),
+                        "unsupported single-round magazine rules");
+                var reload = object(gun, "reload");
+                var feed = object(reload, "feed");
+                var ready = object(reload, "cooldown");
+                require("magazine".equals(string(reload, "type"))
+                                && (!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite")))
+                                && !feed.has("tactical") && !ready.has("tactical"),
+                        "unsupported single-round reload");
+                int emptyFeed = toTicks(feed, "empty");
+                int emptyReady = toTicks(ready, "empty");
+                // The shared action rejects a full magazine before it can reach tactical timing.
+                return GunType.packSelector(id, ammo, 1, definition.rpm, 0, toTicks(gun, "draw_time"),
+                        new ExtendedMagazine.Timing(emptyFeed, emptyReady, emptyFeed, emptyReady), null);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
                 return null;

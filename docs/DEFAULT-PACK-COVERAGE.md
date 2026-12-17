@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers M1866 light magazine tiers, individual .45 ACP loading, aim-dependent cycling and restoration after public main `036959b`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the Springfield 1873 and LoneTrail single-round profiles after public main `810c0ed`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 62 guns and 25 ammo types, including M1866.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 64 guns and 25 ammo types.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 57 pack-driven gun IDs. MRAD, UZI, TEC-9, M249, PKM, FN EVOLYS, AA-12, DB Long, DB Short, M1897, SPAS-12 and M1866 are counted on the strength of server-side checks. The workbench includes those 57 IDs and the five original built-in guns. Seven definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 59 pack-driven gun IDs. The recent additions through Springfield 1873 and LoneTrail are counted on the strength of server-side checks. The workbench includes those 59 IDs and the five original built-in guns. Five definitions and one index are outside the menu. Eighteen official ammo types have verified crafting and persistence, and seventeen of those were used in sampled reloads. Springfield 1873 adds crafted `tacz:45_70`, and LoneTrail uses the already tested `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -766,11 +766,24 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival passed 16
 
 Removing the local and authority packs preserved each saved inventory. Reconnecting after restoration returned the same inventory in each environment, including when Paper used the previous Fabric client. The Java 21 Paper JAR passed 12 base and 18 extension PDC round trips on Paper 1.21.4, including rejected counts above each fitted tier. The previous Fabric build accepts the existing owner state and motion at five rounds and rejects six or more. The current build accepts up to eleven for M1866 and rejects twelve without changing the payload shape. Fabric 26.4 had no supported mcuse target. The console and integrated-server samples, display probes and SHA-256 manifest are in the light-extension evidence ZIP. First-person frames and other refits remain unverified.
 
+### Springfield 1873 and LoneTrail
+
+| Gun | Official recipe | Ammo and stack | Empty feed / ready | Factory scope |
+| --- | --- | --- | --- | --- |
+| Springfield 1873 | Ten `minecraft:logs` and three iron ingots | `tacz:45_70`, 36 per craft, stack limit 48 | 42 / 50 ticks | None |
+| LoneTrail | 20 lapis lazuli, four gold ingots and 40 iron ingots | `tacz:30_06`, 32 per craft, stack limit 36 | 30 / 38 ticks | `tacz:scope_contender` |
+
+Both use fixed SEMI, one loaded round and an open bolt with no separate chamber count. In the fixed upstream source, `LivingEntityReload` calls `ModernKineticGunItem.defaultTickReload` through the normal item reload path. Leaving empty feeding consumes the missing round and open-bolt logic skips the separate chamber transfer. The port reuses the existing request and interruption paths and rejects loaded counts above one. The new IDs have no supported expansion parts.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified both item and ammo recipes, a mixed ten-log input, planks rejected as logs, empty/no-reserve/full reloads, SEMI and rejected repeat requests, interruption, slot changes and save/restore around feeding. Both final inventories held one loaded round per gun with the same IDs and original factory scope configuration. The final reserves were 32 rounds of `tacz:45_70` and 28 of `tacz:30_06`. The same Java 21 Paper JAR passed the empty and loaded PDC round trips for both items and rejected two loaded rounds or a chambered round. HCAR's shared ammo identity, existing factory Contender IDs and M1866 stage three were checked through the catalog and PDC probes.
+
+Removing and restoring the local and authoritative packs preserved both inventories. The preceding Fabric build connected to the new Paper server and preserved the saved items. Its own catalog has neither profile. The final Fabric build resolved the local icon, model, sights, HUD and empty reload clips in automated checks. The server samples used the console and integrated-server test entry point. Physical controls, live first-person frames and upstream Forge gameplay remain unverified.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The eight indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The six indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -800,7 +813,7 @@ Removing the local and authority packs preserved each saved inventory. Reconnect
 | `tacz:hk_mp7a1` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20/30/40/60 · AUTO/SEMI · virtual unfolded stock |
 | `tacz:hm50b` | Craft, refit, equip, aim, load, cycle and restore on both | `tacz:gun/hm50b` | `tacz:50bmg` · Base 10 and sniper extensions 12/15/18 · SEMI · Factory `tacz:scope_contender` · Four magazine branches and shared reload clips |
 | `tacz:kar98` | Craft, load, fire, cycle, refit and restore on both | `tacz:gun/kar98` | Four in the magazine plus the chamber · Empty clip with iron sights · Individual insertion and dedicated first-person clips with `tacz:scope_98k` · Unload, inspect, shell effects and remaining Lua behavior are open |
-| `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
+| `tacz:lonetrail` | Craft, equip, load, fire and restore on both | `tacz:gun/lonetrail` | Fixed SEMI · One loaded round · `tacz:30_06` · Factory `tacz:scope_contender` |
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
 | `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory Contender recovery and reinstallation, EXP3 replacement · Upstream lens composition and extended magazines unverified |
 | `tacz:m16a1` | Craft, equip, load, use both modes and restore on both | `tacz:gun/m16a1` | AUTO → SEMI · Crafted `tacz:556x45` used · OEM grip and other attachments unverified |
@@ -835,7 +848,7 @@ Removing the local and authority packs preserved each saved inventory. Reconnect
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Craft, equip, load, use both modes, cycle and restore on both | `tacz:gun/spas_12` | 12g · 5/6/7/8 in the tube plus a separate chamber · SEMI separate cycle · BURST one shot with immediate transfer · Three extension meshes and shared mode clips verified by automation |
 | `tacz:spr15hb` | Craft, equip, reload and restore on both | `tacz:gun/spr15hb` | 5.56 · Base 15 · SEMI → BURST · Repeating two-shot groups · Standard extended 20/25/30 |
-| `tacz:springfield1873` | Definition read | `tacz:gun/springfield1873` | Open bolt |
+| `tacz:springfield1873` | Craft, equip, load, fire and restore on both | `tacz:gun/springfield1873` | Fixed SEMI · One loaded round · `tacz:45_70` · Mixed `minecraft:logs` input verified |
 | `tacz:svd` | Craft, equip, load, fire and restore on both · 1 per craft | `tacz:gun/svd` | Five ingredients · The result tooltip shows lapis · Uses `tacz:762x54` |
 | `tacz:taurus500` | Definition read | `tacz:gun/taurus500` | Open bolt |
 | `tacz:taurus943` | Definition read | `tacz:gun/taurus943` | Open bolt · Upstream script `tacz:taurus943_gun_logic` |
@@ -855,11 +868,11 @@ Removing the local and authority packs preserved each saved inventory. Reconnect
 | `tacz:22wmr` | Craft and restore on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 into empty destination slots |
 | `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | MCX Spear LT · stack limit 50 |
 | `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 and Mk14 |
-| `tacz:30_06` | Craft, store and load on both · 32 per craft | `tacz:ammo/30_06` | Used by HCAR and M700 · Stack limit 36 |
+| `tacz:30_06` | Craft, store and load on both · 32 per craft | `tacz:ammo/30_06` | Used by HCAR, M700 and LoneTrail · Stack limit 36 |
 | `tacz:338` | Craft, store and load on both · 18 per craft | `tacz:ammo/338` | Used by AI AWP · Stack limit 30 |
 | `tacz:357mag` | Crafted, loaded and restored on both · 48 per craft | `tacz:ammo/357mag` | Loose game ammo for the Rhino 357 · Stack limit 48 |
 | `tacz:40mm` | Workbench entry · 6 per craft | `tacz:ammo/40mm` | No matching gun in the current workbench list |
-| `tacz:45_70` | Workbench entry · 36 per craft | `tacz:ammo/45_70` | No matching gun in the current workbench list |
+| `tacz:45_70` | Craft, store and load on both · 36 per craft | `tacz:ammo/45_70` | Used by Springfield 1873 · Stack limit 48 |
 | `tacz:45acp` | Game verified on both · 30 per craft | `tacz:ammo/45acp` | — |
 | `tacz:46x30` | Craft, load and restore on both · 48 per craft | `tacz:ammo/46x30` | MP7A1 ammo · stack limit 60 |
 | `tacz:500mag` | Workbench entry · 32 per craft | `tacz:ammo/500mag` | No matching gun in the current workbench list |

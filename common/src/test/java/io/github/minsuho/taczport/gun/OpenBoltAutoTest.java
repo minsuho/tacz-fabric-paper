@@ -382,6 +382,73 @@ class OpenBoltAutoTest {
     }
 
     @Test
+    void singleRoundProfilesUseEmptyTimingAndLimitBothStoredAndReceivedRounds() throws IOException {
+        put("index/ammo/45_70", "{\"stack_size\":48}");
+        put("index/ammo/30_06", "{\"stack_size\":36}");
+        put("index/attachments/scope_contender", "{\"type\":\"scope\"}");
+        for (var id : List.of("springfield1873", "lonetrail")) {
+            boolean springfield = id.equals("springfield1873");
+            put("index/guns/" + id, "{\"data\":\"tacz:" + id + "\"}");
+            put("data/guns/" + id, """
+                    {"ammo":"tacz:%s","ammo_amount":1,"bolt":"open_bolt","fire_mode":["semi"],"rpm":90,
+                     "draw_time":%s,"allow_attachment_types":["scope"],"extended_mag_ammo_amount":[1,1,1],
+                     "reload":{"type":"magazine","feed":{"empty":%s},"cooldown":{"empty":%s}}}
+                    """.formatted(springfield ? "45_70" : "30_06", springfield ? "0.45" : "0.72",
+                    springfield ? "2.1" : "1.5", springfield ? "2.5" : "1.9"));
+            put("recipes/gun/" + id, """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"minecraft:logs"},"count":10}],
+                     "result":{"type":"gun","id":"tacz:%s"%s}}
+                    """.formatted(id, springfield ? "" : ",\"attachments\":{\"scope\":\"tacz:scope_contender\"}"));
+            if (!springfield) {
+                put("tacz_tags/attachments/allow_attachments/lonetrail", "[\"tacz:scope_contender\"]");
+            }
+        }
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        for (var id : List.of(GunType.SPRINGFIELD1873_ID, GunType.LONETRAIL_ID)) {
+            boolean springfield = GunType.SPRINGFIELD1873_ID.equals(id);
+            var gun = catalog.externalGun(id);
+            assertNotNull(gun);
+            assertEquals(List.of(FireMode.SEMI), gun.modes);
+            assertTrue(gun.openBolt());
+            assertEquals(springfield ? 42 : 30, gun.emptyFeed);
+            assertEquals(springfield ? 50 : 38, gun.emptyReady);
+            assertEquals(springfield ? 9 : 15, gun.drawTicks);
+            assertEquals(1, GunType.openBoltMagazineCapacity(id));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            var recipe = catalog.externalRecipes().stream().filter(item -> item.gun() == gun).findFirst().orElseThrow().recipe();
+            assertEquals(springfield ? null : GunPackCatalog.CONTENDER_ID, recipe.defaultScope());
+            assertEquals(!springfield, catalog.factoryScope(gun, GunPackCatalog.CONTENDER_ID));
+            assertEquals(List.of(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.LOG, 10)), recipe.materials());
+            var loaded = gun.craftItem().load(1);
+            assertFalse(loaded.needsReload());
+            assertFalse(loaded.chambered());
+            assertThrows(IllegalArgumentException.class, () -> loaded.load(1));
+            var window = new GlockActionWindow(0, gun);
+            window.beginReload(100, gun.craftItem());
+            assertFalse(window.takeFeed(99 + gun.emptyFeed));
+            assertTrue(window.takeFeed(100 + gun.emptyFeed));
+            assertFalse(window.takeFeed(101 + gun.emptyFeed));
+            assertFalse(window.ready(99 + gun.emptyReady));
+            assertTrue(window.ready(100 + gun.emptyReady));
+            window.beginReload(200, gun.craftItem());
+            window.cancelReload();
+            assertFalse(window.takeFeed(200 + gun.emptyFeed));
+
+            var trigger = new GlockActionWindow(0, gun);
+            assertTrue(trigger.accept(1));
+            assertTrue(trigger.tryShot(20, loaded, false));
+            assertFalse(trigger.accept(1));
+            assertFalse(trigger.tryShot(40, loaded, true));
+            assertFalse(trigger.takeBurstShot(60, loaded));
+            assertEquals(0, loaded.fire().total());
+            assertNotNull(PackGunState.decode(beltPayload(id, 1).encode()));
+            assertNull(PackGunState.decode(beltPayload(id, 2).encode()));
+            var chambered = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 0, 0, true, false, false, GlockProtocol.Effect.NONE);
+            assertNull(PackGunState.decode(new PackGunState(id, chambered).encode()));
+        }
+    }
+
+    @Test
     void shortBurstConsumesAvailableRoundsInOneRequestWithoutSchedulingAnExtraShot() throws IOException {
         doubleBarrels();
         var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
