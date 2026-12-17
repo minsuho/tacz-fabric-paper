@@ -653,7 +653,9 @@ public final class GlockPackRender {
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack, boolean firstPerson) {
         GunPackModel active = loaded.model();
         float progress = elapsed(now, view.started);
-        PackAnimation idle = firstPerson && view.snapshot.magazine() == 0 && GunType.usesOpenBoltMagazine(view.packId)
+        boolean caught = GunType.usesOpenBoltMagazine(view.packId) && view.snapshot.magazine() == 0
+                || GunType.M1897_ID.equals(view.packId) && !view.snapshot.chambered() && SHOOT.equals(view.clip);
+        PackAnimation idle = firstPerson && caught
                 ? active.clips().getOrDefault("static_bolt_caught", active.clips().get(IDLE)) : active.clips().get(IDLE);
         String name = view.clip;
         if (SHOOT_BURST.equals(name) && !active.clips().containsKey(name)) {

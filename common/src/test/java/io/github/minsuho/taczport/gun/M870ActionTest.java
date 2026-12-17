@@ -94,6 +94,94 @@ class M870ActionTest {
         assertNull(Kar98Motion.decodeM870(new Kar98Motion(Kar98Motion.Clip.CLIP_RELOAD, snapshot).encode()));
     }
 
+    @Test
+    void m1897ResolvesOnlyItsFixedAutoAndMovesOneShellWhenCycleEnds() throws IOException {
+        put("index/ammo/12g", "{\"stack_size\":36}");
+        put("index/guns/m1897", "{\"data\":\"tacz:m1897_data\"}");
+        put("recipes/gun/m1897", """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"gun","id":"tacz:m1897"},
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":28},{"item":{"tag":"minecraft:logs"},"count":12}]}
+                """);
+        String data = """
+                {"ammo":"tacz:12g","ammo_amount":5,"bolt":"manual_action","rpm":400,"fire_mode":["auto"],
+                 "draw_time":0.25,"script":"tacz:m870_unload_gun_logic","allow_attachment_types":["extended_mag"],
+                 "script_param":{"bolt_time":0.2,"bolt_feed_time":0.2,"intro_empty":2.1,"intro":0.47,
+                                 "loop":0.53,"ending":0.37,"intro_empty_feed":1.53,"loop_feed":0.27}}
+                """;
+        put("data/guns/m1897_data", data);
+        var catalog = GunPackCatalog.load(pack, message -> fail(message));
+        var gun = catalog.externalGun(GunType.M1897_ID);
+        assertTrue(gun.manualAction());
+        assertTrue(gun.hasAutomaticFire());
+        assertFalse(gun.hasFireSelector());
+        assertFalse(catalog.hasMagazineSlot(gun));
+        assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+        assertNull(GunPackCatalog.empty().resolveGun(gun.packId, gun.packRules));
+        var recipe = catalog.externalRecipes().stream().filter(result -> result.gun() == gun).findFirst().orElseThrow().recipe();
+        assertEquals(java.util.List.of(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.IRON, 28),
+                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.LOG, 12)), recipe.materials());
+        assertNull(recipe.defaultStock());
+        assertFalse(ExtendedMagazine.acceptsPartFamily(gun.packId, ExtendedMagazine.Part.SHOTGUN_LEVEL_1));
+        var ready = gun.craftItem().feed(1, M1014Reload.Step.CHAMBER).feed(1, M1014Reload.Step.INSERT)
+                .feed(1, M1014Reload.Step.INSERT).feed(1, M1014Reload.Step.INSERT)
+                .feed(1, M1014Reload.Step.INSERT).feed(1, M1014Reload.Step.INSERT);
+        assertSame(ready, ready.selectFireMode());
+        assertEquals(FireMode.AUTO, ready.fireMode());
+        var window = new GlockActionWindow(0, gun);
+        assertTrue(window.accept(1));
+        assertTrue(window.tryShot(10, ready, false));
+        assertFalse(window.accept(1));
+        var fired = ready.fire();
+        assertFalse(fired.chambered());
+        assertFalse(window.startAutomaticCycle(12, fired));
+        assertFalse(window.canReload(12));
+        assertTrue(window.startAutomaticCycle(13, fired));
+        assertFalse(window.startAutomaticCycle(14, fired));
+        assertFalse(window.tryShot(16, fired, true));
+        assertFalse(window.finishM1014Reload(16));
+        assertNull(window.takeManualStep(16, fired, () -> false));
+        assertEquals(Kar98Action.Step.BOLT_FEED, window.takeManualStep(17, fired, () -> false));
+        var chambered = fired.cycleManual();
+        assertEquals(fired.total(), chambered.total());
+        assertEquals(4, chambered.magazine());
+        assertTrue(chambered.chambered());
+        assertNull(window.takeManualStep(17, chambered, () -> false));
+        assertTrue(window.tryShot(17, chambered, true));
+        assertFalse(new GlockActionWindow(17, gun).startAutomaticCycle(20, chambered.fire()));
+        put("data/guns/m1897_data", data.replace("\"bolt_feed_time\":0.2", "\"bolt_feed_time\":0.1"));
+        assertNull(GunPackCatalog.load(pack, ignored -> {}).externalGun(gun.packId));
+    }
+
+    @Test
+    void m1897UsesStrictCumulativeFeedDeadlinesAndDoesNotChamberOnTacticalReload() {
+        var gun = GunType.m1897(AmmoType.external("tacz:12g", 36), 400, 5, new GunType.CycleTiming(4, 4),
+                new M1014Reload.Timing(2100, 470, 530, 370, 1530, 270));
+        var window = new GlockActionWindow(0, gun);
+        var state = gun.craftItem();
+        long start = 8;
+        window.beginReload(start, state);
+        var commits = new java.util.ArrayList<Long>();
+        for (long elapsed = 1; elapsed < 110; elapsed++) {
+            var step = window.takeM1014Step(start + elapsed, state, () -> true);
+            if (step == M1014Reload.Step.CHAMBER || step == M1014Reload.Step.INSERT) {
+                state = state.feed(1, step);
+                commits.add(elapsed);
+            }
+        }
+        assertEquals(java.util.List.of(31L, 48L, 59L, 69L, 80L, 90L), commits);
+        assertEquals(6, state.total());
+        assertFalse(window.reloading(118));
+        assertFalse(state.fire().needsReload()); // Full tube, empty chamber. It needs cycling.
+        var tactical = state.fire().cycleManual().fire();
+        window.beginReload(140, tactical);
+        assertEquals(M1014Reload.Step.LOOP, window.takeM1014Step(150, tactical, () -> true));
+        assertEquals(M1014Reload.Step.NONE, window.takeM1014Step(154, tactical, () -> true));
+        assertEquals(M1014Reload.Step.INSERT, window.takeM1014Step(155, tactical, () -> true));
+        assertFalse(tactical.feed(1, M1014Reload.Step.INSERT).chambered());
+        assertTrue(window.finishM1014Reload(156));
+        assertEquals(M1014Reload.Step.NONE, window.takeM1014Step(180, tactical, () -> true));
+    }
+
     private void put(String name, String value) throws IOException {
         Path path = pack.resolve("sample/data/tacz/" + name + ".json");
         Files.createDirectories(path.getParent());

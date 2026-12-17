@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers DB Long and DB Short crafting, reloading, mode settlement and restoration after public main `c96754f`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers M1897 crafting, reloading, fixed AUTO, manual cycling and restoration after public main `b234540`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 59 guns and 25 ammo types, including DB Long and DB Short.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 60 guns and 25 ammo types, including M1897.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 54 pack-driven gun IDs. MRAD, UZI, TEC-9, M249, PKM, FN EVOLYS, AA-12, DB Long and DB Short are counted on the strength of server-side checks. The workbench includes those 54 IDs and the five original built-in guns. Ten definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 55 pack-driven gun IDs. MRAD, UZI, TEC-9, M249, PKM, FN EVOLYS, AA-12, DB Long, DB Short and M1897 are counted on the strength of server-side checks. The workbench includes those 55 IDs and the five original built-in guns. Nine definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -722,11 +722,21 @@ Non-operator Paper 26.4 survival and Fabric 26.4 singleplayer survival crafted b
 
 Fabric automation checked both models and icons, empty/tactical/burst clips, the virtual DB Short stock, aim transforms, and the two-round HUD. The previous Fabric client decodes the 0–2 round snapshots. Its selector does not recognize Short's modes. The same Java 21 Paper JAR round-tripped nine DB cases on Paper 1.21.4 and regressed AA-12 at 32. The 26.4 mcuse target was unavailable. First-person pixels, physical input and upstream Forge gameplay remain unverified. The rare DB Short reload clip, other refits and pellet effects are outside this pass.
 
+### M1897 crafting, single-shell reload and fixed AUTO
+
+The pinned `tacz:m1897` recipe uses 28 iron ingots and 12 logs for one item. It holds five 12g rounds in the tube and one in the chamber. The fixed mode is AUTO. The recipe adds no part. M1897 shares `m870_unload_gun_logic` with M870. M870 transfers to the chamber at tick six and ends at tick 11. M1897 transfers and ends at tick four. The original `LocalPlayerBolt.tickAutoBolt` requests cycling independently of the attack key. `LivingEntityBolt` checks cooldown and reload or cycle state. The port applies that order on the server for M1897. Cycling moves one loaded round and uses no reserve. Holding attack requests the next shot after cycling. Releasing attack stops repeat requests. The equipped gun can still start or finish its cycle after release.
+
+Empty reload fills the chamber first, then inserts one round at a time. On a 20-tick clock the pinned Lua with a modeled API commits at 31, 48, 59, 69, 80 and 90 ticks. Tactical reload first commits at 15 ticks and also inserts individually. An empty chamber with a loaded tube uses the tactical branch. Non-operator Paper 26.4 survival and Fabric 26.4 singleplayer survival crafted 12g and used loose and boxed rounds. They checked output space, missing ingredients, duplicates, cancellation before and after feeding, and slot changes during cycling.
+
+Disconnecting before cycle feed preserved five in the tube, an empty chamber and 26 rounds in the box. Re-equipping after reconnect began a fresh cycle. Disconnecting after the next completed cycle preserved three in the tube, one chambered and 26 in the box. Disconnecting after the first tactical insertion preserved four in the tube, one chambered and 25 in the box. Removing and restoring the server and display packs preserved the equipment ID, counts and AUTO mode.
+
+Fabric reads the local base model, iron sights and cycle and reload clips. Current Fabric uses the optional M1897 motion channel and previous clients receive standard snapshots. Automated checks covered aim, the HUD and clips. The same Java 21 Paper JAR passed 12 M1897 PDC cases on Paper 1.21.4. The 26.4 mcuse target was unavailable. First-person pixels, physical input and upstream Forge gameplay remain unverified. Rare animations, additional refits, unloading and other effects remain outside this pass.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 11 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 10 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -762,7 +772,7 @@ Fabric automation checked both models and icons, empty/tactical/burst clips, the
 | `tacz:m16a1` | Craft, equip, load, use both modes and restore on both | `tacz:gun/m16a1` | AUTO → SEMI · Crafted `tacz:556x45` used · OEM grip and other attachments unverified |
 | `tacz:m16a4` | Base equipment and extended magazines | `tacz:gun/m16a4` | `tacz:556x45` · Base 30 · Extended 33/39/45 · BURST → SEMI · Four first-person model branches; shared reload clips |
 | `tacz:m1866` | Definition read | `tacz:gun/m1866` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m1866_gun_logic` |
-| `tacz:m1897` | Definition read | `tacz:gun/m1897` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m870_unload_gun_logic` |
+| `tacz:m1897` | Craft, equip, reload, cycle and restore on both | `tacz:gun/m1897` | 12g · 5+1 · Fixed AUTO · Equipped manual cycling · Feed and end at tick four |
 | `tacz:m1911` | Game verified on both | `tacz:gun/m1911` | — |
 | `tacz:m249` | Craft, equip, load, fire and restore on both | `tacz:gun/m249` | Base 75 / extended 100/150/200 · No chamber count · Fixed AUTO · `tacz:556x45` · Model, ADS and clip automation |
 | `tacz:m320` | Definition read | `tacz:gun/m320` | Open bolt |

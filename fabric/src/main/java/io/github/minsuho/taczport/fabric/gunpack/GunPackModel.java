@@ -78,6 +78,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             hiddenParts = oemStock(geometry, definition, "oem_stock_light");
         } else if (GunType.MP5A5_ID.equals(packId) || GunType.MP7A1_ID.equals(packId) || GunType.UZI_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_unfolded");
+        } else if (GunType.M1897_ID.equals(packId)) {
+            hiddenParts = Set.of("attachment_adapter");
         } else if (GunType.TEC_9_ID.equals(packId)) {
             hiddenParts = Set.of("attachment_adapter");
         } else if (GunType.QBZ_191_ID.equals(packId)) {
@@ -112,7 +114,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (GunType.DB_SHORT_ID.equals(packId) && animations.get("shoot_burst") instanceof JsonObject burst) {
             clips.put("shoot_burst", PackAnimation.read(burst, false));
         }
-        if (GunType.usesOpenBoltMagazine(packId) && animations.get("static_bolt_caught") instanceof JsonObject empty) {
+        if ((GunType.usesOpenBoltMagazine(packId) || GunType.M1897_ID.equals(packId))
+                && animations.get("static_bolt_caught") instanceof JsonObject empty) {
             clips.put("static_bolt_caught", clips.get("static_idle").withStaticOverlay(PackAnimation.read(empty, true)));
         }
         if (M1014Reload.GUN_ID.equals(packId)) {
@@ -123,7 +126,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
             }
         }
-        if (Kar98Action.GUN_ID.equals(packId) || GunType.M870_ID.equals(packId)) {
+        if (Kar98Action.GUN_ID.equals(packId) || GunType.M870_ID.equals(packId) || GunType.M1897_ID.equals(packId)) {
             for (var clip : Clip.values()) {
                 var animation = animations.getAsJsonObject(clip.animation);
                 if (animation != null) {

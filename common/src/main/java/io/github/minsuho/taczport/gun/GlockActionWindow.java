@@ -45,7 +45,8 @@ public final class GlockActionWindow {
     }
 
     public boolean canReload(long tick) {
-        return gunType.publishesFireMode() ? drawnAndNotReloading(tick) : ready(tick);
+        return gunType.publishesFireMode() && !GunType.M1897_ID.equals(gunType.packId)
+                ? drawnAndNotReloading(tick) : ready(tick);
     }
 
     public void shot(long tick) {
@@ -138,7 +139,8 @@ public final class GlockActionWindow {
         }
         cancelBurst();
         aiming = false;
-        m1014Reload = new M1014Reload(tick, gunType.m1014Reload, gun.chambered());
+        boolean m1897 = GunType.M1897_ID.equals(gunType.packId);
+        m1014Reload = new M1014Reload(tick, gunType.m1014Reload, m1897 ? gun.total() == 0 : !gun.chambered(), m1897);
     }
 
     public boolean startManualCycle(long tick, GlockState gun) {
@@ -147,6 +149,10 @@ public final class GlockActionWindow {
         }
         kar98.bolt(tick);
         return true;
+    }
+
+    public boolean startAutomaticCycle(long tick, GlockState gun) {
+        return GunType.M1897_ID.equals(gunType.packId) && startManualCycle(tick, gun);
     }
 
     public Kar98Action.Step takeManualStep(long tick, GlockState gun, BooleanSupplier hasAmmo) {
@@ -162,7 +168,7 @@ public final class GlockActionWindow {
     }
 
     public M1014Reload.Step takeM1014Step(long tick, GlockState gun, BooleanSupplier hasAmmo) {
-        return m1014Reload.advance(tick, gun, hasAmmo);
+        return m1014Reload == null ? M1014Reload.Step.NONE : m1014Reload.advance(tick, gun, hasAmmo);
     }
 
     public boolean finishM1014Reload(long tick) {

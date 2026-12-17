@@ -346,13 +346,13 @@ public final class GunPackCatalog {
             var externalGuns = new HashMap<String, GunType>();
             guns.forEach((id, definition) -> {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
-                boolean m870 = GunType.M870_ID.equals(id);
+                boolean manualTube = GunType.M870_ID.equals(id) || GunType.M1897_ID.equals(id);
                 boolean manualMagazine = GunType.usesManualMagazine(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
                 var modes = GunType.packModes(id);
                 int baseCapacityLimit = Math.max(GunType.MAX_PACK_CAPACITY, GunType.openBoltMagazineCapacity(id));
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
-                        || !definition.bolt.equals(kar98 || m870 || manualMagazine ? "manual_action"
+                        || !definition.bolt.equals(kar98 || manualTube || manualMagazine ? "manual_action"
                                 : rhino || GunType.usesOpenBoltMagazine(id) ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(modes)
                         || definition.capacity > baseCapacityLimit
@@ -372,8 +372,8 @@ public final class GunPackCatalog {
                         }
                         return;
                     }
-                    if (m870) {
-                        var profile = m870(definition, type);
+                    if (manualTube) {
+                        var profile = manualTube(id, definition, type);
                         if (profile != null) {
                             externalGuns.put(id, profile);
                         }
@@ -554,20 +554,27 @@ public final class GunPackCatalog {
             }
         }
 
-        private GunType m870(Gun definition, AmmoType ammo) {
+        private GunType manualTube(String id, Gun definition, AmmoType ammo) {
             try {
-                var gun = gunData(GunType.M870_ID);
+                var gun = gunData(id);
                 require("tacz:12g".equals(ammo.packId) && ammo.stackSize == 36
                                 && definition.capacity == GunType.M870_CAPACITY
                                 && "tacz:m870_unload_gun_logic".equals(string(gun, "script")),
-                        "unsupported M870 rules");
+                        "unsupported manual tube rules");
                 var time = object(gun, "script_param");
-                require(!time.has("unload_time"), "M870 optional unload script is unsupported");
+                require(!time.has("unload_time"), "optional unload script is unsupported");
                 var cycle = new GunType.CycleTiming(toTicks(time, "bolt_feed_time"), toTicks(time, "bolt_time"));
+                if (GunType.M1897_ID.equals(id)) {
+                    require(cycle.feed() == cycle.end(), "unsupported M1897 cycle timing");
+                    var reload = new M1014Reload.Timing(toMillis(time, "intro_empty"), toMillis(time, "intro"),
+                            toMillis(time, "loop"), toMillis(time, "ending"), toMillis(time, "intro_empty_feed"),
+                            toMillis(time, "loop_feed"));
+                    return GunType.m1897(ammo, definition.rpm, toTicks(gun, "draw_time"), cycle, reload);
+                }
                 require(cycle.feed() < cycle.end(), "invalid M870 cycle timing");
                 return GunType.m870(ammo, definition.rpm, toTicks(gun, "draw_time"), cycle, singleShellTiming(time));
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
-                warning.accept("TaCZ pack M870 ignored: " + failure.getMessage());
+                warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
                 return null;
             }
         }
@@ -844,6 +851,11 @@ public final class GunPackCatalog {
             }
             return new ExtendedMagazine.Timing(toTicks(time, "reload" + suffix + "_feed"),
                     toTicks(time, "reload" + suffix + "_cooldown"), emptyFeed, emptyReady);
+        }
+
+        private static int toMillis(JsonObject time, String key) {
+            toTicks(time, key);
+            return time.get(key).getAsBigDecimal().movePointRight(3).intValueExact();
         }
 
         private static int toTicks(JsonObject time, String key) {

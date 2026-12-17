@@ -88,6 +88,8 @@ public final class GlockClient {
                 (payload, context) -> onManualMotion(context.client(), Kar98Action.GUN_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M870MotionPayload.TYPE,
                 (payload, context) -> onManualMotion(context.client(), GunType.M870_ID, payload.state()));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M1897MotionPayload.TYPE,
+                (payload, context) -> onManualMotion(context.client(), GunType.M1897_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackObserverShotPayload.TYPE, (payload, context) -> {
             var client = context.client();
             var shot = payload.shot();
@@ -453,6 +455,9 @@ public final class GlockClient {
     static String roundsLabel(String id, Snapshot snapshot, String limit) {
         if (GunType.RHINO_357_ID.equals(id)) {
             return snapshot.magazine() + "/" + GunType.RHINO_357_CAPACITY;
+        }
+        if (GunType.M1897_ID.equals(id)) {
+            limit = "/" + GunType.M870_CAPACITY;
         }
         int openBoltCapacity = GunType.openBoltMagazineCapacity(id);
         if (openBoltCapacity > 0) {

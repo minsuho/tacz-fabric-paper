@@ -79,7 +79,8 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     public boolean needsReload() {
-        return magazine < capacity() || gunType.m1014Reload != null && !chambered;
+        return magazine < capacity() || gunType.m1014Reload != null && !chambered
+                && !GunType.M1897_ID.equals(gunType.packId);
     }
 
     public int roundsToFeed(M1014Reload.Step step) {

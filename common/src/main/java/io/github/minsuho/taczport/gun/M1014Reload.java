@@ -18,35 +18,49 @@ public final class M1014Reload {
     public enum Step { NONE, CHAMBER, LOOP, INSERT, END }
 
     private final Timing timing;
+    private final boolean millis;
     private final long introEnd;
     private long nextAt;
     private long loopEnd;
     private Step next;
 
-    M1014Reload(long tick, Timing timing, boolean chambered) {
+    M1014Reload(long tick, Timing timing, boolean empty, boolean millis) {
         this.timing = timing;
-        introEnd = tick + (chambered ? timing.tacticalIntro() : timing.emptyIntro());
-        next = chambered ? Step.LOOP : Step.CHAMBER;
-        nextAt = chambered ? introEnd : tick + timing.chamberFeed();
+        this.millis = millis;
+        long now = clock(tick);
+        introEnd = now + (empty ? timing.emptyIntro() : timing.tacticalIntro());
+        next = empty ? Step.CHAMBER : Step.LOOP;
+        nextAt = empty ? now + timing.chamberFeed() : introEnd;
+    }
+
+    private long clock(long tick) {
+        return millis ? tick * 50 : tick;
     }
 
     boolean due(long tick) {
-        return next != Step.NONE && tick >= nextAt;
+        // The M1897 script uses a strict comparison at both ammo commit points.
+        return next != Step.NONE && (millis && (next == Step.CHAMBER || next == Step.INSERT)
+                ? clock(tick) > nextAt : clock(tick) >= nextAt);
     }
 
     boolean reloading(long tick) {
-        return next != Step.NONE || tick < nextAt;
+        return next != Step.NONE || clock(tick) < nextAt;
     }
 
     Step advance(long tick, GlockState gun, BooleanSupplier hasAmmo) {
+        if (millis && next != Step.NONE && gun.magazine() < gun.capacity() && !hasAmmo.getAsBoolean()) {
+            finish(tick);
+            return Step.END;
+        }
         if (!due(tick)) {
             return Step.NONE;
         }
+        long now = clock(tick);
         Step step = next;
         switch (step) {
             case CHAMBER -> {
                 next = Step.LOOP;
-                nextAt = Math.max(introEnd, tick + 1);
+                nextAt = millis ? introEnd : Math.max(introEnd, now + 1);
             }
             case LOOP -> {
                 if (gun.magazine() >= gun.capacity() || !hasAmmo.getAsBoolean()) {
@@ -54,12 +68,14 @@ public final class M1014Reload {
                     return Step.END;
                 }
                 next = Step.INSERT;
-                nextAt = tick + timing.loopFeed();
-                loopEnd = tick + timing.loop();
+                long loopStart = millis ? nextAt : now;
+                nextAt = loopStart + timing.loopFeed();
+                loopEnd = loopStart + timing.loop();
             }
             case INSERT -> {
                 next = Step.LOOP;
-                nextAt = Math.max(loopEnd, tick + 1);
+                nextAt = millis ? (gun.magazine() + 1 == gun.capacity() ? now + timing.loop() - timing.loopFeed() : loopEnd)
+                        : Math.max(loopEnd, now + 1);
             }
         }
         return step;
@@ -70,7 +86,7 @@ public final class M1014Reload {
             return false;
         }
         next = Step.NONE;
-        nextAt = tick + timing.ending();
+        nextAt = clock(tick) + timing.ending();
         return true;
     }
 }
