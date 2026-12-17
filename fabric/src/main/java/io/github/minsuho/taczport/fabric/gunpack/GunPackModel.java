@@ -65,8 +65,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (width < 1 || width > 4096 || height < 1 || height > 4096) {
             throw new IllegalArgumentException("Unsupported gun texture dimensions");
         }
-        boolean magazineRig = ExtendedMagazine.GUN_ID.equals(packId)
-                || GunType.AK12_ID.equals(packId) || GunType.AK74M_ID.equals(packId);
+        boolean magazineRig = MagazineRig.supports(packId);
         List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of(),
                 magazineRig ? Set.of("bullet_in_barrel") : HIDDEN);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)
@@ -102,7 +101,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             }
         }
         if (magazineRig) {
-            int clipTiers = GunType.AK74M_ID.equals(packId) ? 1 : ExtendedMagazine.Part.values().length;
+            int clipTiers = MagazineRig.sharedExtendedReload(packId) ? 1 : ExtendedMagazine.Part.values().length;
             for (int tier = 1; tier <= clipTiers; tier++) {
                 for (String base : List.of("reload_empty", "reload_tactical")) {
                     String name = MagazineRig.reloadClip(packId, base, tier);

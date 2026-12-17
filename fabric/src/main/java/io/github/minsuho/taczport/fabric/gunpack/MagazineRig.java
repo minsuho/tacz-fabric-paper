@@ -49,11 +49,22 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
         return part == null ? 0 : part.level;
     }
 
+    static boolean supports(String gunId) {
+        return switch (gunId) {
+            case ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID -> true;
+            default -> false;
+        };
+    }
+
+    static boolean sharedExtendedReload(String gunId) {
+        // Both displays use the same local AK-47 state machine.
+        return GunType.AK47_ID.equals(gunId) || GunType.AK74M_ID.equals(gunId);
+    }
+
     static String reloadClip(String gunId, String baseClip, int tier) {
         if (tier == 0) {
             return baseClip;
         }
-        // The AK-74M display uses the AK47 state machine's shared extended clips.
-        return baseClip + (GunType.AK74M_ID.equals(gunId) ? "_xmag" : "_xmag_" + tier);
+        return baseClip + (sharedExtendedReload(gunId) ? "_xmag" : "_xmag_" + tier);
     }
 }

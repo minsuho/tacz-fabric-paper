@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the AK-47 and G36K extended-magazine pass following public main `b273b628` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the AK-47 and G36K first-person magazine pass following public main `310de9f` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 27 guns and 25 ammo types, including `tacz:ak47` and `tacz:g36k`.
 
@@ -102,11 +102,26 @@ The official `extended_mag` slot and `#tacz:extended_mag` allow the same three p
 | AK-47 | 34/37/40 | 50 / 57 at each level | 31 / 46 at each level |
 | G36K | 50/75/100 | 54 / 64, 59 / 70, 69 / 80 | 41 / 50, 45 / 56, 54 / 67 |
 
-The full gun ID selects the official timing for each part. On survival exchange or removal, the full magazine count is returned and the chamber is preserved. The 5.56 game item retains its stack limit of 60 in the inventory and in world returns. The G36K owner state and HUD can carry a 100-round magazine on the existing wire format. This pass covers crafting, exchange, reload, persistence and HUD. Dedicated models and reload animations remain open.
+The full gun ID selects the official timing for each part. On survival exchange or removal, the full magazine count is returned and the chamber is preserved. The 5.56 game item retains its stack limit of 60 in the inventory and in world returns. The G36K owner state and HUD can carry a 100-round magazine on the existing wire format. That pass covered crafting, exchange, reload, persistence and HUD. The first-person presentation is covered separately below.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer verified crafting all three parts, 1→2→3→1 exchanges, both reload types, cancellation before and after feed, and save/restore. Duplicate, incompatible, low-stock and full-inventory requests preserved inventory where applicable. The G36K empty reload drew 100 from multiple 5.56 stacks. A 3→1 exchange returned all 100 to inventory, or dropped stacks of 60 and 40 when full. The 100-round magazine and the chambered round persisted on reconnect. Current clients retained server approval without local art. An older client preserved the item data but could neither display nor operate the G36K at 100 rounds. The same Java 21 JAR completed 12 Paper 1.21.4 PDC round trips across both guns, all three levels and both modes.
 
 Removing the Paper server pack disabled use while preserving both items and their ammo. With the same pack restored, the G36K resumed normal approval at a magazine count of 100.
+
+### AK-47 and G36K first-person magazines and reloads
+
+The fixed models define `mag_standard`, `mag_extended_1` through `mag_extended_3`, and `additional_magazine`. The existing Fabric rig selects the installed branch. The spare magazine uses that branch only when its track is present in the active clip and its transform is visible.
+
+| Gun | Base empty and tactical | Extended levels 1–3 |
+|---|---|---|
+| AK-47 | `reload_empty`, `reload_tactical` | The three extended branches have identical meshes. `ak47_state_machine.lua` selects the shared `_xmag` empty and tactical clips for each level. |
+| G36K | `reload_empty`, `reload_tactical` | The tier meshes differ. `g36k_state_machine.lua` selects the `_xmag_1` through `_xmag_3` empty and tactical clips. |
+
+The G36K level-2 and level-3 tactical clips keep the spare-magazine scale at zero. The empty clips show the spare magazine early in those same tiers.
+
+Paper 26.4 survival with a non-operator and Fabric 26.4 singleplayer survival checked 32 combinations across both guns, four levels and both reload types. At level 3, canceling before and after feed, swapping slots, and reopening the saved session cleared the animation without repeating the feed. The G36K retained its item identity and `100+1` in the HUD, including after a disconnect once feed had finished. Representative SCAR Mk20, AK-12 and AK-74M clips also passed. The port was exercised with isolated game input. The official Forge reference was inspected through the fixed pack and source.
+
+Both environments checked the following fallbacks. A missing gun model or local pack used the existing display fallback. Removing just the extended tactical clip kept the installed tier mesh and used the base tactical clip. A separate singleplayer fixture missing only the G36K level-3 branch used the base mesh and clip. In all cases the game item kept its level and the server settled the same ammo count.
 
 ## Remaining blockers
 
@@ -121,7 +136,7 @@ Removing the Paper server pack disabled use while preserving both items and thei
 | `tacz:aa12` | Definition read | `tacz:gun/aa12` | Open bolt · Modes needed for new item: semi / auto |
 | `tacz:ai_awp` | Definition read | `tacz:gun/ai_awp` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · other script behavior remains open |
-| `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · Base 30, extended 34/37/40 · Dedicated 3D, reload motion and OEM display remain open |
+| `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · Base 30, extended 34/37/40 · Shared local extended mesh and reload clips · OEM display remains open |
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
 | `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
@@ -132,7 +147,7 @@ Removing the Paper server pack disabled use while preserving both items and thei
 | `tacz:deagle_golden` | Workbench entry | `tacz:gun/deagle_golden` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
 | `tacz:fn_fal` | Definition read | `tacz:gun/fn_fal` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Dedicated 3D, reload motion and special attachments remain open |
+| `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
 | `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hcar` | Definition read | `tacz:gun/hcar` | Modes needed for new item: auto / burst · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
