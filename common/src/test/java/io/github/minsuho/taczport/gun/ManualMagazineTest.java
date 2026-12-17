@@ -57,6 +57,41 @@ class ManualMagazineTest {
     }
 
     @Test
+    void fiftyBmgManualGunsUseTheirOwnCapacityAndDoNotInheritRefitSupport() throws IOException {
+        put("index/attachments/scope_contender", "{\"type\":\"scope\"}");
+        put("index/ammo/50bmg", "{\"stack_size\":30}");
+        fixture("hm50b", "50bmg", 180, "3.17", "5.53", "1.2");
+        fixture("m95", "50bmg", 151, "2.8", "5.23", "1.43");
+        var data = pack.resolve("sample/data/tacz/data/guns");
+        var hm50b = data.resolve("hm50b_data.json");
+        Files.writeString(hm50b, Files.readString(hm50b).replace("\"ammo_amount\":5", "\"ammo_amount\":10")
+                .replace("2.85", "4.87").replace("2.25", "4.53"));
+        var m95 = data.resolve("m95_data.json");
+        Files.writeString(m95, Files.readString(m95).replace("2.85", "4.93").replace("2.25", "4.07"));
+
+        var catalog = GunPackCatalog.load(pack, message -> fail(message));
+        var heavy = catalog.externalGun(GunType.HM50B_ID);
+        var compact = catalog.externalGun(GunType.M95_ID);
+        assertSame(heavy.ammoType, compact.ammoType);
+        assertEquals(10, heavy.capacity);
+        assertEquals(5, compact.capacity);
+        assertEquals(new GunType.CycleTiming(24, 24), heavy.cycle);
+        assertEquals(new GunType.CycleTiming(29, 29), compact.cycle);
+        assertArrayEquals(new int[]{64, 91, 98, 111},
+                new int[]{heavy.tacticalFeed, heavy.tacticalReady, heavy.emptyFeed, heavy.emptyReady});
+        assertArrayEquals(new int[]{56, 82, 99, 105},
+                new int[]{compact.tacticalFeed, compact.tacticalReady, compact.emptyFeed, compact.emptyReady});
+        for (var gun : new GunType[]{heavy, compact}) {
+            var recipe = catalog.externalRecipes().stream().filter(entry -> entry.gun() == gun).findFirst().orElseThrow();
+            assertEquals(GunPackCatalog.CONTENDER_ID, recipe.recipe().defaultScope());
+            assertFalse(catalog.hasScopeSlot(gun));
+            assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.SNIPER_LEVEL_1));
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+        }
+        assertNull(catalog.resolveGun(heavy.packId, compact.packRules));
+    }
+
+    @Test
     void sniperPartsFollowOwnLevelAndDoNotGrantOtherFamilies() throws IOException {
         put("index/ammo/338", "{\"stack_size\":30}");
         put("index/ammo/30_06", "{\"stack_size\":36}");

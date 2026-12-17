@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the Golden Desert Eagle and P320 verification after public main `79ebb86`. This audit covers AI AWP and M700 sniper magazine gameplay and their first-person rendering following public main `dd7f639`. It uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the HM50B and M95 base equipment checks after public main `657700c`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 48 guns and 25 ammo types, including `tacz:ai_awp` and `tacz:m700`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 50 guns and 25 ammo types, including `tacz:ai_awp` and `tacz:m700`.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 43 official gun IDs. The workbench lists 48 guns, including five original built-in items. The Golden Desert Eagle and P320 now have both-environment checks. Twenty-one definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 45 pack-driven gun IDs, including HM50B and M95. Together with the five original built-in items, the workbench lists 50 guns. Nineteen definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -596,11 +596,28 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each cove
 
 With model files missing, both guns used the basic visual fallback and kept their icons. With the local pack absent, both lost the pack icon and model while reloads and saved state still worked. When only the tactical clip was missing, the Golden Desert Eagle used its base tactical clip and the P320 used the idle pose. Restoring the local pack restored both stage-3 poses and clips. The ordinary Desert Eagle, MP7A1 light magazine and MK18 standard extended magazine passed representative reload checks.
 
+### HM50B and M95 base crafting, Contender and manual cycling
+
+The fixed pack definitions use `manual_action`, SEMI and the same `tacz:50bmg` inventory item as M107. Both crafting recipes install `tacz:scope_contender`. The port uses the existing factory scope and manual-magazine paths. The local first-person rig shows the standard magazine and loads the pack's `reload_empty`, `reload_tactical` and `bolt` clips.
+
+| Gun | Official crafting materials | Base magazine | Empty feed / ready | Tactical feed / ready | Manual cycle |
+| --- | --- | ---: | --- | --- | --- |
+| HM50B | 350 iron ingots, 60 gold ingots, 16 diamonds, 3 netherite ingots, 5 blaze rods | 10 | 98 / 111 ticks | 64 / 91 ticks | 24 ticks |
+| M95 | 300 iron ingots, 60 gold ingots, 15 diamonds, 3 netherite ingots, 5 blaze rods | 5 | 99 / 105 ticks | 56 / 82 ticks | 29 ticks |
+
+Paper 26.4 non-operator and Fabric 26.4 singleplayer survival both crafted the two guns and `tacz:50bmg` (24 per craft, stack limit 30). HM50B rejected 349 iron ingots and accepted 350 supplied across seven stacks. When the inventory was full, the gun occupied a slot freed by ingredient consumption. A separate .45 ACP recipe with surplus ingredients rejected crafting when it would free no slot. Stale and duplicate crafting requests preserved the inventory.
+
+Both environments confirmed local model and Contender aim, empty and tactical reloads, one approved shot during held SEMI input, and cycling without consuming reserve ammunition. Reload and cycle disconnect samples preserved only settled ammo. Reload cancellation and switching slots were checked before feed, and cancellation was checked after feed. Normal reconnect or world reopen restored the same IDs, scopes and 10+1 / 5+1 with no resumed animation. The identical Java 21 plugin JAR passed ten weapon state round trips and the shared .50 BMG item check on Paper 1.21.4.
+
+Without the local display pack, both environments used fallback visuals and still approved a shot and a cycle for each gun. Removing the authoritative pack blocked use and preserved the saved items and reserve stacks. Restoring the pack restored use. The archived `79ebb86` Fabric client also completed one shot and one manual cycle per ID on the current Paper server. M107 used the shared .50 BMG stock. Existing AI AWP and M700 sniper magazines and the MP7A1 light magazine passed representative checks.
+
+The runtime checks used an isolated in-game input harness and hidden frame capture. The original was checked against the fixed pack and Forge source. Physical input and a new Forge runtime capture were unmeasured. Sniper extensions, additional refit, and separate ammo unloading remain open for these two IDs.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 22 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 20 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -628,7 +645,7 @@ With model files missing, both guns used the basic visual fallback and kept thei
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
 | `tacz:hk_mp5a5` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30/40/50/60 · AUTO/BURST/SEMI · one burst group per press · virtual unfolded stock |
 | `tacz:hk_mp7a1` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20/30/40/60 · AUTO/SEMI · virtual unfolded stock |
-| `tacz:hm50b` | Definition read | `tacz:gun/hm50b` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:hm50b` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/hm50b` | `tacz:50bmg` · Base 10 · SEMI · Factory `tacz:scope_contender` · Extensions and refit pending |
 | `tacz:kar98` | Craft, load, fire, cycle, refit and restore on both | `tacz:gun/kar98` | Four in the magazine plus the chamber · Empty clip with iron sights · Individual insertion and dedicated first-person clips with `tacz:scope_98k` · Unload, inspect, shell effects and remaining Lua behavior are open |
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
@@ -643,7 +660,7 @@ With model files missing, both guns used the basic visual fallback and kept thei
 | `tacz:m4a1` | Built-in workbench entry | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:m700` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m700` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:30_06` · Sniper extensions 6/8/10 · Four first-person magazine branches and shared reload clips |
 | `tacz:m870` | Crafted, equipped, fired, cycled, loaded and restored on both | `tacz:gun/m870` | Five loaded plus separate chamber · Individual 12g feed · Base script branch · Pellet and attachment effects open |
-| `tacz:m95` | Definition read | `tacz:gun/m95` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:m95` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m95` | `tacz:50bmg` · Base 5 · SEMI · Factory `tacz:scope_contender` · Extensions and refit pending |
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
 | `tacz:mcx_spear_lt` | Base and level 1–3 magazines, AUTO/SEMI and crafted .300 BLK | `tacz:gun/mcx_spear_lt` | Capacity 30/40/50/60 · Local Phantom S1 · Four first-person magazine branches and separate extended reload clips checked |
 | `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |

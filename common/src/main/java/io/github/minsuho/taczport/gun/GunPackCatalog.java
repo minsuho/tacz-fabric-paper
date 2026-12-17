@@ -590,10 +590,14 @@ public final class GunPackCatalog {
         private GunType manualMagazine(String id, Gun definition, AmmoType ammo) {
             try {
                 var gun = gunData(id);
-                boolean awp = GunType.AI_AWP_ID.equals(id);
-                require(definition.capacity == 5 && (awp ? "tacz:338".equals(ammo.packId) && ammo.stackSize == 30
-                                : "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36)
-                                && !gun.has("script") && !gun.has("script_param"),
+                boolean supported = switch (id) {
+                    case GunType.AI_AWP_ID -> definition.capacity == 5 && "tacz:338".equals(ammo.packId) && ammo.stackSize == 30;
+                    case GunType.M700_ID -> definition.capacity == 5 && "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36;
+                    case GunType.HM50B_ID -> definition.capacity == 10 && "tacz:50bmg".equals(ammo.packId) && ammo.stackSize == 30;
+                    case GunType.M95_ID -> definition.capacity == 5 && "tacz:50bmg".equals(ammo.packId) && ammo.stackSize == 30;
+                    default -> false;
+                };
+                require(supported && !gun.has("script") && !gun.has("script_param"),
                         "unsupported manual magazine rules");
                 var reload = object(gun, "reload");
                 require("magazine".equals(string(reload, "type"))
