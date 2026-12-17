@@ -567,7 +567,7 @@ public final class GlockPackRender {
     }
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
-        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, null, false);
+        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, null, false, 0);
     }
 
     public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now,
@@ -594,13 +594,15 @@ public final class GlockPackRender {
             AUG_FLASHES.add(new AugFlash(level, snapshot.equipment(), slot, fallback));
             showMuzzle = false;
         }
+        int tubeCapacity = GunType.M1866_ID.equals(id) && "reload_loop".equals(clip)
+                ? ExtendedMagazine.m1866Capacity(MagazineRig.equippedTier(id, player.getMainHandItem())) : 0;
         accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
-                slot, clip, spasBurst);
+                slot, clip, spasBurst, tubeCapacity);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
                                boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, String eventClip,
-                               boolean spasBurst) {
+                               boolean spasBurst, int tubeCapacity) {
         View previous = VIEWS.get(snapshot.entityId());
         boolean changed = previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
                 || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot;
@@ -636,8 +638,7 @@ public final class GlockPackRender {
             started = now;
             smoke = gunType == GunType.M4A1 && showMuzzle && !own ? new ObserverSmoke(now) : null;
         } else if (eventClip != null) {
-            clip = GunType.M1866_ID.equals(packId) && eventClip.equals("reload_loop")
-                    ? m1866LoopClip(previous.clip, GunType.M870_CAPACITY - snapshot.magazine()) : eventClip;
+            clip = tubeCapacity > 0 ? m1866LoopClip(previous.clip, tubeCapacity - snapshot.magazine()) : eventClip;
             started = now;
             fed = false;
         } else if (snapshot.effect() == Effect.RELOAD) {

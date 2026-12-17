@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.gun;
 
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.Kar98Motion;
+import io.github.minsuho.taczport.protocol.PackGunState;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
@@ -93,6 +94,62 @@ class M1866ActionTest {
             assertEquals(motion, Kar98Motion.decodeM1866(motion.encode()));
             assertNull(Kar98Motion.decodeSpas12(motion.encode()));
             assertNull(Kar98Motion.decodeM870(motion.encode()));
+        }
+    }
+
+    @Test
+    void lightTiersPreserveTheSeparateChamberAndUseTheSameInsertionSchedule() {
+        var gun = gun(190);
+        var parts = List.of(ExtendedMagazine.Part.LIGHT_LEVEL_1, ExtendedMagazine.Part.LIGHT_LEVEL_2,
+                ExtendedMagazine.Part.LIGHT_LEVEL_3);
+        for (var part : parts) {
+            int capacity = 5 + 2 * part.level;
+            var profile = new ExtendedMagazine(gun.packId, part, capacity, null);
+            assertTrue(profile.supports(gun));
+            assertFalse(new ExtendedMagazine(gun.packId, part, capacity - 1, null).supports(gun));
+            var state = gun.craftItem().exchangeMagazine(profile);
+            var window = new GlockActionWindow(0, gun);
+            window.beginReload(20, state);
+            var insertions = new ArrayList<Integer>();
+            for (int elapsed = 1; elapsed <= 160; elapsed++) {
+                var step = window.takeM1014Step(20 + elapsed, state, () -> true);
+                if (step == M1014Reload.Step.INSERT) {
+                    assertFalse(state.chambered());
+                    state = state.feed(1, step);
+                    insertions.add(elapsed);
+                } else if (step == M1014Reload.Step.END_CHAMBER) {
+                    assertEquals(capacity, state.magazine());
+                    state = state.cycleManual();
+                }
+            }
+            assertEquals(capacity, insertions.size());
+            assertEquals(List.of(17, 27, 38, 48, 59), insertions.subList(0, 5));
+            assertEquals(capacity - 1, state.magazine());
+            assertTrue(state.chambered());
+            var detached = state.exchangeMagazine(null);
+            assertEquals(state.id(), detached.id());
+            assertEquals(FireMode.AUTO, detached.fireMode());
+            assertEquals(0, detached.magazine());
+            assertTrue(detached.chambered());
+        }
+        for (var part : List.of(ExtendedMagazine.Part.LEVEL_1, ExtendedMagazine.Part.SHOTGUN_LEVEL_1,
+                ExtendedMagazine.Part.SNIPER_LEVEL_1)) {
+            assertFalse(ExtendedMagazine.acceptsPartFamily(gun.packId, part));
+        }
+    }
+
+    @Test
+    void bothPayloadsAcceptOnlyTheM1866ExpandedRange() {
+        for (int rounds : List.of(5, 6, 7, 9, 11, 12)) {
+            var sample = new GlockProtocol.Snapshot(UUID.randomUUID(), 1, 4, rounds, 17, false, true, true,
+                    GlockProtocol.Effect.NONE);
+            var state = new PackGunState(GunType.M1866_ID, sample);
+            var motion = new Kar98Motion(Kar98Motion.Clip.LOOP, sample);
+            assertEquals(rounds <= 11 ? state : null, PackGunState.decode(state.encode()));
+            assertEquals(rounds <= 11 ? motion : null, Kar98Motion.decodeM1866(motion.encode()));
+            assertEquals(rounds <= 5 ? motion : null, Kar98Motion.decodeM870(motion.encode()));
+            var m1897 = new PackGunState(GunType.M1897_ID, sample);
+            assertEquals(rounds <= 5 ? m1897 : null, PackGunState.decode(m1897.encode()));
         }
     }
 }

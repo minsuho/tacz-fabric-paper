@@ -37,7 +37,7 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
         }
         boolean doubleBarrel = GunType.isDoubleBarrel(id);
         int capacity = doubleBarrel ? GunType.DOUBLE_BARREL_CAPACITY
-                : (GunType.M1897_ID.equals(id) || GunType.M1866_ID.equals(id)) ? GunType.M870_CAPACITY : ExtendedMagazine.maxCapacity(id);
+                : GunType.M1897_ID.equals(id) ? GunType.M870_CAPACITY : ExtendedMagazine.maxCapacity(id);
         var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), capacity);
         return snapshot != null && snapshot.equipped() && (!doubleBarrel || !snapshot.chambered())
                 ? new PackGunState(id, snapshot) : null;

@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers M1866 base crafting, individual .45 ACP loading, aim-dependent cycling and restoration after public main `50cff25`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers M1866 light magazine tiers, individual .45 ACP loading, aim-dependent cycling and restoration after public main `036959b`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 62 guns and 25 ammo types, including M1866.
 
@@ -756,7 +756,15 @@ The fixed `m1866_gun_logic.lua` reads aim progress on every cycle tick. Below 0.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified crafting both products, shortages, space, stale and repeated requests, fixed AUTO, empty and partial loading, aim increases and decreases during cycling, and slot and session interruptions. A 12g iron ammo box and spare 9mm rounds were preserved in each trial. The last saved state in each environment had the same gun ID, four in the tube, one chambered, AUTO and 16 loose .45 ACP rounds in reserve. Removing the authoritative and local packs preserved the item and inventory. Restoring them recovered the same saved values. The preceding Fabric build connected and preserved the item. Automatic input handling and dedicated M1866 motion on that build remain unverified. The same Java 21 Paper JAR passed 12 M1866 PDC cases in 1.21.4, with stored .45 ACP and representative SPAS-12 base/8+1 and M1897 checks.
 
-The local model, both cycle clips, empty and partial reload phases, iron sight transform and HUD were checked with automated display probes. Survival checks used isolated server requests. Physical controls, first-person pixels and live upstream Forge gameplay remain unverified. The official light extensions 7/9/11 and other refits remain open.
+The local base model, both cycle clips, empty and partial reload phases, iron sight transform and HUD were checked with automated display probes. Survival checks used isolated server requests. Physical controls, first-person pixels and live upstream Forge gameplay remain unverified. The four singleplayer exit samples are in the supplemented base evidence ZIP.
+
+### M1866 light extensions
+
+The official `#tacz:light_extended_mag` tag allows `tacz:light_extended_mag_1`, `tacz:light_extended_mag_2` and `tacz:light_extended_mag_3`. The recipes use eight iron ingots, 12 iron ingots and eight lapis lazuli, and 16 iron ingots, eight lapis lazuli and four quartz, respectively. The tube limits are 7, 9 and 11 with a separate chamber. All tiers keep the same single-round insertion and empty-ending chamber transfer. The local model provides `mag_extended_1/2/3` alongside the native base geometry. The state machine uses common reload clips and chooses the first, intermediate and last loop using the fitted capacity. The model has no secondary magazine branch. The display probes exercised all four branches, both cycle clips, iron sights, the HUD caps and missing-model, missing-branch, missing-animation and no-local-pack paths.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival passed 16 empty and partial reload combinations using the final installed JARs. Fully empty reloads ended at 4/6/8/10 in the tube plus one chambered. Partial reloads reached 5/7/9/11 plus one chambered. Both environments exercised the 1→2→3→1 exchange, removal, refund, preserved attachment metadata, a full inventory, other part families, repeated requests, cancellation and slot changes. All tiers passed the lowered and aimed cycle checks, with an additional aim change during an active tier-three cycle. Four normal exit samples covered immediately before and after the cycle transfer and reload insertion. The last restored state had the original ID, AUTO, the tier-three part, 10+1 and 35 loose .45 ACP rounds. The 12g box and 9mm control stacks were preserved.
+
+Removing the local and authority packs preserved each saved inventory. Reconnecting after restoration returned the same inventory in each environment, including when Paper used the previous Fabric client. The Java 21 Paper JAR passed 12 base and 18 extension PDC round trips on Paper 1.21.4, including rejected counts above each fitted tier. The previous Fabric build accepts the existing owner state and motion at five rounds and rejects six or more. The current build accepts up to eleven for M1866 and rejects twelve without changing the payload shape. Fabric 26.4 had no supported mcuse target. The console and integrated-server samples, display probes and SHA-256 manifest are in the light-extension evidence ZIP. First-person frames and other refits remain unverified.
 
 ## Remaining blockers
 
@@ -797,7 +805,7 @@ The local model, both cycle clips, empty and partial reload phases, iron sight t
 | `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory Contender recovery and reinstallation, EXP3 replacement · Upstream lens composition and extended magazines unverified |
 | `tacz:m16a1` | Craft, equip, load, use both modes and restore on both | `tacz:gun/m16a1` | AUTO → SEMI · Crafted `tacz:556x45` used · OEM grip and other attachments unverified |
 | `tacz:m16a4` | Base equipment and extended magazines | `tacz:gun/m16a4` | `tacz:556x45` · Base 30 · Extended 33/39/45 · BURST → SEMI · Four first-person model branches; shared reload clips |
-| `tacz:m1866` | Craft, equip, load, cycle in AUTO and restore on both | `tacz:gun/m1866` | .45 ACP · Tube 5 plus chamber · Aim threshold 0.5 · Empty reload chambers at the end · Light extensions 7/9/11 open |
+| `tacz:m1866` | Craft, equip, load, cycle in AUTO, exchange light extensions and restore on both | `tacz:gun/m1866` | .45 ACP · Tube 5/7/9/11 plus chamber · Aim threshold 0.5 · Empty reload chambers at the end · Local model and shared clips tested automatically |
 | `tacz:m1897` | Craft, equip, reload, cycle and restore on both | `tacz:gun/m1897` | 12g · 5+1 · Fixed AUTO · Equipped manual cycling · Feed and end at tick four |
 | `tacz:m1911` | Game verified on both | `tacz:gun/m1911` | — |
 | `tacz:m249` | Craft, equip, load, fire and restore on both | `tacz:gun/m249` | Base 75 / extended 100/150/200 · No chamber count · Fixed AUTO · `tacz:556x45` · Model, ADS and clip automation |
