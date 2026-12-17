@@ -67,6 +67,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
                     GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.MK18_ID -> 30;
             case GunType.RPK_ID -> 40;
             case GunType.CZ75_ID -> 16;
+            case GunType.UZI_ID, GunType.TEC_9_ID -> GunType.OPEN_BOLT_AUTO_CAPACITY;
             case GunType.GOLDEN_DEAGLE_ID -> 9;
             case GunType.P320_ID -> 12;
             case GunType.QR_24_ID -> 32;
@@ -90,7 +91,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (gunId) {
             case GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID -> SNIPER_PARTS;
             case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
-                    GunType.CZ75_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID -> LIGHT_PARTS;
+                    GunType.CZ75_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID -> LIGHT_PARTS;
             case null, default -> STANDARD_PARTS;
         };
     }

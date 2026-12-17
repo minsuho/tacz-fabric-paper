@@ -465,7 +465,7 @@ public final class GlockClient {
             if (GunType.RHINO_357_ID.equals(ownPackGun)) {
                 rounds = own.magazine() + "/" + GunType.RHINO_357_CAPACITY;
             } else if (GunType.usesOpenBoltAuto(ownPackGun)) {
-                rounds = own.magazine() + "/" + GunType.OPEN_BOLT_AUTO_CAPACITY;
+                rounds = own.magazine() + (limit.isEmpty() ? "/" + GunType.OPEN_BOLT_AUTO_CAPACITY : limit);
             } else {
                 rounds = own.magazine() + limit + " + " + (own.chambered() ? 1 : 0);
             }

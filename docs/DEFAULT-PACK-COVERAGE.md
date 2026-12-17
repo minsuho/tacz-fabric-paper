@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes UZI and TEC-9 after public main `1e04aae`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers the UZI and TEC-9 light extended magazines after public main `874193e`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 53 guns and 25 ammo types, including `tacz:uzi` and `tacz:tec_9`.
 
@@ -657,7 +657,20 @@ The UZI uses the ordinary reload data. TEC-9 uses level 0 of `tacz:xmag_reload_l
 
 Both environments recovered the same items, AUTO and 20 rounds each with six in reserve after reconnecting. With the authoritative pack removed, both environments kept the item data and could no longer resolve the two gun definitions. Restoring the fixed pack recovered both items. The older Fabric client connected without a local display pack, and Paper read both saved items. The legacy client’s input and display are unverified.
 
-The Fabric audit loaded the base magazine branches and both official reload clips, sampled the spare-magazine keys and the empty-bolt poses, and exercised the production iron-sight transform with the original assets. Physical input, first-person frames, extended magazines and additional refits remain open.
+The base Fabric audit loaded the base magazine branches and both official reload clips, sampled the spare-magazine keys and the empty-bolt poses, and exercised the production iron-sight transform with the original assets. Physical input, first-person frames and other refits remain open.
+
+### UZI and TEC-9 light extended magazines
+
+Both guns accept the three official `tacz:light_extended_mag_1` through `tacz:light_extended_mag_3` items. The previous light magazine recipes remain available on the attachment workbench. Open-bolt AUTO continues to count only the rounds in the magazine. The HUD reads the capacity written to the item and uses 20 for older base items.
+
+| Gun | Capacity at levels 0/1/2/3 | Empty feed / ready at each level | Tactical feed / ready at each level |
+| --- | --- | --- | --- |
+| UZI | 20 / 32 / 40 / 50 | All levels 40 / 57 ticks | All levels 24 / 36 ticks |
+| TEC-9 | 20 / 30 / 40 / 50 | 39 / 53, 43 / 56, 48 / 62, 53 / 66 ticks | 26 / 39, 30 / 44, 33 / 48, 38 / 53 ticks |
+
+Both models provide `mag_standard` and three `mag_extended_*` mesh groups. The UZI uses the base empty and tactical clips across all stages. TEC-9 uses the base clips for level 0 and `reload_empty_xmag_1` through `_3` and the matching tactical clips for the extensions. The Fabric model loader and animation sampler verified 16 model/clip combinations, spare-magazine keyframes and both iron-sight transforms using the installed local pack. The comparison of first-person pixels and physical input remain open.
+
+The same final Fabric JAR completed 16 reload cases on Paper 26.4 non-operator survival and 16 in Fabric 26.4 singleplayer survival. Both environments crafted the light magazines, performed 1→2→3→1 exchanges and detachment, and checked full ammunition returns, stored part metadata, full inventory, replayed requests and rejected standard magazines. After eight approved shots from 150 crafted rounds, both guns held 50 rounds with an empty chamber, and shared reserve was 42. The TEC-9 was the disconnect sample in both environments. A pre-feed disconnect preserved 49 rounds and reserve 42. After feeding and before reload completion, disconnecting preserved 50 rounds and reserve 41. Both servers preserved the items when the authoritative pack was absent and recovered the same part and counts after restoring it. The identical Java 21 Paper JAR also round-tripped eight base states and twelve extended states on 1.21.4.
 
 ## Remaining blockers
 
@@ -732,12 +745,12 @@ The Fabric audit loaded the base magazine branches and both official reload clip
 | `tacz:svd` | Craft, equip, load, fire and restore on both · 1 per craft | `tacz:gun/svd` | Five ingredients · The result tooltip shows lapis · Uses `tacz:762x54` |
 | `tacz:taurus500` | Definition read | `tacz:gun/taurus500` | Open bolt |
 | `tacz:taurus943` | Definition read | `tacz:gun/taurus943` | Open bolt · Upstream script `tacz:taurus943_gun_logic` |
-| `tacz:tec_9` | Craft, equip, load, AUTO and restore on both via server test commands | `tacz:gun/tec_9` | `tacz:9mm` · Open bolt, base 20 · Script level 0 · Base render data checked |
+| `tacz:tec_9` | Craft, equip, load, AUTO and restore on both via server test commands | `tacz:gun/tec_9` | `tacz:9mm` · Open bolt, 20/30/40/50 · Scripted timing and clips per light magazine tier |
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:type_81` | Base equipment and extended magazines | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · Extended 33/36/40 · AUTO → SEMI · Four first-person model branches; shared reload clips |
 | `tacz:ump45` | Base equipment and light extended magazines | `tacz:gun/ump45` | .45 ACP · Base 25 · Extended 32/40/48 · AUTO → BURST · First-person magazines and reloads checked |
 | `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Four first-person magazine branches and shared extended reload clips checked |
-| `tacz:uzi` | Craft, equip, load, AUTO and restore on both via server test commands | `tacz:gun/uzi` | `tacz:9mm` · Open bolt, base 20 · Ordinary reload · Local unfolded OEM stock |
+| `tacz:uzi` | Craft, equip, load, AUTO and restore on both via server test commands | `tacz:gun/uzi` | `tacz:9mm` · Open bolt, 20/32/40/50 · Shared timing and clips across light magazine tiers · Local unfolded OEM stock |
 | `tacz:vector45` | Base equipment and light extended magazines | `tacz:gun/vector45` | .45 ACP · Base 20 · Extended 30/40/50 · AUTO → BURST → SEMI · First-person magazines and reloads checked |
 
 ## Ammunition

@@ -12,19 +12,21 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OpenBoltAutoTest {
+    private static final String TEC_9_RELOAD = """
+            "script":"tacz:xmag_reload_logic",
+            "script_param":{"reload_feed":1.30,"reload_cooldown":1.93,"empty_feed":1.95,"empty_cooldown":2.63,
+             "reload_xmag_1_feed":1.50,"reload_xmag_1_cooldown":2.20,"empty_xmag_1_feed":2.15,"empty_xmag_1_cooldown":2.77,
+             "reload_xmag_2_feed":1.63,"reload_xmag_2_cooldown":2.40,"empty_xmag_2_feed":2.38,"empty_xmag_2_cooldown":3.07,
+             "reload_xmag_3_feed":1.87,"reload_xmag_3_cooldown":2.63,"empty_xmag_3_feed":2.65,"empty_xmag_3_cooldown":3.30},
+            """;
+
     @TempDir Path pack;
 
     @Test
     void baseOpenBoltItemsUseOneMagazineAndOnlyTheVerifiedFixedMode() throws IOException {
         put("index/ammo/9mm", "{\"stack_size\":60}");
         gun("uzi", 600, "open_bolt", "");
-        gun("tec_9", 1200, "open_bolt", """
-                "script":"tacz:xmag_reload_logic",
-                "script_param":{"reload_feed":1.30,"reload_cooldown":1.93,"empty_feed":1.95,"empty_cooldown":2.63,
-                 "reload_xmag_1_feed":1.50,"reload_xmag_1_cooldown":2.20,"empty_xmag_1_feed":2.15,"empty_xmag_1_cooldown":2.77,
-                 "reload_xmag_2_feed":1.63,"reload_xmag_2_cooldown":2.40,"empty_xmag_2_feed":2.38,"empty_xmag_2_cooldown":3.07,
-                 "reload_xmag_3_feed":1.87,"reload_xmag_3_cooldown":2.63,"empty_xmag_3_feed":2.65,"empty_xmag_3_cooldown":3.30},
-                """);
+        gun("tec_9", 1200, "open_bolt", TEC_9_RELOAD);
         gun("unverified", 600, "open_bolt", "");
         var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
         var uzi = catalog.externalGun(GunType.UZI_ID);
@@ -81,6 +83,58 @@ class OpenBoltAutoTest {
         assertFalse(GunType.GLOCK_17.openBolt());
         gun("uzi", 600, "closed_bolt", "");
         assertNull(GunPackCatalog.load(pack, OpenBoltAutoTest::reject).externalGun(GunType.UZI_ID));
+    }
+
+    @Test
+    void lightMagazineProfilesKeepOpenBoltSettlementAtEveryTier() throws IOException {
+        put("index/ammo/9mm", "{\"stack_size\":60}");
+        gun("uzi", 600, "open_bolt", "\"extended_mag_ammo_amount\":[32,40,50],");
+        gun("tec_9", 1200, "open_bolt", "\"extended_mag_ammo_amount\":[30,40,50]," + TEC_9_RELOAD);
+        var parts = List.of(ExtendedMagazine.Part.LIGHT_LEVEL_1, ExtendedMagazine.Part.LIGHT_LEVEL_2,
+                ExtendedMagazine.Part.LIGHT_LEVEL_3);
+        put("tacz_tags/attachments/allow_attachments/uzi", "[\"#tacz:light_extended_mag\"]");
+        put("tacz_tags/attachments/allow_attachments/tec_9", "[\"#tacz:light_extended_mag\"]");
+        put("tacz_tags/attachments/light_extended_mag",
+                "[\"tacz:light_extended_mag_1\",\"tacz:light_extended_mag_2\",\"tacz:light_extended_mag_3\"]");
+        for (var part : parts) {
+            String name = part.id.substring(5);
+            put("index/attachments/" + name, "{\"type\":\"extended_mag\",\"data\":\"" + part.id + "\"}");
+            put("data/attachments/" + name, "{\"extended_mag_level\":" + part.level + "}");
+        }
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var uzi = catalog.externalGun(GunType.UZI_ID);
+        var tec = catalog.externalGun(GunType.TEC_9_ID);
+        var tecTimings = List.of(new ExtendedMagazine.Timing(30, 44, 43, 56),
+                new ExtendedMagazine.Timing(33, 48, 48, 62), new ExtendedMagazine.Timing(38, 53, 53, 66));
+        for (var gun : List.of(uzi, tec)) {
+            var fresh = gun.craftItem();
+            for (var part : parts) {
+                var profile = catalog.extendedMagazine(gun, part);
+                assertNotNull(profile);
+                assertEquals(part.level == 1 ? gun == uzi ? 32 : 30 : part.level == 2 ? 40 : 50, profile.capacity());
+                assertEquals(gun == uzi ? new ExtendedMagazine.Timing(24, 36, 40, 57) : tecTimings.get(part.level - 1),
+                        profile.timing());
+                var empty = fresh.exchangeMagazine(profile);
+                var loaded = empty.load(profile.capacity());
+                assertFalse(loaded.chambered());
+                assertEquals(FireMode.AUTO, loaded.fireMode());
+                assertEquals(fresh.id(), loaded.id());
+                assertEquals(profile.capacity(), loaded.total());
+                var partial = loaded.fire();
+                assertEquals(loaded, partial.load(1));
+                var window = new GlockActionWindow(0, gun);
+                window.beginReload(100, empty);
+                assertFalse(window.takeFeed(99 + profile.timing().emptyFeed()));
+                assertTrue(window.takeFeed(100 + profile.timing().emptyFeed()));
+                window.beginReload(200, partial);
+                assertFalse(window.takeFeed(199 + profile.timing().tacticalFeed()));
+                assertTrue(window.takeFeed(200 + profile.timing().tacticalFeed()));
+                assertEquals(fresh, loaded.exchangeMagazine(null));
+            }
+            assertFalse(ExtendedMagazine.acceptsPartFamily(gun.packId, ExtendedMagazine.Part.LEVEL_1));
+            assertFalse(ExtendedMagazine.acceptsPartFamily(gun.packId, ExtendedMagazine.Part.SNIPER_LEVEL_1));
+            assertNull(GunPackCatalog.empty().resolveGun(gun.packId, gun.packRules));
+        }
     }
 
     private static int[] timings(GunType gun) {

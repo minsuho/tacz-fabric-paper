@@ -78,7 +78,8 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
         if (tier == 0 || ExtendedMagazine.acceptsPartFamily(gunId, ExtendedMagazine.Part.SNIPER_LEVEL_1)
                 || GunType.TYPE_81_ID.equals(gunId) || GunType.M16A4_ID.equals(gunId)
                 || GunType.UMP45_ID.equals(gunId) || GunType.CZ75_ID.equals(gunId) || GunType.QR_24_ID.equals(gunId)
-                || GunType.P320_ID.equals(gunId) || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
+                || GunType.P320_ID.equals(gunId) || GunType.UZI_ID.equals(gunId)
+                || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
             return baseClip;
         }
         if (GunType.VECTOR45_ID.equals(gunId) && tier >= 2) {
