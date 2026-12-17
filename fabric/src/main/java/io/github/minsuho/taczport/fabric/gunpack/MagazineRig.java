@@ -49,26 +49,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
         var data = custom.copyTag();
         var part = ExtendedMagazine.Part.fromId(data.getStringOr("taczport_extended_magazine_id",
                 data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:extended_magazine_id", "")));
-        if (part == null) {
-            return 0;
-        }
-        boolean sniperPart = switch (part) {
-            case SNIPER_LEVEL_1, SNIPER_LEVEL_2, SNIPER_LEVEL_3 -> true;
-            default -> false;
-        };
-        if (sniperPart || sniperGun(gunId)) {
-            return sniperPart && sniperGun(gunId) ? part.level : 0;
-        }
-        boolean lightPart = switch (part) {
-            case LIGHT_LEVEL_1, LIGHT_LEVEL_2, LIGHT_LEVEL_3 -> true;
-            default -> false;
-        };
-        boolean lightGun = switch (gunId) {
-            case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID, GunType.CZ75_ID,
-                    GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID -> true;
-            default -> false;
-        };
-        return lightPart == lightGun ? part.level : 0;
+        return ExtendedMagazine.acceptsPartFamily(gunId, part) ? part.level : 0;
     }
 
     static boolean supports(String gunId) {
@@ -79,7 +60,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                     GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.TYPE_81_ID, GunType.M16A4_ID,
                     GunType.UMP45_ID, GunType.VECTOR45_ID, GunType.CZ75_ID, GunType.QR_24_ID,
                     GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID, GunType.AI_AWP_ID, GunType.M700_ID,
-                    GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.HM50B_ID, GunType.M95_ID -> true;
+                    GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.HM50B_ID, GunType.M95_ID, GunType.MRAD_ID -> true;
             default -> false;
         };
     }
@@ -93,7 +74,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     }
 
     static String reloadClip(String gunId, String baseClip, int tier) {
-        if (tier == 0 || sniperGun(gunId)
+        if (tier == 0 || ExtendedMagazine.acceptsPartFamily(gunId, ExtendedMagazine.Part.SNIPER_LEVEL_1)
                 || GunType.TYPE_81_ID.equals(gunId) || GunType.M16A4_ID.equals(gunId)
                 || GunType.UMP45_ID.equals(gunId) || GunType.CZ75_ID.equals(gunId) || GunType.QR_24_ID.equals(gunId)
                 || GunType.P320_ID.equals(gunId) || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
@@ -103,10 +84,6 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
             return baseClip + "_xmag_23";
         }
         return baseClip + (sharedExtendedReload(gunId) ? "_xmag" : "_xmag_" + tier);
-    }
-
-    private static boolean sniperGun(String gunId) {
-        return GunType.usesManualMagazine(gunId);
     }
 
     static String localReloadClip(String gunId, String baseClip, int tier, long started) {

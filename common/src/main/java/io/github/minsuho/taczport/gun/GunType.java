@@ -51,6 +51,7 @@ public final class GunType {
     public static final String M700_ID = "tacz:m700";
     public static final String HM50B_ID = "tacz:hm50b";
     public static final String M95_ID = "tacz:m95";
+    public static final String MRAD_ID = "tacz:mrad";
     public static final int M870_CAPACITY = 5;
     public static final String RHINO_357_ID = "tacz:rhino357";
     public static final int RHINO_357_CAPACITY = 6;
@@ -197,7 +198,8 @@ public final class GunType {
     }
 
     public static boolean usesManualMagazine(String id) {
-        return AI_AWP_ID.equals(id) || M700_ID.equals(id) || HM50B_ID.equals(id) || M95_ID.equals(id);
+        return AI_AWP_ID.equals(id) || M700_ID.equals(id) || HM50B_ID.equals(id) || M95_ID.equals(id)
+                || MRAD_ID.equals(id);
     }
 
     public boolean manualAction() {

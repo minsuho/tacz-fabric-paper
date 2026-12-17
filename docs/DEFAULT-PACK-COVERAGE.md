@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers HM50B and M95 base equipment and sniper magazines after public main `413e700`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the MRAD workbench entry after public main `054ca8c`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 50 guns and 25 ammo types, including `tacz:ai_awp` and `tacz:m700`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 51 guns and 25 ammo types, including `tacz:mrad`.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 45 pack-driven gun IDs, including HM50B and M95. Together with the five original built-in items, the workbench lists 50 guns. Nineteen definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 46 pack-driven gun IDs, including the MRAD. For the MRAD, this count covers server-side checks. The workbench includes those 46 IDs and the five original built-in guns. Eighteen definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -630,11 +630,23 @@ Both environments confirmed Contender aim and that manual cycling used the loade
 
 Both environments retained the icon with the gun model missing, used the level-3 branch with an idle pose when the tactical clip was missing, and used fallback visuals when the local pack was absent. Feed and storage worked through these visual fallbacks. Removing the authoritative pack blocked use and preserved the saved items. Restoring the pack recovered the local model and reload clip. The archived `79ebb86` Fabric build fired, cycled and reloaded both guns on current Paper. AI AWP and M700 passed representative cycle checks with their existing sniper parts. M107 reloaded from the shared .50 BMG inventory.
 
+### MRAD base crafting and manual cycling
+
+The fixed `tacz:mrad` recipe produces one gun from 210 iron ingots, 55 gold ingots, 10 diamonds and 6 blaze rods. It supplies no attachment. The official data defines SEMI, a 10-round base magazine and `tacz:338`, shared with the AI AWP. The .338 recipe produces 18 per craft and each stack holds up to 30. At 20 ticks per second, empty reload feeds at tick 85 and finishes at 96, tactical reload feeds at 65 and finishes at 84, and the manual cycle completes at tick 21.
+
+The local model provides a `mag_standard` branch and uses `reload_empty`, `reload_tactical` and `bolt`. The renderer selects the standard branch. The official compatibility list has no extended-magazine tag, so the port leaves the three extra geometry branches inactive. MRAD has no factory Contender. Its base optic position uses the pack’s iron-sight view. Ammunition removal and other refits remain open.
+
+Server-side test commands exercised the actual workbench on Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival. Both accepted the iron spread over five slots and rejected the 209-ingot and replayed requests. Using crafted .338, both servers went from 0+0 to 9+1 with eight reserve rounds. Firing and replaying the same request left 9+0. The manual cycle used one magazine round and preserved all eight reserve rounds. Cancelling the tactical reload after feed left 10+1 and six in reserve. Paper reconnect and the Fabric world reopen kept the same item ID, SEMI and those counts. The reopen samples used no local display pack. The Paper reconnect used an older Fabric client; its visuals were not measured.
+
+Both environments kept 9+1 with six in reserve after closing before feed, and 10+1 with five in reserve after closing just after feed. The integrated server kept the saved MRAD item when the authoritative pack was absent. Restoring the pack recovered the same ID, mode, chamber and reserve.
+
+The same Java 21 Paper JAR passed serialized-item recovery on Paper 26.4 and 1.21.4 for five ammo states and the .338 stack, including a server restart and a catalog-absence and recovery check. The Fabric display loader read the fixed model and clips for MRAD and the previous four manual-magazine guns. The guarded test clients launched with the game’s startup options. Physical input, original Forge gameplay, and first-person frames are unverified.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 20 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 19 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -683,7 +695,7 @@ Both environments retained the icon with the gun model missing, used the level-3
 | `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |
 | `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
 | `tacz:mk18` | Craft, equip, reload, use both modes and restore on both | `tacz:gun/mk18` | `tacz:556x45` · AUTO → SEMI · Base magazine 30 plus separate chamber · `xmag_reload_logic` level 0 · Stores the crafted Militech B5 stock · B5 crafting, fitting, removal and replacement verified · Standard extended limits 40/50/60 · Tier-specific first-person models and shared extended reload clips verified · Other refits remain open |
-| `tacz:mrad` | Definition read | `tacz:gun/mrad` | Manual action |
+| `tacz:mrad` | Craft, equip, load, cycle and restore on both via server test commands | `tacz:gun/mrad` | `tacz:338` · Base 10 · SEMI and manual cycle · No factory attachment or extended magazine · First-person comparison pending |
 | `tacz:p320` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/p320` | `tacz:45acp` · Base 12 · SEMI · Light magazines 14/16/18 · Standard reload timing across all stages · First-person magazine and reload rendering verified |
 | `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · Local built-in sight verified · No attachment awarded by the recipe |
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |

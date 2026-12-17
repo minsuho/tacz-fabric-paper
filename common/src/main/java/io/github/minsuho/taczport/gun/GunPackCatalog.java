@@ -172,7 +172,8 @@ public final class GunPackCatalog {
     }
 
     private static boolean factoryContender(String id) {
-        return M107_ID.equals(id) || GunType.usesManualMagazine(id);
+        return M107_ID.equals(id) || GunType.AI_AWP_ID.equals(id) || GunType.M700_ID.equals(id)
+                || GunType.HM50B_ID.equals(id) || GunType.M95_ID.equals(id);
     }
 
     Product product(WorkbenchCrafting entry) {
@@ -596,6 +597,7 @@ public final class GunPackCatalog {
                     case GunType.M700_ID -> definition.capacity == 5 && "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36;
                     case GunType.HM50B_ID -> definition.capacity == 10 && "tacz:50bmg".equals(ammo.packId) && ammo.stackSize == 30;
                     case GunType.M95_ID -> definition.capacity == 5 && "tacz:50bmg".equals(ammo.packId) && ammo.stackSize == 30;
+                    case GunType.MRAD_ID -> definition.capacity == 10 && "tacz:338".equals(ammo.packId) && ammo.stackSize == 30;
                     default -> false;
                 };
                 require(supported && !gun.has("script") && !gun.has("script_param"),

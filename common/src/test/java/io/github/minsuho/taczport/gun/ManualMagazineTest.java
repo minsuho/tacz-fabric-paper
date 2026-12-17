@@ -93,6 +93,80 @@ class ManualMagazineTest {
     }
 
     @Test
+    void mradUsesManualMagazineWithoutFactoryScopeOrExtendedParts() throws IOException {
+        put("index/attachments/scope_contender", "{\"type\":\"scope\"}");
+        put("index/ammo/338", "{\"stack_size\":30}");
+        fixture("ai_awp", "338", 171, "2.05", "3.25", "0.9");
+        put("index/guns/mrad", "{\"data\":\"tacz:mrad_data\"}");
+        put("data/guns/mrad_data", """
+                {"ammo":"tacz:338","ammo_amount":10,"bolt":"manual_action","rpm":151,"fire_mode":["semi"],
+                 "draw_time":1.04,"bolt_action_time":1.05,"allow_attachment_types":["scope","extended_mag"],
+                 "extended_mag_ammo_amount":[10,10,10],
+                 "reload":{"type":"magazine","feed":{"empty":4.21,"tactical":3.21},
+                                         "cooldown":{"empty":4.79,"tactical":4.17}}}
+                """);
+        put("tacz_tags/attachments/allow_attachments/mrad", """
+                ["#tacz:scope_lowsight"]
+                """);
+        put("tacz_tags/attachments/scope_lowsight", "[\"tacz:scope_contender\"]");
+        var recipe = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"gun","id":"tacz:mrad"},
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":210}]}
+                """;
+        put("recipes/gun/mrad", recipe);
+
+        var catalog = GunPackCatalog.load(pack, message -> fail(message));
+        var mrad = catalog.externalGun(GunType.MRAD_ID);
+        var awp = catalog.externalGun(GunType.AI_AWP_ID);
+        assertSame(awp.ammoType, mrad.ammoType);
+        assertEquals(10, mrad.capacity);
+        assertEquals(FireMode.SEMI, mrad.defaultMode());
+        assertEquals(new GunType.CycleTiming(21, 21), mrad.cycle);
+        assertArrayEquals(new int[]{65, 84, 85, 96},
+                new int[]{mrad.tacticalFeed, mrad.tacticalReady, mrad.emptyFeed, mrad.emptyReady});
+        assertNull(catalog.externalRecipes().stream().filter(entry -> entry.gun() == mrad)
+                .findFirst().orElseThrow().recipe().defaultScope());
+        assertFalse(catalog.factoryScope(mrad, GunPackCatalog.CONTENDER_ID));
+        assertTrue(catalog.factoryScope(awp, GunPackCatalog.CONTENDER_ID));
+        assertFalse(catalog.hasScopeSlot(mrad));
+        for (var part : ExtendedMagazine.Part.values()) {
+            assertFalse(ExtendedMagazine.acceptsPartFamily(mrad.packId, part));
+            assertNull(catalog.extendedMagazine(mrad, part));
+        }
+        for (var id : new String[]{GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID}) {
+            assertTrue(ExtendedMagazine.acceptsPartFamily(id, ExtendedMagazine.Part.SNIPER_LEVEL_3));
+        }
+        var empty = mrad.craftItem();
+        var window = new GlockActionWindow(0, mrad);
+        assertFalse(window.canReload(20));
+        assertTrue(window.canReload(21));
+        window.beginReload(21, empty);
+        assertFalse(window.takeFeed(105));
+        assertTrue(window.takeFeed(106));
+        assertFalse(window.takeFeed(107));
+        var loaded = empty.load(10);
+        assertTrue(window.tryShot(117, loaded, false));
+        var fired = loaded.fire();
+        assertTrue(window.startManualCycle(125, fired));
+        assertNull(window.takeManualStep(145, fired, () -> fail("cycle must not consult reserve")));
+        assertEquals(Kar98Action.Step.BOLT_FEED, window.takeManualStep(146, fired, () -> fail("cycle must not consult reserve")));
+        var cycled = fired.cycleManual();
+        assertEquals(8, cycled.magazine());
+        assertTrue(cycled.chambered());
+        assertEquals(empty.id(), cycled.id());
+        window.beginReload(147, cycled);
+        assertFalse(window.takeFeed(211));
+        assertTrue(window.takeFeed(212));
+        assertEquals(11, cycled.load(2).total());
+
+        put("recipes/gun/mrad", recipe.replace("\"id\":\"tacz:mrad\"",
+                "\"id\":\"tacz:mrad\",\"attachments\":{\"scope\":\"tacz:scope_contender\"}"));
+        var changedRecipe = GunPackCatalog.load(pack, ignored -> {});
+        assertTrue(changedRecipe.externalRecipes().stream().noneMatch(entry -> entry.id().equals(GunType.MRAD_ID)));
+        assertNotNull(changedRecipe.resolveGun(mrad.packId, mrad.packRules));
+    }
+
+    @Test
     void sniperPartsFollowOwnLevelAndDoNotGrantOtherFamilies() throws IOException {
         put("index/ammo/338", "{\"stack_size\":30}");
         put("index/ammo/30_06", "{\"stack_size\":36}");

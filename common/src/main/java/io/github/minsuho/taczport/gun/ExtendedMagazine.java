@@ -82,6 +82,10 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return baseCapacity(id) > 0;
     }
 
+    public static boolean acceptsPartFamily(String gunId, Part part) {
+        return part != null && usesCapacityMarker(gunId) && partsFor(gunId).contains(part);
+    }
+
     static List<Part> partsFor(String gunId) {
         return switch (gunId) {
             case GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID -> SNIPER_PARTS;
@@ -102,7 +106,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     }
 
     public boolean supports(GunType gun) {
-        return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId) && partsFor(gunId).contains(part)
+        return gun.packId.equals(gunId) && gun.capacity == baseCapacity(gunId) && acceptsPartFamily(gunId, part)
                 && capacity > gun.capacity && capacity <= maxCapacity(gunId);
     }
 
