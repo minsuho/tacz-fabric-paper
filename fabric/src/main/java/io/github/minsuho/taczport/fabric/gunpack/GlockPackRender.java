@@ -573,7 +573,7 @@ public final class GlockPackRender {
     public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now,
                                   Motion motion) {
         String clip = motion == null ? null : switch (motion) {
-            case INTRO -> snapshot.chambered() ? "reload_intro" : "reload_intro_empty";
+            case INTRO -> GunType.TAURUS_943_ID.equals(id) || snapshot.chambered() ? "reload_intro" : "reload_intro_empty";
             case LOOP -> "reload_loop";
             case END -> "reload_end";
         };
@@ -667,9 +667,13 @@ public final class GlockPackRender {
         }
     }
 
+    private static boolean showsTaurusCharge(String id) {
+        return GunType.TAURUS_500_ID.equals(id) || GunType.TAURUS_943_ID.equals(id);
+    }
+
     public static void taurusCharge(LocalPlayer player, long equipment, boolean charging, boolean interrupted, long now) {
         View view = player == null ? null : VIEWS.get(player.getId());
-        if (view == null || !GunType.TAURUS_500_ID.equals(view.packId) || view.snapshot.equipment() != equipment
+        if (view == null || !showsTaurusCharge(view.packId) || view.snapshot.equipment() != equipment
                 || view.snapshot.reloading() || view.slot != player.getInventory().getSelectedSlot()
                 || (!charging && !"charge_in".equals(view.clip))) {
             return;
@@ -686,8 +690,11 @@ public final class GlockPackRender {
                 || GunType.M1897_ID.equals(view.packId) && !view.snapshot.chambered() && SHOOT.equals(view.clip);
         PackAnimation idle = firstPerson && caught
                 ? active.clips().getOrDefault("static_bolt_caught", active.clips().get(IDLE)) : active.clips().get(IDLE);
+        if (firstPerson && GunType.TAURUS_943_ID.equals(view.packId) && view.snapshot.magazine() > 0) {
+            idle = active.clips().getOrDefault("static_ammo_" + view.snapshot.magazine(), idle);
+        }
         String name = view.clip;
-        if (!firstPerson && GunType.TAURUS_500_ID.equals(view.packId) && name.startsWith("charge_")) {
+        if (!firstPerson && showsTaurusCharge(view.packId) && name.startsWith("charge_")) {
             name = IDLE;
         }
         if (GunType.M1866_ID.equals(view.packId) && !view.snapshot.chambered()) {

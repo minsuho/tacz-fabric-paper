@@ -84,6 +84,12 @@ public final class GlockClient {
                 onPackState(context.client(), new PackGunState(M1014Reload.GUN_ID, state.snapshot()), null, false, state.motion());
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.Taurus943ReloadPayload.TYPE, (payload, context) -> {
+            var state = payload.state();
+            if (state != null) {
+                onPackState(context.client(), new PackGunState(GunType.TAURUS_943_ID, state.snapshot()), null, false, state.motion());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.Kar98MotionPayload.TYPE,
                 (payload, context) -> onManualMotion(context.client(), Kar98Action.GUN_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M870MotionPayload.TYPE,
@@ -151,6 +157,8 @@ public final class GlockClient {
                         chargedTrigger.press();
                         triggerEquipment = own.equipment();
                         triggerSlot = player.getInventory().getSelectedSlot();
+                    } else if (GunType.TAURUS_943_ID.equals(ownPackGun)) {
+                        send(Action.CANCEL);
                     }
                 } else {
                     send(Action.FIRE);
@@ -257,8 +265,8 @@ public final class GlockClient {
     private void tickCharge(Minecraft client, ChargedTrigger.Profile profile) {
         boolean wasCharging = chargedTrigger.charging();
         boolean shot = chargedTrigger.tick(ticks, profile, client.options.keyAttack.isDown(),
-                triggerEquipment == own.equipment() && (profile != ChargedTrigger.Profile.TAURUS_500 || own.magazine() > 0));
-        if (wasCharging != chargedTrigger.charging() && profile == ChargedTrigger.Profile.TAURUS_500) {
+                triggerEquipment == own.equipment() && (profile == ChargedTrigger.Profile.RHINO_357 || own.magazine() > 0));
+        if (wasCharging != chargedTrigger.charging() && profile != ChargedTrigger.Profile.RHINO_357) {
             GlockPackRender.taurusCharge(client.player, own.equipment(), chargedTrigger.charging(), shot, System.nanoTime());
         }
         if (shot) {
@@ -268,7 +276,8 @@ public final class GlockClient {
     }
 
     private void cancelCharge(LocalPlayer player) {
-        if (chargedTrigger.charging() && own != null && GunType.TAURUS_500_ID.equals(ownPackGun)) {
+        if (chargedTrigger.charging() && own != null && (GunType.TAURUS_500_ID.equals(ownPackGun)
+                || GunType.TAURUS_943_ID.equals(ownPackGun))) {
             GlockPackRender.taurusCharge(player, own.equipment(), false, true, System.nanoTime());
         }
         chargedTrigger.cancel();

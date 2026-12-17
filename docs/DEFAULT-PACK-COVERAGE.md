@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the Taurus 500 after public main `2819fdc`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the Taurus 943 from public main `a29a368`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 65 guns and 25 ammo types.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 66 guns and 25 ammo types.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 60 pack-driven gun IDs. The recent additions through Taurus 500 are counted on the strength of server-side checks. The workbench includes those 60 IDs and the five original built-in guns. Four definitions and one index are outside the menu. Nineteen official ammo types have verified crafting and persistence, and eighteen of those were used in sampled reloads. Taurus 500 adds crafted `tacz:500mag`. Springfield 1873 uses crafted `tacz:45_70`, and LoneTrail uses `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 61 pack-driven gun IDs. The recent additions through Taurus 943 are counted on the strength of server-side checks. The workbench includes those 61 IDs and the five original built-in guns. Three definitions and one index are outside the menu. Nineteen official ammo types have verified crafting and persistence, and all nineteen were used in sampled reloads. Taurus 500 adds crafted `tacz:500mag`. Springfield 1873 uses crafted `tacz:45_70`, and LoneTrail uses `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -781,7 +781,7 @@ Removing and restoring the local and authoritative packs preserved both inventor
 
 ### Taurus 500
 
-The fixed pack's `tacz:taurus500` recipe uses eight diamonds, 65 gold ingots, 85 iron ingots and four blaze rods. The matching `tacz:500mag` recipe uses 40 copper ingots, ten gunpowder and five lapis lazuli for 32 rounds. The stack limit is 42. The gun is fixed SEMI with an open-bolt count of five and no separate chamber. Both reload variants commit at tick 46 and finish at tick 55 in the port. No expansion part is enabled. Taurus 943 has its own script and remains outside the workbench.
+The fixed pack's `tacz:taurus500` recipe uses eight diamonds, 65 gold ingots, 85 iron ingots and four blaze rods. The matching `tacz:500mag` recipe uses 40 copper ingots, ten gunpowder and five lapis lazuli for 32 rounds. The stack limit is 42. The gun is fixed SEMI with an open-bolt count of five and no separate chamber. Both reload variants commit at tick 46 and finish at tick 55 in the port. No expansion part is enabled.
 
 Upstream `ShootKey` gates a second SEMI shot until release, and `LocalPlayerShoot` adds or decays 0.1 charge per tick. Taurus 500 reaches its 0.5 cap after five eligible ticks and its shot interval is ten ticks. Rhino 357 retains three charge ticks and a six-tick shot interval. The automated input probes cover short release and repress, holding after a shot, cooldown, and charge cancellation. The port's shot request carries no charge value. Server-console and integrated-server trials verify the authoritative request, inventory and cooldown path separately from the client input probes.
 
@@ -789,11 +789,19 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified 
 
 Removing and restoring the local and authoritative packs preserved both inventories. The preceding Fabric build connected to the new Paper server and preserved the saved item. Its own catalog has no Taurus 500 profile. The final Fabric build resolved the local model, ammunition and weapon icons, iron sights, HUD count and the `charge_in`, `charge_out`, empty and partial reload clips automatically. The port uses its static fallback for the missing item-specific draw clip. Physical input, live first-person frames and upstream Forge gameplay remain unverified.
 
+### Taurus 943
+
+The pinned `tacz:taurus943` recipe uses nine iron ingots, four `#minecraft:planks` and three `#forge:rods/wooden`. The port uses the vanilla planks tag and sticks. Ten copper ingots and two gunpowder produce 100 `tacz:22wmr` in stacks of 64 and 36. The gun is fixed SEMI with eight loaded rounds and no separate chamber.
+
+The pinned Lua and Forge's `LivingEntityReload`, `AbstractGunItem.canReload`, and `GunAmmoUnloadHelper` determine the supported path. Reload requires spare ammo and fewer than eight loaded rounds. It returns the remaining loaded rounds once at tick 16 and inserts one round every nine ticks from tick 31. The last insertion of a full reload is at tick 94 and the action completes at tick 116. Cancellation preserves committed rounds and starts the 15-tick ending. Overflow returns to the world when inventory is full. The existing iron box does not support this caliber.
+
+Paper 26.4 non-operator and Fabric 26.4 singleplayer survival checks covered crafting, single shots, interruption around return and insertion, slot changes and normal session exits. Rejoining restored the same ID, loaded count and reserve. Removing and restoring the authoritative pack preserved the item data. The preceding Fabric client rejoined current Paper without a local pack and preserved the item. Its prior catalog lacks the Taurus 943 charge and reload presentation. The same Java 21 Paper plugin passed 1.21.4 PDC for 0, 1, 7 and 8 and rejected a ninth round or a chamber flag. Automation covered two-tick charge, the six-tick shot cooldown, short input, release and cancellation. It also covered the local model and count-dependent poses, ADS, HUD, reload clips and their fallbacks. The official 26.4 mcuse target was unavailable. Live first-person capture, physical input and upstream Forge gameplay remain unverified.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The five indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The four indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -861,7 +869,7 @@ Removing and restoring the local and authoritative packs preserved both inventor
 | `tacz:springfield1873` | Craft, equip, load, fire and restore on both | `tacz:gun/springfield1873` | Fixed SEMI · One loaded round · `tacz:45_70` · Mixed `minecraft:logs` input verified |
 | `tacz:svd` | Craft, equip, load, fire and restore on both · 1 per craft | `tacz:gun/svd` | Five ingredients · The result tooltip shows lapis · Uses `tacz:762x54` |
 | `tacz:taurus500` | Craft, equip, load, fire and restore on both | `tacz:gun/taurus500` | Open bolt 5 with fixed SEMI · `tacz:500mag` · Five-tick charge and ten-tick cooldown checked automatically |
-| `tacz:taurus943` | Definition read | `tacz:gun/taurus943` | Open bolt · Upstream script `tacz:taurus943_gun_logic` |
+| `tacz:taurus943` | Craft, equip, reload, fire and restore on both | `tacz:gun/taurus943` | Fixed SEMI · Eight rounds and no chamber count · Crafted 22wmr · Return and individual insertions · Model, ADS and clip automation |
 | `tacz:tec_9` | Craft, equip, load, AUTO and restore on both via server test commands | `tacz:gun/tec_9` | `tacz:9mm` · Open bolt, 20/30/40/50 · Scripted timing and clips per light magazine tier |
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:type_81` | Base equipment and extended magazines | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · Extended 33/36/40 · AUTO → SEMI · Four first-person model branches; shared reload clips |
@@ -875,7 +883,7 @@ Removing and restoring the local and authoritative packs preserved both inventor
 | Full ID | Status | Official recipe ID | Boundary or dependency |
 | --- | --- | --- | --- |
 | `tacz:12g` | Craft, store in iron box, load and restore on both · 18 per craft | `tacz:ammo/12g` | Stack limit 36 · Iron box holds 108 · The server pack must supply the matching definition · Plain iron nuggets satisfy `forge:nuggets/iron` |
-| `tacz:22wmr` | Craft and restore on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 into empty destination slots |
+| `tacz:22wmr` | Craft, restore and reload on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 stacks · Taurus 943 reload and magazine return |
 | `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | MCX Spear LT · stack limit 50 |
 | `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 and Mk14 |
 | `tacz:30_06` | Craft, store and load on both · 32 per craft | `tacz:ammo/30_06` | Used by HCAR, M700 and LoneTrail · Stack limit 36 |

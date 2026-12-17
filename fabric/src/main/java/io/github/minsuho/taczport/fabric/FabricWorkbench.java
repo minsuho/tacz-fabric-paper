@@ -163,7 +163,10 @@ final class FabricWorkbench extends HopperMenu {
         if ((stack.is(Items.IRON_NUGGET) || stack.is(Items.AMETHYST_SHARD)) && !stack.getComponentsPatch().isEmpty()) {
             return null;
         }
-        return stack.is(ItemTags.LOGS) ? WorkbenchCrafting.Material.LOG
+        if (stack.is(ItemTags.LOGS)) {
+            return WorkbenchCrafting.Material.LOG;
+        }
+        return stack.is(ItemTags.PLANKS) ? WorkbenchCrafting.Material.PLANK
                 : WorkbenchCrafting.Material.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
     }
 

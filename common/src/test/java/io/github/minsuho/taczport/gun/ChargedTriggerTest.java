@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static io.github.minsuho.taczport.gun.ChargedTrigger.Profile.RHINO_357;
 import static io.github.minsuho.taczport.gun.ChargedTrigger.Profile.TAURUS_500;
+import static io.github.minsuho.taczport.gun.ChargedTrigger.Profile.TAURUS_943;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChargedTriggerTest {
@@ -63,6 +64,35 @@ class ChargedTriggerTest {
         trigger.reset(36, TAURUS_500); // A new equipment session discards the old press.
         assertFalse(trigger.tick(48, TAURUS_500, true, true));
         assertEquals(0, trigger.progress());
+    }
+
+    @Test
+    void taurus943NeedsTwoTicksAndAFreshPressAfterOneApprovedShot() {
+        var trigger = new ChargedTrigger();
+        trigger.reset(0, TAURUS_943);
+        trigger.press();
+        assertFalse(trigger.tick(6, TAURUS_943, true, true));
+        assertFalse(trigger.tick(7, TAURUS_943, true, true));
+        assertEquals(1, trigger.progress());
+        assertFalse(trigger.tick(8, TAURUS_943, false, true));
+        assertEquals(0, trigger.progress());
+        trigger.press();
+        assertFalse(trigger.tick(9, TAURUS_943, true, true));
+        assertTrue(trigger.tick(10, TAURUS_943, true, true));
+        assertEquals(0, trigger.progress());
+        for (int tick = 11; tick <= 20; tick++) {
+            assertFalse(trigger.tick(tick, TAURUS_943, true, true));
+        }
+        trigger.tick(21, TAURUS_943, false, true);
+        trigger.press();
+        trigger.acknowledgeShot(21, TAURUS_943);
+        assertFalse(trigger.tick(26, TAURUS_943, true, true));
+        assertEquals(0, trigger.progress());
+        assertFalse(trigger.tick(27, TAURUS_943, true, true));
+        trigger.cancel();
+        assertFalse(trigger.tick(28, TAURUS_943, true, true));
+        trigger.reset(29, TAURUS_943);
+        assertFalse(trigger.tick(36, TAURUS_943, true, true));
     }
 
     @Test

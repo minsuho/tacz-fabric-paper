@@ -319,41 +319,60 @@ final class GlockItems {
         var storage = before.clone();
         storage[inventory.getHeldItemSlot()] = updated;
         storage[destination] = previous;
-        if (gun.magazine() > 0) {
-            var ammo = ammo(gun.gunType().ammoType, 1);
-            int[] slots = new int[storage.length];
-            for (int i = 0; i < slots.length; i++) {
-                var item = storage[i];
-                slots[i] = item == null || item.isEmpty() ? 0 : item.isSimilar(ammo) ? item.getAmount() : -1;
-            }
-            var returned = ExtendedMagazine.returnRounds(gun.magazine(), ammo.getMaxStackSize(), slots);
-            for (int i = 0; i < slots.length; i++) {
-                if (returned.put()[i] > 0) {
-                    storage[i] = ammo.asQuantity(slots[i] + returned.put()[i]);
-                }
-            }
-            if (returned.overflow() > 0) {
-                var drops = new ArrayList<Item>();
-                for (int remaining = returned.overflow(); remaining > 0;) {
-                    int count = Math.min(remaining, ammo.getMaxStackSize());
-                    var drop = player.getWorld().dropItem(player.getLocation(), ammo.asQuantity(count),
-                            entity -> entity.setPickupDelay(20));
-                    drops.add(drop);
-                    if (!drop.isValid()) {
-                        drops.forEach(Item::remove);
-                        return RefitSession.MAGAZINE_OVERFLOW_FAILED;
-                    }
-                    remaining -= count;
-                }
-                if (drops.stream().anyMatch(drop -> !drop.isValid())
-                        || !java.util.Arrays.equals(before, inventory.getStorageContents())) {
-                    drops.forEach(Item::remove);
-                    return RefitSession.MAGAZINE_OVERFLOW_FAILED;
-                }
-            }
+        if (gun.magazine() > 0 && !returnRounds(player, gun, before, storage)) {
+            return RefitSession.MAGAZINE_OVERFLOW_FAILED;
         }
         inventory.setStorageContents(storage);
         return null;
+    }
+
+    boolean returnReloadAmmo(Player player, GlockState gun) {
+        var inventory = player.getInventory();
+        var before = inventory.getStorageContents();
+        var storage = before.clone();
+        int slot = inventory.getHeldItemSlot();
+        storage[slot] = before[slot].clone();
+        write(storage[slot], gun.emptyMagazine());
+        if (!returnRounds(player, gun, before, storage)) {
+            return false;
+        }
+        inventory.setStorageContents(storage);
+        return true;
+    }
+
+    private boolean returnRounds(Player player, GlockState gun, ItemStack[] before, ItemStack[] storage) {
+        var ammo = ammo(gun.gunType().ammoType, 1);
+        int[] slots = new int[storage.length];
+        for (int i = 0; i < slots.length; i++) {
+            var item = storage[i];
+            slots[i] = item == null || item.isEmpty() ? 0 : item.isSimilar(ammo) ? item.getAmount() : -1;
+        }
+        var returned = ExtendedMagazine.returnRounds(gun.magazine(), ammo.getMaxStackSize(), slots);
+        for (int i = 0; i < slots.length; i++) {
+            if (returned.put()[i] > 0) {
+                storage[i] = ammo.asQuantity(slots[i] + returned.put()[i]);
+            }
+        }
+        if (returned.overflow() > 0) {
+            var drops = new ArrayList<Item>();
+            for (int remaining = returned.overflow(); remaining > 0;) {
+                int count = Math.min(remaining, ammo.getMaxStackSize());
+                var drop = player.getWorld().dropItem(player.getLocation(), ammo.asQuantity(count),
+                        entity -> entity.setPickupDelay(20));
+                drops.add(drop);
+                if (!drop.isValid()) {
+                    drops.forEach(Item::remove);
+                    return false;
+                }
+                remaining -= count;
+            }
+            if (drops.stream().anyMatch(drop -> !drop.isValid())
+                    || !java.util.Arrays.equals(before, player.getInventory().getStorageContents())) {
+                drops.forEach(Item::remove);
+                return false;
+            }
+        }
+        return true;
     }
 
     String packScope(ItemStack gun) {

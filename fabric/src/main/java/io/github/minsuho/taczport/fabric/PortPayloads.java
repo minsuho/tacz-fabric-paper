@@ -51,6 +51,18 @@ final class PortPayloads {
         }
     }
 
+    record Taurus943ReloadPayload(M1014ReloadState state) implements CustomPacketPayload {
+        static final Type<Taurus943ReloadPayload> TYPE = new Type<>(Identifier.parse(M1014ReloadState.TAURUS_943_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, Taurus943ReloadPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
+                buffer -> new Taurus943ReloadPayload(M1014ReloadState.decodeTaurus943(readBytes(buffer, M1014ReloadState.BYTES))));
+
+        @Override
+        public Type<Taurus943ReloadPayload> type() {
+            return TYPE;
+        }
+    }
+
     record M4A1ImpactPayload(M4A1Impact impact) implements CustomPacketPayload {
         static final Type<M4A1ImpactPayload> TYPE = new Type<>(Identifier.parse(M4A1Impact.CHANNEL));
         static final StreamCodec<RegistryFriendlyByteBuf, M4A1ImpactPayload> CODEC = StreamCodec.of(

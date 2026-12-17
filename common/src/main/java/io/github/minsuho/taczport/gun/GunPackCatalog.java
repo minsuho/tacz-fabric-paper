@@ -615,13 +615,24 @@ public final class GunPackCatalog {
         private GunType chargedSemi(String id, Gun definition, AmmoType ammo, ChargedTrigger.Profile profile) {
             try {
                 var gun = gunData(id);
-                boolean taurus = profile == ChargedTrigger.Profile.TAURUS_500;
-                int capacity = taurus ? GunType.TAURUS_500_CAPACITY : GunType.RHINO_357_CAPACITY;
+                boolean taurus = profile != ChargedTrigger.Profile.RHINO_357;
+                boolean singleInsert = profile == ChargedTrigger.Profile.TAURUS_943;
+                String ammoId = switch (profile) {
+                    case RHINO_357 -> "tacz:357mag";
+                    case TAURUS_500 -> "tacz:500mag";
+                    case TAURUS_943 -> "tacz:22wmr";
+                };
+                int stackSize = switch (profile) {
+                    case RHINO_357 -> 48;
+                    case TAURUS_500 -> 42;
+                    case TAURUS_943 -> 64;
+                };
+                int capacity = taurus ? GunType.openBoltMagazineCapacity(id) : GunType.RHINO_357_CAPACITY;
                 int draw = toTicks(gun, "draw_time");
-                require((taurus ? "tacz:500mag" : "tacz:357mag").equals(ammo.packId)
-                                && ammo.stackSize == (taurus ? 42 : 48) && definition.capacity == capacity
-                                && definition.rpm == 1200 / profile.shotTicks && !gun.has("script")
-                                && (!taurus || draw == profile.drawTicks && !gun.has("script_param")),
+                require(ammoId.equals(ammo.packId) && ammo.stackSize == stackSize && definition.capacity == capacity
+                                && definition.rpm == 1200 / profile.shotTicks
+                                && (!taurus || draw == profile.drawTicks)
+                                && (singleInsert || !gun.has("script") && (!taurus || !gun.has("script_param"))),
                         "unsupported charged SEMI rules");
                 var reload = object(gun, "reload");
                 require("magazine".equals(string(reload, "type"))
@@ -632,13 +643,26 @@ public final class GunPackCatalog {
                 var maximum = new JsonPrimitive(java.math.BigDecimal.valueOf(profile.chargeTicks, 1));
                 require("auto".equals(string(charge, "type")) && step.equals(charge.get("increase_per_tick"))
                                 && step.equals(charge.get("decrease_per_tick")) && maximum.equals(charge.get("max_charge"))
-                                && maximum.equals(charge.get("fire_threshold")) && maximum.equals(charge.get("decrease_on_fire"))
+                                && maximum.equals(charge.get("fire_threshold"))
+                                && (singleInsert ? new JsonPrimitive(.3) : maximum).equals(charge.get("decrease_on_fire"))
                                 && new JsonPrimitive(false).equals(charge.get("charge_during_cooldown")),
                         "unsupported charge timing");
                 var feed = object(reload, "feed");
                 var ready = object(reload, "cooldown");
                 var timing = new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),
                         toTicks(feed, "empty"), toTicks(ready, "empty"));
+                if (singleInsert) {
+                    var params = object(gun, "script_param");
+                    require("tacz:taurus943_gun_logic".equals(string(gun, "script"))
+                                    && new JsonPrimitive(true).equals(params.get("unload_magazine"))
+                                    && integer(params, "unload_amount", 0, capacity) == capacity
+                                    && toMillis(params, "unload_time") == Taurus943Reload.RETURN_TICK * 50
+                                    && toMillis(params, "intro") == Taurus943Reload.INTRO_TICKS * 50
+                                    && toMillis(params, "loop") == Taurus943Reload.LOOP_TICKS * 50
+                                    && toMillis(params, "loop_feed") == Taurus943Reload.INSERT_TICK * 50
+                                    && toMillis(params, "ending") == Taurus943Reload.END_TICKS * 50,
+                            "unsupported Taurus 943 reload script");
+                }
                 return GunType.chargedSemi(id, ammo, capacity, draw, timing);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
@@ -1075,6 +1099,8 @@ public final class GunPackCatalog {
             case "forge:gunpowder" -> Material.GUNPOWDER;
             case "forge:leather" -> Material.LEATHER;
             case "minecraft:logs" -> Material.LOG;
+            case "minecraft:planks" -> Material.PLANK;
+            case "forge:rods/wooden" -> Material.STICK;
             default -> null;
         };
     }

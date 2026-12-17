@@ -4,7 +4,8 @@ package io.github.minsuho.taczport.gun;
 public final class ChargedTrigger {
     public enum Profile {
         RHINO_357(GunType.RHINO_357_CHARGE_TICKS, GunType.RHINO_357_SHOT_TICKS, 0),
-        TAURUS_500(5, 10, 10);
+        TAURUS_500(5, 10, 10),
+        TAURUS_943(2, 6, 7);
 
         public final int chargeTicks;
         public final int shotTicks;
@@ -21,7 +22,10 @@ public final class ChargedTrigger {
         if (GunType.RHINO_357_ID.equals(id)) {
             return Profile.RHINO_357;
         }
-        return GunType.TAURUS_500_ID.equals(id) ? Profile.TAURUS_500 : null;
+        if (GunType.TAURUS_500_ID.equals(id)) {
+            return Profile.TAURUS_500;
+        }
+        return GunType.TAURUS_943_ID.equals(id) ? Profile.TAURUS_943 : null;
     }
 
     private boolean armed;

@@ -76,6 +76,8 @@ public final class GunType {
     public static final int RHINO_357_CHARGE_TICKS = 3;
     public static final String TAURUS_500_ID = "tacz:taurus500";
     public static final int TAURUS_500_CAPACITY = 5;
+    public static final String TAURUS_943_ID = "tacz:taurus943";
+    public static final int TAURUS_943_CAPACITY = 8;
 
     public enum Kind { GLOCK_17, DEAGLE, M4A1, HK416D, B93R }
     public static final String PACK_MODEL_PREFIX = "taczport:pack_gun/";
@@ -278,6 +280,7 @@ public final class GunType {
     public static int openBoltMagazineCapacity(String id) {
         return switch (id) {
             case TAURUS_500_ID -> TAURUS_500_CAPACITY;
+            case TAURUS_943_ID -> TAURUS_943_CAPACITY;
             case SPRINGFIELD1873_ID, LONETRAIL_ID -> 1;
             case DB_LONG_ID, DB_SHORT_ID -> DOUBLE_BARREL_CAPACITY;
             case AA12_ID -> AA12_CAPACITY;

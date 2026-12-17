@@ -191,6 +191,8 @@ public enum WorkbenchCrafting {
         GUNPOWDER("minecraft:gunpowder"),
         LAPIS("minecraft:lapis_lazuli"),
         LOG("minecraft:oak_log"),
+        PLANK("minecraft:oak_planks"),
+        STICK("minecraft:stick"),
         DIAMOND("minecraft:diamond"),
         BLAZE_ROD("minecraft:blaze_rod"),
         QUARTZ("minecraft:quartz"),
@@ -221,6 +223,7 @@ public enum WorkbenchCrafting {
                 case "minecraft:gunpowder" -> GUNPOWDER;
                 case "minecraft:lapis_lazuli" -> LAPIS;
                 case "minecraft:diamond" -> DIAMOND;
+                case "minecraft:stick" -> STICK;
                 case "minecraft:blaze_rod" -> BLAZE_ROD;
                 case "minecraft:quartz" -> QUARTZ;
                 case "minecraft:glass", "minecraft:tinted_glass" -> GLASS;

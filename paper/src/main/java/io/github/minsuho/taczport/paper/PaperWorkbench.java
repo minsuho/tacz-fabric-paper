@@ -307,7 +307,10 @@ final class PaperWorkbench implements Listener {
         if (type == Material.AMETHYST_SHARD && stack.hasItemMeta()) {
             return null;
         }
-        return Tag.LOGS.isTagged(type) ? WorkbenchCrafting.Material.LOG
+        if (Tag.LOGS.isTagged(type)) {
+            return WorkbenchCrafting.Material.LOG;
+        }
+        return Tag.PLANKS.isTagged(type) ? WorkbenchCrafting.Material.PLANK
                 : WorkbenchCrafting.Material.of(type.getKey().toString());
     }
 

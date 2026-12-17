@@ -15,6 +15,7 @@ public final class GlockActionWindow {
     private long feedAt;
     private long readyAt;
     private M1014Reload m1014Reload;
+    private Taurus943Reload taurus943Reload;
     private final Kar98Action kar98;
     private boolean aiming;
     private long aimChangedAt;
@@ -139,6 +140,11 @@ public final class GlockActionWindow {
             kar98.reload(tick, gun.total() == 0 && !kar98Scoped);
             return;
         }
+        if (GunType.TAURUS_943_ID.equals(gunType.packId)) {
+            aiming = false;
+            taurus943Reload = new Taurus943Reload(tick);
+            return;
+        }
         if (gunType.m1014Reload == null) {
             beginReload(tick, gun.total() == 0, gun.extendedMagazine());
             return;
@@ -184,6 +190,14 @@ public final class GlockActionWindow {
         return m1014Reload != null && m1014Reload.finish(tick);
     }
 
+    public Taurus943Reload.Step takeTaurus943Step(long tick, GlockState gun, BooleanSupplier hasAmmo) {
+        return taurus943Reload == null ? Taurus943Reload.Step.NONE : taurus943Reload.advance(tick, gun, hasAmmo);
+    }
+
+    public boolean finishTaurus943Reload(long tick) {
+        return taurus943Reload != null && taurus943Reload.finish(tick);
+    }
+
     public boolean blocksMagazineExchange(long tick) {
         return feedAt != 0 || reloading(tick);
     }
@@ -200,10 +214,12 @@ public final class GlockActionWindow {
         feedAt = 0;
         readyAt = 0;
         m1014Reload = null;
+        taurus943Reload = null;
     }
 
     public boolean reloading(long tick) {
-        return tick < readyAt || m1014Reload != null && m1014Reload.reloading(tick) || kar98 != null && kar98.reloading();
+        return tick < readyAt || taurus943Reload != null && taurus943Reload.active(tick)
+                || m1014Reload != null && m1014Reload.reloading(tick) || kar98 != null && kar98.reloading();
     }
 
     public boolean aiming() {

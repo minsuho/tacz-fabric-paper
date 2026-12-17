@@ -35,7 +35,7 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
         if (!GunPackCatalog.validId(id)) {
             return null;
         }
-        boolean smallOpenBolt = GunType.isDoubleBarrel(id) || GunType.isSingleRoundMagazine(id) || GunType.TAURUS_500_ID.equals(id);
+        boolean smallOpenBolt = GunType.isDoubleBarrel(id) || GunType.isSingleRoundMagazine(id) || GunType.TAURUS_500_ID.equals(id) || GunType.TAURUS_943_ID.equals(id);
         int capacity = smallOpenBolt ? GunType.openBoltMagazineCapacity(id)
                 : GunType.M1897_ID.equals(id) ? GunType.M870_CAPACITY : ExtendedMagazine.maxCapacity(id);
         var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), capacity);

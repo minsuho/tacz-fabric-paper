@@ -106,6 +106,10 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         return withAmmo(magazine + (step == M1014Reload.Step.INSERT ? 1 : 0), chambered || step == M1014Reload.Step.CHAMBER);
     }
 
+    public GlockState emptyMagazine() {
+        return withAmmo(0, chambered);
+    }
+
     private GlockState withAmmo(int magazine, boolean chambered) {
         return new GlockState(id, magazine, chambered, gunType, fireMode, optic, extendedMagazine);
     }

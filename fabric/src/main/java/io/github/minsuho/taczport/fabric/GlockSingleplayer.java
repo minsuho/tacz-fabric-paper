@@ -18,6 +18,7 @@ import io.github.minsuho.taczport.gun.M1014Reload;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.protocol.Kar98Motion;
 import io.github.minsuho.taczport.protocol.Kar98Motion.Clip;
+import io.github.minsuho.taczport.gun.Taurus943Reload;
 import io.github.minsuho.taczport.protocol.M1014ReloadState;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.protocol.PackGunState;
@@ -199,6 +200,27 @@ public final class GlockSingleplayer {
             publishKar98(player, gun, Effect.NONE, equipped.window().fastCycle(tick) ? Clip.BOLT_FAST : Clip.BOLT);
             return;
         }
+        var taurus = equipped.window().takeTaurus943Step(tick, gun,
+                () -> GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0);
+        if (taurus != Taurus943Reload.Step.NONE) {
+            switch (taurus) {
+                case NONE -> { }
+                case RETURN -> {
+                    if (gun.magazine() != 0) {
+                        if (GlockSingleplayerItems.returnReloadAmmo(player, gun)) {
+                            publish(player, gun.emptyMagazine(), Effect.NONE, null);
+                        } else {
+                            equipped.window().finishTaurus943Reload(tick);
+                            publish(player, gun, Effect.NONE, null, false, Motion.END);
+                        }
+                    }
+                }
+                case LOOP -> publish(player, gun, Effect.NONE, null, false, Motion.LOOP);
+                case INSERT -> feed(player, gun, M1014Reload.Step.INSERT);
+                case END -> publish(player, gun, Effect.NONE, null, false, Motion.END);
+            }
+            return;
+        }
         var step = equipped.window().takeM1014Step(tick, gun,
                 () -> GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0);
         if (step != M1014Reload.Step.NONE) {
@@ -362,12 +384,16 @@ public final class GlockSingleplayer {
                         publishKar98(player, gun, Effect.RELOAD, empty && !scoped ? Clip.CLIP_RELOAD : Clip.INTRO);
                     } else {
                         publish(player, gun, Effect.RELOAD, empty ? AudioCue.EMPTY_RELOAD : AudioCue.START,
-                                false, singleShell ? Motion.INTRO : null);
+                                false, singleShell || GunType.TAURUS_943_ID.equals(gun.gunType().packId) ? Motion.INTRO : null);
                     }
                 }
             }
             case CANCEL -> {
-                if (gun.gunType().kar98 != null) {
+                if (GunType.TAURUS_943_ID.equals(gun.gunType().packId)) {
+                    if (window.finishTaurus943Reload(tick)) {
+                        publish(player, gun, Effect.NONE, null, false, Motion.END);
+                    }
+                } else if (gun.gunType().kar98 != null) {
                     if (window.cancelKar98Reload(tick)) {
                         publishKar98(player, gun, Effect.NONE, Clip.END);
                     }
@@ -565,7 +591,11 @@ public final class GlockSingleplayer {
         } else if (kar98 != null && Kar98Action.GUN_ID.equals(gun.gunType().packId)
                 && ServerPlayNetworking.canSend(player, PortPayloads.Kar98MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.Kar98MotionPayload(new Kar98Motion(kar98, snapshot)));
-        } else if (!m870 && !m1897 && !spas && !m1866 && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
+        } else if (hasGun && GunType.TAURUS_943_ID.equals(gun.gunType().packId) && motion != null
+                && ServerPlayNetworking.canSend(player, PortPayloads.Taurus943ReloadPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new PortPayloads.Taurus943ReloadPayload(new M1014ReloadState(motion, snapshot)));
+        } else if (hasGun && M1014Reload.GUN_ID.equals(gun.gunType().packId) && motion != null
+                && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
         } else if (hasGun && gun.gunType().external()) {
             String id = gun.gunType().packId;

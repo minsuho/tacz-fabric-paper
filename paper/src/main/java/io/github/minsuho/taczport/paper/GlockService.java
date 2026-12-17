@@ -13,6 +13,7 @@ import io.github.minsuho.taczport.gun.M1014Reload;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.protocol.Kar98Motion;
 import io.github.minsuho.taczport.protocol.Kar98Motion.Clip;
+import io.github.minsuho.taczport.gun.Taurus943Reload;
 import io.github.minsuho.taczport.protocol.M1014ReloadState;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
@@ -90,6 +91,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.MUZZLE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackObserverShot.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, M1014ReloadState.CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, M1014ReloadState.TAURUS_943_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M870_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M1897_CHANNEL);
@@ -141,6 +143,27 @@ final class GlockService implements Listener {
             }
             if (state.window.startAutomaticCycle(tick, gun)) {
                 publishKar98(player, state, gun, Effect.NONE, state.window.fastCycle(tick) ? Clip.BOLT_FAST : Clip.BOLT);
+                continue;
+            }
+            var taurus = state.window.takeTaurus943Step(tick, gun,
+                    () -> items.reserve(player.getInventory(), gun.gunType().ammoType) > 0);
+            if (taurus != Taurus943Reload.Step.NONE) {
+                switch (taurus) {
+                    case NONE -> { }
+                    case RETURN -> {
+                        if (gun.magazine() != 0) {
+                            if (items.returnReloadAmmo(player, gun)) {
+                                publish(player, state, gun.emptyMagazine(), Effect.NONE, null);
+                            } else {
+                                state.window.finishTaurus943Reload(tick);
+                                publish(player, state, gun, Effect.NONE, null, false, Motion.END);
+                            }
+                        }
+                    }
+                    case LOOP -> publish(player, state, gun, Effect.NONE, null, false, Motion.LOOP);
+                    case INSERT -> feed(player, state, gun, M1014Reload.Step.INSERT);
+                    case END -> publish(player, state, gun, Effect.NONE, null, false, Motion.END);
+                }
                 continue;
             }
             var step = state.window.takeM1014Step(tick, gun,
@@ -266,6 +289,9 @@ final class GlockService implements Listener {
                     window.beginReload(tick, gun, scoped);
                     if (gun.gunType().kar98 != null) {
                         publishKar98(player, state, gun, Effect.RELOAD, gun.total() == 0 && !scoped ? Clip.CLIP_RELOAD : Clip.INTRO);
+                    } else if (GunType.TAURUS_943_ID.equals(gun.gunType().packId)) {
+                        publish(player, state, gun, Effect.RELOAD,
+                                gun.magazine() == 0 ? AudioCue.EMPTY_RELOAD : AudioCue.START, false, Motion.INTRO);
                     } else if (gun.gunType().m1014Reload != null) {
                         publish(player, state, gun, Effect.RELOAD,
                                 gun.chambered() ? AudioCue.START : AudioCue.EMPTY_RELOAD, false, Motion.INTRO);
@@ -275,7 +301,11 @@ final class GlockService implements Listener {
                 }
             }
             case CANCEL -> {
-                if (gun.gunType().kar98 != null) {
+                if (GunType.TAURUS_943_ID.equals(gun.gunType().packId)) {
+                    if (window.finishTaurus943Reload(tick)) {
+                        publish(player, state, gun, Effect.NONE, null, false, Motion.END);
+                    }
+                } else if (gun.gunType().kar98 != null) {
                     if (window.cancelKar98Reload(tick)) {
                         publishKar98(player, state, gun, Effect.NONE, Clip.END);
                     }
@@ -472,7 +502,10 @@ final class GlockService implements Listener {
         }
         if (!manualMagazine && ownerClip != null && player.getListeningPluginChannels().contains(cycleChannel)) {
             player.sendPluginMessage(plugin, cycleChannel, new Kar98Motion(ownerClip, own).encode());
-        } else if (!manualTube && motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {
+        } else if (GunType.TAURUS_943_ID.equals(gunType.packId) && motion != null
+                && player.getListeningPluginChannels().contains(M1014ReloadState.TAURUS_943_CHANNEL)) {
+            player.sendPluginMessage(plugin, M1014ReloadState.TAURUS_943_CHANNEL, new M1014ReloadState(motion, own).encode());
+        } else if (M1014Reload.GUN_ID.equals(gunType.packId) && motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {
             player.sendPluginMessage(plugin, M1014ReloadState.CHANNEL, new M1014ReloadState(motion, own).encode());
         } else if (gunType.external()) {
             boolean cancel = cue == AudioCue.CANCEL_RELOAD && PackGunState.supportsReloadCancel(gunType.packId)

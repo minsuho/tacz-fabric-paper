@@ -20,6 +20,7 @@ public final class PortNetworking implements ModInitializer {
         outbound.register(PortPayloads.PackGunStatePayload.MUZZLE, PortPayloads.PackGunStatePayload.codec(PortPayloads.PackGunStatePayload.MUZZLE));
         outbound.register(PortPayloads.PackGunStatePayload.BOLT, PortPayloads.PackGunStatePayload.codec(PortPayloads.PackGunStatePayload.BOLT));
         outbound.register(PortPayloads.M1014ReloadPayload.TYPE, PortPayloads.M1014ReloadPayload.CODEC);
+        outbound.register(PortPayloads.Taurus943ReloadPayload.TYPE, PortPayloads.Taurus943ReloadPayload.CODEC);
         outbound.register(PortPayloads.Kar98MotionPayload.TYPE, PortPayloads.Kar98MotionPayload.CODEC);
         outbound.register(PortPayloads.M870MotionPayload.TYPE, PortPayloads.M870MotionPayload.CODEC);
         outbound.register(PortPayloads.M1897MotionPayload.TYPE, PortPayloads.M1897MotionPayload.CODEC);

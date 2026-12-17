@@ -47,6 +47,21 @@ record PackAnimation(float duration, Map<String, Channels> bones) {
         return new PackAnimation(duration, Map.copyOf(combined));
     }
 
+    PackAnimation freeze(float time) {
+        var frozen = new HashMap<String, Channels>();
+        bones.forEach((name, channels) -> frozen.put(name,
+                new Channels(freeze(channels.position, time), freeze(channels.rotation, time), freeze(channels.scale, time))));
+        return new PackAnimation(duration, Map.copyOf(frozen));
+    }
+
+    private static Track freeze(Track track, float time) {
+        if (track == null) {
+            return null;
+        }
+        var value = track.sample(time);
+        return new Track(List.of(new Key(0, value, value, false)));
+    }
+
     private static Vector3f sample(Track action, Track idle, float time, Vector3f fallback) {
         if (action != null) {
             return action.sample(time);

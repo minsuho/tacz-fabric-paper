@@ -466,7 +466,11 @@ class OpenBoltAutoTest {
                 {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":85}],
                  "result":{"type":"gun","id":"tacz:taurus500"}}
                 """);
-        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var catalog = GunPackCatalog.load(pack, warning -> {
+            if (!warning.startsWith("TaCZ pack tacz:taurus943 ignored:")) {
+                reject(warning);
+            }
+        });
         var gun = catalog.externalGun(GunType.TAURUS_500_ID);
         assertNotNull(gun);
         assertNull(catalog.externalGun("tacz:taurus943"));
@@ -487,6 +491,61 @@ class OpenBoltAutoTest {
         assertNull(PackGunState.decode(new PackGunState(gun.packId, chambered).encode()));
         put("data/guns/taurus500", fixture.replace("0.5", "0.3"));
         assertNull(GunPackCatalog.load(pack, warning -> {}).externalGun(gun.packId));
+    }
+
+    @Test
+    void taurus943ValidatesItsOwnScriptAndSettlesOnlyOneReturnAndOneRoundPerLoop() throws IOException {
+        put("index/ammo/22wmr", "{\"stack_size\":64}");
+        put("index/guns/taurus943", "{\"data\":\"tacz:taurus943\"}");
+        String fixture = """
+                {"ammo":"tacz:22wmr","ammo_amount":8,"bolt":"open_bolt","fire_mode":["semi"],"rpm":200,
+                 "draw_time":0.33,"allow_attachment_types":[],
+                 "reload":{"type":"magazine","feed":{"empty":6.8,"tactical":6.8},"cooldown":{"empty":7.25,"tactical":7.25}},
+                 "charging":{"semi":{"type":"auto","increase_per_tick":0.1,"decrease_per_tick":0.1,
+                   "decrease_on_fire":0.3,"max_charge":0.2,"fire_threshold":0.2,"charge_during_cooldown":false}},
+                 "script":"tacz:taurus943_gun_logic","script_param":{"intro":1.45,"loop":0.45,"loop_feed":0.1,
+                   "ending":0.75,"unload_magazine":true,"unload_amount":8,"unload_time":0.8}}
+                """;
+        put("data/guns/taurus943", fixture);
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var type = catalog.externalGun(GunType.TAURUS_943_ID);
+        assertNotNull(type);
+        assertTrue(type.openBolt());
+        assertEquals(8, type.capacity);
+        assertEquals(List.of(FireMode.SEMI), type.modes);
+        assertFalse(catalog.hasMagazineSlot(type));
+        assertFalse(catalog.hasScopeSlot(type));
+        var original = type.craftItem().load(3);
+        var window = new GlockActionWindow(0, type);
+        window.beginReload(10, original);
+        assertEquals(Taurus943Reload.Step.NONE, window.takeTaurus943Step(25, original, () -> true));
+        assertEquals(Taurus943Reload.Step.RETURN, window.takeTaurus943Step(26, original, () -> true));
+        var empty = original.emptyMagazine();
+        assertEquals(original.id(), empty.id());
+        assertEquals(Taurus943Reload.Step.NONE, window.takeTaurus943Step(26, empty, () -> true));
+        assertEquals(Taurus943Reload.Step.LOOP, window.takeTaurus943Step(39, empty, () -> true));
+        assertEquals(Taurus943Reload.Step.INSERT, window.takeTaurus943Step(41, empty, () -> true));
+        var loaded = empty.load(1);
+        assertEquals(Taurus943Reload.Step.NONE, window.takeTaurus943Step(41, loaded, () -> false));
+        assertEquals(Taurus943Reload.Step.END, window.takeTaurus943Step(48, loaded, () -> true));
+        assertTrue(window.reloading(62));
+        assertFalse(window.reloading(63));
+        assertFalse(window.finishTaurus943Reload(63));
+
+        window.beginReload(70, loaded);
+        assertTrue(window.finishTaurus943Reload(85));
+        assertEquals(Taurus943Reload.Step.NONE, window.takeTaurus943Step(86, loaded, () -> true));
+        assertTrue(window.reloading(99));
+        assertFalse(window.reloading(100));
+        assertNotNull(PackGunState.decode(beltPayload(type.packId, 8).encode()));
+        assertNull(PackGunState.decode(beltPayload(type.packId, 9).encode()));
+        var chambered = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 1, 0, true, false, true, GlockProtocol.Effect.RELOAD);
+        assertNull(PackGunState.decode(new PackGunState(type.packId, chambered).encode()));
+        var motion = new io.github.minsuho.taczport.protocol.M1014ReloadState(
+                io.github.minsuho.taczport.protocol.M1014ReloadState.Motion.INTRO, chambered);
+        assertNull(io.github.minsuho.taczport.protocol.M1014ReloadState.decodeTaurus943(motion.encode()));
+        put("data/guns/taurus943", fixture.replace("0.45", "0.44"));
+        assertNull(GunPackCatalog.load(pack, warning -> {}).externalGun(type.packId));
     }
 
     @Test

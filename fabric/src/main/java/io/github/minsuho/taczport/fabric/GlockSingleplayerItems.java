@@ -340,39 +340,8 @@ final class GlockSingleplayerItems {
         var storage = new ArrayList<>(before);
         storage.set(inventory.getSelectedSlot(), updated);
         storage.set(destination, previous);
-        if (gun.magazine() > 0) {
-            var ammo = ammo(gun.gunType().ammoType, 1);
-            int[] slots = new int[storage.size()];
-            for (int i = 0; i < slots.length; i++) {
-                var item = storage.get(i);
-                slots[i] = item.isEmpty() ? 0 : ItemStack.isSameItemSameComponents(item, ammo) ? item.getCount() : -1;
-            }
-            var returned = ExtendedMagazine.returnRounds(gun.magazine(), ammo.getMaxStackSize(), slots);
-            for (int i = 0; i < slots.length; i++) {
-                if (returned.put()[i] > 0) {
-                    storage.set(i, ammo.copyWithCount(slots[i] + returned.put()[i]));
-                }
-            }
-            if (returned.overflow() > 0) {
-                var level = player.level();
-                var drops = new ArrayList<ItemEntity>();
-                for (int remaining = returned.overflow(); remaining > 0;) {
-                    int count = Math.min(remaining, ammo.getMaxStackSize());
-                    var drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), ammo.copyWithCount(count));
-                    drop.setDefaultPickUpDelay();
-                    if (!level.addFreshEntity(drop)) {
-                        drop.discard();
-                        drops.forEach(ItemEntity::discard);
-                        return RefitSession.MAGAZINE_OVERFLOW_FAILED;
-                    }
-                    drops.add(drop);
-                    remaining -= count;
-                }
-                if (!ItemStack.listMatches(before, inventory.getNonEquipmentItems())) {
-                    drops.forEach(ItemEntity::discard);
-                    return RefitSession.MAGAZINE_OVERFLOW_FAILED;
-                }
-            }
+        if (gun.magazine() > 0 && !returnRounds(player, gun, before, storage)) {
+            return RefitSession.MAGAZINE_OVERFLOW_FAILED;
         }
         for (int i = 0; i < storage.size(); i++) {
             if (storage.get(i) != before.get(i)) {
@@ -381,6 +350,62 @@ final class GlockSingleplayerItems {
         }
         inventory.setChanged();
         return null;
+    }
+
+    static boolean returnReloadAmmo(ServerPlayer player, GlockState gun) {
+        var inventory = player.getInventory();
+        var before = List.copyOf(inventory.getNonEquipmentItems());
+        var storage = new ArrayList<>(before);
+        int slot = inventory.getSelectedSlot();
+        var updated = before.get(slot).copy();
+        write(updated, gun.emptyMagazine());
+        storage.set(slot, updated);
+        if (!returnRounds(player, gun, before, storage)) {
+            return false;
+        }
+        for (int i = 0; i < storage.size(); i++) {
+            if (storage.get(i) != before.get(i)) {
+                inventory.setItem(i, storage.get(i));
+            }
+        }
+        inventory.setChanged();
+        return true;
+    }
+
+    private static boolean returnRounds(ServerPlayer player, GlockState gun, List<ItemStack> before, List<ItemStack> storage) {
+        var ammo = ammo(gun.gunType().ammoType, 1);
+        int[] slots = new int[storage.size()];
+        for (int i = 0; i < slots.length; i++) {
+            var item = storage.get(i);
+            slots[i] = item.isEmpty() ? 0 : ItemStack.isSameItemSameComponents(item, ammo) ? item.getCount() : -1;
+        }
+        var returned = ExtendedMagazine.returnRounds(gun.magazine(), ammo.getMaxStackSize(), slots);
+        for (int i = 0; i < slots.length; i++) {
+            if (returned.put()[i] > 0) {
+                storage.set(i, ammo.copyWithCount(slots[i] + returned.put()[i]));
+            }
+        }
+        if (returned.overflow() > 0) {
+            var level = player.level();
+            var drops = new ArrayList<ItemEntity>();
+            for (int remaining = returned.overflow(); remaining > 0;) {
+                int count = Math.min(remaining, ammo.getMaxStackSize());
+                var drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), ammo.copyWithCount(count));
+                drop.setDefaultPickUpDelay();
+                if (!level.addFreshEntity(drop)) {
+                    drop.discard();
+                    drops.forEach(ItemEntity::discard);
+                    return false;
+                }
+                drops.add(drop);
+                remaining -= count;
+            }
+            if (!ItemStack.listMatches(before, player.getInventory().getNonEquipmentItems())) {
+                drops.forEach(ItemEntity::discard);
+                return false;
+            }
+        }
+        return true;
     }
 
     static String removeOptic(ServerPlayer player, GlockState gun) {

@@ -116,9 +116,21 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (GunType.DB_SHORT_ID.equals(packId) && animations.get("shoot_burst") instanceof JsonObject burst) {
             clips.put("shoot_burst", PackAnimation.read(burst, false));
         }
-        if (GunType.TAURUS_500_ID.equals(packId)) {
+        if (GunType.TAURUS_500_ID.equals(packId) || GunType.TAURUS_943_ID.equals(packId)) {
             addOptionalClip(animations, clips, "charge_in");
             addOptionalClip(animations, clips, "charge_out");
+        }
+        if (GunType.TAURUS_943_ID.equals(packId)) {
+            for (String name : List.of("reload_intro", "reload_loop", "reload_end")) {
+                addOptionalClip(animations, clips, name);
+            }
+            if (animations.get("static_ammo_display") instanceof JsonObject ammoDisplay) {
+                var displayTrack = PackAnimation.read(ammoDisplay, false);
+                for (int count = 1; count <= GunType.TAURUS_943_CAPACITY; count++) {
+                    float time = .1f + (GunType.TAURUS_943_CAPACITY - count) * .5f;
+                    clips.put("static_ammo_" + count, clips.get("static_idle").withStaticOverlay(displayTrack.freeze(time)));
+                }
+            }
         }
         if ((GunType.usesOpenBoltMagazine(packId) || GunType.M1897_ID.equals(packId))
                 && animations.get("static_bolt_caught") instanceof JsonObject empty) {
