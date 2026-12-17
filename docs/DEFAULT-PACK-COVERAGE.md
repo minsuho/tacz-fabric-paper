@@ -2,9 +2,9 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the AK-47 and G36K first-person magazine pass following public main `310de9f` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the FN FAL and HK G3 base-magazine pass following public main `220e5ff` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 27 guns and 25 ammo types, including `tacz:ak47` and `tacz:g36k`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 29 guns and 25 ammo types, including `tacz:fn_fal` and `tacz:hk_g3`.
 
 Across runtime passes, both environments have verified crafting, equipping, loading and restoring twenty official guns, with a single shot verified for eighteen. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
@@ -123,11 +123,28 @@ Paper 26.4 survival with a non-operator and Fabric 26.4 singleplayer survival ch
 
 Both environments checked the following fallbacks. A missing gun model or local pack used the existing display fallback. Removing just the extended tactical clip kept the installed tier mesh and used the base tactical clip. A separate singleplayer fixture missing only the G36K level-3 branch used the base mesh and clip. In all cases the game item kept its level and the server settled the same ammo count.
 
+### FN FAL and HK G3 with base magazines
+
+Both fixed definitions use `tacz:308`, a closed bolt, a 20-round magazine, and SEMI → AUTO. Neither recipe grants a separate part. HK G3 declares `tacz:oem_stock_tactical` as its default virtual OEM stock. The .308 workbench recipe yields 60 game rounds from 30 copper ingots, ten gunpowder and one lapis lazuli. A stack holds 48.
+
+| Gun | Official Minecraft workbench materials | SEMI / AUTO pack RPM | Empty feed / finish | Tactical feed / finish |
+|---|---|---|---|---|
+| FN FAL | 64 iron ingots, 20 lapis lazuli, 30 logs, 10 gold ingots | 350 / 650 | 51 / 56 ticks | 29 / 42 ticks |
+| HK G3 | 72 iron ingots, 9 gold ingots, 5 quartz | 350 / 550 | 54 / 63 ticks | 31 / 41 ticks |
+
+The port reads the level-zero `tacz:xmag_reload_logic` times and the `fire_mode_adjust.auto.rpm` value in the existing approval path. Extended magazines, special attachments and OEM swapping, separate unloading, and non-cadence AUTO modifiers such as damage and spread remain open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified both workbench recipes, the local icons and held models, and empty and tactical reloads from crafted .308. A 64+7 iron inventory failed with no loss, and a 64+9 inventory consumed 72 and left one. The .308 recipe failed without inventory space and yielded 48+12 when space was available. Replayed crafts and shots had no second effect. Both guns approved one shot per SEMI press and stopped repeating on release in AUTO. Before-feed cancellation and slot changes retained the original counts. After-feed cancellation retained the transfer, and both guns reopened with the same IDs, AUTO setting, and loaded ammo. Existing Mk14, AK-12, AK-74M, AK-47 and G36K approved representative inputs.
+
+The default HK G3 rendering selects the local tactical OEM model branch as a visual default without issuing a separate part. Paper and integrated-server gameplay used isolated game input. The 19-client-tick AUTO sample on the final build approved 10 FN FAL shots in both environments, with 8 HK G3 shots on Paper and in a singleplayer repeat. An earlier singleplayer run approved 5 HK G3 shots, with tracing showing pairs of requests arriving on alternate server ticks. The shared approval test exercises each server tick directly. Forge gameplay and full parity of client-side cadence were not measured.
+
+An older Fabric client accepted one short input from each gun while omitting the selector label. With the client art absent, singleplayer retained approval and the base display. With the Paper pack absent, both items preserved their IDs, mode and ammo and refused use. Restoring that pack resumed approval.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 43 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 41 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -146,12 +163,12 @@ Both environments checked the following fallbacks. A missing gun model or local 
 | `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:deagle_golden` | Workbench entry | `tacz:gun/deagle_golden` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
-| `tacz:fn_fal` | Definition read | `tacz:gun/fn_fal` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended magazines and special attachments open |
 | `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
 | `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hcar` | Definition read | `tacz:gun/hcar` | Modes needed for new item: auto / burst · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:hk_g3` | Definition read | `tacz:gun/hk_g3` | Modes needed for new item: semi / auto · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended magazines and special attachments open |
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
 | `tacz:hk_mp5a5` | Definition read | `tacz:gun/hk_mp5a5` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_mp7a1` | Definition read | `tacz:gun/hk_mp7a1` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |

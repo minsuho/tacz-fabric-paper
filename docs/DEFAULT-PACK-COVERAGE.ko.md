@@ -2,9 +2,9 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-공개 main `310de9f` 이후의 AK-47·G36K 1인칭 탄창 표시까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+공개 main `220e5ff` 이후의 FN FAL·HK G3 기본 탄창 구현까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
-공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 `tacz:ak47`과 `tacz:g36k`를 포함해 총기 27종·탄종 25종이다.
+공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 `tacz:fn_fal`과 `tacz:hk_g3`를 포함해 총기 29종·탄종 25종이다.
 
 양 환경에서 제작·장착·장전·저장 복원까지 확인한 공식 총기는 누적 20종이며, 그중 18종은 단발도 확인했다. 누적 15종의 공식 탄종은 제작·저장을 확인했고 그중 14종을 표본 장전에 사용했다. Kar98은 제작한 `tacz:792x57`을 사용했다. M1014와 M870에는 제작한 12g 낱탄과 호환되는 철 함의 12g를 사용했다. P90은 제작대에서 만든 `tacz:57x28`로 장전했다.
 
@@ -123,11 +123,28 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비, �
 
 두 환경에서 모델 파일 또는 로컬 팩이 없으면 기존 기본 표시로 돌아갔다. 확장 잔탄 클립만 없애면 장착 단계 모델을 유지한 채 기본 잔탄 클립을 재생했다. 싱글에서 G36K 3단계 모델 가지만 빼면 기본 모델과 클립을 사용했다. 각 조건의 아이템 장착 단계와 서버 장전 정산은 보존됐다.
 
+### FN FAL·HK G3 기본 탄창
+
+고정 팩에서 두 장비는 `tacz:308`, 게임 표식 `closed_bolt`, 기본 탄창 20개, SEMI → AUTO를 사용한다. 두 레시피 모두 별도 부품을 지급하지 않는다. HK G3 게임 정의는 가상 OEM 기본값으로 `tacz:oem_stock_tactical`을 지정한다. .308 레시피는 구리괴 30개·화약 10개·청금석 1개로 게임 탄약 60개를 만들며 한 스택의 한도는 48개다.
+
+| 장비 | 공식 마인크래프트 제작 재료 | SEMI / AUTO 팩 RPM | 빈 장전 급탄 / 완료 | 잔탄 장전 급탄 / 완료 |
+|---|---|---|---|---|
+| FN FAL | 철괴 64개, 청금석 20개, 통나무 30개, 금괴 10개 | 350 / 650 | 51 / 56틱 | 29 / 42틱 |
+| HK G3 | 철괴 72개, 금괴 9개, 석영 5개 | 350 / 550 | 54 / 63틱 | 31 / 41틱 |
+
+포팅판은 기존 승인 경로에서 `tacz:xmag_reload_logic` 레벨 0 시점과 장비별 `fire_mode_adjust.auto.rpm`을 읽는다. 후속 범위는 확장 탄창 1~3단계, 특수 부착물과 OEM 교환, 별도 탄약 꺼내기, 피해·분산 등 입력 간격 외의 AUTO 보정이다.
+
+Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 품목의 제작과 로컬 아이콘·장착 모델, 제작한 .308을 사용하는 빈·잔탄 장전을 확인했다. 철괴 64+7개에서는 아이템과 재료를 보존했고, 64+9개에서는 72개를 써서 1개가 남았다. .308 제작은 빈 공간이 없으면 거절됐고, 준비된 공간에서는 48+12개가 나왔다. 제작과 사격의 재전송은 한 번만 적용됐다. SEMI는 한 번의 입력에 한 발, AUTO는 입력 해제 뒤 추가 승인 0건을 확인했다. 급탄 전 취소와 슬롯 교체는 이전 수량을, 급탄 후 취소는 이미 반영된 수량을 보존했다. 재접속·월드 재개 시 두 장비의 ID와 AUTO 및 탄수가 이어졌다. Mk14·AK-12·AK-74M·AK-47·G36K의 대표 승인도 재확인했다.
+
+HK G3 기본 표시에는 로컬 전술 OEM 모델 가지만 적용하며 별도 부품 지급은 없다. 포팅판 실게임은 격리 게임 입력을 사용했다. 최종 빌드의 클라이언트 19틱 AUTO 표본은 FN FAL이 두 환경 모두 10회, HK G3는 Paper와 싱글 재시험에서 각각 8회 승인됐다. 앞선 싱글 표본은 5회였고, 내장 서버 추적에서 요청이 두 서버 틱마다 쌍으로 도착했다. 공용 승인 테스트는 서버 한 틱마다 입력해 검증했다. Forge 원작 실게임과 클라이언트 전체 주기 동일성은 미실측이다.
+
+이전 Fabric은 모드 표시 없이 두 장비의 짧은 입력을 각각 승인했다. 싱글의 클라이언트 팩 누락에서는 기본 표시와 승인 상태가 이어졌다. Paper 서버 팩 누락에선 두 장비의 ID·모드·탄수를 보존하면서 사용을 거절했고, 같은 팩 복구 뒤 다시 승인했다.
+
 ## 다음 차단 항목
 
 - 개조 및 기본 부착물. 범용 `stock`과 추가 조준경 정의, 어댑터를 확인한다. 건팩 조준경 개조는 EXP3, Contender, Kar98 전용 조준경을 검증했다. 확장 탄창에 따라 달라지는 장전은 `tacz:xmag_reload_logic`의 기본 장전과 확장 상태를 구분해 검증한다.
 - 조작. 나머지 총기의 수동 작동, 다른 오픈 볼트 품목, M1014와 M870의 산탄 처리, Minigun의 열·별도 공급을 각각 재현해야 한다. AUTO가 첫 모드인 AK-12·AK-74M, SEMI가 첫 모드인 Mk14 등의 전환 순서를 확인했다. 다른 총기의 자동·점사 프로필은 각각 별도로 확인해야 한다.
-- 제작대. 색인에 있으나 제작대에 없는 총기 43종은 아래 표에 표시했다. 지원되는 발사 모드·작동 방식·기본 부품·재료에 따라 목록이 제한된다. Minigun 정의는 별도 탄약 용량 처리도 필요하다. 원작의 `tacz:misc/blood_strike_1` 부품 레시피는 별도 결과 형식을 쓴다.
+- 제작대. 색인에 있으나 제작대에 없는 총기 41종은 아래 표에 표시했다. 지원되는 발사 모드·작동 방식·기본 부품·재료에 따라 목록이 제한된다. Minigun 정의는 별도 탄약 용량 처리도 필요하다. 원작의 `tacz:misc/blood_strike_1` 부품 레시피는 별도 결과 형식을 쓴다.
 
 ## 총기
 
@@ -146,12 +163,12 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비, �
 | `tacz:deagle` | 기존 제작 품목 | `tacz:gun/deagle` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:deagle_golden` | 제작대 목록 | `tacz:gun/deagle_golden` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:fn_evolys` | 정의만 인식 | `tacz:gun/fn_evolys` | 오픈 볼트 · 신규 품목의 모드 지원 auto |
-| `tacz:fn_fal` | 정의만 인식 | `tacz:gun/fn_fal` | 신규 품목의 모드 지원 semi / auto · 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:fn_fal` | 기본 탄창, SEMI/AUTO 및 제작 .308 | `tacz:gun/fn_fal` | `tacz:308` · 기본 20개 · 확장 탄창·특수 부착물 미지원 |
 | `tacz:g36k` | 양 환경에서 제작·장착·빈/잔탄 장전·AUTO/SEMI·저장 복원 | `tacz:gun/g36k` | `tacz:556x45` · 기본 30개, 확장 50·75·100개 · 단계별 1인칭 모델과 장전 클립 · 특수 부착은 후속 |
 | `tacz:glock_17` | 기존 제작 품목 | `tacz:gun/glock_17` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:hcar` | 정의만 인식 | `tacz:gun/hcar` | 신규 품목의 모드 지원 auto / burst · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:hk416d` | 기존 제작 품목 | `tacz:gun/hk416d` | 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:hk_g3` | 정의만 인식 | `tacz:gun/hk_g3` | 신규 품목의 모드 지원 semi / auto · 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:hk_g3` | 기본 탄창, SEMI/AUTO 및 제작 .308 | `tacz:gun/hk_g3` | `tacz:308` · 기본 20개 · 확장 탄창·특수 부착물 미지원 |
 | `tacz:hk_mk23` | 정의만 인식 | `tacz:gun/hk_mk23` | 신규 품목의 모드 지원 semi / burst · 원작 스크립트 `tacz:hk_mk23_logic` |
 | `tacz:hk_mp5a5` | 정의만 인식 | `tacz:gun/hk_mp5a5` | 신규 품목의 모드 지원 auto / burst / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:hk_mp7a1` | 정의만 인식 | `tacz:gun/hk_mp7a1` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` |

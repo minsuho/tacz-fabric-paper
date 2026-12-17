@@ -553,7 +553,8 @@ public final class GunPackCatalog {
                 var gun = gunData(id);
                 boolean p90 = GunType.P90_ID.equals(id);
                 boolean scriptedMagazine = switch (id) {
-                    case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID -> true;
+                    case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
+                            GunType.FN_FAL_ID, GunType.HK_G3_ID -> true;
                     default -> false;
                 };
                 boolean supportedProfile = switch (id) {
@@ -565,7 +566,8 @@ public final class GunPackCatalog {
                     case GunType.P90_ID -> "tacz:57x28".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 50;
                     case GunType.QBZ_95_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
-                    case GunType.MK14_ID -> "tacz:308".equals(ammo.packId) && ammo.stackSize == 48 && definition.capacity == 10;
+                    case GunType.MK14_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID -> "tacz:308".equals(ammo.packId)
+                            && ammo.stackSize == 48 && definition.capacity == (GunType.MK14_ID.equals(id) ? 10 : 20);
                     default -> false;
                 };
                 require(supportedProfile && !gun.has("charging"), "unsupported selector rules");
@@ -579,7 +581,7 @@ public final class GunPackCatalog {
                             toTicks(data, "min_interval"), p90);
                 }
                 int autoRpm = definition.rpm;
-                if (GunType.MK14_ID.equals(id)) {
+                if (GunType.MK14_ID.equals(id) || GunType.FN_FAL_ID.equals(id) || GunType.HK_G3_ID.equals(id)) {
                     var auto = object(object(gun, "fire_mode_adjust"), "auto");
                     autoRpm += integer(auto, "rpm", 1 - autoRpm, 1200 - autoRpm);
                 }

@@ -348,6 +348,61 @@ class GunPackCatalogTest {
     }
 
 
+
+    @Test
+    void falAndG3UseDistinctBaseMagazineTimingAndPersistTheirModeRules() throws IOException {
+        put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
+        for (String name : List.of("fn_fal", "hk_g3")) {
+            boolean fal = name.equals("fn_fal");
+            put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/data/guns/" + name + ".json", """
+                    {"ammo":"tacz:308","ammo_amount":20,"bolt":"closed_bolt","fire_mode":["semi","auto"],"rpm":350,
+                     "draw_time":0.65,"reload":{"type":"magazine","infinite":false},"script":"tacz:xmag_reload_logic",
+                     "fire_mode_adjust":{"auto":{"rpm":%d}},
+                     "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
+                     "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":3,"empty_xmag_1_cooldown":4,
+                     "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":3,"empty_xmag_2_cooldown":4,
+                     "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":3,"empty_xmag_3_cooldown":4}}
+                    """.formatted(fal ? 300 : 200, fal ? "1.43" : "1.55", fal ? "2.1" : "2.05",
+                    fal ? "2.53" : "2.7", fal ? "2.8" : "3.15"));
+            put("sample", "data/tacz/recipes/gun/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(fal ? 64 : 72, name));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(List.of(GunType.FN_FAL_ID, GunType.HK_G3_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).sorted().toList());
+        for (var product : catalog.externalRecipes()) {
+            boolean fal = product.id().equals(GunType.FN_FAL_ID);
+            var gun = catalog.externalGun(product.id());
+            assertEquals(fal ? 650 : 550, gun.repeatRpm);
+            assertEquals(fal ? 64 : 72, product.recipe().materials().getFirst().count());
+            assertEquals(fal ? 29 : 31, gun.tacticalFeed);
+            assertEquals(fal ? 42 : 41, gun.tacticalReady);
+            assertEquals(fal ? 51 : 54, gun.emptyFeed);
+            assertEquals(fal ? 56 : 63, gun.emptyReady);
+            var crafted = gun.craftItem();
+            assertEquals(FireMode.SEMI, crafted.fireMode());
+            assertEquals(FireMode.AUTO, crafted.selectFireMode().fireMode());
+            assertEquals(crafted, crafted.selectFireMode().selectFireMode());
+            assertSame(gun, catalog.resolveGun(product.id(), gun.packRules));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            var window = new GlockActionWindow(0, gun);
+            var firing = crafted.selectFireMode().load(20);
+            var approvals = new ArrayList<Integer>();
+            for (int tick = 20; tick < 39; tick++) {
+                if (window.tryShot(tick, firing, tick != 20)) {
+                    approvals.add(tick - 20);
+                    firing = firing.fire();
+                }
+            }
+            assertEquals(fal ? List.of(0, 2, 4, 6, 8, 10, 12, 14, 15, 17)
+                    : List.of(0, 3, 6, 8, 10, 12, 14, 17), approvals);
+        }
+    }
+
     @Test
     void akPairUsesItsOwnMagazineProfilesAndKeepsTheBaseRules() throws IOException {
         var definition = """

@@ -66,8 +66,12 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             throw new IllegalArgumentException("Unsupported gun texture dimensions");
         }
         boolean magazineRig = MagazineRig.supports(packId);
-        List<Bone> bones = bones(geo.getAsJsonArray("bones"), gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of(),
-                magazineRig ? Set.of("bullet_in_barrel") : HIDDEN);
+        var geometry = geo.getAsJsonArray("bones");
+        Set<String> hiddenParts = gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of();
+        if (GunType.HK_G3_ID.equals(packId)) {
+            hiddenParts = g3OptionalStock(geometry, definition);
+        }
+        List<Bone> bones = bones(geometry, hiddenParts, magazineRig ? Set.of("bullet_in_barrel") : HIDDEN);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)
                 : json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
                         .getAsJsonObject("animations");
@@ -145,6 +149,32 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
                 displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of());
+    }
+
+    private static Set<String> g3OptionalStock(JsonArray geometry, JsonObject definition) {
+        if (definition.get("builtin_attachments") instanceof JsonObject options
+                && options.get("stock") instanceof JsonObject stock
+                && new JsonPrimitive("tacz:oem_stock_tactical").equals(stock.get("default_attached"))) {
+            boolean hasDefault = false;
+            var hidden = new java.util.HashSet<String>();
+            for (JsonElement element : geometry) {
+                var bone = element.getAsJsonObject();
+                if (!new JsonPrimitive("attachment_adapter").equals(bone.get("parent"))) {
+                    continue;
+                }
+                String name = bone.get("name").getAsString();
+                if (name.equals("oem_stock_tactical")) {
+                    hasDefault = true;
+                } else {
+                    hidden.add(name);
+                }
+            }
+            if (hasDefault) {
+                hidden.add("stock_default");
+                return hidden;
+            }
+        }
+        return Set.of("attachment_adapter");
     }
 
     private static String displayScope(String gunId, JsonObject definition) {
