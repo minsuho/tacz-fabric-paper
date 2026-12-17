@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the MK18 first-person magazine and reload pass following public main `815aadf` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the AI AWP and M700 base pass following public main `4c1b89f` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 46 guns and 25 ammo types, including `tacz:mk18`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 48 guns and 25 ammo types, including `tacz:ai_awp` and `tacz:m700`.
 
-The runtime audit counts 31 official guns verified for crafting, equipping, loading and restoring in both environments. The MK18 pass covers AUTO and SEMI. Sixteen official ammo types have verified crafting and persistence, and fifteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+The runtime audit counts 33 official guns verified for crafting, equipping, loading and restoring in both environments. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -510,18 +510,29 @@ The fixed local model defines `mag_standard` and `mag_extended_1/2/3`. The tier-
 
 Paper 26.4 and Fabric 26.4 singleplayer each verified all eight tier and reload combinations using in-game input hooks and hidden-client captures. Both checked early and late cancellation and slot changes, ADS, the B5 and virtual stock, plus normal exit and immediate exit on the tier-three tactical feed at tick 30. Reconnecting or reopening restored 60+1, the same ID, SEMI and the same B5 and magazine metadata. The previous reload did not resume. Removing only the MK18 model kept the icon and existing held-item fallback. Removing only the shared extended tactical clip kept the tier-three model and used the standard tactical clip. With no local pack, the existing fallback and server-approved reload still worked. Three entries per environment with the MK18 already selected showed SEMI before any slot switch. The previous single missing-label observation did not recur. The Paper JAR SHA-256 matches the previously tested Java 21 Paper 1.21.4 PDC artifact. Physical input and fixed Forge gameplay were outside this pass.
 
+### AI AWP and M700 base crafting and manual cycle
+
+| Game item | Recipe for one gun | Ammo | Empty feed/end | Tactical feed/end | Cycle feed/end |
+| --- | --- | --- | --- | --- | --- |
+| AI AWP | 200 iron ingots, 50 gold ingots, 10 diamonds, five blaze rods | `tacz:338` | 57 / 65 ticks | 41 / 45 ticks | 18 / 18 ticks |
+| M700 | 45 iron ingots, four gold ingots, one diamond | `tacz:30_06` | 57 / 69 ticks | 35 / 45 ticks | 15 / 15 ticks |
+
+Both fixed definitions use SEMI and a standard magazine limit of five. The recipe embeds `tacz:scope_contender` after validating the factory attachment. Fabric uses the existing Contender renderer, which reads the locally installed 4.25× optic and 36° model FOV. The renderer shows the ring and sight lines with the existing Contender composition. Upstream stencil and complete lens composition were outside this pass.
+
+A Paper 26.4 non-operator and a Fabric 26.4 singleplayer survival player each crafted the two guns and their ammo, tested empty and tactical reloads and verified a separate cycle after a single shot. A cycle transfers an already loaded round and leaves reserve unchanged. The tests checked insufficient materials, a full inventory that could not free a destination, duplicate and stale requests, cancellation and slot changes, and disconnect before and immediately after reload feed. Rejoining restored the same ID, ammo and Contender. The optional first-person cycle cue carries a full pack ID. The `815aadf` Fabric client on current Paper approved a shot and a cycle on each gun and used the existing ammo snapshots without the new cycle animation. Missing local packs fell back to the existing item view. Missing authoritative packs blocked use and preserved the two items until the packs were restored. The same Java 21 Paper JAR passed PDC on 1.21.4. The tests used isolated game input and server console setup. Physical controls, the fixed Forge runtime and spectator animations were outside the check. Extended magazines, additional refits and separate ammo unload are open.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 24 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 22 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
 | Full ID | Status | Official recipe ID | Boundary or dependency |
 | --- | --- | --- | --- |
 | `tacz:aa12` | Definition read | `tacz:gun/aa12` | Open bolt · Modes needed for new item: semi / auto |
-| `tacz:ai_awp` | Definition read | `tacz:gun/ai_awp` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:ai_awp` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/ai_awp` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:338` |
 | `tacz:ak12` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak12` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · other script behavior remains open |
 | `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · Base 30, extended 34/37/40 · Shared local extended mesh and reload clips · OEM display remains open |
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
@@ -555,7 +566,7 @@ Paper 26.4 and Fabric 26.4 singleplayer each verified all eight tier and reload 
 | `tacz:m249` | Definition read | `tacz:gun/m249` | Open bolt · Modes needed for new item: auto |
 | `tacz:m320` | Definition read | `tacz:gun/m320` | Open bolt |
 | `tacz:m4a1` | Built-in workbench entry | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:m700` | Definition read | `tacz:gun/m700` | Manual action · Factory attachment `tacz:scope_contender` |
+| `tacz:m700` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m700` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:30_06` |
 | `tacz:m870` | Crafted, equipped, fired, cycled, loaded and restored on both | `tacz:gun/m870` | Five loaded plus separate chamber · Individual 12g feed · Base script branch · Pellet and attachment effects open |
 | `tacz:m95` | Definition read | `tacz:gun/m95` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
@@ -599,8 +610,8 @@ Paper 26.4 and Fabric 26.4 singleplayer each verified all eight tier and reload 
 | `tacz:22wmr` | Craft and restore on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 into empty destination slots |
 | `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | MCX Spear LT · stack limit 50 |
 | `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 and Mk14 |
-| `tacz:30_06` | Craft, store and load on both · 32 per craft | `tacz:ammo/30_06` | Used by HCAR · Stack limit 36 |
-| `tacz:338` | Workbench entry · 18 per craft | `tacz:ammo/338` | No matching gun in the current workbench list |
+| `tacz:30_06` | Craft, store and load on both · 32 per craft | `tacz:ammo/30_06` | Used by HCAR and M700 · Stack limit 36 |
+| `tacz:338` | Craft, store and load on both · 18 per craft | `tacz:ammo/338` | Used by AI AWP · Stack limit 30 |
 | `tacz:357mag` | Crafted, loaded and restored on both · 48 per craft | `tacz:ammo/357mag` | Loose game ammo for the Rhino 357 · Stack limit 48 |
 | `tacz:40mm` | Workbench entry · 6 per craft | `tacz:ammo/40mm` | No matching gun in the current workbench list |
 | `tacz:45_70` | Workbench entry · 36 per craft | `tacz:ammo/45_70` | No matching gun in the current workbench list |

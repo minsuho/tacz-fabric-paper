@@ -167,8 +167,12 @@ public final class GunPackCatalog {
     }
 
     public boolean factoryScope(GunType gun, String id) {
-        return M107_ID.equals(gun.packId) && CONTENDER_ID.equals(id)
+        return factoryContender(gun.packId) && CONTENDER_ID.equals(id)
                 && externalRecipes.stream().anyMatch(product -> product.gun == gun && id.equals(product.recipe.defaultScope()));
+    }
+
+    private static boolean factoryContender(String id) {
+        return M107_ID.equals(id) || GunType.usesManualMagazine(id);
     }
 
     Product product(WorkbenchCrafting entry) {
@@ -342,10 +346,12 @@ public final class GunPackCatalog {
             guns.forEach((id, definition) -> {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
                 boolean m870 = GunType.M870_ID.equals(id);
+                boolean manualMagazine = GunType.usesManualMagazine(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
                 var modes = GunType.packModes(id);
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
-                        || !definition.bolt.equals(kar98 || m870 ? "manual_action" : rhino ? "open_bolt" : "closed_bolt")
+                        || !definition.bolt.equals(kar98 || m870 || manualMagazine ? "manual_action"
+                                : rhino ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(modes)
                         || definition.capacity > GunType.MAX_PACK_CAPACITY
                         || definition.rpm < 1 || definition.rpm > 1200) {
@@ -366,6 +372,13 @@ public final class GunPackCatalog {
                     }
                     if (m870) {
                         var profile = m870(definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
+                        }
+                        return;
+                    }
+                    if (manualMagazine) {
+                        var profile = manualMagazine(id, definition, type);
                         if (profile != null) {
                             externalGuns.put(id, profile);
                         }
@@ -421,7 +434,8 @@ public final class GunPackCatalog {
                         && !GunType.M16A4_ID.equals(gunId) && !GunType.UMP45_ID.equals(gunId)
                         && !GunType.VECTOR45_ID.equals(gunId) && !GunType.CZ75_ID.equals(gunId)
                         && !GunType.QR_24_ID.equals(gunId) && !GunType.HCAR_ID.equals(gunId)
-                        && !GunType.SPR15HB_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId) && hasScopeSlot(gunId)) {
+                        && !GunType.SPR15HB_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId)
+                        && !GunType.usesManualMagazine(gunId) && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
@@ -533,6 +547,7 @@ public final class GunPackCatalog {
                 var time = object(gun, "script_param");
                 require(!time.has("unload_time"), "M870 optional unload script is unsupported");
                 var cycle = new GunType.CycleTiming(toTicks(time, "bolt_feed_time"), toTicks(time, "bolt_time"));
+                require(cycle.feed() < cycle.end(), "invalid M870 cycle timing");
                 return GunType.m870(ammo, definition.rpm, toTicks(gun, "draw_time"), cycle, singleShellTiming(time));
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack M870 ignored: " + failure.getMessage());
@@ -563,6 +578,32 @@ public final class GunPackCatalog {
                 return GunType.rhino357(ammo, toTicks(gun, "draw_time"), timing);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack Rhino 357 ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
+        private GunType manualMagazine(String id, Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(id);
+                boolean awp = GunType.AI_AWP_ID.equals(id);
+                require(definition.capacity == 5 && (awp ? "tacz:338".equals(ammo.packId) && ammo.stackSize == 30
+                                : "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36)
+                                && !gun.has("script") && !gun.has("script_param"),
+                        "unsupported manual magazine rules");
+                var reload = object(gun, "reload");
+                require("magazine".equals(string(reload, "type"))
+                                && (!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite"))),
+                        "unsupported manual magazine reload");
+                var feed = object(reload, "feed");
+                var cooldown = object(reload, "cooldown");
+                int end = toTicks(gun, "bolt_action_time");
+                int cycleFeed = gun.has("bolt_feed_time") ? toTicks(gun, "bolt_feed_time") : end;
+                return GunType.manualMagazine(id, ammo, definition.capacity, definition.rpm, toTicks(gun, "draw_time"),
+                        new GunType.CycleTiming(cycleFeed, end),
+                        new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(cooldown, "tactical"),
+                                toTicks(feed, "empty"), toTicks(cooldown, "empty")));
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
                 return null;
             }
         }
@@ -811,15 +852,15 @@ public final class GunPackCatalog {
                     : entry == WorkbenchCrafting.HK416D ? GunType.HK416D_STOCK_ID : null;
             String scope = null;
             String defaultStock = null;
-            if (type != null && M107_ID.equals(type.packId)) {
+            if (type != null && factoryContender(type.packId)) {
                 require(attachments.size() == 1 && CONTENDER_ID.equals(id(attachments, "scope")),
-                        "M107 recipe requires its Contender scope");
+                        type.packId + " recipe requires its Contender scope");
                 scope = id(attachments, "scope");
                 var index = documents.get(new Resource(ATTACHMENT_INDEX, scope));
                 // The recipe chooses the default; the original builder still validates the installation.
                 require(index != null && "scope".equals(string(index, "type")) && hasScopeSlot(type.packId)
                                 && allowedScopes(type.packId, Set.of(scope)).contains(scope),
-                        "missing or incompatible M107 scope definition");
+                        "missing or incompatible Contender scope definition for " + type.packId);
             } else if (type != null && GunType.MK18_ID.equals(type.packId)) {
                 require(attachments.size() == 1 && GunType.MK18_STOCK_ID.equals(id(attachments, "stock")),
                         "MK18 recipe requires its Militech B5 stock");

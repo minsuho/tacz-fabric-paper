@@ -45,6 +45,8 @@ public final class GunType {
     public static final String MK18_ID = "tacz:mk18";
     public static final String MK18_STOCK_ID = "tacz:stock_militech_b5";
     public static final String M870_ID = "tacz:m870";
+    public static final String AI_AWP_ID = "tacz:ai_awp";
+    public static final String M700_ID = "tacz:m700";
     public static final int M870_CAPACITY = 5;
     public static final String RHINO_357_ID = "tacz:rhino357";
     public static final int RHINO_357_CAPACITY = 6;
@@ -79,7 +81,7 @@ public final class GunType {
 
     record CycleTiming(int feed, int end) {
         CycleTiming {
-            if (feed < 1 || end <= feed) {
+            if (feed < 1 || end < feed) {
                 throw new IllegalArgumentException("Invalid manual cycle timing");
             }
         }
@@ -114,6 +116,9 @@ public final class GunType {
                 ? "2/rhino357/" + ammoRules + "/" + drawTicks + "/" + tacticalFeed + "/" + tacticalReady
                         + "/" + emptyFeed + "/" + emptyReady + "/" + RHINO_357_CHARGE_TICKS
                 : kar98 != null ? "2/kar98/" + ammoRules + "/" + kar98.storageRules()
+                : cycle != null && m1014Reload == null ? "2/manual_magazine/" + ammoRules + "/" + drawTicks
+                        + "/" + cycle.feed() + "/" + cycle.end()
+                        + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
                 : cycle != null ? "2/m870/" + ammoRules + "/" + drawTicks + "/" + cycle.feed() + "/" + cycle.end()
                         + "/" + m1014Reload.emptyIntro() + "/" + m1014Reload.tacticalIntro()
                         + "/" + m1014Reload.loop() + "/" + m1014Reload.ending()
@@ -178,6 +183,17 @@ public final class GunType {
     static GunType m870(AmmoType ammo, int rpm, int draw, CycleTiming cycle, M1014Reload.Timing reload) {
         return new GunType(null, 0, M870_ID, M870_ID, M870_ID, ammo, M870_CAPACITY, draw, (1200 + rpm - 1) / rpm,
                 0, 0, 0, 0, 0, reload, null, cycle, null);
+    }
+
+    static GunType manualMagazine(String id, AmmoType ammo, int capacity, int rpm, int draw,
+                                  CycleTiming cycle, ExtendedMagazine.Timing reload) {
+        return new GunType(null, 0, id, id, id, ammo, capacity, draw, (1200 + rpm - 1) / rpm,
+                reload.tacticalFeed(), reload.tacticalReady(), reload.emptyFeed(), reload.emptyReady(),
+                0, null, null, cycle, null);
+    }
+
+    public static boolean usesManualMagazine(String id) {
+        return AI_AWP_ID.equals(id) || M700_ID.equals(id);
     }
 
     public boolean manualAction() {

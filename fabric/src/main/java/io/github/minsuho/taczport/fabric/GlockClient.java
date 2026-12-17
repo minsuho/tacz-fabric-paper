@@ -76,6 +76,8 @@ public final class GlockClient {
                 (payload, context) -> onPackState(context.client(), payload.state(), AudioCue.CANCEL_RELOAD, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.MUZZLE,
                 (payload, context) -> onPackState(context.client(), payload.state(), null, true));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.BOLT,
+                (payload, context) -> onPackBolt(context.client(), payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M1014ReloadPayload.TYPE, (payload, context) -> {
             var state = payload.state();
             if (state != null) {
@@ -258,6 +260,15 @@ public final class GlockClient {
         if (state != null && own != null && state.snapshot().equipment() == own.equipment() && client.player != null
                 && GunModels.matchesPack(client.player.getMainHandItem(), gun)) {
             onPackState(client, new PackGunState(gun, state.snapshot()), null, false, null, state.clip().animation);
+        }
+    }
+
+    private void onPackBolt(Minecraft client, PackGunState state) {
+        if (state != null && GunType.usesManualMagazine(state.id()) && own != null
+                && state.snapshot().equipment() == own.equipment() && !state.snapshot().reloading()
+                && state.snapshot().effect() == Effect.NONE && client.player != null
+                && GunModels.matchesPack(client.player.getMainHandItem(), state.id())) {
+            onPackState(client, state, null, false, null, Kar98Motion.Clip.BOLT.animation);
         }
     }
 

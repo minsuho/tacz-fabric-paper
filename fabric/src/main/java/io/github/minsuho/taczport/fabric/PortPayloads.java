@@ -262,6 +262,7 @@ final class PortPayloads {
         static final Type<PackGunStatePayload> TYPE = new Type<>(Identifier.parse(PackGunState.CHANNEL));
         static final Type<PackGunStatePayload> SCAR_CANCEL = new Type<>(Identifier.parse(PackGunState.SCAR_CANCEL_CHANNEL));
         static final Type<PackGunStatePayload> MUZZLE = new Type<>(Identifier.parse(PackGunState.MUZZLE_CHANNEL));
+        static final Type<PackGunStatePayload> BOLT = new Type<>(Identifier.parse(PackGunState.BOLT_CHANNEL));
 
         static StreamCodec<RegistryFriendlyByteBuf, PackGunStatePayload> codec(Type<PackGunStatePayload> type) {
             return StreamCodec.of(

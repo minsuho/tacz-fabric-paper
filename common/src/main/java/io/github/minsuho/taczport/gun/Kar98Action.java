@@ -66,7 +66,11 @@ public final class Kar98Action {
         }
         return switch (phase) {
             case BOLT_FEED -> {
-                schedule(Phase.BOLT_END, due + cycle.end() - cycle.feed());
+                if (cycle.end() == cycle.feed()) {
+                    phase = null;
+                } else {
+                    schedule(Phase.BOLT_END, due + cycle.end() - cycle.feed());
+                }
                 yield Step.BOLT_FEED;
             }
             case CLIP_FEED -> {

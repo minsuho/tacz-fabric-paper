@@ -13,10 +13,12 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
     public static final String CHANNEL = "taczport:pack_gun_state";
     public static final String SCAR_CANCEL_CHANNEL = "taczport:scar_reload_cancel";
     public static final String MUZZLE_CHANNEL = "taczport:pack_muzzle_shot";
+    public static final String BOLT_CHANNEL = "taczport:pack_bolt";
     public static final int MAX_BYTES = GlockProtocol.STATE_BYTES + GunPackCatalog.MAX_ID_LENGTH;
 
     public static boolean supportsReloadCancel(String id) {
-        return ExtendedMagazine.usesCapacityMarker(id) || GunType.HCAR_ID.equals(id) || GunType.SPR15HB_ID.equals(id);
+        return ExtendedMagazine.usesCapacityMarker(id) || GunType.HCAR_ID.equals(id) || GunType.SPR15HB_ID.equals(id)
+                || GunType.usesManualMagazine(id);
     }
 
     public byte[] encode() {

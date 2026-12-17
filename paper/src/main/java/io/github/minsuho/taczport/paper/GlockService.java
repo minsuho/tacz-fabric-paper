@@ -86,6 +86,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.SCAR_CANCEL_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, PackGunState.BOLT_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.MUZZLE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackObserverShot.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, M1014ReloadState.CHANNEL);
@@ -432,9 +433,10 @@ final class GlockService implements Listener {
         Set<Player> localMuzzle = shot && player.getInventory().getItemInOffHand().isEmpty()
                 && !player.isGliding() && !player.isSwimming() && !player.isSleeping() ? new HashSet<>() : null;
         boolean m870 = GunType.M870_ID.equals(gunType.packId);
+        boolean manualMagazine = GunType.usesManualMagazine(gunType.packId);
         String cycleChannel = m870 ? Kar98Motion.M870_CHANNEL : Kar98Motion.CHANNEL;
         Clip ownerClip = m870 && motion != null ? Kar98Motion.fromSingleShell(motion, own.chambered()) : kar98;
-        if (ownerClip != null && player.getListeningPluginChannels().contains(cycleChannel)) {
+        if (!manualMagazine && ownerClip != null && player.getListeningPluginChannels().contains(cycleChannel)) {
             player.sendPluginMessage(plugin, cycleChannel, new Kar98Motion(ownerClip, own).encode());
         } else if (!m870 && motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {
             player.sendPluginMessage(plugin, M1014ReloadState.CHANNEL, new M1014ReloadState(motion, own).encode());
@@ -442,6 +444,10 @@ final class GlockService implements Listener {
             boolean cancel = cue == AudioCue.CANCEL_RELOAD && PackGunState.supportsReloadCancel(gunType.packId)
                     && player.getListeningPluginChannels().contains(PackGunState.SCAR_CANCEL_CHANNEL);
             String channel = cancel ? PackGunState.SCAR_CANCEL_CHANNEL : PackGunState.CHANNEL;
+            if (manualMagazine && ownerClip == Clip.BOLT
+                    && player.getListeningPluginChannels().contains(PackGunState.BOLT_CHANNEL)) {
+                channel = PackGunState.BOLT_CHANNEL;
+            }
             if (packMuzzle && localMuzzle != null && player.getListeningPluginChannels().contains(PackGunState.MUZZLE_CHANNEL)) {
                 channel = PackGunState.MUZZLE_CHANNEL;
                 localMuzzle.add(player);

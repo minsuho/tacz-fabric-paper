@@ -529,7 +529,8 @@ public final class GlockSingleplayer {
         Clip ownerClip = m870 && motion != null ? Kar98Motion.fromSingleShell(motion, snapshot.chambered()) : kar98;
         if (m870 && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.M870MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M870MotionPayload(new Kar98Motion(ownerClip, snapshot)));
-        } else if (!m870 && kar98 != null && ServerPlayNetworking.canSend(player, PortPayloads.Kar98MotionPayload.TYPE)) {
+        } else if (kar98 != null && Kar98Action.GUN_ID.equals(gun.gunType().packId)
+                && ServerPlayNetworking.canSend(player, PortPayloads.Kar98MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.Kar98MotionPayload(new Kar98Motion(kar98, snapshot)));
         } else if (!m870 && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
@@ -539,6 +540,10 @@ public final class GlockSingleplayer {
                     && ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.SCAR_CANCEL);
             var type = localPackMuzzle ? PortPayloads.PackGunStatePayload.MUZZLE
                     : cancel ? PortPayloads.PackGunStatePayload.SCAR_CANCEL : PortPayloads.PackGunStatePayload.TYPE;
+            if (GunType.usesManualMagazine(id) && ownerClip == Clip.BOLT
+                    && ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.BOLT)) {
+                type = PortPayloads.PackGunStatePayload.BOLT;
+            }
             var state = new PackGunState(id, snapshot);
             // Older receivers only accept SCAR on the optional cancel channel.
             if (cancel && !ExtendedMagazine.GUN_ID.equals(id)) {

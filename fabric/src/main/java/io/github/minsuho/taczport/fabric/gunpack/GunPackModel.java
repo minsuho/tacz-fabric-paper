@@ -128,6 +128,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
             }
         }
+        if (GunType.usesManualMagazine(packId)) {
+            addOptionalClip(animations, clips, "bolt");
+        }
         if (magazineRig) {
             int clipTiers = MagazineRig.sharedExtendedReload(packId) ? 1 : ExtendedMagazine.LEVEL_COUNT;
             for (int tier = 1; tier <= clipTiers; tier++) {
