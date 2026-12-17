@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the FN FAL and HK G3 extended-magazine pass following public main `013f161` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the FN FAL and HK G3 first-person magazine pass following public main `90fb8ab` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 29 guns and 25 ammo types, including `tacz:fn_fal` and `tacz:hk_g3`.
 
@@ -149,11 +149,26 @@ The fixed pack allows `#tacz:extended_mag` for both guns. The workbench makes on
 | FN FAL | 20 / 25, 30, 35 | 63 / 70 ticks at each level | 30 / 46 ticks at each level |
 | HK G3 | 20 / 30, 35, 40 | 69 / 82 ticks at each level | 37 / 54 ticks at each level |
 
-The existing refit exchange returns the old part with its metadata and all magazine ammunition. It preserves the chamber, item ID and selected mode. The .308 stack limit stays at 48. This pass covers the workbench, refit and HUD, reload settlement and persistence. Dedicated extended-magazine models and first-person reload clips remain open. The HK G3 built-in OEM stock still uses its existing local model branch.
+The existing refit exchange returns the old part with its metadata and all magazine ammunition. It preserves the chamber, item ID and selected mode. The .308 stack limit stays at 48.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted two parts at every level and supplied both guns with crafted .308. Both ran 1→2→3→1, checked empty and tactical feeds, and tested tactical cancellation on both sides of the feed point at level 2. The shared test checks feed and finish boundaries for all levels. A 3→1 exchange returned 35 FN FAL rounds and 40 HK G3 rounds with the chamber preserved and stacks capped at 48. Part names, lore and tags survived the exchanges and the saved inventory matched after reconnect. Full inventory, missing materials, duplicate tokens and an incompatible M16A1 request left items unchanged. Existing SCAR Mk20, AK-47 and G36K sample actions passed.
 
 An older Fabric client retained and used both saved level-1 parts. With the singleplayer client pack absent, fallback presentation and approval were available, and restoring the pack recovered the local icon and held model. Removing the Paper server pack blocked use and preserved the serialized inventory. Restoring the same pack resumed approval. With zero reserve, a reload request left the current counts unchanged in both environments. The same Java 21 Paper JAR passed 12 PDC cases on Paper 1.21.4 across both guns, all levels and both modes. Forge gameplay and physical controls were outside this check.
+
+### FN FAL and HK G3 first-person magazines and reloads
+
+The fixed `fn_fal_geo` and `hk_g3_geo` files each provide `mag_standard` and `mag_extended_1` through `mag_extended_3`. For each gun, all three extended branches use identical mesh and UV data. The two Lua state machines choose `reload_empty` or `reload_tactical` for the base magazine and the corresponding shared `_xmag` clip for all extended levels.
+
+| Item | Spare in empty clips | Spare in tactical clips | Extended clip duration, empty / tactical |
+|---|---|---|---|
+| FN FAL | Hidden | Keyframed for base and extended magazines | 4.0333 s / 2.6667 s |
+| HK G3 | Hidden | Present in the extended clip | 4.45 s / 2.8 s |
+
+The existing first-person renderer selects the local model branch and clip. With an extended clip missing, it keeps the fitted mesh and plays the base clip. Without the local model, the existing item presentation remains available. The HK G3 tactical OEM stock still uses its local model branch. Existing server reload timings, item data and messages apply.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival checked 32 combinations across both guns, four levels and both reload types. The level-3 cancel returned to idle both before and after feed, and switching slots cleared the previous animation. Normal reconnect and world reopen restored the same parts and `35+1` / `40+1` rounds without replaying a reload. A separate HK G3 run closed the session after feed while the animation was still active, then restored the fed state without restarting the clip. SCAR Mk20 level 1, AK-47 level 3 and G36K level 3 retained their existing clips. The port used isolated game callbacks. The fixed Forge pack and source provided the reference for models and clip selection.
+
+Both environments separately exercised a missing extended tactical clip, a missing model and a missing local pack. Reload settlement held at `35+1` / `40+1`, and reconnecting with the full local pack restored the fitted level-3 models. The Paper JAR hash matched the earlier Java 21 / Paper 1.21.4 build verified across 12 PDC cases. Forge gameplay and physical controls were outside this check.
 
 ## Remaining blockers
 
@@ -178,12 +193,12 @@ An older Fabric client retained and used both saved level-1 parts. With the sing
 | `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:deagle_golden` | Workbench entry | `tacz:gun/deagle_golden` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:fn_evolys` | Definition read | `tacz:gun/fn_evolys` | Open bolt · Modes needed for new item: auto |
-| `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended 25/30/35 · Dedicated extended-magazine visuals open |
+| `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended 25/30/35 · Local first-person magazine branches and clips |
 | `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
 | `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hcar` | Definition read | `tacz:gun/hcar` | Modes needed for new item: auto / burst · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Dedicated extended-magazine visuals open |
+| `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
 | `tacz:hk_mp5a5` | Definition read | `tacz:gun/hk_mp5a5` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_mp7a1` | Definition read | `tacz:gun/hk_mp7a1` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
