@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the HCAR and SPR-15 HB standard extended magazines following public main `70eee8f` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the HCAR and SPR-15 HB first-person extended magazine pass following public main `1a1affe` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 45 guns and 25 ammo types, including `tacz:hcar` and `tacz:spr15hb`.
 
@@ -476,7 +476,15 @@ Both guns allow the three existing `tacz:extended_mag_1/2/3` attachments through
 
 HCAR tier 3 empty reload reads the original 3.47 s feed and 3.15 s completion values. The fixed Lua checks feed first. It remains in `EMPTY_RELOAD_FEEDING` through 3.469 s. At 3.47 s it settles ammo and goes straight to `NOT_RELOADING`. The Forge caller invokes the script before recording the new state and timestamp. An isolated replay of the unchanged Lua verified one settlement at this boundary. The port represents it as an atomic feed and completion at tick 70. Forge gameplay was outside the comparison.
 
-Paper 26.4 non-operator survival and Fabric 26.4 single-player survival covered 24 extended reload cases. Survival workbench crafting, tier exchange, cancellation, slot switching, transient-state cleanup and saved attachment metadata were checked, including final 50+1 and 30+1. The HCAR fed and returned all 50 magazine rounds as stacks of 36 and 14, preserving the chamber on exchange. The preceding Fabric build handled the new equipped ammo snapshots, bursts and normal reloads through the unchanged messages. It displays loaded rounds and chamber state without the separate magazine capacity label for these two guns. The same Java 21 Paper JAR passed 12 equipment and four ammo PDC round trips on 1.21.4. Attachment-specific 3D and reload clips, unloading and other refits remain open. Inputs were injected by the hidden test clients' internal game harness.
+Paper 26.4 non-operator survival and Fabric 26.4 single-player survival covered 24 extended reload cases. Survival workbench crafting, tier exchange, cancellation, slot switching, transient-state cleanup and saved attachment metadata were checked, including final 50+1 and 30+1. The HCAR fed and returned all 50 magazine rounds as stacks of 36 and 14, preserving the chamber on exchange. The preceding Fabric build handled the new equipped ammo snapshots, bursts and normal reloads through the unchanged messages. It displays loaded rounds and chamber state without the separate magazine capacity label for these two guns. The same Java 21 Paper JAR passed 12 equipment and four ammo PDC round trips on 1.21.4. The first-person magazine and clip pass is below. Unloading and other refits remain open. Inputs were injected by the hidden test clients' internal game harness.
+
+#### HCAR and SPR-15 HB first-person magazines
+
+Each gun has four model branches and a different empty and tactical clip at every tier. The port selects the matching local branch and the pack's base or tier-specific clip. HCAR has no additional magazine node. SPR-15 HB shows the extra magazine in its tactical clips at tiers 0 through 2. Its four empty clips and tier-3 tactical clip hide the extra magazine.
+
+The fixed HCAR Lua selects `reload_empty_xmag_3` with `PLAY_ONCE_STOP`. Its last authored model key is at 4.4833 s. The Forge finish event does not stop that first-person track. The server settles at 3.47 s upstream and at tick 70 in the port. With the gun still equipped and no interrupting input, the clip continues after the HUD receives the settled ammo and reload completion. This was checked against the upstream state machine and runner, and observed in the guarded port clients. The Forge runtime was not used for a visual comparison.
+
+Paper 26.4 and Fabric 26.4 single-player covered all 32 combinations. ADS, bursts, cancellation before and after feed, slot changes and regular or immediate post-feed re-entry were checked. The same attachments and modes restored with 50+1 and 30+1, with no resumed animation. Missing models or a missing local pack use the existing fallback display. Removing the dedicated tier-3 tactical clip falls back to the base tactical clip with the selected model branch and normal feed. Internal game input and capture were used. The Paper JAR matches the previously verified Java 21/1.21.4 PDC artifact. Unloading and other refits remain open.
 
 ## Remaining blockers
 
