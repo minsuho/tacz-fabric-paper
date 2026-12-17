@@ -567,7 +567,7 @@ public final class GlockPackRender {
     }
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
-        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, null);
+        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, null, false);
     }
 
     public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now,
@@ -582,6 +582,11 @@ public final class GlockPackRender {
 
     public static void acceptPackClip(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle,
                                       long now, String clip) {
+        acceptPackClip(id, snapshot, player, cue, showMuzzle, now, clip, false);
+    }
+
+    public static void acceptPackClip(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle,
+                                      long now, String clip, boolean spasBurst) {
         int slot = player.getInventory().getSelectedSlot();
         var level = Minecraft.getInstance().level;
         if (level != null && GunType.AUG_ID.equals(id) && showMuzzle && snapshot.effect() == Effect.SHOT) {
@@ -590,11 +595,12 @@ public final class GlockPackRender {
             showMuzzle = false;
         }
         accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
-                slot, clip);
+                slot, clip, spasBurst);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
-                               boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, String eventClip) {
+                               boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, String eventClip,
+                               boolean spasBurst) {
         View previous = VIEWS.get(snapshot.entityId());
         boolean changed = previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
                 || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot;
@@ -617,7 +623,7 @@ public final class GlockPackRender {
         float aimSeconds = loaded == null ? .16f : loaded.model().aimSeconds();
         if (changed) {
             previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now,
-                    new Aim(0f, now), false, false, null, now, slot, null);
+                    new Aim(0f, now), false, false, null, now, slot, null, spasBurst);
         }
         String clip = previous.clip;
         long started = previous.started;
@@ -647,7 +653,16 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot, packFlash));
+        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot, packFlash, spasBurst));
+    }
+
+    public static void updateSpasMode(int entity, long equipment, boolean burst) {
+        View view = VIEWS.get(entity);
+        if (view != null && GunType.SPAS_12_ID.equals(view.packId)
+                && view.snapshot.equipment() == equipment && view.spasBurst != burst) {
+            VIEWS.put(entity, new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, view.clip,
+                    view.started, view.aim, view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, burst));
+        }
     }
 
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack, boolean firstPerson) {
@@ -658,6 +673,17 @@ public final class GlockPackRender {
         PackAnimation idle = firstPerson && caught
                 ? active.clips().getOrDefault("static_bolt_caught", active.clips().get(IDLE)) : active.clips().get(IDLE);
         String name = view.clip;
+        if (GunType.SPAS_12_ID.equals(view.packId)) {
+            if (view.spasBurst) {
+                String idleName = view.snapshot.magazine() == 0 && !view.snapshot.chambered()
+                        ? "static_idle_semi_caught" : "static_idle_semi";
+                idle = active.clips().getOrDefault(idleName, idle);
+            }
+            String variant = spasClip(name, view.spasBurst, view.snapshot.magazine() == 0, view.snapshot.chambered());
+            if (active.clips().containsKey(variant)) {
+                name = variant;
+            }
+        }
         if (SHOOT_BURST.equals(name) && !active.clips().containsKey(name)) {
             name = SHOOT;
         }
@@ -686,7 +712,7 @@ public final class GlockPackRender {
         }
         PackAnimation clip = IDLE.equals(name) ? idle : active.clips().getOrDefault(name, idle);
         if (progress >= clip.duration() && clip != idle && view.snapshot.reloading()
-                && (name.startsWith("reload_intro") || name.equals("reload_loop"))) {
+                && (name.startsWith("reload_intro") || name.startsWith("reload_empty_intro") || name.startsWith("reload_loop"))) {
             progress = clip.duration();
         } else if (progress >= clip.duration()) {
             clip = idle;
@@ -699,6 +725,17 @@ public final class GlockPackRender {
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
                 opticFor(stack, loaded), stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash,
                 PackDisplayAssets.muzzle(active));
+    }
+
+    static String spasClip(String name, boolean burst, boolean emptyTube, boolean chambered) {
+        return switch (name) {
+            case "reload_intro_empty", "reload_empty" -> burst ? "reload_empty_intro_semi" : "reload_empty_intro";
+            case "reload_tactical" -> burst ? "reload_intro_semi" : "reload_intro";
+            case "reload_intro", "reload_loop", "reload_end" -> burst ? name + "_semi" : name;
+            case "draw" -> burst ? (emptyTube && !chambered ? "draw_semi_caught" : "draw_semi") : name;
+            case SHOOT -> burst ? (emptyTube ? "shoot_semi_last" : "shoot_semi") : name;
+            default -> name;
+        };
     }
 
     private static LoadedAttachment mk18StockFor(String id, ItemStack stack, GunPackModel model) {
@@ -1193,7 +1230,8 @@ public final class GlockPackRender {
     }
 
     private record View(GunType gunType, String packId, float aimSeconds, Snapshot snapshot, String clip, long started, Aim aim,
-                        boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot, PackFlash packFlash) {
+                        boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot, PackFlash packFlash,
+                        boolean spasBurst) {
         Loaded model() {
             return packId != null ? PackDisplayAssets.model(packId) : MODELS.get(gunType);
         }

@@ -182,6 +182,76 @@ class M870ActionTest {
         assertEquals(M1014Reload.Step.NONE, window.takeM1014Step(180, tactical, () -> true));
     }
 
+
+    @Test
+    void spas12EmptyFeedUsesModeAndStrictDeadlines() {
+        var gun = spas12();
+        assertEquals(java.util.List.of(33L, 58L, 71L, 84L, 97L, 110L), spas12Feeds(gun.craftItem()));
+        assertEquals(java.util.List.of(21L, 48L, 61L, 74L, 87L, 100L), spas12Feeds(gun.craftItem().selectFireMode()));
+        for (var state : java.util.List.of(gun.craftItem(), gun.craftItem().selectFireMode())) {
+            var tactical = state.feed(1, M1014Reload.Step.INSERT);
+            var window = new GlockActionWindow(0, gun);
+            window.beginReload(5, tactical);
+            assertFalse(window.canSelectMode(20));
+            assertEquals(M1014Reload.Step.LOOP, window.takeM1014Step(17, tactical, () -> true));
+            assertEquals(M1014Reload.Step.NONE, window.takeM1014Step(26, tactical, () -> true));
+            assertEquals(M1014Reload.Step.INSERT, window.takeM1014Step(27, tactical, () -> true));
+            assertFalse(tactical.feed(1, M1014Reload.Step.INSERT).chambered());
+        }
+    }
+
+    @Test
+    void spas12OnlyBurstRechambersOnTheApprovedShot() {
+        var gun = spas12();
+        var ready = gun.craftItem().feed(1, M1014Reload.Step.CHAMBER).feed(1, M1014Reload.Step.INSERT);
+        var window = new GlockActionWindow(0, gun);
+        assertTrue(window.tryShot(20, ready, false));
+        var semi = ready.fire();
+        assertFalse(semi.chambered());
+        assertEquals(1, semi.magazine());
+        assertFalse(window.startAutomaticCycle(25, semi));
+        assertTrue(window.startAutomaticCycle(26, semi));
+        assertFalse(window.canSelectMode(27));
+        assertNull(window.takeManualStep(31, semi, () -> false));
+        assertEquals(Kar98Action.Step.BOLT_FEED, window.takeManualStep(32, semi, () -> false));
+        assertEquals(semi.total(), semi.cycleManual().total());
+
+        var burst = ready.selectFireMode();
+        window = new GlockActionWindow(0, gun);
+        assertTrue(window.accept(1));
+        assertTrue(window.tryShot(20, burst, false));
+        assertFalse(window.accept(1));
+        assertEquals(1, burst.immediateShots());
+        var fired = burst.fire();
+        assertEquals(0, fired.magazine());
+        assertTrue(fired.chambered());
+        assertEquals(burst.total()-1, fired.total());
+        assertFalse(window.takeBurstShot(28, fired));
+        assertFalse(window.tryShot(28, fired, true));
+        assertTrue(window.tryShot(28, fired, false));
+        assertEquals(0, fired.fire().total());
+    }
+
+    private static GunType spas12() {
+        return GunType.spas12(AmmoType.external("tacz:12g", 36), 200, 5,
+                new GunType.CycleTiming(6, 11), new M1014Reload.Timing(2430, 600, 650, 600, 1630, 450, 1900, 1020));
+    }
+
+    private static java.util.List<Long> spas12Feeds(GlockState state) {
+        var window = new GlockActionWindow(0, state.gunType());
+        window.beginReload(5, state);
+        var commits = new java.util.ArrayList<Long>();
+        for (long elapsed = 1; elapsed <= 140; elapsed++) {
+            var step = window.takeM1014Step(5 + elapsed, state, () -> true);
+            if (step == M1014Reload.Step.CHAMBER || step == M1014Reload.Step.INSERT) {
+                state = state.feed(1, step);
+                commits.add(elapsed);
+            }
+        }
+        assertEquals(6, state.total());
+        return commits;
+    }
+
     private void put(String name, String value) throws IOException {
         Path path = pack.resolve("sample/data/tacz/" + name + ".json");
         Files.createDirectories(path.getParent());

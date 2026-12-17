@@ -93,6 +93,7 @@ final class GlockService implements Listener {
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M870_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.M1897_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, Kar98Motion.SPAS_12_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.EMPTY_RELOAD_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.AUDIO_STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.GLOCK_MUZZLE_SHOT_CHANNEL);
@@ -232,7 +233,7 @@ final class GlockService implements Listener {
                 }
             }
             case SELECT_MODE -> {
-                if (gun.gunType().hasFireSelector() && supportsMode(player, gun)) {
+                if (gun.gunType().hasFireSelector() && supportsMode(player, gun) && window.canSelectMode(tick)) {
                     window.cancelBurst();
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
@@ -442,11 +443,16 @@ final class GlockService implements Listener {
         // The observer uses the vanilla pose in these cases and cannot draw a gun-attached effect.
         Set<Player> localMuzzle = shot && player.getInventory().getItemInOffHand().isEmpty()
                 && !player.isGliding() && !player.isSwimming() && !player.isSleeping() ? new HashSet<>() : null;
-        boolean m1897 = GunType.M1897_ID.equals(gunType.packId);
-        boolean manualTube = m1897 || GunType.M870_ID.equals(gunType.packId);
+        boolean preciseTube = GunType.usesPreciseTubeReload(gunType.packId);
+        boolean manualTube = preciseTube || GunType.M870_ID.equals(gunType.packId);
         boolean manualMagazine = GunType.usesManualMagazine(gunType.packId);
-        String cycleChannel = m1897 ? Kar98Motion.M1897_CHANNEL : manualTube ? Kar98Motion.M870_CHANNEL : Kar98Motion.CHANNEL;
-        boolean tactical = own.chambered() || m1897 && own.magazine() > 0;
+        String cycleChannel = switch (gunType.packId) {
+            case GunType.M1897_ID -> Kar98Motion.M1897_CHANNEL;
+            case GunType.SPAS_12_ID -> Kar98Motion.SPAS_12_CHANNEL;
+            case GunType.M870_ID -> Kar98Motion.M870_CHANNEL;
+            default -> Kar98Motion.CHANNEL;
+        };
+        boolean tactical = own.chambered() || preciseTube && own.magazine() > 0;
         Clip ownerClip = manualTube && motion != null ? Kar98Motion.fromSingleShell(motion, tactical) : kar98;
         if (!manualMagazine && ownerClip != null && player.getListeningPluginChannels().contains(cycleChannel)) {
             player.sendPluginMessage(plugin, cycleChannel, new Kar98Motion(ownerClip, own).encode());

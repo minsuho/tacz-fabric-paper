@@ -346,7 +346,7 @@ public final class GunPackCatalog {
             var externalGuns = new HashMap<String, GunType>();
             guns.forEach((id, definition) -> {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
-                boolean manualTube = GunType.M870_ID.equals(id) || GunType.M1897_ID.equals(id);
+                boolean manualTube = GunType.M870_ID.equals(id) || GunType.usesPreciseTubeReload(id);
                 boolean manualMagazine = GunType.usesManualMagazine(id);
                 boolean rhino = GunType.RHINO_357_ID.equals(id);
                 var modes = GunType.packModes(id);
@@ -557,18 +557,30 @@ public final class GunPackCatalog {
         private GunType manualTube(String id, Gun definition, AmmoType ammo) {
             try {
                 var gun = gunData(id);
+                boolean spas = GunType.SPAS_12_ID.equals(id);
+                String script = spas ? "tacz:spas_12_gun_logic" : "tacz:m870_unload_gun_logic";
                 require("tacz:12g".equals(ammo.packId) && ammo.stackSize == 36
-                                && definition.capacity == GunType.M870_CAPACITY
-                                && "tacz:m870_unload_gun_logic".equals(string(gun, "script")),
+                                && definition.capacity == GunType.M870_CAPACITY && script.equals(string(gun, "script")),
                         "unsupported manual tube rules");
                 var time = object(gun, "script_param");
                 require(!time.has("unload_time"), "optional unload script is unsupported");
                 var cycle = new GunType.CycleTiming(toTicks(time, "bolt_feed_time"), toTicks(time, "bolt_time"));
-                if (GunType.M1897_ID.equals(id)) {
-                    require(cycle.feed() == cycle.end(), "unsupported M1897 cycle timing");
+                if (GunType.usesPreciseTubeReload(id)) {
                     var reload = new M1014Reload.Timing(toMillis(time, "intro_empty"), toMillis(time, "intro"),
                             toMillis(time, "loop"), toMillis(time, "ending"), toMillis(time, "intro_empty_feed"),
-                            toMillis(time, "loop_feed"));
+                            toMillis(time, "loop_feed"), spas ? toMillis(time, "intro_empty_semi") : 0,
+                            spas ? toMillis(time, "intro_empty_feed_semi") : 0);
+                    if (spas) {
+                        require(cycle.feed() < cycle.end(), "unsupported SPAS-12 cycle timing");
+                        var data = object(gun, "burst_data");
+                        integer(data, "count", 1, 1);
+                        require(new JsonPrimitive(false).equals(data.get("continuous_shoot")), "unsupported SPAS-12 burst");
+                        integer(data, "bpm", 1, 1200);
+                        require(toTicks(data, "min_interval") == (1200 + definition.rpm - 1) / definition.rpm,
+                                "unsupported SPAS-12 mode interval");
+                        return GunType.spas12(ammo, definition.rpm, toTicks(gun, "draw_time"), cycle, reload);
+                    }
+                    require(cycle.feed() == cycle.end(), "unsupported M1897 cycle timing");
                     return GunType.m1897(ammo, definition.rpm, toTicks(gun, "draw_time"), cycle, reload);
                 }
                 require(cycle.feed() < cycle.end(), "invalid M870 cycle timing");

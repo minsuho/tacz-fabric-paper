@@ -326,7 +326,7 @@ public final class GlockSingleplayer {
                 }
             }
             case SELECT_MODE -> {
-                if (gun.gunType().hasFireSelector() && supportsMode(player, gun)) {
+                if (gun.gunType().hasFireSelector() && supportsMode(player, gun) && window.canSelectMode(tick)) {
                     window.cancelBurst();
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
@@ -534,18 +534,21 @@ public final class GlockSingleplayer {
         var channels = hasGun ? GunPayload.CHANNELS.get(gun.gunType()) : null;
         boolean b93r = hasGun && gun.gunType() == GunType.B93R;
         boolean ownerPlaysAudio = false;
+        boolean spas = hasGun && GunType.SPAS_12_ID.equals(gun.gunType().packId);
         boolean m1897 = hasGun && GunType.M1897_ID.equals(gun.gunType().packId);
         boolean m870 = hasGun && GunType.M870_ID.equals(gun.gunType().packId);
-        boolean tactical = snapshot.chambered() || m1897 && snapshot.magazine() > 0;
-        Clip ownerClip = (m870 || m1897) && motion != null ? Kar98Motion.fromSingleShell(motion, tactical) : kar98;
-        if (m1897 && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.M1897MotionPayload.TYPE)) {
+        boolean tactical = snapshot.chambered() || (m1897 || spas) && snapshot.magazine() > 0;
+        Clip ownerClip = (m870 || m1897 || spas) && motion != null ? Kar98Motion.fromSingleShell(motion, tactical) : kar98;
+        if (spas && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.Spas12MotionPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new PortPayloads.Spas12MotionPayload(new Kar98Motion(ownerClip, snapshot)));
+        } else if (m1897 && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.M1897MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1897MotionPayload(new Kar98Motion(ownerClip, snapshot)));
         } else if (m870 && ownerClip != null && ServerPlayNetworking.canSend(player, PortPayloads.M870MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M870MotionPayload(new Kar98Motion(ownerClip, snapshot)));
         } else if (kar98 != null && Kar98Action.GUN_ID.equals(gun.gunType().packId)
                 && ServerPlayNetworking.canSend(player, PortPayloads.Kar98MotionPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.Kar98MotionPayload(new Kar98Motion(kar98, snapshot)));
-        } else if (!m870 && !m1897 && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
+        } else if (!m870 && !m1897 && !spas && motion != null && ServerPlayNetworking.canSend(player, PortPayloads.M1014ReloadPayload.TYPE)) {
             ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
         } else if (hasGun && gun.gunType().external()) {
             String id = gun.gunType().packId;

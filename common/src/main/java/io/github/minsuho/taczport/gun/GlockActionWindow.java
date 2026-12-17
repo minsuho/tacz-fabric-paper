@@ -45,8 +45,12 @@ public final class GlockActionWindow {
     }
 
     public boolean canReload(long tick) {
-        return gunType.publishesFireMode() && !GunType.M1897_ID.equals(gunType.packId)
+        return gunType.publishesFireMode() && !GunType.usesPreciseTubeReload(gunType.packId)
                 ? drawnAndNotReloading(tick) : ready(tick);
+    }
+
+    public boolean canSelectMode(long tick) {
+        return !GunType.SPAS_12_ID.equals(gunType.packId) || ready(tick);
     }
 
     public void shot(long tick) {
@@ -69,7 +73,7 @@ public final class GlockActionWindow {
         if (gun.total() == 0 && GunType.isDoubleBarrel(gunType.packId)) {
             return true;
         }
-        if (burstMode) {
+        if (burstMode && burst != null) {
             burstRemaining = Math.min(gun.total(), burst.count()) - gun.immediateShots();
             burstStarted = tick;
             burstShotIndex = 1;
@@ -139,8 +143,9 @@ public final class GlockActionWindow {
         }
         cancelBurst();
         aiming = false;
-        boolean m1897 = GunType.M1897_ID.equals(gunType.packId);
-        m1014Reload = new M1014Reload(tick, gunType.m1014Reload, m1897 ? gun.total() == 0 : !gun.chambered(), m1897);
+        boolean precise = GunType.usesPreciseTubeReload(gunType.packId);
+        m1014Reload = new M1014Reload(tick, gunType.m1014Reload.forMode(gun.fireMode()),
+                precise ? gun.total() == 0 : !gun.chambered(), precise);
     }
 
     public boolean startManualCycle(long tick, GlockState gun) {
@@ -152,7 +157,7 @@ public final class GlockActionWindow {
     }
 
     public boolean startAutomaticCycle(long tick, GlockState gun) {
-        return GunType.M1897_ID.equals(gunType.packId) && startManualCycle(tick, gun);
+        return GunType.usesPreciseTubeReload(gunType.packId) && startManualCycle(tick, gun);
     }
 
     public Kar98Action.Step takeManualStep(long tick, GlockState gun, BooleanSupplier hasAmmo) {

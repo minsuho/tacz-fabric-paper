@@ -6,12 +6,24 @@ import java.util.function.BooleanSupplier;
 public final class M1014Reload {
     public static final String GUN_ID = "tacz:m1014";
 
-    public record Timing(int emptyIntro, int tacticalIntro, int loop, int ending, int chamberFeed, int loopFeed) {
+    public record Timing(int emptyIntro, int tacticalIntro, int loop, int ending, int chamberFeed, int loopFeed,
+                         int burstEmptyIntro, int burstChamberFeed) {
+        public Timing(int emptyIntro, int tacticalIntro, int loop, int ending, int chamberFeed, int loopFeed) {
+            this(emptyIntro, tacticalIntro, loop, ending, chamberFeed, loopFeed, 0, 0);
+        }
+
         public Timing {
             if (chamberFeed <= 0 || chamberFeed >= emptyIntro || tacticalIntro <= 0
-                    || loopFeed <= 0 || loopFeed >= loop || ending <= 0) {
+                    || loopFeed <= 0 || loopFeed >= loop || ending <= 0
+                    || (burstEmptyIntro == 0 ? burstChamberFeed != 0 : burstChamberFeed <= 0 || burstChamberFeed >= burstEmptyIntro)) {
                 throw new IllegalArgumentException("Invalid M1014 reload timing");
             }
+        }
+
+        Timing forMode(FireMode mode) {
+            return mode == FireMode.BURST && burstEmptyIntro > 0
+                    ? new Timing(burstEmptyIntro, tacticalIntro, loop, ending, burstChamberFeed, loopFeed)
+                    : this;
         }
     }
 
@@ -38,7 +50,7 @@ public final class M1014Reload {
     }
 
     boolean due(long tick) {
-        // The M1897 script uses a strict comparison at both ammo commit points.
+        // The fixed millisecond profiles use a strict comparison at both ammo commit points.
         return next != Step.NONE && (millis && (next == Step.CHAMBER || next == Step.INSERT)
                 ? clock(tick) > nextAt : clock(tick) >= nextAt);
     }

@@ -78,7 +78,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             hiddenParts = oemStock(geometry, definition, "oem_stock_light");
         } else if (GunType.MP5A5_ID.equals(packId) || GunType.MP7A1_ID.equals(packId) || GunType.UZI_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_unfolded");
-        } else if (GunType.M1897_ID.equals(packId)) {
+        } else if (GunType.usesPreciseTubeReload(packId)) {
             hiddenParts = Set.of("attachment_adapter");
         } else if (GunType.TEC_9_ID.equals(packId)) {
             hiddenParts = Set.of("attachment_adapter");
@@ -126,7 +126,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
             }
         }
-        if (Kar98Action.GUN_ID.equals(packId) || GunType.M870_ID.equals(packId) || GunType.M1897_ID.equals(packId)) {
+        if (Kar98Action.GUN_ID.equals(packId) || GunType.M870_ID.equals(packId) || GunType.usesPreciseTubeReload(packId)) {
             for (var clip : Clip.values()) {
                 var animation = animations.getAsJsonObject(clip.animation);
                 if (animation != null) {
@@ -137,6 +137,17 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 var animation = animations.getAsJsonObject(name);
                 if (animation != null) {
                     clips.put(name, PackAnimation.read(animation, false));
+                }
+            }
+        }
+        if (GunType.SPAS_12_ID.equals(packId)) {
+            for (var name : List.of("reload_empty_intro", "reload_empty_intro_semi", "reload_intro_semi",
+                    "reload_loop_semi", "reload_end_semi", "shoot_semi", "shoot_semi_last", "draw_semi", "draw_semi_caught")) {
+                addOptionalClip(animations, clips, name);
+            }
+            for (var name : List.of("static_idle_semi", "static_idle_semi_caught")) {
+                if (animations.get(name) instanceof JsonObject pose) {
+                    clips.put(name, clips.get("static_idle").withStaticOverlay(PackAnimation.read(pose, true)));
                 }
             }
         }

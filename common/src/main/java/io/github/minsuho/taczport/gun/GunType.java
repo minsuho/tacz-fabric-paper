@@ -60,6 +60,7 @@ public final class GunType {
     public static final String MK18_STOCK_ID = "tacz:stock_militech_b5";
     public static final String M870_ID = "tacz:m870";
     public static final String M1897_ID = "tacz:m1897";
+    public static final String SPAS_12_ID = "tacz:spas_12";
     public static final String AI_AWP_ID = "tacz:ai_awp";
     public static final String M700_ID = "tacz:m700";
     public static final String HM50B_ID = "tacz:hm50b";
@@ -141,11 +142,13 @@ public final class GunType {
                 : cycle != null && m1014Reload == null ? "2/manual_magazine/" + ammoRules + "/" + drawTicks
                         + "/" + cycle.feed() + "/" + cycle.end()
                         + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
-                : cycle != null ? (M1897_ID.equals(packId) ? "2/m1897/" : "2/m870/")
+                : cycle != null ? "2/" + packId.substring("tacz:".length()) + "/"
                         + ammoRules + "/" + drawTicks + "/" + cycle.feed() + "/" + cycle.end()
                         + "/" + m1014Reload.emptyIntro() + "/" + m1014Reload.tacticalIntro()
                         + "/" + m1014Reload.loop() + "/" + m1014Reload.ending()
                         + "/" + m1014Reload.chamberFeed() + "/" + m1014Reload.loopFeed()
+                        + (SPAS_12_ID.equals(packId) ? "/" + m1014Reload.burstEmptyIntro() + "/"
+                                + m1014Reload.burstChamberFeed() + "/" + shotTicks : "")
                 : (hasFireSelector() || repeatRpm > 0) ? "2/" + modes.stream().map(mode -> mode.name().toLowerCase(Locale.ROOT))
                         .collect(Collectors.joining("-")) + "/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
                         + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
@@ -211,6 +214,15 @@ public final class GunType {
     static GunType m1897(AmmoType ammo, int rpm, int draw, CycleTiming cycle, M1014Reload.Timing reload) {
         return new GunType(null, 0, M1897_ID, M1897_ID, M1897_ID, ammo, M870_CAPACITY, draw, (1200 + rpm - 1) / rpm,
                 0, 0, 0, 0, rpm, reload, null, cycle, null);
+    }
+
+    static GunType spas12(AmmoType ammo, int rpm, int draw, CycleTiming cycle, M1014Reload.Timing reload) {
+        return new GunType(null, 0, SPAS_12_ID, SPAS_12_ID, SPAS_12_ID, ammo, M870_CAPACITY, draw, (1200 + rpm - 1) / rpm,
+                0, 0, 0, 0, 0, reload, null, cycle, null);
+    }
+
+    public static boolean usesPreciseTubeReload(String id) {
+        return M1897_ID.equals(id) || SPAS_12_ID.equals(id);
     }
 
     static GunType manualMagazine(String id, AmmoType ammo, int capacity, int rpm, int draw,
@@ -321,7 +333,7 @@ public final class GunType {
                     QBZ_191_ID, RPK_ID, MP7A1_ID, TYPE_81_ID ->
                     List.of(FireMode.AUTO, FireMode.SEMI);
             case M16A4_ID, DB_SHORT_ID -> List.of(FireMode.BURST, FireMode.SEMI);
-            case SPR15HB_ID -> List.of(FireMode.SEMI, FireMode.BURST);
+            case SPR15HB_ID, SPAS_12_ID -> List.of(FireMode.SEMI, FireMode.BURST);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID, AA12_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case CZ75_ID, UZI_ID, TEC_9_ID, M249_ID, PKM_ID, FN_EVOLYS_ID, M1897_ID -> List.of(FireMode.AUTO);
             case P90_ID, UMP45_ID, HCAR_ID -> List.of(FireMode.AUTO, FireMode.BURST);

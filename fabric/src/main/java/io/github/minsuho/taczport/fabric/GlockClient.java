@@ -90,6 +90,8 @@ public final class GlockClient {
                 (payload, context) -> onManualMotion(context.client(), GunType.M870_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.M1897MotionPayload.TYPE,
                 (payload, context) -> onManualMotion(context.client(), GunType.M1897_ID, payload.state()));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.Spas12MotionPayload.TYPE,
+                (payload, context) -> onManualMotion(context.client(), GunType.SPAS_12_ID, payload.state()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackObserverShotPayload.TYPE, (payload, context) -> {
             var client = context.client();
             var shot = payload.shot();
@@ -377,7 +379,10 @@ public final class GlockClient {
                 && own != null && own.equipment() == snapshot.equipment() && fireMode == FireMode.BURST) {
             clip = "shoot_burst";
         }
-        if (clip == null) {
+        if (GunType.SPAS_12_ID.equals(state.id())) {
+            boolean burst = own != null && own.equipment() == snapshot.equipment() && fireMode == FireMode.BURST;
+            GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), clip, burst);
+        } else if (clip == null) {
             GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), motion);
         } else {
             GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), clip);
@@ -422,6 +427,9 @@ public final class GlockClient {
             return;
         }
         fireMode = value.mode();
+        if (GunType.SPAS_12_ID.equals(ownPackGun)) {
+            GlockPackRender.updateSpasMode(own.entityId(), own.equipment(), fireMode == FireMode.BURST);
+        }
         triggerEquipment = 0;
         LOGGER.info("{} fire mode {} equipment={}", ownGunType == null ? ownPackGun : ownGunType.displayName,
                 fireMode, value.equipment());
@@ -456,7 +464,7 @@ public final class GlockClient {
         if (GunType.RHINO_357_ID.equals(id)) {
             return snapshot.magazine() + "/" + GunType.RHINO_357_CAPACITY;
         }
-        if (GunType.M1897_ID.equals(id)) {
+        if (GunType.usesPreciseTubeReload(id)) {
             limit = "/" + GunType.M870_CAPACITY;
         }
         int openBoltCapacity = GunType.openBoltMagazineCapacity(id);

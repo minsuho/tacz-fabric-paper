@@ -10,6 +10,7 @@ public record Kar98Motion(Clip clip, GlockProtocol.Snapshot snapshot) {
     public static final String CHANNEL = "taczport:kar98_motion";
     public static final String M870_CHANNEL = "taczport:m870_motion";
     public static final String M1897_CHANNEL = "taczport:m1897_motion";
+    public static final String SPAS_12_CHANNEL = "taczport:spas_12_motion";
     public static final int BYTES = 1 + GlockProtocol.STATE_BYTES;
 
     public enum Clip {

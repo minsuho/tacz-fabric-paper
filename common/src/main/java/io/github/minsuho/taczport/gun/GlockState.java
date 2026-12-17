@@ -40,12 +40,17 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     public int immediateShots() {
-        return Math.min(total(), fireMode == FireMode.BURST && gunType.burst.simultaneous() ? gunType.burst.count() : 1);
+        return Math.min(total(), fireMode == FireMode.BURST && gunType.burst != null && gunType.burst.simultaneous() ? gunType.burst.count() : 1);
     }
 
     public GlockState fire() {
         if (gunType.manualAction()) {
-            return chambered ? withAmmo(magazine, false) : this;
+            if (!chambered) {
+                return this;
+            }
+            var fired = withAmmo(magazine, false);
+            // The fixed SPAS-12 BURST script calls shootOnce once, then chambers one tube round.
+            return GunType.SPAS_12_ID.equals(gunType.packId) && fireMode == FireMode.BURST ? fired.cycleManual() : fired;
         }
         if (total() == 0) {
             return this;
@@ -80,7 +85,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
 
     public boolean needsReload() {
         return magazine < capacity() || gunType.m1014Reload != null && !chambered
-                && !GunType.M1897_ID.equals(gunType.packId);
+                && !GunType.usesPreciseTubeReload(gunType.packId);
     }
 
     public int roundsToFeed(M1014Reload.Step step) {
