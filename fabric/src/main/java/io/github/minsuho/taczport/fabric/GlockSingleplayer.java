@@ -314,7 +314,10 @@ public final class GlockSingleplayer {
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
                         && window.tryShot(tick, gun, repeat)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
-                    fire(player, gun, localMuzzle);
+                    GlockState next = fire(player, gun, localMuzzle);
+                    if (gun.immediateShots() > 1) {
+                        fire(player, next, localMuzzle);
+                    }
                 }
             }
             case SELECT_MODE -> {
@@ -381,10 +384,10 @@ public final class GlockSingleplayer {
         player.getInventory().setChanged();
     }
 
-    private void fire(ServerPlayer player, GlockState gun, boolean packMuzzle) {
+    private GlockState fire(ServerPlayer player, GlockState gun, boolean packMuzzle) {
         if (gun.total() == 0) {
             publish(player, gun, Effect.DRY, null);
-            return;
+            return gun;
         }
         GlockState next = gun.fire();
         writeHeld(player, next);
@@ -427,6 +430,7 @@ public final class GlockSingleplayer {
         }
         player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         publish(player, next, Effect.SHOT, AudioCue.START, localPackMuzzle);
+        return next;
     }
 
     private static void sendPackMuzzle(ServerPlayer player, String id, Vec3 flash, boolean localMuzzle) {

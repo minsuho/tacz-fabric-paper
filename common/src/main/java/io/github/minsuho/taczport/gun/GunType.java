@@ -34,6 +34,9 @@ public final class GunType {
     public static final String CZ75_ID = "tacz:cz75";
     public static final String AA12_ID = "tacz:aa12";
     public static final int AA12_CAPACITY = 8;
+    public static final String DB_LONG_ID = "tacz:db_long";
+    public static final String DB_SHORT_ID = "tacz:db_short";
+    public static final int DOUBLE_BARREL_CAPACITY = 2;
     public static final String UZI_ID = "tacz:uzi";
     public static final String TEC_9_ID = "tacz:tec_9";
     public static final int OPEN_BOLT_AUTO_CAPACITY = 20;
@@ -101,10 +104,14 @@ public final class GunType {
         }
     }
 
-    record BurstProfile(int count, int rpm, int cooldownTicks, boolean continuous) {
+    record BurstProfile(int count, int rpm, int cooldownTicks, boolean continuous, boolean simultaneous) {
+        BurstProfile(int count, int rpm, int cooldownTicks, boolean continuous) {
+            this(count, rpm, cooldownTicks, continuous, false);
+        }
+
         BurstProfile {
             if (count < (continuous ? 1 : 2) || count > 8 || rpm < 1 || rpm > 1200
-                    || cooldownTicks <= ((count - 1) * 1200 + rpm - 1) / rpm) {
+                    || cooldownTicks <= (simultaneous ? 0 : ((count - 1) * 1200 + rpm - 1) / rpm)) {
                 throw new IllegalArgumentException("Invalid pack burst timing");
             }
         }
@@ -219,12 +226,17 @@ public final class GunType {
         return RHINO_357_ID.equals(packId) || usesOpenBoltMagazine(packId);
     }
 
+    public static boolean isDoubleBarrel(String id) {
+        return DB_LONG_ID.equals(id) || DB_SHORT_ID.equals(id);
+    }
+
     public static boolean usesOpenBoltMagazine(String id) {
         return openBoltMagazineCapacity(id) > 0;
     }
 
     public static int openBoltMagazineCapacity(String id) {
         return switch (id) {
+            case DB_LONG_ID, DB_SHORT_ID -> DOUBLE_BARREL_CAPACITY;
             case AA12_ID -> AA12_CAPACITY;
             case UZI_ID, TEC_9_ID -> OPEN_BOLT_AUTO_CAPACITY;
             case M249_ID, PKM_ID, FN_EVOLYS_ID -> BELT_CAPACITY;
@@ -301,7 +313,7 @@ public final class GunType {
             case AK12_ID, AK74M_ID, AK47_ID, G36K_ID, AUG_ID, M16A1_ID, MCX_SPEAR_LT_ID, URGI_ID, MK18_ID,
                     QBZ_191_ID, RPK_ID, MP7A1_ID, TYPE_81_ID ->
                     List.of(FireMode.AUTO, FireMode.SEMI);
-            case M16A4_ID -> List.of(FireMode.BURST, FireMode.SEMI);
+            case M16A4_ID, DB_SHORT_ID -> List.of(FireMode.BURST, FireMode.SEMI);
             case SPR15HB_ID -> List.of(FireMode.SEMI, FireMode.BURST);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID, AA12_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case CZ75_ID, UZI_ID, TEC_9_ID, M249_ID, PKM_ID, FN_EVOLYS_ID -> List.of(FireMode.AUTO);

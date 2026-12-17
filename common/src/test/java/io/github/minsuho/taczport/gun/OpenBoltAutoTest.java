@@ -349,6 +349,92 @@ class OpenBoltAutoTest {
 
     }
 
+    @Test
+    void doubleBarrelsCraftWithoutAttachmentsAndUseTheOfficialMagazineSchedule() throws IOException {
+        doubleBarrels();
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        for (var id : List.of(GunType.DB_LONG_ID, GunType.DB_SHORT_ID)) {
+            var gun = catalog.externalGun(id);
+            assertNotNull(gun);
+            assertEquals("tacz:12g", gun.ammoType.packId);
+            assertEquals(2, gun.capacity);
+            assertTrue(gun.openBolt());
+            assertNull(gun.m1014Reload);
+            assertArrayEquals(new int[]{37, 46, 25, 32}, timings(gun));
+            assertEquals(6, gun.drawTicks);
+            assertFalse(catalog.hasMagazineSlot(gun));
+            for (var part : ExtendedMagazine.Part.values()) {
+                assertFalse(ExtendedMagazine.acceptsPartFamily(id, part));
+                assertNull(catalog.extendedMagazine(gun, part));
+            }
+            var recipe = catalog.externalRecipes().stream().filter(item -> item.gun() == gun).findFirst().orElseThrow().recipe();
+            assertNull(recipe.defaultStock());
+            assertNull(recipe.defaultScope());
+            assertTrue(recipe.materials().stream().anyMatch(r -> r.material() == WorkbenchCrafting.Material.LOG));
+            var loaded = gun.craftItem().load(2);
+            assertFalse(loaded.chambered());
+            assertThrows(IllegalArgumentException.class, () -> loaded.load(1));
+            assertNotNull(PackGunState.decode(beltPayload(id, 2).encode()));
+            assertNull(PackGunState.decode(beltPayload(id, 3).encode()));
+            var bad = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 1, 0, true, false, false, GlockProtocol.Effect.NONE);
+            assertNull(PackGunState.decode(new PackGunState(id, bad).encode()));
+        }
+    }
+
+    @Test
+    void shortBurstConsumesAvailableRoundsInOneRequestWithoutSchedulingAnExtraShot() throws IOException {
+        doubleBarrels();
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var shortGun = catalog.externalGun(GunType.DB_SHORT_ID);
+        assertEquals(List.of(FireMode.BURST, FireMode.SEMI), shortGun.modes);
+        for (int rounds = 0; rounds <= 2; rounds++) {
+            var state = shortGun.craftItem().load(rounds);
+            var window = new GlockActionWindow(0, shortGun);
+            assertTrue(window.accept(1));
+            assertTrue(window.tryShot(10, state, false));
+            assertFalse(window.accept(1));
+            assertEquals(rounds, state.immediateShots());
+            var next = state;
+            for (int i = 0; i < state.immediateShots(); i++) {
+                next = next.fire();
+            }
+            assertEquals(0, next.magazine());
+            assertFalse(next.chambered());
+            assertFalse(window.takeBurstShot(12, state));
+            assertFalse(window.tryShot(20, state, true));
+            assertEquals(rounds == 0, window.tryShot(19, state, false));
+            assertTrue(window.tryShot(20, state, false));
+        }
+        assertEquals(1, shortGun.craftItem().selectFireMode().load(2).immediateShots());
+        var longGun = catalog.externalGun(GunType.DB_LONG_ID);
+        assertEquals(List.of(FireMode.SEMI), longGun.modes);
+        assertEquals(1, longGun.craftItem().load(2).immediateShots());
+    }
+
+    private void doubleBarrels() throws IOException {
+        put("index/ammo/12g", "{\"stack_size\":36}");
+        for (var id : List.of("db_long", "db_short")) {
+            boolean shortModel = id.equals("db_short");
+            put("index/guns/" + id, "{\"data\":\"tacz:" + id + "\"}");
+            put("data/guns/" + id, """
+                    {"ammo":"tacz:12g","ammo_amount":2,"bolt":"open_bolt","fire_mode":%s,"rpm":%d,
+                     "draw_time":0.27,"allow_attachment_types":["extended_mag"],%s
+                     "reload":{"type":"magazine","feed":{"empty":1.83,"tactical":1.23},
+                               "cooldown":{"empty":2.3,"tactical":1.6}}}
+                    """.formatted(shortModel ? "[\"burst\",\"semi\"]" : "[\"semi\"]", shortModel ? 150 : 200,
+                    shortModel ? """
+                            "script":"tacz:db_short_gun_logic",
+                            "burst_data":{"count":1,"continuous_shoot":false,"bpm":600,"min_interval":0.5},
+                            """ : ""));
+            put("recipes/gun/" + id, """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":8},{"item":{"tag":"minecraft:logs"},"count":6}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(id));
+            put("tacz_tags/attachments/allow_attachments/" + id, "[\"#tacz:shotgun_extended_mag\"]");
+        }
+    }
+
     private static PackGunState beltPayload(String id, int magazine) {
         return new PackGunState(id, new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, magazine, 20,
                 false, false, false, GlockProtocol.Effect.NONE));

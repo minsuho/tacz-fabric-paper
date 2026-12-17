@@ -371,6 +371,10 @@ public final class GlockClient {
             // The server excluded this receiver, but its local model or camera can change in flight.
             vanillaMuzzle(client, player);
         }
+        if (clip == null && GunType.DB_SHORT_ID.equals(state.id()) && snapshot.effect() == Effect.SHOT
+                && own != null && own.equipment() == snapshot.equipment() && fireMode == FireMode.BURST) {
+            clip = "shoot_burst";
+        }
         if (clip == null) {
             GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), motion);
         } else {

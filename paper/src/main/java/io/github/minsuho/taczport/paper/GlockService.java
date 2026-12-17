@@ -219,7 +219,10 @@ final class GlockService implements Listener {
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
                         && window.tryShot(tick, gun, repeat)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
-                    fire(player, state, gun, localMuzzle);
+                    GlockState next = fire(player, state, gun, localMuzzle);
+                    if (gun.immediateShots() > 1) {
+                        fire(player, state, next, localMuzzle);
+                    }
                 }
             }
             case SELECT_MODE -> {
@@ -290,10 +293,10 @@ final class GlockService implements Listener {
         inventory.setItemInMainHand(item);
     }
 
-    private void fire(Player player, PlayerState state, GlockState gun, boolean packMuzzle) {
+    private GlockState fire(Player player, PlayerState state, GlockState gun, boolean packMuzzle) {
         if (gun.total() == 0) {
             publish(player, state, gun, Effect.DRY);
-            return;
+            return gun;
         }
 
         GlockState next = gun.fire();
@@ -323,6 +326,7 @@ final class GlockService implements Listener {
         }
         player.swingMainHand();
         publish(player, state, next, Effect.SHOT, AudioCue.START, packMuzzle);
+        return next;
     }
 
     private void sendBlockImpact(RayTraceResult hit, Location point) {

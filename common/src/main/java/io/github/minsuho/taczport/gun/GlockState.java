@@ -39,6 +39,10 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
         return new GlockState(id, 0, chambered, gunType, fireMode, optic, next);
     }
 
+    public int immediateShots() {
+        return Math.min(total(), fireMode == FireMode.BURST && gunType.burst.simultaneous() ? gunType.burst.count() : 1);
+    }
+
     public GlockState fire() {
         if (gunType.manualAction()) {
             return chambered ? withAmmo(magazine, false) : this;

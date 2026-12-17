@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers AA-12 crafting, reloading, mode switching and dedicated magazine tiers after public main `825ba8b`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and covers DB Long and DB Short crafting, reloading, mode settlement and restoration after public main `c96754f`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 57 guns and 25 ammo types, including AA-12.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 59 guns and 25 ammo types, including DB Long and DB Short.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 52 pack-driven gun IDs. MRAD, UZI, TEC-9, M249, PKM, FN EVOLYS and AA-12 are counted on the strength of server-side checks. The workbench includes those 52 IDs and the five original built-in guns. Twelve definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 54 pack-driven gun IDs. MRAD, UZI, TEC-9, M249, PKM, FN EVOLYS, AA-12, DB Long and DB Short are counted on the strength of server-side checks. The workbench includes those 54 IDs and the five original built-in guns. Ten definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -712,11 +712,21 @@ Non-operator Paper 26.4 survival and Fabric 26.4 singleplayer survival crafted t
 
 Fabric automation checked the four magazine branches, shared reload clips, aiming and the 8/16/24/32-round HUD and local pack fallback. The previous Fabric codec reads AA-12 snapshots through eight rounds and rejects counts of nine or more. The current codec reads 32 and rejects 33. The same Java 21 Paper JAR on 1.21.4 round-tripped base 0/7/8 and 18 extended equipment, mode and metadata combinations. The 26.4 mcuse target was unavailable. Verification used the Paper server console and an integrated-server harness. First-person pixels and input remain unverified.
 
+### DB Long and DB Short crafting and settlement
+
+The DB Long recipe uses 14 iron ingots and ten logs. The DB Short recipe uses eight iron ingots and six logs. Both hold two `tacz:12g` rounds in an open-bolt state with an empty chamber. Loose rounds and the iron box share the existing ammo source code. Empty reload feeds and finishes at 37/46 ticks. Tactical reload feeds and finishes at 25/32 ticks. Long is SEMI and Short cycles BURST→SEMI. DB Short shows its built-in tactical stock from the local model. Neither recipe adds a part item or accepts an AA-12 magazine.
+
+The pinned `LivingEntityShoot` returns before Lua when the gun is empty. The DB Short script calls `shootOnce` twice for one approved burst. `CycleTaskHelper` runs the first cycle immediately, and `ModernKineticGunScriptAPI.reduceAmmoOnce` consumes a round only if it is available. The original Lua with a mock API and both port servers produced 2/1/0 committed shots from 2/1/0 loaded. The upstream pre-fire notification can precede a failed reduction on the second attempt. The port publishes a successful shot only when a round was consumed.
+
+Non-operator Paper 26.4 survival and Fabric 26.4 singleplayer survival crafted both guns and 12g. The scenarios exercised missing materials and output space, stale and duplicate requests, empty and tactical reloads, cancellation before and after feeding, slot changes, and SEMI and BURST. Disconnecting before feed preserved one loaded in Short and 26 rounds in the iron box. Disconnecting just after feed preserved two loaded in Short and 25 in the box. Long retained one loaded. Both item IDs and modes survived reconnect and restoration of the authority and local display packs.
+
+Fabric automation checked both models and icons, empty/tactical/burst clips, the virtual DB Short stock, aim transforms, and the two-round HUD. The previous Fabric client decodes the 0–2 round snapshots. Its selector does not recognize Short's modes. The same Java 21 Paper JAR round-tripped nine DB cases on Paper 1.21.4 and regressed AA-12 at 32. The 26.4 mcuse target was unavailable. First-person pixels, physical input and upstream Forge gameplay remain unverified. The rare DB Short reload clip, other refits and pellet effects are outside this pass.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 13 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 11 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -730,8 +740,8 @@ Fabric automation checked the four magazine branches, shared reload clips, aimin
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
 | `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:cz75` | Craft, equip, reload and restore on both | `tacz:gun/cz75` | Fixed AUTO · 9mm · Base 16 · Extended magazines at levels 1–3 |
-| `tacz:db_long` | Definition read | `tacz:gun/db_long` | Open bolt |
-| `tacz:db_short` | Definition read | `tacz:gun/db_short` | Open bolt · Modes needed for new item: burst / semi · Upstream script `tacz:db_short_gun_logic` |
+| `tacz:db_long` | Craft, equip, reload, fire and restore on both | `tacz:gun/db_long` | Open bolt · Two rounds · Chamber zero · Loose or boxed 12g · SEMI |
+| `tacz:db_short` | Craft, equip, reload, switch modes and restore on both | `tacz:gun/db_short` | Open bolt · Two rounds · Chamber zero · BURST→SEMI · Same-request settlement for 2/1/0 loaded |
 | `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:deagle_golden` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/deagle_golden` | `tacz:357mag` · Base 9 · SEMI · Light magazines 12/15/17 · `xmag_reload_logic` levels 0–3 · First-person magazine and reload rendering verified |
 | `tacz:fn_evolys` | Craft, equip, load, fire and restore on both | `tacz:gun/fn_evolys` | Base 75 / extended 100/125/150 · No chamber count · Fixed AUTO · `tacz:308` · Model, ADS and clip automation |

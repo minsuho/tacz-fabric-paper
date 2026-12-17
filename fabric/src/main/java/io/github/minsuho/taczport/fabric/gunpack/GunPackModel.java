@@ -69,7 +69,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         boolean magazineRig = MagazineRig.supports(packId);
         var geometry = geo.getAsJsonArray("bones");
         Set<String> hiddenParts = gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of();
-        if (GunType.HK_G3_ID.equals(packId) || GunType.URGI_ID.equals(packId) || GunType.MK18_ID.equals(packId)) {
+        if (GunType.HK_G3_ID.equals(packId) || GunType.URGI_ID.equals(packId) || GunType.MK18_ID.equals(packId)
+                || GunType.DB_SHORT_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_tactical");
         } else if (GunType.RPK_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_heavy");
@@ -107,6 +108,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             clips.put(id, external && clip == null
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
+        }
+        if (GunType.DB_SHORT_ID.equals(packId) && animations.get("shoot_burst") instanceof JsonObject burst) {
+            clips.put("shoot_burst", PackAnimation.read(burst, false));
         }
         if (GunType.usesOpenBoltMagazine(packId) && animations.get("static_bolt_caught") instanceof JsonObject empty) {
             clips.put("static_bolt_caught", clips.get("static_idle").withStaticOverlay(PackAnimation.read(empty, true)));

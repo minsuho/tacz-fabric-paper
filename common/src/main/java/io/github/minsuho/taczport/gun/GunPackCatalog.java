@@ -393,6 +393,13 @@ public final class GunPackCatalog {
                         }
                         return;
                     }
+                    if (GunType.isDoubleBarrel(id)) {
+                        var profile = doubleBarrel(id, definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
+                        }
+                        return;
+                    }
                     if (!modes.equals(List.of(FireMode.SEMI))) {
                         var profile = packSelector(id, definition, type);
                         if (profile != null) {
@@ -623,6 +630,33 @@ public final class GunPackCatalog {
             }
         }
 
+        private GunType doubleBarrel(String id, Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(id);
+                boolean shortModel = GunType.DB_SHORT_ID.equals(id);
+                require("tacz:12g".equals(ammo.packId) && ammo.stackSize == 36
+                        && definition.capacity == GunType.DOUBLE_BARREL_CAPACITY && !gun.has("charging"),
+                        "unsupported double-barrel rules");
+                GunType.BurstProfile burst = null;
+                if (shortModel) {
+                    require("tacz:db_short_gun_logic".equals(string(gun, "script")), "unsupported DB Short script");
+                    var data = object(gun, "burst_data");
+                    integer(data, "count", 1, 1);
+                    require(new JsonPrimitive(false).equals(data.get("continuous_shoot")), "unsupported DB Short burst");
+                    // The fixed script makes two immediate calls, each with one configured cycle.
+                    burst = new GunType.BurstProfile(2, integer(data, "bpm", 1, 1200),
+                            toTicks(data, "min_interval"), false, true);
+                } else {
+                    require(!gun.has("script"), "unsupported DB Long script");
+                }
+                return GunType.packSelector(id, ammo, definition.capacity, definition.rpm, 0,
+                        toTicks(gun, "draw_time"), standardMagazineTiming(gun, 10), burst);
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
         private GunType packSelector(String id, Gun definition, AmmoType ammo) {
             try {
                 var gun = gunData(id);
@@ -719,8 +753,13 @@ public final class GunPackCatalog {
         }
 
         private static ExtendedMagazine.Timing selectorReloadTiming(JsonObject gun, double maxEmptyCooldown) {
+            require(!gun.has("script"), "unsupported selector reload script");
+            return standardMagazineTiming(gun, maxEmptyCooldown);
+        }
+
+        private static ExtendedMagazine.Timing standardMagazineTiming(JsonObject gun, double maxEmptyCooldown) {
             var reload = object(gun, "reload");
-            require(!gun.has("script") && "magazine".equals(string(reload, "type")), "unsupported selector reload");
+            require("magazine".equals(string(reload, "type")), "unsupported selector reload");
             var feed = object(reload, "feed");
             var ready = object(reload, "cooldown");
             return new ExtendedMagazine.Timing(toTicks(feed, "tactical"), toTicks(ready, "tactical"),

@@ -35,7 +35,10 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
         if (!GunPackCatalog.validId(id)) {
             return null;
         }
-        var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), ExtendedMagazine.maxCapacity(id));
-        return snapshot != null && snapshot.equipped() ? new PackGunState(id, snapshot) : null;
+        boolean doubleBarrel = GunType.isDoubleBarrel(id);
+        int capacity = doubleBarrel ? GunType.DOUBLE_BARREL_CAPACITY : ExtendedMagazine.maxCapacity(id);
+        var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), capacity);
+        return snapshot != null && snapshot.equipped() && (!doubleBarrel || !snapshot.chambered())
+                ? new PackGunState(id, snapshot) : null;
     }
 }

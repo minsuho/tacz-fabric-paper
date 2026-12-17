@@ -72,6 +72,7 @@ public final class GlockPackRender {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
     private static final String IDLE = "static_idle";
     private static final String SHOOT = "shoot";
+    private static final String SHOOT_BURST = "shoot_burst";
     private static final long MAX_SNAPSHOT_AGE = 1_500_000_000;
     private static final long MUZZLE_FLASH_NANOS = 95_000_000;
     private static final float MODEL_UNIT = 1f / 16f;
@@ -623,15 +624,15 @@ public final class GlockPackRender {
         boolean fed = previous.fed;
         ObserverSmoke smoke = previous.smoke;
         PackFlash packFlash = previous.packFlash;
-        if (eventClip != null) {
+        if (snapshot.effect() == Effect.SHOT) {
+            packFlash = packId != null && showMuzzle ? new PackFlash() : null;
+            clip = eventClip == null ? SHOOT : eventClip;
+            started = now;
+            smoke = gunType == GunType.M4A1 && showMuzzle && !own ? new ObserverSmoke(now) : null;
+        } else if (eventClip != null) {
             clip = eventClip;
             started = now;
             fed = false;
-        } else if (snapshot.effect() == Effect.SHOT) {
-            packFlash = packId != null && showMuzzle ? new PackFlash() : null;
-            clip = SHOOT;
-            started = now;
-            smoke = gunType == GunType.M4A1 && showMuzzle && !own ? new ObserverSmoke(now) : null;
         } else if (snapshot.effect() == Effect.RELOAD) {
             boolean empty = own ? snapshot.magazine() == 0 && !snapshot.chambered() : cue == AudioCue.EMPTY_RELOAD;
             clip = empty ? "reload_empty" : "reload_tactical";
@@ -655,6 +656,9 @@ public final class GlockPackRender {
         PackAnimation idle = firstPerson && view.snapshot.magazine() == 0 && GunType.usesOpenBoltMagazine(view.packId)
                 ? active.clips().getOrDefault("static_bolt_caught", active.clips().get(IDLE)) : active.clips().get(IDLE);
         String name = view.clip;
+        if (SHOOT_BURST.equals(name) && !active.clips().containsKey(name)) {
+            name = SHOOT;
+        }
         if (Kar98Action.GUN_ID.equals(view.packId) && stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
                 .strings().contains(GunPackCatalog.KAR98_SCOPE_ID)) {
             String scoped = switch (name) {
@@ -686,7 +690,7 @@ public final class GlockPackRender {
             clip = idle;
             progress = 0;
         }
-        boolean muzzle = view.muzzle && SHOOT.equals(view.clip) && now - view.started < MUZZLE_FLASH_NANOS;
+        boolean muzzle = view.muzzle && (SHOOT.equals(view.clip) || SHOOT_BURST.equals(view.clip)) && now - view.started < MUZZLE_FLASH_NANOS;
         var state = GunModels.m4a1Stock(stack);
         LoadedAttachment stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
                 : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : mk18StockFor(view.packId, stack, active);
@@ -734,7 +738,7 @@ public final class GlockPackRender {
     }
 
     private static float shotKick(View view, long now) {
-        if (!SHOOT.equals(view.clip)) {
+        if (!(SHOOT.equals(view.clip) || SHOOT_BURST.equals(view.clip))) {
             return 0f;
         }
         // The pack's first kick key is at 17 ms. Give the shared arm and gun pose a readable recovery.

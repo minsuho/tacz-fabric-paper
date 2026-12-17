@@ -65,8 +65,11 @@ public final class GlockActionWindow {
                 || (kar98 != null && !gun.chambered() && gun.magazine() > 0)) {
             return false;
         }
+        if (gun.total() == 0 && GunType.isDoubleBarrel(gunType.packId)) {
+            return true;
+        }
         if (burstMode) {
-            burstRemaining = Math.max(0, Math.min(gun.total(), burst.count()) - 1);
+            burstRemaining = Math.min(gun.total(), burst.count()) - gun.immediateShots();
             burstStarted = tick;
             burstShotIndex = 1;
             nextShot = (tick + burst.cooldownTicks()) * TICK_UNITS;
