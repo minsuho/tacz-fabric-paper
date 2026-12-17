@@ -16,8 +16,7 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
     public static final int MAX_BYTES = GlockProtocol.STATE_BYTES + GunPackCatalog.MAX_ID_LENGTH;
 
     public static boolean supportsReloadCancel(String id) {
-        return ExtendedMagazine.usesCapacityMarker(id) || GunType.QBZ_191_ID.equals(id) || GunType.RPK_ID.equals(id)
-                || GunType.SCAR_H_ID.equals(id) || GunType.SCAR_L_ID.equals(id);
+        return ExtendedMagazine.usesCapacityMarker(id) || GunType.QBZ_191_ID.equals(id) || GunType.RPK_ID.equals(id);
     }
 
     public byte[] encode() {

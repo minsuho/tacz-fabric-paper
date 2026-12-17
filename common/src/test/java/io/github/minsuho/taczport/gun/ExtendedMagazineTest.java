@@ -83,6 +83,22 @@ class ExtendedMagazineTest {
     }
 
     @Test
+    void scarLAccepts70WithChamberOnlyForTheOfficialIdAndReturnsTwoStacks() {
+        var session = UUID.randomUUID();
+        var full = new Snapshot(session, 1, 1, 70, 0, true, false, false, Effect.FED);
+        var packet = new PackGunState(GunType.SCAR_L_ID, full);
+        assertEquals(packet, PackGunState.decode(packet.encode()));
+        assertNull(PackGunState.decode(new PackGunState("other:scar_l", full).encode()));
+        assertNull(PackGunState.decode(new PackGunState(GunType.SCAR_H_ID, full).encode()));
+        var excess = new Snapshot(session, 1, 1, 71, 0, true, false, false, Effect.NONE);
+        assertNull(PackGunState.decode(new PackGunState(GunType.SCAR_L_ID, excess).encode()));
+        var returned = ExtendedMagazine.returnRounds(70, 60, new int[]{-1, 0, 0});
+        assertArrayEquals(new int[]{0, 60, 10}, returned.put());
+        assertEquals(0, returned.overflow());
+        assertEquals(70, ExtendedMagazine.returnRounds(70, 60, new int[]{-1, 60}).overflow());
+    }
+
+    @Test
     void pendingFeedAndRecoveryBothBlockAChange() {
         verifyReloadTiming(extension, 43, 52, 26, 44);
         verifyReloadTiming(new ExtendedMagazine(ExtendedMagazine.GUN_ID, ExtendedMagazine.Part.LEVEL_2, 15,

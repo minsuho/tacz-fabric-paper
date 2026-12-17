@@ -537,14 +537,14 @@ class GunPackCatalogTest {
             put("sample", "data/tacz/data/guns/" + gun + ".json", """
                     {"ammo":"tacz:%s","ammo_amount":%d,"bolt":"closed_bolt","rpm":%d,"fire_mode":%s,
                      "draw_time":0.43,"reload":{"type":"magazine","feed":{"tactical":1,"empty":1}},
-                     "allow_attachment_types":["extended_mag"],"script":"tacz:xmag_reload_logic",
+                     "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":%s,"script":"tacz:xmag_reload_logic",
                      "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
                      "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":2,"empty_xmag_1_cooldown":3,
                      "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":2,"empty_xmag_2_cooldown":3,
                      "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":2,"empty_xmag_3_cooldown":3}%s}
                     """.formatted(light ? "556x45" : "308", light ? 30 : 20, light ? 625 : 570,
                     light ? "[\"auto\",\"burst\",\"semi\"]" : "[\"semi\",\"auto\"]",
-                    light ? "1.13" : "1.2", light ? "1.9" : "2.03", light ? "1.83" : "2.05", light ? "2.3" : "2.53",
+                    light ? "[40,55,70]" : "[25,30,40]", light ? "1.13" : "1.2", light ? "1.9" : "2.03", light ? "1.83" : "2.05", light ? "2.3" : "2.53",
                     light ? ",\"burst_data\":{\"continuous_shoot\":true,\"count\":3,\"bpm\":800,\"min_interval\":0.45}" : ""));
             put("sample", "data/tacz/recipes/gun/" + gun + ".json", """
                     {"type":"tacz:gun_smith_table_crafting","materials":[
@@ -590,6 +590,23 @@ class GunPackCatalogTest {
         assertTrue(window.tryShot(18, burst, true));
         window.cancelBurst();
         assertFalse(window.takeBurstShot(20, burst));
+
+        var part = ExtendedMagazine.Part.LEVEL_3;
+        put("sample", "data/tacz/index/attachments/extended_mag_3.json",
+                "{\"data\":\"tacz:extended_mag_3\",\"type\":\"extended_mag\"}");
+        put("sample", "data/tacz/data/attachments/extended_mag_3.json", "{\"extended_mag_level\":3}");
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json", "[\"tacz:extended_mag_3\"]");
+        for (String name : List.of("scar_h", "scar_l")) {
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + name + ".json", "[\"#tacz:extended_mag\"]");
+        }
+        var expanded = GunPackCatalog.load(packs, message -> fail(message));
+        var resolvedHeavy = expanded.resolveGun(heavy.packId, heavy.packRules);
+        var resolvedLight = expanded.resolveGun(light.packId, light.packRules);
+        assertEquals(40, expanded.extendedMagazine(resolvedHeavy, part).capacity());
+        var profile = expanded.extendedMagazine(resolvedLight, part);
+        assertEquals(70, profile.capacity());
+        assertFalse(profile.supports(resolvedHeavy));
+        assertEquals(new ExtendedMagazine.Timing(40, 60, 40, 60), profile.timing());
     }
 
     @Test

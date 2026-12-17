@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the SCAR-H and SCAR-L base-equipment pass following public main `d39e34b` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the SCAR-H and SCAR-L extended-magazine pass following public main `0851d69` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 35 guns and 25 ammo types, including `tacz:scar_h` and `tacz:scar_l`.
 
@@ -262,6 +262,27 @@ The port was driven through isolated Minecraft input callbacks. The reference wa
 
 The baseline Fabric client could display the new item and send its first attack request. It lacked owner mode display and held repeats for the new IDs, while the server could still finish the stored SCAR-L burst. Removing a local display pack left the existing fallback and approvals available. Removing the authoritative pack blocked use without changing the stored items. After restoring the pack, both environments recovered the same inventories before approving new actions. Stale workbench tokens and duplicate requests left the inventory intact.
 
+### SCAR-H and SCAR-L extended magazines
+
+The fixed pack allows `#tacz:extended_mag` for both guns. Each crafting recipe produces one part. Level 1 uses 16 iron and four gold, level 2 uses 20 iron, eight gold and eight lapis, and level 3 uses 32 iron, 12 gold and three diamonds. The same full part IDs select separate profiles for the two guns.
+
+| Gun | Level | Capacity | Empty feed / ready | Tactical feed / ready |
+|---|---|---|---|---|
+| SCAR-H | 1 | 25 | 43 / 52 ticks | 26 / 44 ticks |
+| SCAR-H | 2 | 30 | 45 / 57 ticks | 28 / 46 ticks |
+| SCAR-H | 3 | 40 | 49 / 59 ticks | 34 / 50 ticks |
+| SCAR-L | 1 | 40 | 42 / 53 ticks | 27 / 44 ticks |
+| SCAR-L | 2 | 55 | 49 / 60 ticks | 33 / 50 ticks |
+| SCAR-L | 3 | 70 | 58 / 70 ticks | 44 / 57 ticks |
+
+The `tacz:scar_l` owner packet accepts up to 70 magazine rounds with its existing byte field. The chamber is separate. The .308 stack limit is 48, and 5.56 uses 60 per stack. Exchange returns the magazine contents through the existing inventory and split world-drop path while preserving the chamber and the part. Dedicated first-person extended meshes and reload clips remain open for SCAR-H and SCAR-L.
+
+A non-operator on Paper 26.4 and a survival player in Fabric 26.4 singleplayer each crafted two parts per tier. Across the two environments, all 24 empty and tactical cases reached the approved feed, including the level 2 tactical cases canceled after feed. Both guns went through a 1→2→3→1 exchange. The game checks covered cancellation before and after feed, a slot change, reconnect and world re-entry, part metadata, the other caliber, and blocked material, space, duplicate and incompatible requests. SCAR-H returned 40 rounds using the .308 stack limit of 48. In both environments SCAR-L returned 60+10 to inventory, used those two stacks to feed 70, and dropped two matching stacks when inventory was full. The player recovered all 70. The installed part and 70+1 returned after reconnect.
+
+SCAR-L kept its held-burst behavior and local side cover. SCAR Mk20, QBZ-191, RPK and G36K passed representative saved-state and capacity checks. The same Java 21 Paper plugin JAR passed 15 equipped gun, part and mode combinations and four ammo item round trips on Paper 1.21.4. Runtime input came from the isolated game hook. The reference for the upstream rules is the fixed local Forge pack and source.
+
+The baseline Fabric build showed the held model at 70+1 on a fresh Paper connection, while its owner HUD and attack approval were unavailable. At 64+1, the same client showed the count and received one approved shot. Server storage retained the full magazine state. Removing the local display pack used the existing basic visuals. Removing the authoritative pack blocked use while preserving the stored item and ammunition. Restoring it recovered the same inventory before approving new inputs.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
@@ -325,8 +346,8 @@ The baseline Fabric client could display the new item and send its first attack 
 | `tacz:rhino357` | Crafted, equipped, fired, loaded and restored on both | `tacz:gun/rhino357` | Open-bolt game state · Six loaded rounds · No separate chamber count · Charge animations and physical input unverified |
 | `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
 | `tacz:rpk` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75 · Virtual heavy OEM stock · Dedicated extended-magazine visuals and ammo removal remain open |
-| `tacz:scar_h` | Base recipe and selector | `tacz:gun/scar_h` | `tacz:308` · base 20 · SEMI/AUTO · level 0 reload |
-| `tacz:scar_l` | Base recipe and selector | `tacz:gun/scar_l` | `tacz:556x45` · base 30 · AUTO/BURST/SEMI · held burst repeat and level 0 reload |
+| `tacz:scar_h` | Base equipment and extended magazines | `tacz:gun/scar_h` | `tacz:308` · base 20 · SEMI/AUTO · extended 25/30/40 |
+| `tacz:scar_l` | Base equipment and extended magazines | `tacz:gun/scar_l` | `tacz:556x45` · base 30 · AUTO/BURST/SEMI · held burst repeat · extended 40/55/70 |
 | `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · First-person tier-specific models and eight reload clips verified · Tier-specific observer reload remains open |
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |
