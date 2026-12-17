@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the MP5A5 and MP7A1 light-magazine pass following public main `ca07536` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the MP5A5 and MP7A1 first-person light-magazine pass following public main `3a80075` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 37 guns and 25 ammo types, including `tacz:hk_mp5a5` and `tacz:hk_mp7a1`.
 
@@ -323,13 +323,26 @@ The pack allows `#tacz:light_extended_mag` for these two guns. Each light part h
 | 2 | 12 iron, eight lapis | 50 | 61–68 / 34–43 ticks | 40 | 42–52 / 26–40 ticks |
 | 3 | 16 iron, eight lapis, four quartz | 60 | 61–68 / 34–43 ticks | 60 | 56–72 / 33–50 ticks |
 
-The refit menu and stored item use the full part ID. Each gun's own profile supplies the capacity and reload times. The existing exchange preserves the chamber and returns the contents and the actual removed part. The 60-round stack limit applies to both ammo types. The unfolded stock uses the existing local model. Dedicated first-person extended-magazine models and clips, and other refits, remain open.
+The refit menu and stored item use the full part ID. Each gun's own profile supplies the capacity and reload times. The existing exchange preserves the chamber and returns the contents and the actual removed part. The 60-round stack limit applies to both ammo types. The unfolded stock uses the existing local model. Other refit types remain open.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted two of every tier and completed 24 combined empty and tactical reload cases. A 1→2→3→1 exchange on both guns returned all 60 magazine rounds at level 3 and preserved the chamber, equipped mode, tagged part and other ammo type. Reload cancellation before and after feed, slot switches, a full inventory, material shortage and stale or duplicate actions passed. Both refit directions rejected incompatible magazine IDs. Reconnect and world re-entry restored the same equipment and parts, including 60+1 at level 3. The same Java 21 Paper JAR passed 15 gun, mode and attached-part round trips and four ammo round trips on Paper 1.21.4.
 
 Glock used the shared 9mm reserve, MP5A5 kept one burst group per press, and SCAR-L and SCAR Mk20 still used the standard family. The previous Fabric build on the updated Paper server showed 60+1 and the selected mode and could operate both guns. The capacity suffix is visible on the current Fabric build. Those checks used isolated game input and the reference used fixed Forge data and source.
 
 Both environments used the default hand visual and accepted actions with the local display pack removed. Removing the authoritative pack blocked use while preserving the inventory. Restoring it brought back the original installed parts, models and approvals.
+
+#### First-person magazine models and reload clips
+
+| Gun | Local model | Local reload clips |
+| --- | --- | --- |
+| MP5A5 | The base magazine has its own branch. Levels 1–3 select their respective branches, which have the same drum geometry and transforms in the fixed pack. | Level 0 uses the base empty and tactical clips. All three extended levels share the corresponding `_xmag` clips. |
+| MP7A1 | The base magazine and each extended level select distinct branches. | Levels 0–2 share the base, `_2` and `_3` variants, including the 1% empty Easter egg. Level 3 uses the corresponding `_xmag_3` clips. The choice stays fixed throughout each reload. |
+
+The local clips control spare magazine visibility. MP5A5 extended clips hide it with scale keys. MP7A1 empty clips have no spare track. MP7A1's base and second tactical variants can show the spare, while the third tactical variant and level 3 keep it hidden. A missing extended clip falls back to the base clip while retaining the loaded magazine branch. A missing magazine branch falls back to the base branch. A missing model or pack uses the default hand visual. The server's ammo settlement, item storage and protocol are unchanged.
+
+Paper 26.4 survival and Fabric 26.4 singleplayer survival completed 32 first-person reload cases across both guns, all four stages and empty and tactical reloads. Cancellation before and after feed and slot changes recovered the idle pose. Re-entry after both a normal exit and an exit immediately after feed restored 60+1, the same gun ID, mode and part without resuming the old motion. The unfolded stocks and the standard SCAR-L and SCAR Mk20 magazine paths remained visible, and a held MP5A5 burst still approved one group of three. The Paper plugin SHA-256 matches the existing Java 21 Paper 1.21.4 PDC-tested artifact. Runtime tests used isolated game input. The Forge reference was checked through local data and source, and the rare MP7A1 empty variant remains without a separately isolated runtime sample.
+
+Both environments also tested each gun with the model missing, the extended tactical clip missing, and the local display pack absent. The clip-only test kept the level-three branch and played the base tactical clip. Each fallback completed feed to 60+1 on the same gun.
 
 ## Remaining blockers
 

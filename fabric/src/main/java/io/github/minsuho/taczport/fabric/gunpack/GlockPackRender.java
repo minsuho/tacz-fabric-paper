@@ -669,9 +669,10 @@ public final class GlockPackRender {
         }
         var magazine = active.magazineRig();
         int tier = magazine != null && (firstPerson || ExtendedMagazine.GUN_ID.equals(view.packId))
-                ? magazine.displayedTier(MagazineRig.equippedTier(stack)) : 0;
+                ? magazine.displayedTier(MagazineRig.equippedTier(view.packId, stack)) : 0;
         if (magazine != null && (name.equals("reload_empty") || name.equals("reload_tactical"))) {
-            String extendedClip = MagazineRig.reloadClip(view.packId, name, tier);
+            String extendedClip = firstPerson ? MagazineRig.localReloadClip(view.packId, name, tier, view.started)
+                    : MagazineRig.reloadClip(view.packId, name, tier);
             if (active.clips().containsKey(extendedClip)) {
                 name = extendedClip;
             }
@@ -698,9 +699,10 @@ public final class GlockPackRender {
             return null;
         }
         var idle = loaded.model().clips().get(IDLE);
+        var magazine = loaded.model().magazineRig();
+        int tier = magazine == null ? 0 : magazine.displayedTier(MagazineRig.equippedTier(GunPackIcons.ownedPackGun(stack), stack));
         return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
-                opticFor(stack, loaded), null, false,
-                loaded.model().magazineRig() == null ? 0 : loaded.model().magazineRig().displayedTier(MagazineRig.equippedTier(stack)),
+                opticFor(stack, loaded), null, false, tier,
                 false, null, PackDisplayAssets.muzzle(loaded.model()));
     }
 

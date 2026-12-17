@@ -129,10 +129,15 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             for (int tier = 1; tier <= clipTiers; tier++) {
                 for (String base : List.of("reload_empty", "reload_tactical")) {
                     String name = MagazineRig.reloadClip(packId, base, tier);
-                    var animation = animations.getAsJsonObject(name);
-                    if (animation != null) {
-                        clips.put(name, PackAnimation.read(animation, false));
+                    if (!name.equals(base)) {
+                        addOptionalClip(animations, clips, name);
                     }
+                }
+            }
+            if (GunType.MP7A1_ID.equals(packId)) {
+                for (String name : List.of("reload_empty_2", "reload_empty_3", "reload_empty_easter",
+                        "reload_tactical_2", "reload_tactical_3")) {
+                    addOptionalClip(animations, clips, name);
                 }
             }
         }
@@ -171,6 +176,13 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of(),
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
                         ? MCX_DEFAULT_MUZZLE : null);
+    }
+
+    private static void addOptionalClip(JsonObject animations, Map<String, PackAnimation> clips, String name) {
+        var animation = animations.getAsJsonObject(name);
+        if (animation != null) {
+            clips.put(name, PackAnimation.read(animation, false));
+        }
     }
 
     private static boolean hasOemDefault(JsonObject definition, String type, String id) {

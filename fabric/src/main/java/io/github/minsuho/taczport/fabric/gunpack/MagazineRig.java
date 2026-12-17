@@ -38,7 +38,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
         return (available & (1 << requested)) != 0 ? requested : 0;
     }
 
-    static int equippedTier(ItemStack stack) {
+    static int equippedTier(String gunId, ItemStack stack) {
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom == null) {
             return 0;
@@ -46,14 +46,23 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
         var data = custom.copyTag();
         var part = ExtendedMagazine.Part.fromId(data.getStringOr("taczport_extended_magazine_id",
                 data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:extended_magazine_id", "")));
-        return part == null ? 0 : part.level;
+        if (part == null) {
+            return 0;
+        }
+        boolean lightPart = switch (part) {
+            case LIGHT_LEVEL_1, LIGHT_LEVEL_2, LIGHT_LEVEL_3 -> true;
+            default -> false;
+        };
+        boolean lightGun = GunType.MP5A5_ID.equals(gunId) || GunType.MP7A1_ID.equals(gunId);
+        return lightPart == lightGun ? part.level : 0;
     }
 
     static boolean supports(String gunId) {
         return switch (gunId) {
             case ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                     GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
-                    GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID -> true;
+                    GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
+                    GunType.MP5A5_ID, GunType.MP7A1_ID -> true;
             default -> false;
         };
     }
@@ -61,15 +70,30 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     static boolean sharedExtendedReload(String gunId) {
         return switch (gunId) {
             case GunType.AK47_ID, GunType.AK74M_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.URGI_ID,
-                    GunType.RPK_ID -> true;
+                    GunType.RPK_ID, GunType.MP5A5_ID -> true;
             default -> false;
         };
     }
 
     static String reloadClip(String gunId, String baseClip, int tier) {
-        if (tier == 0) {
+        if (tier == 0 || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
             return baseClip;
         }
         return baseClip + (sharedExtendedReload(gunId) ? "_xmag" : "_xmag_" + tier);
+    }
+
+    static String localReloadClip(String gunId, String baseClip, int tier, long started) {
+        if (!GunType.MP7A1_ID.equals(gunId) || tier == 3) {
+            return reloadClip(gunId, baseClip, tier);
+        }
+        // Use the reload's start time to keep the pack's random choice stable across frames.
+        int roll = Math.floorMod(Long.hashCode(started), 100);
+        if (roll < 33) {
+            return baseClip;
+        }
+        if (roll < 66) {
+            return baseClip + "_2";
+        }
+        return roll == 99 && baseClip.equals("reload_empty") ? "reload_empty_easter" : baseClip + "_3";
     }
 }
