@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the UMP45 and Vector light extended-magazine pass following public main `097a7df` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the UMP45 and Vector first-person magazine pass following public main `57610fe` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 41 guns and 25 ammo types, including `tacz:ump45` and `tacz:vector45`.
 
@@ -404,11 +404,19 @@ Both guns allow the existing `#tacz:light_extended_mag` family. The three full p
 | 2 | 40 | 48/58 · 32/44 ticks | 40 | 53/72 · 42/60 ticks |
 | 3 | 48 | 48/58 · 32/44 ticks | 50 | 53/72 · 42/60 ticks |
 
-UMP45 uses the ordinary pack reload timing at each level. Vector reads the level-specific values in `tacz:xmag_reload_logic`. The same .45 ACP and base profiles remain available. The first-person model and clip changes for extended magazines, ammunition unloading and further refit options remain open.
+UMP45 uses the ordinary pack reload timing at each level. Vector reads the level-specific values in `tacz:xmag_reload_logic`. The same .45 ACP and base profiles remain available. Ammunition unloading and further refit options remain open.
 
 Paper 26.4 non-operator survival and integrated Fabric 26.4 survival each crafted all three official light parts and completed 12 empty and tactical reload combinations. Switching level 3 back to 1 returned all 48 UMP45 rounds or 50 Vector rounds and kept the chambered round, mode and weapon ID. The returned part kept its custom name, lore and tag. Level 3 restored at 48+1 and 50+1, and level 1 restored at 32+1 and 30+1. Cancellation, slot changes, insufficient materials or inventory space, replayed and stale requests, and incompatible magazine families were exercised in both environments. M1911 shared the crafted .45 ACP. MP5A5 and MP7A1 accepted and returned the existing light parts, and SCAR Mk20 used an ordinary extended magazine.
 
 The previous Fabric build with updated Paper retained both level-three states and approved two shots per burst. The previous HUD code does not show the extended capacity denominator for these IDs. Both environments kept using the items with fallback visuals when the client display pack was absent. With the authoritative pack missing, zero shots were approved and the stored inventory was unchanged. Restoring the pack restored the original parts, visuals and controls. The tests used the isolated in-game input hooks and server console. The official Forge runtime and physical inputs were outside this verification.
+
+#### UMP45 and Vector first-person magazines
+
+The fixed UMP45 display uses `default_state_machine_v2`. It selects the base empty or tactical clip at every level and uses the same extended mesh at levels 1–3. Vector uses `vector45_state_machine` and selects the base clip at level 0, the `_xmag_1` clip at level 1, and the shared `_xmag_23` clip at levels 2 and 3. Vector has three shapes across the four levels, since levels 2 and 3 share their mesh. Neither model or clip set includes an additional-magazine anchor. The original round visibility keys and Vector light stock are retained.
+
+Paper 26.4 non-operator survival and Fabric 26.4 single-player survival completed all 32 first-person cases using isolated game input. Footage consists of in-game frame captures from hidden, focus-blocked clients. Both sights and the Vector light stock remained visible. Each gun approved two shots per held burst. Cancellation and slot changes before and after feed cleared the reload pose and preserved the approved rounds. Re-entry after a normal exit or an exit at feed restored 48+1 and 50+1 with the same parts and modes. The Paper JAR matched the existing Java 21 and 1.21.4 PDC verification hash.
+
+If Vector’s extended clip is missing, the base clip plays. Missing models or local packs use the existing fallback display. Both environments also exercised representative MP5A5, MP7A1, Type 81 and M16A4 reloads. Upstream Forge gameplay and physical input were outside this verification.
 
 ## Remaining blockers
 
@@ -486,10 +494,10 @@ The previous Fabric build with updated Paper retained both level-three states an
 | `tacz:tec_9` | Definition read | `tacz:gun/tec_9` | Open bolt · Modes needed for new item: auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:type_81` | Base equipment and extended magazines | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · Extended 33/36/40 · AUTO → SEMI · Four first-person model branches; shared reload clips |
-| `tacz:ump45` | Base equipment and light extended magazines | `tacz:gun/ump45` | .45 ACP · Base 25 · Extended 32/40/48 · AUTO → BURST · Extended models and clips remain open |
+| `tacz:ump45` | Base equipment and light extended magazines | `tacz:gun/ump45` | .45 ACP · Base 25 · Extended 32/40/48 · AUTO → BURST · First-person magazines and reloads checked |
 | `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Four first-person magazine branches and shared extended reload clips checked |
 | `tacz:uzi` | Definition read | `tacz:gun/uzi` | Open bolt · Modes needed for new item: auto |
-| `tacz:vector45` | Base equipment and light extended magazines | `tacz:gun/vector45` | .45 ACP · Base 20 · Extended 30/40/50 · AUTO → BURST → SEMI · Extended models and clips remain open |
+| `tacz:vector45` | Base equipment and light extended magazines | `tacz:gun/vector45` | .45 ACP · Base 20 · Extended 30/40/50 · AUTO → BURST → SEMI · First-person magazines and reloads checked |
 
 ## Ammunition
 

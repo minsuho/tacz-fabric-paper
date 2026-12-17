@@ -30,8 +30,11 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                 default -> bone.parent() < 0 ? 0 : rounds[bone.parent()];
             };
         }
-        return new MagazineRig(tiers, available, GunPackModel.findBone(bones, "magazine"),
-                GunPackModel.findBone(bones, "additional_magazine"), rounds);
+        int magazine = GunPackModel.findBone(bones, "magazine");
+        if (magazine < 0) {
+            magazine = GunPackModel.findBone(bones, "magzine");
+        }
+        return new MagazineRig(tiers, available, magazine, GunPackModel.findBone(bones, "additional_magazine"), rounds);
     }
 
     int displayedTier(int requested) {
@@ -53,7 +56,10 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
             case LIGHT_LEVEL_1, LIGHT_LEVEL_2, LIGHT_LEVEL_3 -> true;
             default -> false;
         };
-        boolean lightGun = GunType.MP5A5_ID.equals(gunId) || GunType.MP7A1_ID.equals(gunId);
+        boolean lightGun = switch (gunId) {
+            case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID -> true;
+            default -> false;
+        };
         return lightPart == lightGun ? part.level : 0;
     }
 
@@ -62,7 +68,8 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
             case ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                     GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
                     GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
-                    GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.TYPE_81_ID, GunType.M16A4_ID -> true;
+                    GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.TYPE_81_ID, GunType.M16A4_ID,
+                    GunType.UMP45_ID, GunType.VECTOR45_ID -> true;
             default -> false;
         };
     }
@@ -76,10 +83,12 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     }
 
     static String reloadClip(String gunId, String baseClip, int tier) {
-        // Both guns use the default state machine's reload clips at every magazine level.
         if (tier == 0 || GunType.TYPE_81_ID.equals(gunId) || GunType.M16A4_ID.equals(gunId)
-                || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
+                || GunType.UMP45_ID.equals(gunId) || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
             return baseClip;
+        }
+        if (GunType.VECTOR45_ID.equals(gunId) && tier >= 2) {
+            return baseClip + "_xmag_23";
         }
         return baseClip + (sharedExtendedReload(gunId) ? "_xmag" : "_xmag_" + tier);
     }
