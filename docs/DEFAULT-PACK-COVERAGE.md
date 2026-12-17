@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the QBZ-191 and RPK extended-magazine pass following public main `b3ce26a` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the QBZ-191 and RPK first-person magazine and reload pass following public main `7de2964` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 33 guns and 25 ammo types, including `tacz:qbz_191` and `tacz:rpk`.
 
@@ -232,11 +232,20 @@ Both fixed definitions allow `#tacz:extended_mag`. The existing recipes produce 
 | QBZ-191 | 3 | 75 | 51 / 66 ticks | 44 / 64 ticks |
 | RPK | 1–3 | 50 / 60 / 75 | 69 / 84 ticks | 41 / 63 ticks |
 
-The owner-state decoder accepts up to 75 magazine rounds for these two full IDs. G36K retains its separate 100-round limit. Other IDs keep the default limit of 64. Both ammo types retain the stack limit of 60 and use the existing split return path. This pass covers the workbench, refit, HUD, inventory settlement and saved state. Dedicated first-person magazine meshes and reload clips remain open.
+The owner-state decoder accepts up to 75 magazine rounds for these two full IDs. G36K retains its separate 100-round limit. Other IDs keep the default limit of 64. Both ammo types retain the stack limit of 60 and use the existing split return path. The preceding pass covered the workbench, refit, HUD, inventory settlement and saved state. The first-person renderer now selects the installed magazine branch and the matching local clip. This change leaves server settlement, storage and the wire format intact.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted two of each tier and both calibers. The 1→2→3→1 exchanges preserved the equipment ID, selected mode, chamber, tagged part metadata and the other caliber. Both environments verified 24 empty and tactical cases in total, cancellation before and after feed, a slot change and restoration of 75+1 and the level 1 states. For each caliber, an exact 60+15 fed the 75-round magazine. The same split returned to inventory when there was room. A full inventory caused a split world return, and both stacks could be recovered in full. Resource shortages, duplicate requests and the incompatible QBZ-95 left the inventory intact. Regression checks covered G36K at 100+1, the stored MCX and URGI extended magazines, RPK heavy OEM and base reload cancellation. The port was checked with isolated game input. The fixed Forge build was compared through its local pack and source.
 
 The previous Fabric build from `b3ce26a` showed the held RPK model at 75+1, but on a fresh Paper connection it lacked an owner HUD and neither trigger request was approved. At exactly 64+1, its HUD showed the round count and each gun received one approved shot. It did not show the new /75 capacity. The current build showed 75+1 and accepted actions at that count with the local display pack removed in singleplayer. With the Paper server pack missing, both 75+1 items retained raw inventory data while use was blocked. Pack restoration recovered the expected behavior. The same Java 21 plugin JAR passed 12 gun and four ammo PDC round trips on Paper 1.21.4.
+
+### QBZ-191 and RPK first-person display
+
+- QBZ-191 uses a separate empty and tactical clip pair at each stage. Levels 1 and 2 share the same visible mesh geometry and pivots. Level 3 uses a drum. The clips control the spare magazine's visibility, and the level 3 tactical clip keeps it hidden.
+- RPK uses one empty and one tactical clip for the base magazine, and one shared extended pair for all three levels. Each extended level selects its own branch, with identical visible extended geometry. The official model has no separate spare-magazine branch. The heavy OEM stock stays visible.
+- The local model and clip are independent. A missing model or pack uses the basic display. A missing expanded clip can fall back to the base reload while retaining the expanded model. The older 64-round client boundary described above concerns owner state and supported actions. The server still stores and settles up to 75 magazine rounds for these two guns.
+
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each completed all 16 first-person combinations. The tests matched the selected magazine branch, reload clip and spare visibility with the approved feed and a return to idle. At level 3, canceling before feed kept the reserve, canceling after feed kept the transferred round, and slot changes stopped the animation. Both environments restored the two tagged magazines and 75+1 after a normal exit and after an exit while the server still reported `FED`. G36K at 100+1, MCX Phantom S1 and the URGI tactical stock passed representative reload checks. The product input callback was driven by an isolated game hook. The exact feed-frame exit used the isolated session hook. The Forge evidence for these clips is the fixed pack and its source.
 
 ## Remaining blockers
 

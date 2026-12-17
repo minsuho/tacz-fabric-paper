@@ -52,14 +52,16 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     static boolean supports(String gunId) {
         return switch (gunId) {
             case ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
-                    GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID -> true;
+                    GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
+                    GunType.QBZ_191_ID, GunType.RPK_ID -> true;
             default -> false;
         };
     }
 
     static boolean sharedExtendedReload(String gunId) {
         return switch (gunId) {
-            case GunType.AK47_ID, GunType.AK74M_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.URGI_ID -> true;
+            case GunType.AK47_ID, GunType.AK74M_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.URGI_ID,
+                    GunType.RPK_ID -> true;
             default -> false;
         };
     }
