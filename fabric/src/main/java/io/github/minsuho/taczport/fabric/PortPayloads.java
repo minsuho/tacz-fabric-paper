@@ -79,7 +79,7 @@ final class PortPayloads {
         static final Type<Spas12MotionPayload> TYPE = new Type<>(Identifier.parse(Kar98Motion.SPAS_12_CHANNEL));
         static final StreamCodec<RegistryFriendlyByteBuf, Spas12MotionPayload> CODEC = StreamCodec.of(
                 (buffer, payload) -> buffer.writeBytes(payload.state().encode()),
-                buffer -> new Spas12MotionPayload(Kar98Motion.decodeM870(readBytes(buffer, Kar98Motion.BYTES))));
+                buffer -> new Spas12MotionPayload(Kar98Motion.decodeSpas12(readBytes(buffer, Kar98Motion.BYTES))));
 
         @Override
         public Type<Spas12MotionPayload> type() {

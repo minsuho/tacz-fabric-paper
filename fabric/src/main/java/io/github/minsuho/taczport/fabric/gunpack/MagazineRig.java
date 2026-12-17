@@ -61,7 +61,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                     GunType.UMP45_ID, GunType.VECTOR45_ID, GunType.CZ75_ID, GunType.QR_24_ID,
                     GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID, GunType.AI_AWP_ID, GunType.M700_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.HM50B_ID, GunType.M95_ID, GunType.MRAD_ID,
-                    GunType.UZI_ID, GunType.TEC_9_ID, GunType.PKM_ID, GunType.AA12_ID -> true;
+                    GunType.UZI_ID, GunType.TEC_9_ID, GunType.PKM_ID, GunType.AA12_ID, GunType.SPAS_12_ID -> true;
             default -> false;
         };
     }
@@ -79,7 +79,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                 || GunType.TYPE_81_ID.equals(gunId) || GunType.M16A4_ID.equals(gunId)
                 || GunType.UMP45_ID.equals(gunId) || GunType.CZ75_ID.equals(gunId) || GunType.QR_24_ID.equals(gunId)
                 || GunType.P320_ID.equals(gunId) || GunType.UZI_ID.equals(gunId) || GunType.PKM_ID.equals(gunId)
-                || GunType.AA12_ID.equals(gunId) || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
+                || GunType.AA12_ID.equals(gunId) || GunType.SPAS_12_ID.equals(gunId) || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
             return baseClip;
         }
         if (GunType.VECTOR45_ID.equals(gunId) && tier >= 2) {

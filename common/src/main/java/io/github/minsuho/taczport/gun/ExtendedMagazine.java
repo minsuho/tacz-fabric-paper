@@ -69,6 +69,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (id) {
             case GUN_ID -> BASE_CAPACITY;
             case GunType.AA12_ID -> GunType.AA12_CAPACITY;
+            case GunType.SPAS_12_ID -> GunType.M870_CAPACITY;
             case GunType.AI_AWP_ID, GunType.M700_ID, GunType.M95_ID -> 5;
             case GunType.HM50B_ID -> 10;
             case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
@@ -100,7 +101,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     static List<Part> partsFor(String gunId) {
         return switch (gunId) {
             case GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID -> SNIPER_PARTS;
-            case GunType.AA12_ID -> SHOTGUN_PARTS;
+            case GunType.AA12_ID, GunType.SPAS_12_ID -> SHOTGUN_PARTS;
             case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID -> LIGHT_PARTS;
             case null, default -> STANDARD_PARTS;
@@ -110,6 +111,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     public static int maxCapacity(String gunId) {
         return switch (gunId) {
             case GunType.AA12_ID -> GunType.AA12_CAPACITY * (LEVEL_COUNT + 1);
+            case GunType.SPAS_12_ID -> GunType.M870_CAPACITY + LEVEL_COUNT;
             case GunType.G36K_ID -> 100;
             case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
             case GunType.M249_ID, GunType.PKM_ID -> 200;
@@ -129,6 +131,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.M249_ID, GunType.PKM_ID -> capacity == 50 + 50 * part.level;
             case GunType.FN_EVOLYS_ID -> capacity == GunType.BELT_CAPACITY + 25 * part.level;
             case GunType.AA12_ID -> capacity == GunType.AA12_CAPACITY * (part.level + 1);
+            case GunType.SPAS_12_ID -> timing == null && gun.m1014Reload != null && capacity == gun.capacity + part.level;
             default -> true;
         };
     }

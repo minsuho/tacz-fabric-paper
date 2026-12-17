@@ -423,7 +423,7 @@ public final class GunPackCatalog {
                     GunType.CZ75_ID, GunType.QR_24_ID, GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID,
                     GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
-                    GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID)) {
+                    GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID, GunType.SPAS_12_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -833,6 +833,8 @@ public final class GunPackCatalog {
                     int capacity = exactInteger(levels.getAsJsonArray().get(part.level - 1),
                             gun.capacity + 1, ExtendedMagazine.maxCapacity(gun.packId));
                     var timing = switch (gun.packId) {
+                        // All SPAS-12 stages use the mode-specific single-shell schedule on the gun.
+                        case GunType.SPAS_12_ID -> null;
                         case GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
                                 GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID ->
                                 new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady);

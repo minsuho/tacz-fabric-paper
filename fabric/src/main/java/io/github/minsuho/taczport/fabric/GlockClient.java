@@ -464,7 +464,7 @@ public final class GlockClient {
         if (GunType.RHINO_357_ID.equals(id)) {
             return snapshot.magazine() + "/" + GunType.RHINO_357_CAPACITY;
         }
-        if (GunType.usesPreciseTubeReload(id)) {
+        if (GunType.usesPreciseTubeReload(id) && limit.isEmpty()) {
             limit = "/" + GunType.M870_CAPACITY;
         }
         int openBoltCapacity = GunType.openBoltMagazineCapacity(id);

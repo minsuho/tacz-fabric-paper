@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.gun;
 
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.Kar98Motion;
+import io.github.minsuho.taczport.protocol.PackGunState;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -232,6 +233,51 @@ class M870ActionTest {
         assertEquals(0, fired.fire().total());
     }
 
+
+    @Test
+    void spas12PartsUseTheInstalledCapacityAndKeepTheSingleShellSchedule() {
+        var gun = spas12();
+        int level = 0;
+        for (var part : java.util.List.of(ExtendedMagazine.Part.SHOTGUN_LEVEL_1,
+                ExtendedMagazine.Part.SHOTGUN_LEVEL_2, ExtendedMagazine.Part.SHOTGUN_LEVEL_3)) {
+            int capacity = 5 + ++level;
+            var extension = new ExtendedMagazine(gun.packId, part, capacity, null);
+            var base = gun.craftItem().feed(1, M1014Reload.Step.CHAMBER).feed(1, M1014Reload.Step.INSERT);
+            var fitted = base.exchangeMagazine(extension);
+            assertEquals(base.id(), fitted.id());
+            assertEquals(0, fitted.magazine());
+            assertTrue(fitted.chambered());
+            assertEquals(capacity, fitted.capacity());
+            assertFalse(new ExtendedMagazine(gun.packId, part, capacity + 1, null).supports(gun));
+            assertFalse(new ExtendedMagazine(gun.packId, ExtendedMagazine.Part.LEVEL_1, capacity, null).supports(gun));
+            for (var mode : java.util.List.of(FireMode.SEMI, FireMode.BURST)) {
+                var empty = new GlockState(fitted.id(), 0, false, gun, mode, false, extension);
+                var feeds = spas12Feeds(empty);
+                assertEquals(capacity + 1, feeds.size());
+                assertEquals(mode == FireMode.SEMI ? 33 : 21, feeds.getFirst().longValue());
+                var full = new GlockState(fitted.id(), capacity, true, gun, mode, false, extension);
+                assertEquals(extension, full.fire().extendedMagazine());
+                assertEquals(full.total() - 1, full.fire().total());
+                assertEquals(5, full.exchangeMagazine(null).capacity());
+            }
+        }
+    }
+
+    @Test
+    void spas12MotionAndStateExtendOnlyTheSpas12WireLimit() {
+        for (int count : new int[]{5, 6, 8, 9}) {
+            var snapshot = new GlockProtocol.Snapshot(UUID.randomUUID(), 1, 24, count, 0, true, false, true,
+                    GlockProtocol.Effect.NONE);
+            var motion = new Kar98Motion(Kar98Motion.Clip.LOOP, snapshot);
+            assertEquals(count <= 8, Kar98Motion.decodeSpas12(motion.encode()) != null);
+            assertEquals(count <= 5, Kar98Motion.decodeM870(motion.encode()) != null);
+            var spas = new PackGunState(GunType.SPAS_12_ID, snapshot);
+            var m1897 = new PackGunState(GunType.M1897_ID, snapshot);
+            assertEquals(count <= 8, PackGunState.decode(spas.encode()) != null);
+            assertEquals(count <= 5, PackGunState.decode(m1897.encode()) != null);
+        }
+    }
+
     private static GunType spas12() {
         return GunType.spas12(AmmoType.external("tacz:12g", 36), 200, 5,
                 new GunType.CycleTiming(6, 11), new M1014Reload.Timing(2430, 600, 650, 600, 1630, 450, 1900, 1020));
@@ -241,14 +287,14 @@ class M870ActionTest {
         var window = new GlockActionWindow(0, state.gunType());
         window.beginReload(5, state);
         var commits = new java.util.ArrayList<Long>();
-        for (long elapsed = 1; elapsed <= 140; elapsed++) {
+        for (long elapsed = 1; elapsed <= 170; elapsed++) {
             var step = window.takeM1014Step(5 + elapsed, state, () -> true);
             if (step == M1014Reload.Step.CHAMBER || step == M1014Reload.Step.INSERT) {
                 state = state.feed(1, step);
                 commits.add(elapsed);
             }
         }
-        assertEquals(6, state.total());
+        assertEquals(state.capacity() + 1, state.total());
         return commits;
     }
 

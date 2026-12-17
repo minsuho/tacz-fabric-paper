@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.protocol;
 
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.gun.GunType;
 
@@ -38,23 +39,26 @@ public record Kar98Motion(Clip clip, GlockProtocol.Snapshot snapshot) {
     }
 
     public static Kar98Motion decode(byte[] bytes) {
-        return decode(bytes, false);
+        return decode(bytes, false, Kar98Action.CAPACITY);
     }
 
     public static Kar98Motion decodeM870(byte[] bytes) {
-        return decode(bytes, true);
+        return decode(bytes, true, GunType.M870_CAPACITY);
     }
 
-    private static Kar98Motion decode(byte[] bytes, boolean m870) {
+    public static Kar98Motion decodeSpas12(byte[] bytes) {
+        return decode(bytes, true, ExtendedMagazine.maxCapacity(GunType.SPAS_12_ID));
+    }
+
+    private static Kar98Motion decode(byte[] bytes, boolean singleShell, int capacity) {
         if (bytes.length != BYTES || Byte.toUnsignedInt(bytes[BYTES - 1]) >= Clip.values().length) {
             return null;
         }
         var clip = Clip.values()[bytes[BYTES - 1]];
-        if (m870 ? clip == Clip.CLIP_RELOAD : clip == Clip.EMPTY_INTRO) {
+        if (singleShell ? clip == Clip.CLIP_RELOAD : clip == Clip.EMPTY_INTRO) {
             return null;
         }
-        var state = GlockProtocol.snapshot(Arrays.copyOf(bytes, BYTES - 1),
-                m870 ? GunType.M870_CAPACITY : Kar98Action.CAPACITY);
+        var state = GlockProtocol.snapshot(Arrays.copyOf(bytes, BYTES - 1), capacity);
         var effect = clip == Clip.CLIP_RELOAD || clip == Clip.INTRO || clip == Clip.EMPTY_INTRO
                 ? GlockProtocol.Effect.RELOAD : GlockProtocol.Effect.NONE;
         return state != null && state.equipped() && state.reloading() == (clip != Clip.BOLT) && state.effect() == effect
