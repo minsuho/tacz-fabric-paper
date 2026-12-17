@@ -73,6 +73,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             hiddenParts = oemStock(geometry, definition, "oem_stock_tactical");
         } else if (GunType.RPK_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_heavy");
+        } else if (GunType.MP5A5_ID.equals(packId) || GunType.MP7A1_ID.equals(packId)) {
+            hiddenParts = oemStock(geometry, definition, "oem_stock_unfolded");
         } else if (GunType.QBZ_191_ID.equals(packId)) {
             hiddenParts = Set.of("attachment_adapter");
         }

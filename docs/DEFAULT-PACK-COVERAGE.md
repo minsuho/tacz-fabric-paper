@@ -2,9 +2,9 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the SCAR-H and SCAR-L first-person magazine pass following public main `8b8ca54` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the MP5A5 and MP7A1 base-equipment pass following public main `669ae6d` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 35 guns and 25 ammo types, including `tacz:scar_h` and `tacz:scar_l`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 37 guns and 25 ammo types, including `tacz:hk_mp5a5` and `tacz:hk_mp7a1`.
 
 Across runtime passes, both environments have verified crafting, equipping, loading and restoring twenty-two official guns, with a single shot verified for twenty. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
@@ -298,11 +298,26 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival completed
 
 Both environments separately loaded with the gun models missing, the level 3 tactical clips missing, and the local display pack absent. Approved reloads still reached 40+1 and 70+1. Restoring the display pack brought back the level 3 meshes and the idle pose.
 
+### MP5A5 and MP7A1 with base magazines
+
+| Gun | Official gun recipe | Ammo per craft | Capacity | Modes | Empty feed / ready | Tactical feed / ready |
+| --- | --- | --- | --- | --- | --- | --- |
+| MP5A5 | 36 iron, four lapis | 50 `tacz:9mm` | 30 | AUTO → BURST → SEMI | 54 / 61 ticks | 27 / 38 ticks |
+| MP7A1 | 44 iron, four gold, six quartz | 48 `tacz:46x30` | 20 | AUTO → SEMI | 42 / 52 ticks | 26 / 40 ticks |
+
+Both recipes create one empty, closed-bolt item. The authority uses level 0 of `tacz:xmag_reload_logic`, including the MP7A1 timing that differs from its generic reload fields. Both ammo types stack to 60. MP5A5 shares the existing Glock 9mm ammo type. One MP5A5 burst initiates up to three approved shots. Continuing to hold the input starts no further group. MP7A1's listed modes are AUTO and SEMI. Its unused `burst_data` field remains outside the active profile.
+
+The local models select the virtual `oem_stock_unfolded` branch. The base and competing stock meshes are hidden where the official branch is available. The gun recipe has no separate attachment. Extended magazines and other refits remain open for these two guns.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted both guns and both ammo types. Empty and tactical reloads showed the local clips and used only the matching reserve. The tests covered material and capacity failures, stale and repeated craft requests, cancellation before and after feed, slot changes, and the same IDs, rounds, reserves and modes after reconnect or world re-entry. MP5A5 approved three shots during a held burst; QBZ-95, P90 and SCAR-L approved three, ten and nine respectively in their held samples. Glock drew two rounds from the same crafted 9mm stack. The same Java 21 Paper JAR loaded on 1.21.4 and passed five equipment and two ammo PDC serialization round trips.
+
+The preceding Fabric build displayed both items on the updated Paper server and sent the initial attack, with owner mode display and held repeats unavailable for these new IDs. The server still completed a stored MP5A5 burst. Both environments retained gameplay and used the default hand visual when the local display pack was absent. With the authoritative pack absent, gameplay was blocked and the saved inventory was preserved. Restoring the pack recovered the models and approvals on the original items. Tests used isolated game input. The fixed Forge comparison used the local pack and source.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 35 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 33 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -328,8 +343,8 @@ Both environments separately loaded with the gun models missing, the level 3 tac
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
-| `tacz:hk_mp5a5` | Definition read | `tacz:gun/hk_mp5a5` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
-| `tacz:hk_mp7a1` | Definition read | `tacz:gun/hk_mp7a1` | Modes needed for new item: auto / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:hk_mp5a5` | Base craft, equip, reload and mode selection | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30 · AUTO/BURST/SEMI · one burst group per press · virtual unfolded stock |
+| `tacz:hk_mp7a1` | Base craft, equip, reload and mode selection | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20 · AUTO/SEMI · virtual unfolded stock |
 | `tacz:hm50b` | Definition read | `tacz:gun/hm50b` | Manual action · Factory attachment `tacz:scope_contender` |
 | `tacz:kar98` | Craft, load, fire, cycle, refit and restore on both | `tacz:gun/kar98` | Four in the magazine plus the chamber · Empty clip with iron sights · Individual insertion and dedicated first-person clips with `tacz:scope_98k` · Unload, inspect, shell effects and remaining Lua behavior are open |
 | `tacz:lonetrail` | Definition read | `tacz:gun/lonetrail` | Open bolt · Factory attachment `tacz:scope_contender` |
@@ -393,7 +408,7 @@ Both environments separately loaded with the gun models missing, the level 3 tac
 | `tacz:40mm` | Workbench entry · 6 per craft | `tacz:ammo/40mm` | No matching gun in the current workbench list |
 | `tacz:45_70` | Workbench entry · 36 per craft | `tacz:ammo/45_70` | No matching gun in the current workbench list |
 | `tacz:45acp` | Game verified on both · 30 per craft | `tacz:ammo/45acp` | — |
-| `tacz:46x30` | Workbench entry · 48 per craft | `tacz:ammo/46x30` | No matching gun in the current workbench list |
+| `tacz:46x30` | Craft, load and restore on both · 48 per craft | `tacz:ammo/46x30` | MP7A1 ammo · stack limit 60 |
 | `tacz:500mag` | Workbench entry · 32 per craft | `tacz:ammo/500mag` | No matching gun in the current workbench list |
 | `tacz:50ae` | Game verified on both · 36 per craft | `tacz:ammo/50ae` | — |
 | `tacz:50bmg` | Craft and restore on both · 24 per craft | `tacz:ammo/50bmg` | Crafted ammo loaded into the M107 in both environments |
@@ -406,5 +421,5 @@ Both environments separately loaded with the gun models missing, the level 3 tac
 | `tacz:762x39` | Craft, load and restore on both · 35 per craft | `tacz:ammo/762x39` | Shared by AK-47 and RPK · Stack limit 60 |
 | `tacz:762x54` | Craft, load and restore on both · 60 per craft | `tacz:ammo/762x54` | Crafted ammo loaded into the SVD |
 | `tacz:792x57` | Craft, load and restore on both · 48 per craft | `tacz:ammo/792x57` | 36+12 into empty destination slots · Used in Kar98 |
-| `tacz:9mm` | Game verified on both · 50 per craft | `tacz:ammo/9mm` | — |
+| `tacz:9mm` | Game verified on both · 50 per craft | `tacz:ammo/9mm` | Shared reserve for Glock 17 and MP5A5 · stack limit 60 |
 | `tacz:rpg_rocket` | Workbench entry · 3 per craft | `tacz:ammo/rpg_rocket` | No matching gun in the current workbench list |

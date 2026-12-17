@@ -529,6 +529,63 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void mp5AndMp7ExposeOnlyTheirDeclaredModesAndLoadFromTheirOwnAmmo() throws IOException {
+        put("sample", "data/tacz/index/ammo/9mm.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/index/ammo/46x30.json", "{\"stack_size\":60}");
+        for (String name : List.of("hk_mp5a5", "hk_mp7a1")) {
+            boolean mp5 = name.equals("hk_mp5a5");
+            put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/data/guns/" + name + ".json", """
+                    {"ammo":"tacz:%s","ammo_amount":%d,"bolt":"closed_bolt","rpm":%d,"fire_mode":%s,
+                     "draw_time":0.32,"reload":{"type":"magazine","feed":{"tactical":1.33,"empty":2.7}},
+                     "allow_attachment_types":["scope","extended_mag"],"script":"tacz:xmag_reload_logic",
+                     "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
+                     "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":2,"empty_xmag_1_cooldown":3,
+                     "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":2,"empty_xmag_2_cooldown":3,
+                     "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":2,"empty_xmag_3_cooldown":3},
+                     "burst_data":{"continuous_shoot":false,"count":3,"bpm":900,"min_interval":0.3}}
+                    """.formatted(mp5 ? "9mm" : "46x30", mp5 ? 30 : 20, mp5 ? 820 : 950,
+                    mp5 ? "[\"auto\",\"burst\",\"semi\"]" : "[\"auto\",\"semi\"]",
+                    mp5 ? "1.33" : "1.27", mp5 ? "1.87" : "2.0", mp5 ? "2.7" : "2.07", mp5 ? "3.03" : "2.6"));
+            put("sample", "data/tacz/recipes/gun/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(mp5 ? 36 : 44, name));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var mp5 = catalog.externalGun(GunType.MP5A5_ID);
+        var mp7 = catalog.externalGun(GunType.MP7A1_ID);
+        assertSame(AmmoType.NINE_MM, mp5.ammoType);
+        assertSame(catalog.externalAmmo("tacz:46x30"), mp7.ammoType);
+        assertEquals(List.of(54, 61, 27, 38), List.of(mp5.emptyFeed, mp5.emptyReady, mp5.tacticalFeed, mp5.tacticalReady));
+        assertEquals(List.of(42, 52, 26, 40), List.of(mp7.emptyFeed, mp7.emptyReady, mp7.tacticalFeed, mp7.tacticalReady));
+        assertEquals(List.of(GunType.MP5A5_ID, GunType.MP7A1_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).toList());
+        for (var gun : List.of(mp5, mp7)) {
+            var item = gun.craftItem();
+            assertEquals(FireMode.AUTO, item.fireMode());
+            assertEquals(0, item.total());
+            assertTrue(PackGunState.supportsReloadCancel(gun.packId));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            assertFalse(catalog.hasScopeSlot(gun));
+        }
+
+        var mp7Item = mp7.craftItem().selectFireMode();
+        assertEquals(FireMode.SEMI, mp7Item.fireMode());
+        assertEquals(FireMode.AUTO, mp7Item.selectFireMode().fireMode());
+        var burst = mp5.craftItem().load(30).selectFireMode();
+        assertEquals(FireMode.BURST, burst.fireMode());
+        assertEquals(FireMode.SEMI, burst.selectFireMode().fireMode());
+        var window = new GlockActionWindow(0, mp5);
+        assertTrue(window.tryShot(10, burst, false));
+        assertTrue(window.takeBurstShot(12, burst.fire()));
+        assertTrue(window.takeBurstShot(13, burst.fire().fire()));
+        assertFalse(window.takeBurstShot(14, burst.fire().fire().fire()));
+        assertFalse(window.tryShot(30, burst, true));
+        assertTrue(window.tryShot(30, burst, false));
+    }
+
+    @Test
     void scarSelectorsUseLevelZeroAndKeepTheirBurstAndRecipeBoundaries() throws IOException {
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
         for (String gun : List.of("scar_h", "scar_l")) {
