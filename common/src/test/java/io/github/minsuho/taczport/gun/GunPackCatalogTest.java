@@ -31,23 +31,39 @@ class GunPackCatalogTest {
     @Test
     void hcarAndSprUseTheirOwnBaseReloadAndRepeatTheirOfficialBurstSizes() throws IOException {
         put("sample", "data/tacz/index/ammo/30_06.json", "{\"stack_size\":36}");
+        for (var part : List.of(ExtendedMagazine.Part.LEVEL_1, ExtendedMagazine.Part.LEVEL_2,
+                ExtendedMagazine.Part.LEVEL_3)) {
+            String id = part.id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + id + ".json",
+                    "{\"type\":\"extended_mag\",\"data\":\"" + part.id + "\"}");
+            put("sample", "data/tacz/data/attachments/" + id + ".json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json",
+                "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
         for (String name : List.of("hcar", "spr15hb")) {
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + name + ".json",
+                    "[\"#tacz:extended_mag\"]");
             boolean hcar = name.equals("hcar");
             put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
             put("sample", "data/tacz/data/guns/" + name + ".json", """
                     {"ammo":"%s","ammo_amount":%d,"bolt":"closed_bolt","rpm":%d,"draw_time":0.57,
                      "fire_mode":["%s","burst"],"allow_attachment_types":["scope","extended_mag"],
+                     "extended_mag_ammo_amount":%s,
                      "burst_data":{"count":%d,"bpm":%d,"min_interval":%s,"continuous_shoot":true},
                      "fire_mode_adjust":{"semi":{"rpm":-400}},
                      "reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic","script_param":{
                          "reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
-                         "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":3,"empty_xmag_1_cooldown":4,
-                         "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":3,"empty_xmag_2_cooldown":4,
-                         "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":3.47,"empty_xmag_3_cooldown":%s}}
+                         "reload_xmag_1_feed":%s,"reload_xmag_1_cooldown":%s,"empty_xmag_1_feed":%s,"empty_xmag_1_cooldown":%s,
+                         "reload_xmag_2_feed":%s,"reload_xmag_2_cooldown":%s,"empty_xmag_2_feed":%s,"empty_xmag_2_cooldown":%s,
+                         "reload_xmag_3_feed":%s,"reload_xmag_3_cooldown":%s,"empty_xmag_3_feed":%s,"empty_xmag_3_cooldown":%s}}
                     """.formatted(hcar ? "tacz:30_06" : "tacz:556x45", hcar ? 20 : 15, hcar ? 350 : 700,
-                    hcar ? "auto" : "semi", hcar ? 1 : 2, hcar ? 480 : 850, hcar ? "0.125" : "0.50",
+                    hcar ? "auto" : "semi", hcar ? "[30,40,50]" : "[20,25,30]", hcar ? 1 : 2, hcar ? 480 : 850, hcar ? "0.125" : "0.50",
                     hcar ? "2.07" : "1.17", hcar ? "2.92" : "1.71", hcar ? "2.93" : "2.00",
-                    hcar ? "3.57" : "2.46", hcar ? "3.15" : "4"));
+                    hcar ? "3.57" : "2.46",
+                    hcar ? "2.17" : "1.33", hcar ? "3.05" : "2.00", hcar ? "3.07" : "2.13", hcar ? "3.72" : "2.58",
+                    hcar ? "2.37" : "1.58", hcar ? "3.25" : "2.29", hcar ? "3.18" : "2.17", hcar ? "3.87" : "2.63",
+                    hcar ? "2.78" : "2.00", hcar ? "3.60" : "2.75", hcar ? "3.47" : "2.30", hcar ? "3.15" : "3.31"));
         }
         var catalog = GunPackCatalog.load(packs, message -> fail(message));
         var hcar = catalog.externalGun(GunType.HCAR_ID);
@@ -79,9 +95,38 @@ class GunPackCatalogTest {
         assertTrue(window.tryShot(30, sprBurst.fire().fire(), true));
         for (var gun : List.of(hcar, spr)) {
             assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
-            assertFalse(catalog.hasMagazineSlot(gun));
+            assertTrue(catalog.hasMagazineSlot(gun));
+            assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LIGHT_LEVEL_1));
             assertFalse(catalog.hasScopeSlot(gun));
         }
+
+        var third = ExtendedMagazine.Part.LEVEL_3;
+        assertEquals(new ExtendedMagazine.Timing(44, 61, 62, 75),
+                catalog.extendedMagazine(hcar, ExtendedMagazine.Part.LEVEL_1).timing());
+        assertEquals(new ExtendedMagazine.Timing(48, 65, 64, 78),
+                catalog.extendedMagazine(hcar, ExtendedMagazine.Part.LEVEL_2).timing());
+        var hcarThird = catalog.extendedMagazine(hcar, third);
+        assertEquals(50, hcarThird.capacity());
+        assertEquals(new ExtendedMagazine.Timing(56, 72, 70, 70), hcarThird.timing());
+        assertEquals(new ExtendedMagazine.Timing(27, 40, 43, 52),
+                catalog.extendedMagazine(spr, ExtendedMagazine.Part.LEVEL_1).timing());
+        assertEquals(new ExtendedMagazine.Timing(32, 46, 44, 53),
+                catalog.extendedMagazine(spr, ExtendedMagazine.Part.LEVEL_2).timing());
+        var sprThird = catalog.extendedMagazine(spr, third);
+        assertEquals(30, sprThird.capacity());
+        assertEquals(new ExtendedMagazine.Timing(40, 55, 46, 67), sprThird.timing());
+
+        var emptyHcar = hcar.craftItem().exchangeMagazine(hcarThird);
+        window = new GlockActionWindow(0, hcar);
+        window.beginReload(20, emptyHcar);
+        assertTrue(window.reloading(89));
+        assertFalse(window.takeFeed(89));
+        assertTrue(window.takeFeed(90));
+        assertFalse(window.reloading(90));
+        assertFalse(window.takeFeed(91));
+        var loaded = emptyHcar.load(50);
+        assertEquals(49, loaded.magazine());
+        assertTrue(loaded.chambered());
     }
 
     @Test

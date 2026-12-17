@@ -60,7 +60,9 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.CZ75_ID -> 16;
             case GunType.QR_24_ID -> 32;
             case GunType.UMP45_ID -> 25;
-            case GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID -> 20;
+            case GunType.SPR15HB_ID -> 15;
+            case GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID,
+                    GunType.HCAR_ID -> 20;
             case null, default -> 0;
         };
     }

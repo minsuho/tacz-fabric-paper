@@ -390,7 +390,7 @@ public final class GunPackCatalog {
                     GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.RPK_ID,
                     GunType.SCAR_H_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID, GunType.MP7A1_ID,
                     GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
-                    GunType.CZ75_ID, GunType.QR_24_ID)) {
+                    GunType.CZ75_ID, GunType.QR_24_ID, GunType.HCAR_ID, GunType.SPR15HB_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -488,7 +488,7 @@ public final class GunPackCatalog {
 
         private ExtendedMagazine.Timing scarBaseTiming() {
             try {
-                return magazineTiming(gunData(ExtendedMagazine.GUN_ID), "");
+                return magazineTiming(ExtendedMagazine.GUN_ID, gunData(ExtendedMagazine.GUN_ID), 0);
             } catch (IllegalArgumentException | IllegalStateException failure) {
                 return null;
             }
@@ -629,21 +629,10 @@ public final class GunPackCatalog {
             var reload = object(gun, "reload");
             require(!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite")),
                     "unsupported scripted magazine with infinite reload");
-            var base = magazineTiming(gun, "");
+            var base = magazineTiming(id, gun, 0);
             // The official script checks all tier parameters before it selects the default tier.
             for (int level = 1; level <= ExtendedMagazine.LEVEL_COUNT; level++) {
-                String suffix = "_xmag_" + level;
-                if (GunType.HCAR_ID.equals(id) && level == 3) {
-                    // The HCAR pack has an inverted empty interval at level 3. The Lua requires
-                    // the fields to exist, but the base item only uses the level 0 interval.
-                    var time = object(gun, "script_param");
-                    for (String key : List.of("reload", "empty")) {
-                        toTicks(time, key + suffix + "_feed");
-                        toTicks(time, key + suffix + "_cooldown");
-                    }
-                } else {
-                    magazineTiming(gun, suffix);
-                }
+                magazineTiming(id, gun, level);
             }
             return base;
         }
@@ -707,7 +696,7 @@ public final class GunPackCatalog {
                     var timing = switch (gun.packId) {
                         case GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.CZ75_ID,
                                 GunType.QR_24_ID -> selectorReloadTiming(definition);
-                        default -> magazineTiming(definition, "_xmag_" + part.level);
+                        default -> magazineTiming(gun.packId, definition, part.level);
                     };
                     profiles.put(part, new ExtendedMagazine(gun.packId, part, capacity, timing));
                 } catch (IllegalArgumentException | IllegalStateException failure) {
@@ -717,13 +706,19 @@ public final class GunPackCatalog {
             return profiles;
         }
 
-        private static ExtendedMagazine.Timing magazineTiming(JsonObject gun, String level) {
+        private static ExtendedMagazine.Timing magazineTiming(String id, JsonObject gun, int level) {
             require(gun != null && "tacz:xmag_reload_logic".equals(string(gun, "script"))
                     && "magazine".equals(string(object(gun, "reload"), "type")), "unsupported scripted magazine reload rules");
             var time = object(gun, "script_param");
-            return new ExtendedMagazine.Timing(toTicks(time, "reload" + level + "_feed"),
-                    toTicks(time, "reload" + level + "_cooldown"), toTicks(time, "empty" + level + "_feed"),
-                    toTicks(time, "empty" + level + "_cooldown"));
+            String suffix = level == 0 ? "" : "_xmag_" + level;
+            int emptyFeed = toTicks(time, "empty" + suffix + "_feed");
+            int emptyReady = toTicks(time, "empty" + suffix + "_cooldown");
+            if (GunType.HCAR_ID.equals(id) && level == 3 && emptyReady < emptyFeed) {
+                // xmag_reload_logic stays FEEDING until feed, then settles once and returns NOT_RELOADING.
+                emptyReady = emptyFeed;
+            }
+            return new ExtendedMagazine.Timing(toTicks(time, "reload" + suffix + "_feed"),
+                    toTicks(time, "reload" + suffix + "_cooldown"), emptyFeed, emptyReady);
         }
 
         private static int toTicks(JsonObject time, String key) {

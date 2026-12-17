@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the HCAR and SPR-15 HB base equipment pass following public main `7542e31` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the HCAR and SPR-15 HB standard extended magazines following public main `70eee8f` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 45 guns and 25 ammo types, including `tacz:hcar` and `tacz:spr15hb`.
 
@@ -457,9 +457,26 @@ The Paper 26.4 and Fabric 26.4 single-player comparison covered 32 cases across 
 
 Both recipes produce one empty weapon without separately granting a part. The fixed pack's `xmag_reload_logic` applies the base reload timings above. HCAR uses an AUTO rate of 350 game rounds per minute. Its BURST has one shot per repeated group, with a 125 ms minimum between group starts represented by three game ticks. SPR-15 HB's SEMI adjustment gives 300 game rounds per minute, or four ticks. Its BURST has two shots at 850 game rounds per minute, with a 500 ms minimum between group starts. Releasing the input stops new groups. The existing approval path finishes any already accepted group.
 
-Paper 26.4 non-operator survival and Fabric 26.4 single-player survival verified both weapons and ammo recipes. Iron for HCAR was consumed from three stacks as 64+64+2. The .30-06 recipe produced 32 per craft with a stack limit of 36. The 5.56 recipe produced 45 per craft with a stack limit of 60 and fed the existing SCAR-L. Empty and tactical reloads, cancellation, slot changes and normal re-entry preserved item IDs, mode and ammo. In the baseline Fabric build, the first request used the saved server mode, with mode labels and held repeat unavailable for the two new IDs. Local display and authoritative pack absence were tested independently and the saved inventory survived restoration. The same Java 21 Paper JAR passed four weapon-state and four ammo-stack PDC round trips on Paper 1.21.4.
+Paper 26.4 non-operator survival and Fabric 26.4 single-player survival verified both weapons and ammo recipes. Iron for HCAR was consumed from three stacks as 64+64+2. The .30-06 recipe produced 32 per craft with a stack limit of 36. The 5.56 recipe produced 45 per craft with a stack limit of 60 and fed the existing SCAR-L. Empty and tactical reloads, cancellation, slot changes and normal re-entry preserved item IDs, mode and ammo. In the 7542e31 Fabric baseline, the first request used the saved server mode, with mode labels and held repeat unavailable for the two new IDs. Local display and authoritative pack absence were tested independently and the saved inventory survived restoration. The same Java 21 Paper JAR passed four weapon-state and four ammo-stack PDC round trips on Paper 1.21.4.
 
-Extended magazines, unloading, other refits and the official mode-dependent damage or projectile adjustments remain open. The unsupported HCAR level-3 empty reload data has a completion value earlier than feed. The port reads the fields required by the official script for the supported base step and uses the base timing only. The original Forge runtime and physical input were outside this verification.
+The base equipment pass covered standard reload and modes. The extended magazine pass is below. Unloading, other refits and official mode-dependent damage or projectile adjustments remain open.
+
+### HCAR and SPR-15 HB standard extended magazines
+
+Both guns allow the three existing `tacz:extended_mag_1/2/3` attachments through the official `#tacz:extended_mag` tag. HCAR holds 30/40/50 and SPR-15 HB holds 20/25/30 with the respective attachments.
+
+| Gun / tier | Empty feed and ready | Tactical feed and ready |
+| --- | --- | --- |
+| HCAR 1 | 62/75 ticks | 44/61 ticks |
+| HCAR 2 | 64/78 ticks | 48/65 ticks |
+| HCAR 3 | 70/70 ticks | 56/72 ticks |
+| SPR-15 HB 1 | 43/52 ticks | 27/40 ticks |
+| SPR-15 HB 2 | 44/53 ticks | 32/46 ticks |
+| SPR-15 HB 3 | 46/67 ticks | 40/55 ticks |
+
+HCAR tier 3 empty reload reads the original 3.47 s feed and 3.15 s completion values. The fixed Lua checks feed first. It remains in `EMPTY_RELOAD_FEEDING` through 3.469 s. At 3.47 s it settles ammo and goes straight to `NOT_RELOADING`. The Forge caller invokes the script before recording the new state and timestamp. An isolated replay of the unchanged Lua verified one settlement at this boundary. The port represents it as an atomic feed and completion at tick 70. Forge gameplay was outside the comparison.
+
+Paper 26.4 non-operator survival and Fabric 26.4 single-player survival covered 24 extended reload cases. Survival workbench crafting, tier exchange, cancellation, slot switching, transient-state cleanup and saved attachment metadata were checked, including final 50+1 and 30+1. The HCAR fed and returned all 50 magazine rounds as stacks of 36 and 14, preserving the chamber on exchange. The preceding Fabric build handled the new equipped ammo snapshots, bursts and normal reloads through the unchanged messages. It displays loaded rounds and chamber state without the separate magazine capacity label for these two guns. The same Java 21 Paper JAR passed 12 equipment and four ammo PDC round trips on 1.21.4. Attachment-specific 3D and reload clips, unloading and other refits remain open. Inputs were injected by the hidden test clients' internal game harness.
 
 ## Remaining blockers
 
@@ -487,7 +504,7 @@ Extended magazines, unloading, other refits and the official mode-dependent dama
 | `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended 25/30/35 · Local first-person magazine branches and clips |
 | `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
 | `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:hcar` | Craft, equip, reload and restore on both | `tacz:gun/hcar` | .30-06 · Base 20 · AUTO → BURST · Repeating one-shot groups |
+| `tacz:hcar` | Craft, equip, reload and restore on both | `tacz:gun/hcar` | .30-06 · Base 20 · AUTO → BURST · Repeating one-shot groups · Standard extended 30/40/50 |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |
 | `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
@@ -529,7 +546,7 @@ Extended magazines, unloading, other refits and the official mode-dependent dama
 | `tacz:scar_mk20` | Craft, load, fire and restore on both | `tacz:gun/scar_mk20` | Used crafted official `tacz:308` · Upstream script `tacz:xmag_reload_logic` · EXP3 compatibility and recovery verified · Level 1–3 magazine crafting, exchange, reload and restore verified · First-person tier-specific models and eight reload clips verified · Tier-specific observer reload remains open |
 | `tacz:sks_tactical` | Game verified on both | `tacz:gun/sks_tactical` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | Definition read | `tacz:gun/spas_12` | Manual action · Modes needed for new item: semi / burst · Upstream script `tacz:spas_12_gun_logic` |
-| `tacz:spr15hb` | Craft, equip, reload and restore on both | `tacz:gun/spr15hb` | 5.56 · Base 15 · SEMI → BURST · Repeating two-shot groups |
+| `tacz:spr15hb` | Craft, equip, reload and restore on both | `tacz:gun/spr15hb` | 5.56 · Base 15 · SEMI → BURST · Repeating two-shot groups · Standard extended 20/25/30 |
 | `tacz:springfield1873` | Definition read | `tacz:gun/springfield1873` | Open bolt |
 | `tacz:svd` | Craft, equip, load, fire and restore on both · 1 per craft | `tacz:gun/svd` | Five ingredients · The result tooltip shows lapis · Uses `tacz:762x54` |
 | `tacz:taurus500` | Definition read | `tacz:gun/taurus500` | Open bolt |
