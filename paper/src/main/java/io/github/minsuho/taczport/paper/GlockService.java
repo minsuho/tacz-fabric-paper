@@ -222,7 +222,7 @@ final class GlockService implements Listener {
                 }
             }
             case SELECT_MODE -> {
-                if (supportsMode(player, gun)) {
+                if (gun.gunType().hasFireSelector() && supportsMode(player, gun)) {
                     window.cancelBurst();
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
@@ -273,7 +273,7 @@ final class GlockService implements Listener {
     }
 
     private static boolean supportsMode(Player player, GlockState gun) {
-        return gun.gunType().hasFireSelector()
+        return gun.gunType().publishesFireMode()
                 && player.getListeningPluginChannels().contains(GlockProtocol.M4A1_MODE_CHANNEL);
     }
 

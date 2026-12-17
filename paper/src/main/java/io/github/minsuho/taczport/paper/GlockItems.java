@@ -129,7 +129,7 @@ final class GlockItems {
         if (magazine > (extension == null ? gunType.capacity : extension.capacity())) {
             return null;
         }
-        FireMode mode = FireMode.SEMI;
+        FireMode mode = gunType.hasFireSelector() ? FireMode.SEMI : gunType.defaultMode();
         NamespacedKey modeKey = modeKey(gunType);
         if (gunType.hasFireSelector() && item.getPersistentDataContainer().has(modeKey)) {
             if (!item.getPersistentDataContainer().has(modeKey, PersistentDataType.BYTE)) {

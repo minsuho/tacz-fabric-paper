@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the UMP45 and Vector first-person magazine pass following public main `57610fe` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the CZ75 and QR-24 base equipment pass following public main `59e03c7` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 41 guns and 25 ammo types, including `tacz:ump45` and `tacz:vector45`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 43 guns and 25 ammo types, including `tacz:cz75` and `tacz:qr_24`.
 
-The runtime audit counts 26 official guns verified for crafting, equipping, loading and restoring in both environments. In addition to the previous 22 single-shot samples, this pass sampled Vector SEMI and the UMP45 AUTO tap. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+The runtime audit counts 28 official guns verified for crafting, equipping, loading and restoring in both environments. The new samples cover fixed CZ75 AUTO and QR-24 AUTO, BURST and SEMI. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -418,11 +418,24 @@ Paper 26.4 non-operator survival and Fabric 26.4 single-player survival complete
 
 If Vector’s extended clip is missing, the base clip plays. Missing models or local packs use the existing fallback display. Both environments also exercised representative MP5A5, MP7A1, Type 81 and M16A4 reloads. Upstream Forge gameplay and physical input were outside this verification.
 
+### CZ75 and QR-24 base equipment
+
+| Gun | Recipe | Ammo / magazine | Modes | Empty / tactical feed and ready |
+| --- | --- | --- | --- | --- |
+| CZ75 | 17 iron ingots | `tacz:9mm` / 16 | AUTO | 35/43 · 20/29 ticks |
+| QR-24 | 48 iron ingots, six gold ingots and 14 lapis lazuli | `tacz:545x39` / 32 | AUTO → BURST → SEMI | 40/55 · 25/44 ticks |
+
+Both recipes produce one empty item with a unique ID and no attached part. CZ75 uses one fixed AUTO mode and restores it from the verified equipment profile. QR-24 uses the active game definition for a four-shot burst with hold repetition, 1,000 game rounds per minute and an 11-tick restart interval. The pack's commented alternative is ignored by the existing JSON reader. The selected QR-24 mode uses the existing saved mode key. Extended magazines, unloading, further attachments and mode-dependent damage or projectile adjustments remain open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 single-player survival exercised both recipes, crafted both ammo types, and verified empty and tactical reloads. CZ75 stopped repeating on release. QR-24 approved one group of four on a tap and three groups on the held sample. Slot changes stopped the previous input, and re-entry during a burst preserved the rounds already settled. A replay from the old equipment session did not remove further rounds. Normal re-entry restored the same equipment at 16+1 and 32+1. Glock 17 and AK-12 used the shared crafted ammo. The existing P90 and SCAR-L burst behaviors were sampled in both environments.
+
+The previous Fabric build acquired both items on updated Paper, kept their ammo and displayed their local models. CZ75 approved its first shot and QR-24 approved the saved burst group; the old HUD has no mode label or held-repeat support for these IDs. Without local assets the updated client used the existing fallback appearance. Without authoritative definitions, both environments blocked use and retained the items and inventory. The same Java 21 Paper JAR passed four equipment-state and four ammo PDC round trips on 1.21.4. Window capture and input came from the isolated in-game path with the focus guard enabled. The original Forge runtime and physical input were outside this verification.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 29 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 27 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -435,7 +448,7 @@ If Vector’s extended clip is missing, the base clip plays. Missing models or l
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
 | `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:cz75` | Definition read | `tacz:gun/cz75` | Modes needed for new item: auto |
+| `tacz:cz75` | Craft, equip, reload and restore on both | `tacz:gun/cz75` | Fixed AUTO · 9mm · Base 16 · Extended refits remain open |
 | `tacz:db_long` | Definition read | `tacz:gun/db_long` | Open bolt |
 | `tacz:db_short` | Definition read | `tacz:gun/db_short` | Open bolt · Modes needed for new item: burst / semi · Upstream script `tacz:db_short_gun_logic` |
 | `tacz:deagle` | Built-in workbench entry | `tacz:gun/deagle` | Upstream script `tacz:xmag_reload_logic` |
@@ -477,7 +490,7 @@ If Vector’s extended clip is missing, the base clip plays. Missing models or l
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
 | `tacz:qbz_191` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/qbz_191` | `tacz:58x42` · 30/40/50/75 · Local stock · Dedicated extended-magazine visuals and ammo removal remain open |
 | `tacz:qbz_95` | Craft, equip, load, use three modes and restore on both | `tacz:gun/qbz_95` | AUTO → SEMI → BURST · One group per BURST input · Crafted `tacz:58x42` used |
-| `tacz:qr_24` | Definition read | `tacz:gun/qr_24` | Modes needed for new item: auto / burst / semi |
+| `tacz:qr_24` | Craft, equip, reload, use all three modes and restore on both | `tacz:gun/qr_24` | AUTO → BURST → SEMI · 5.45×39 · Base 32 · Repeating four-shot burst · Extended refits remain open |
 | `tacz:rhino357` | Crafted, equipped, fired, loaded and restored on both | `tacz:gun/rhino357` | Open-bolt game state · Six loaded rounds · No separate chamber count · Charge animations and physical input unverified |
 | `tacz:rpg7` | Definition read | `tacz:gun/rpg7` | Open bolt |
 | `tacz:rpk` | Craft, equip, reload, use AUTO and SEMI, restore on both | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75 · Virtual heavy OEM stock · Dedicated extended-magazine visuals and ammo removal remain open |

@@ -40,6 +40,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -223,7 +224,8 @@ public final class GlockClient {
             rhinoChargeTicks = Math.max(0, rhinoChargeTicks - 1);
         }
         if (inGame) {
-            if (modePressed && fireMode != null) {
+            if (modePressed && fireMode != null && (ownGunType != null
+                    ? ownGunType.hasFireSelector() : GunType.packModes(ownPackGun).size() > 1)) {
                 send(Action.SELECT_MODE);
             }
             if (reloadPressed) {
@@ -398,7 +400,7 @@ public final class GlockClient {
         }
         var packModes = GunType.packModes(ownPackGun);
         boolean supportsMode = ownGunType != null ? ownGunType.hasFireSelector() && ownGunType.supportsMode(value.mode())
-                : packModes.size() > 1 && packModes.contains(value.mode());
+                : !packModes.equals(List.of(FireMode.SEMI)) && packModes.contains(value.mode());
         if (!supportsMode) {
             return;
         }

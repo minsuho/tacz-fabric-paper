@@ -29,6 +29,65 @@ class GunPackCatalogTest {
     @TempDir Path packs;
 
     @Test
+    void cz75UsesFixedAutoAndQr24ReadsOnlyTheActiveBurstProfile() throws IOException {
+        put("sample", "data/tacz/index/ammo/545x39.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/index/guns/cz75.json", "{\"data\":\"tacz:cz75\"}");
+        put("sample", "data/tacz/index/guns/qr_24.json", "{\"data\":\"tacz:qr_24\"}");
+        put("sample", "data/tacz/data/guns/cz75.json", """
+                {"ammo":"tacz:9mm","ammo_amount":16,"bolt":"closed_bolt","fire_mode":["auto"],
+                 "rpm":900,"draw_time":0.3,"reload":{"type":"magazine",
+                 "feed":{"empty":1.75,"tactical":1},"cooldown":{"empty":2.15,"tactical":1.45}}}
+                """);
+        put("sample", "data/tacz/data/guns/qr_24.json", """
+                {"ammo":"tacz:545x39","ammo_amount":32,"bolt":"closed_bolt",
+                 "fire_mode":["auto","burst","semi"],"rpm":880,"draw_time":0.6,
+                 "reload":{"type":"magazine","feed":{"empty":1.97,"tactical":1.25},
+                           "cooldown":{"empty":2.75,"tactical":2.2}},
+                 "burst_data":{"continuous_shoot":true,"count":4,"bpm":1000,"min_interval":0.55},
+                 // The source pack annotates this alternative without activating it.
+                 /*
+                 "burst_data":{"continuous_shoot":false,"count":3,"bpm":900,"min_interval":0.3},
+                 */
+                 "fire_mode_adjust":{}}
+                """);
+
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var cz = catalog.externalGun(GunType.CZ75_ID);
+        assertNotNull(cz);
+        assertEquals(List.of(FireMode.AUTO), cz.modes);
+        assertSame(AmmoType.NINE_MM, cz.ammoType);
+        assertTrue(cz.publishesFireMode());
+        assertFalse(cz.hasFireSelector());
+        assertTrue(cz.packRules.startsWith("2/auto/"));
+        assertEquals(List.of(35, 43, 20, 29), List.of(cz.emptyFeed, cz.emptyReady, cz.tacticalFeed, cz.tacticalReady));
+        var loaded = cz.craftItem().load(16);
+        assertSame(loaded, loaded.selectFireMode());
+        var window = new GlockActionWindow(0, cz);
+        assertTrue(window.tryShot(10, loaded, false));
+        assertFalse(window.tryShot(11, loaded.fire(), true));
+        assertTrue(window.tryShot(12, loaded.fire(), true));
+
+        var qr = catalog.externalGun(GunType.QR_24_ID);
+        assertNotNull(qr);
+        assertEquals(List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), qr.modes);
+        assertEquals(new GunType.BurstProfile(4, 1000, 11, true), qr.burst);
+        assertSame(qr, catalog.resolveGun(qr.packId, qr.packRules));
+        var burst = qr.craftItem().load(32).selectFireMode();
+        var burstWindow = new GlockActionWindow(0, qr);
+        assertTrue(burstWindow.tryShot(20, burst, false));
+        burst = burst.fire();
+        for (long tick : List.of(22L, 23L, 24L)) {
+            assertTrue(burstWindow.takeBurstShot(tick, burst));
+            burst = burst.fire();
+        }
+        assertFalse(burstWindow.takeBurstShot(25, burst));
+        assertFalse(burstWindow.tryShot(30, burst, true));
+        assertTrue(burstWindow.tryShot(31, burst, true));
+        burstWindow.cancelBurst();
+        assertFalse(burstWindow.takeBurstShot(33, burst));
+    }
+
+    @Test
     void umpAndVectorShareAmmoAndUseOneTwoShotBurstPerPress() throws IOException {
         put("sample", "data/tacz/index/ammo/45acp.json", "{\"stack_size\":60}");
         put("sample", "data/tacz/recipes/ammo/45acp.json", RECIPE.replace("tacz:9mm", "tacz:45acp")

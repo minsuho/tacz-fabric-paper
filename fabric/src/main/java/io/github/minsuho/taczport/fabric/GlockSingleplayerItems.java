@@ -148,7 +148,8 @@ final class GlockSingleplayerItems {
         }
         String modeKey = modeKey(gunType);
         FireMode mode = gunType.hasFireSelector() && root.contains(modeKey)
-                ? FireMode.fromCode(root.getByte(modeKey).orElse((byte) -1)) : FireMode.SEMI;
+                ? FireMode.fromCode(root.getByte(modeKey).orElse((byte) -1))
+                : gunType.hasFireSelector() ? FireMode.SEMI : gunType.defaultMode();
         boolean optic = gunType == GunType.M4A1 && root.contains(OPTIC);
         if (!gunType.supportsMode(mode) || (optic && !GunType.M4A1_OPTIC_ID.equals(root.getStringOr(OPTIC, "")))) {
             return null;

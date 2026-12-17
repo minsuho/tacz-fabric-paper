@@ -31,6 +31,8 @@ public final class GunType {
     public static final String TYPE_81_ID = "tacz:type_81";
     public static final String M16A1_ID = "tacz:m16a1";
     public static final String M16A4_ID = "tacz:m16a4";
+    public static final String CZ75_ID = "tacz:cz75";
+    public static final String QR_24_ID = "tacz:qr_24";
     public static final String UMP45_ID = "tacz:ump45";
     public static final String VECTOR45_ID = "tacz:vector45";
     public static final String MK14_ID = "tacz:mk14";
@@ -112,7 +114,7 @@ public final class GunType {
                         + "/" + m1014Reload.emptyIntro() + "/" + m1014Reload.tacticalIntro()
                         + "/" + m1014Reload.loop() + "/" + m1014Reload.ending()
                         + "/" + m1014Reload.chamberFeed() + "/" + m1014Reload.loopFeed()
-                : hasFireSelector() ? "2/" + modes.stream().map(mode -> mode.name().toLowerCase(Locale.ROOT))
+                : (hasFireSelector() || repeatRpm > 0) ? "2/" + modes.stream().map(mode -> mode.name().toLowerCase(Locale.ROOT))
                         .collect(Collectors.joining("-")) + "/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
                         + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
                         + (burst == null ? "" : "/" + burst.count() + "/" + burst.rpm() + "/" + burst.cooldownTicks())
@@ -222,6 +224,10 @@ public final class GunType {
         return modes.size() > 1;
     }
 
+    public boolean publishesFireMode() {
+        return hasFireSelector() || hasAutomaticFire();
+    }
+
     int shotTicks(FireMode mode) {
         return mode == FireMode.AUTO ? (1200 + repeatRpm - 1) / repeatRpm : shotTicks;
     }
@@ -249,15 +255,16 @@ public final class GunType {
                     List.of(FireMode.AUTO, FireMode.SEMI);
             case M16A4_ID -> List.of(FireMode.BURST, FireMode.SEMI);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
+            case CZ75_ID -> List.of(FireMode.AUTO);
             case P90_ID, UMP45_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);
-            case SCAR_L_ID, MP5A5_ID, VECTOR45_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);
+            case SCAR_L_ID, MP5A5_ID, VECTOR45_ID, QR_24_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);
             case null, default -> List.of(FireMode.SEMI);
         };
     }
 
     public static boolean packRepeatsBurst(String id) {
-        return P90_ID.equals(id) || SCAR_L_ID.equals(id);
+        return P90_ID.equals(id) || SCAR_L_ID.equals(id) || QR_24_ID.equals(id);
     }
 
     public GlockState craftItem() {

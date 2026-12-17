@@ -370,7 +370,7 @@ public final class GunPackCatalog {
                         }
                         return;
                     }
-                    if (modes.size() > 1) {
+                    if (!modes.equals(List.of(FireMode.SEMI))) {
                         var profile = packSelector(id, definition, type);
                         if (profile != null) {
                             externalGuns.put(id, profile);
@@ -410,7 +410,8 @@ public final class GunPackCatalog {
             for (String gunId : externalGuns.keySet()) {
                 if (!GunType.MP5A5_ID.equals(gunId) && !GunType.MP7A1_ID.equals(gunId)
                         && !GunType.M16A4_ID.equals(gunId) && !GunType.UMP45_ID.equals(gunId)
-                        && !GunType.VECTOR45_ID.equals(gunId) && hasScopeSlot(gunId)) {
+                        && !GunType.VECTOR45_ID.equals(gunId) && !GunType.CZ75_ID.equals(gunId)
+                        && !GunType.QR_24_ID.equals(gunId) && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
@@ -577,6 +578,8 @@ public final class GunPackCatalog {
                     case GunType.QBZ_95_ID, GunType.QBZ_191_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
                     case GunType.MP5A5_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 30;
+                    case GunType.CZ75_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 16;
+                    case GunType.QR_24_ID -> "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 32;
                     case GunType.MP7A1_ID -> "tacz:46x30".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 20;
                     case GunType.UMP45_ID, GunType.VECTOR45_ID -> "tacz:45acp".equals(ammo.packId)
                             && ammo.stackSize == 60 && definition.capacity == (GunType.UMP45_ID.equals(id) ? 25 : 20);

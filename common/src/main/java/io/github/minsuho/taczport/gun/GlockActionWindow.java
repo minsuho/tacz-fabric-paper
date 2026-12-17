@@ -45,7 +45,7 @@ public final class GlockActionWindow {
     }
 
     public boolean canReload(long tick) {
-        return gunType.hasFireSelector() ? drawnAndNotReloading(tick) : ready(tick);
+        return gunType.publishesFireMode() ? drawnAndNotReloading(tick) : ready(tick);
     }
 
     public void shot(long tick) {

@@ -287,7 +287,7 @@ public final class GlockSingleplayer {
         if (active != null && active.equipped != null && active.equipped.player() == player
                 && (active.equipped.gunType() == GunType.B93R || active.equipped.gunType().m1014Reload != null
                         || active.equipped.gunType().manualAction() || active.equipped.gunType().openBolt()
-                        || active.equipped.gunType().external() && active.equipped.gunType().hasFireSelector())
+                        || active.equipped.gunType().external() && active.equipped.gunType().publishesFireMode())
                 && active.equipped.slot() != player.getInventory().getSelectedSlot()) {
             active.clearB93RObservers(player);
             active.equipped = null;
@@ -318,7 +318,7 @@ public final class GlockSingleplayer {
                 }
             }
             case SELECT_MODE -> {
-                if (supportsMode(player, gun)) {
+                if (gun.gunType().hasFireSelector() && supportsMode(player, gun)) {
                     window.cancelBurst();
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
@@ -369,7 +369,7 @@ public final class GlockSingleplayer {
     }
 
     private static boolean supportsMode(ServerPlayer player, GlockState gun) {
-        return gun.gunType().hasFireSelector() && ServerPlayNetworking.canSend(player, M4A1ModePayload.TYPE);
+        return gun.gunType().publishesFireMode() && ServerPlayNetworking.canSend(player, M4A1ModePayload.TYPE);
     }
 
     private void sendMode(ServerPlayer player, GlockState gun) {
