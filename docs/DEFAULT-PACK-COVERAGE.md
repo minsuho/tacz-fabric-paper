@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the CZ75 and QR-24 extended magazine pass following public main `16ab0d8` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the CZ75 and QR-24 first-person magazine pass following public main `3bbed79` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 43 guns and 25 ammo types, including `tacz:cz75` and `tacz:qr_24`.
 
@@ -442,7 +442,11 @@ The fixed pack admits `#tacz:light_extended_mag` on the CZ75 and `#tacz:extended
 
 In Paper 26.4 survival and Fabric 26.4 single-player survival, all six attachment recipes and the 24 empty and tactical reload cases were verified. Level 3 restored at 27+1 and 72+1 with the same item ID, mode and attachment details. QR-24 fed 60+12 from two stacks and returned the 72 rounds in the same two stack sizes. The previous Fabric build handled 64+1, while its display and input were limited at 72+1 and the saved state was retained. Local visual pack and server definition omissions and restoration were tested separately. The same Java 21 Paper JAR passed 12 equipment and four ammo PDC round trips on Paper 1.21.4.
 
-Dedicated first-person magazine models and clip selection, unloading, and additional refits remain open.
+#### CZ75 and QR-24 first-person magazines
+
+Both guns have four distinct magazine model branches. The CZ75 uses the light attachment family and the pack's `default_state_machine_v2`. The QR-24 uses the standard family and `qr_24_state_machine`. Each state machine uses `reload_empty` and `reload_tactical` at every stage. Fabric uses the selected local branch for both the primary and additional magazine, and the `additional_magazine` animation keys drive the temporary copy.
+
+The Paper 26.4 and Fabric 26.4 single-player comparison covered 32 cases across the two guns, four magazine levels and two reload types. Cancellation, slot changes and normal or immediate post-feed disconnects cleared the old animation and preserved the saved attachment, mode and rounds. Level 3 restored at 27+1 and 72+1. Missing geometry or the whole local pack used the fallback display; removing both shared reload clips left the model in its idle pose with normal server feed in the tactical reload sample. The updated Paper JAR matches the existing Java 21/1.21.4 PDC-tested artifact byte for byte. Input and capture used the guarded, hidden in-game test path. The original Forge runtime and physical input were outside this comparison. Unloading and other refits remain open.
 
 ## Remaining blockers
 
