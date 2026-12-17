@@ -29,6 +29,66 @@ class GunPackCatalogTest {
     @TempDir Path packs;
 
     @Test
+    void umpAndVectorShareAmmoAndUseOneTwoShotBurstPerPress() throws IOException {
+        put("sample", "data/tacz/index/ammo/45acp.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/recipes/ammo/45acp.json", RECIPE.replace("tacz:9mm", "tacz:45acp")
+                .replace("\"count\":11", "\"count\":30"));
+        for (String name : List.of("ump45", "vector45", "m1911")) {
+            boolean vector = name.equals("vector45");
+            boolean pistol = name.equals("m1911");
+            String scripted = vector ? """
+                    "script":"tacz:xmag_reload_logic","script_param":{
+                      "reload_feed":1.67,"reload_cooldown":2.53,"empty_feed":2.03,"empty_cooldown":2.76,
+                      "reload_xmag_1_feed":1.9,"reload_xmag_1_cooldown":2.7,"empty_xmag_1_feed":2.47,"empty_xmag_1_cooldown":3.2,
+                      "reload_xmag_2_feed":2.07,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":2.63,"empty_xmag_2_cooldown":3.6,
+                      "reload_xmag_3_feed":2.07,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":2.63,"empty_xmag_3_cooldown":3.6},
+                    """ : "";
+            put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/data/guns/" + name + ".json", """
+                    {%s "ammo":"tacz:45acp","ammo_amount":%d,"bolt":"closed_bolt","fire_mode":[%s],
+                     "rpm":%d,"draw_time":0.53,"reload":{"type":"magazine","feed":{"empty":2.37,"tactical":1.57},
+                     "cooldown":{"empty":2.87,"tactical":2.17}},"allow_attachment_types":["extended_mag","scope"],
+                     "burst_data":{"continuous_shoot":false,"count":2,"bpm":%d,"min_interval":%s}}
+                    """.formatted(scripted, pistol ? 7 : vector ? 20 : 25,
+                    pistol ? "\"semi\"" : vector ? "\"auto\",\"burst\",\"semi\"" : "\"auto\",\"burst\"",
+                    vector ? 1200 : 660, vector ? 900 : 700, vector ? "0.3" : "0.35"));
+            put("sample", "data/tacz/recipes/gun/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(pistol ? 16 : vector ? 60 : 62, name));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var ammo = catalog.externalAmmo("tacz:45acp");
+        var ump = catalog.externalGun(GunType.UMP45_ID);
+        var vector = catalog.externalGun(GunType.VECTOR45_ID);
+        assertSame(ammo, catalog.externalGun("tacz:m1911").ammoType);
+        assertEquals(List.of(FireMode.AUTO, FireMode.BURST), ump.modes);
+        assertEquals(List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), vector.modes);
+        assertEquals(List.of(48, 58, 32, 44), List.of(ump.emptyFeed, ump.emptyReady, ump.tacticalFeed, ump.tacticalReady));
+        assertEquals(List.of(41, 56, 34, 51), List.of(vector.emptyFeed, vector.emptyReady, vector.tacticalFeed, vector.tacticalReady));
+        assertEquals(30, catalog.externalRecipes().stream().filter(product -> product.ammo() == ammo)
+                .findFirst().orElseThrow().recipe().resultCount());
+        for (var gun : List.of(ump, vector)) {
+            assertSame(ammo, gun.ammoType);
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+            assertTrue(PackGunState.supportsReloadCancel(gun.packId));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            assertFalse(catalog.hasScopeSlot(gun));
+            assertEquals(2, gun.burst.count());
+            assertFalse(gun.burst.continuous());
+            var state = gun.craftItem().load(gun.capacity).selectFireMode();
+            var window = new GlockActionWindow(0, gun);
+            assertTrue(window.tryShot(20, state, false));
+            assertFalse(window.takeBurstShot(21, state.fire()));
+            assertTrue(window.takeBurstShot(22, state.fire()));
+            assertFalse(window.takeBurstShot(23, state.fire().fire()));
+            assertFalse(window.tryShot(40, state, true));
+            assertTrue(window.tryShot(41, state, false));
+        }
+    }
+
+    @Test
     void externalDefinitionsAndRecipeReachTheExistingInventoryPlanner() throws IOException {
         put("sample", "data/example/index/guns/practice.json", "{\"data\":\"example:practice_data\"}");
         put("sample", "data/example/data/guns/practice_data.json",

@@ -31,6 +31,8 @@ public final class GunType {
     public static final String TYPE_81_ID = "tacz:type_81";
     public static final String M16A1_ID = "tacz:m16a1";
     public static final String M16A4_ID = "tacz:m16a4";
+    public static final String UMP45_ID = "tacz:ump45";
+    public static final String VECTOR45_ID = "tacz:vector45";
     public static final String MK14_ID = "tacz:mk14";
     public static final String FN_FAL_ID = "tacz:fn_fal";
     public static final String HK_G3_ID = "tacz:hk_g3";
@@ -247,9 +249,9 @@ public final class GunType {
                     List.of(FireMode.AUTO, FireMode.SEMI);
             case M16A4_ID -> List.of(FireMode.BURST, FireMode.SEMI);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
-            case P90_ID -> List.of(FireMode.AUTO, FireMode.BURST);
+            case P90_ID, UMP45_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);
-            case SCAR_L_ID, MP5A5_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);
+            case SCAR_L_ID, MP5A5_ID, VECTOR45_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);
             case null, default -> List.of(FireMode.SEMI);
         };
     }

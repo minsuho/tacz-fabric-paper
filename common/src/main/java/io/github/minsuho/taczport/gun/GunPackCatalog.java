@@ -409,7 +409,8 @@ public final class GunPackCatalog {
             var scopeSlots = new HashMap<String, Set<String>>();
             for (String gunId : externalGuns.keySet()) {
                 if (!GunType.MP5A5_ID.equals(gunId) && !GunType.MP7A1_ID.equals(gunId)
-                        && !GunType.M16A4_ID.equals(gunId) && hasScopeSlot(gunId)) {
+                        && !GunType.M16A4_ID.equals(gunId) && !GunType.UMP45_ID.equals(gunId)
+                        && !GunType.VECTOR45_ID.equals(gunId) && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
@@ -560,7 +561,7 @@ public final class GunPackCatalog {
                     case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                             GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
                             GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
-                            GunType.MP5A5_ID, GunType.MP7A1_ID -> true;
+                            GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID -> true;
                     default -> false;
                 };
                 boolean supportedProfile = switch (id) {
@@ -577,6 +578,8 @@ public final class GunPackCatalog {
                     case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
                     case GunType.MP5A5_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 30;
                     case GunType.MP7A1_ID -> "tacz:46x30".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 20;
+                    case GunType.UMP45_ID, GunType.VECTOR45_ID -> "tacz:45acp".equals(ammo.packId)
+                            && ammo.stackSize == 60 && definition.capacity == (GunType.UMP45_ID.equals(id) ? 25 : 20);
                     case GunType.MK14_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID -> "tacz:308".equals(ammo.packId)
                             && ammo.stackSize == 48 && definition.capacity == (GunType.MK14_ID.equals(id) ? 10 : 20);
                     default -> false;

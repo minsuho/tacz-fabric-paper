@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the Type 81 and M16A4 first-person magazine pass following public main `2a45560` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the UMP45 and Vector base-magazine pass following public main `e1827da` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 39 guns and 25 ammo types, including `tacz:type_81` and `tacz:m16a4`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 41 guns and 25 ammo types, including `tacz:ump45` and `tacz:vector45`.
 
-The runtime audit counts 24 official guns verified for crafting, equipping, loading and restoring in both environments, including 22 verified in single-shot samples. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+The runtime audit counts 26 official guns verified for crafting, equipping, loading and restoring in both environments. In addition to the previous 22 single-shot samples, this pass sampled Vector SEMI and the UMP45 AUTO tap. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -379,11 +379,26 @@ Paper 26.4 and Fabric 26.4 single-player passed 32 first-person cases (two guns 
 
 The official pack has no separate extended reload clip for these guns. The missing-resource checks isolated the model, the shared tactical clip and the entire local display pack. The shared-clip check kept the attached branch in its idle pose; missing model or pack used the fallback display. Authoritative ammo settlement continued in each case. Original Forge gameplay and physical input were not measured.
 
+### UMP45 and Vector base magazines
+
+| Gun | Game ammo / base capacity | Mode order | Empty feed / ready | Tactical feed / ready |
+| --- | --- | --- | --- | --- |
+| UMP45 | `tacz:45acp` / 25 | AUTO → BURST | 48 / 58 ticks | 32 / 44 ticks |
+| Vector | `tacz:45acp` / 20 | AUTO → BURST → SEMI | 41 / 56 ticks | 34 / 51 ticks |
+
+The base UMP45 recipe is 62 iron ingots, five gold ingots and three quartz. Vector uses 60 iron ingots, eight lapis lazuli, 12 gold ingots and ten diamonds. Neither recipe yields a separate attachment. Vector uses the virtual light stock and the level-zero values from `tacz:xmag_reload_logic`; UMP45 uses the ordinary reload definition. Both use one two-shot burst per press. The common .45 ACP recipe yields 30 rounds from ten copper ingots and two gunpowder, with a stack limit of 60. M1911 uses the same ammo ID.
+
+Paper 26.4 non-operator survival and Fabric 26.4 single-player verified crafting, both reloads, the listed modes, cancellation and slot changes before and after feed, and saving and reopening the same equipment ID, mode and ammo. Keeping the input held approved one two-shot group on either gun. M1911 loaded the crafted shared ammo. MP5A5 and M16A4 each approved their existing three-shot group. The Java 21 Paper JAR also passed the 1.21.4 PDC round trips. The tests used isolated game input. Upstream Forge gameplay and physical input were not measured.
+
+The preceding Fabric build retained both new items and approved two shots per burst on the updated Paper server. Its mode label was unavailable for these IDs, and Vector still drew overlapping OEM stock branches. Missing the local display pack kept gameplay available with fallback visuals. Missing the authoritative pack blocked use and preserved item and ammo data. Restoring the pack recovered the same items and approval.
+
+Extended magazines, ammunition unloading, additional refit options and Vector's dedicated selector animations remain open.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 31 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 29 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -455,10 +470,10 @@ The official pack has no separate extended reload clip for these guns. The missi
 | `tacz:tec_9` | Definition read | `tacz:gun/tec_9` | Open bolt · Modes needed for new item: auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:type_81` | Base equipment and extended magazines | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · Extended 33/36/40 · AUTO → SEMI · Four first-person model branches; shared reload clips |
-| `tacz:ump45` | Definition read | `tacz:gun/ump45` | Modes needed for new item: auto / burst |
+| `tacz:ump45` | Base equipment verified on both | `tacz:gun/ump45` | .45 ACP · Base 25 · AUTO → BURST · Extended magazines and refit remain open |
 | `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Four first-person magazine branches and shared extended reload clips checked |
 | `tacz:uzi` | Definition read | `tacz:gun/uzi` | Open bolt · Modes needed for new item: auto |
-| `tacz:vector45` | Definition read | `tacz:gun/vector45` | Modes needed for new item: auto / burst / semi · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:vector45` | Base equipment verified on both | `tacz:gun/vector45` | .45 ACP · Base 20 · AUTO → BURST → SEMI · Script level zero · Extended magazines and refit remain open |
 
 ## Ammunition
 
