@@ -287,7 +287,7 @@ public final class GlockSingleplayer {
         if (active != null && active.equipped != null && active.equipped.player() == player
                 && (active.equipped.gunType() == GunType.B93R || active.equipped.gunType().m1014Reload != null
                         || active.equipped.gunType().manualAction() || active.equipped.gunType().openBolt()
-                        || active.equipped.gunType().external() && active.equipped.gunType().hasAutomaticFire())
+                        || active.equipped.gunType().external() && active.equipped.gunType().hasFireSelector())
                 && active.equipped.slot() != player.getInventory().getSelectedSlot()) {
             active.clearB93RObservers(player);
             active.equipped = null;

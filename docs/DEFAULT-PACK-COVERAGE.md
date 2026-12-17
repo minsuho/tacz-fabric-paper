@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the MP5A5 and MP7A1 first-person light-magazine pass following public main `3a80075` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the Type 81 and M16A4 base equipment pass following public main `14c7d98` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 37 guns and 25 ammo types, including `tacz:hk_mp5a5` and `tacz:hk_mp7a1`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 39 guns and 25 ammo types, including `tacz:type_81` and `tacz:m16a4`.
 
-Across runtime passes, both environments have verified crafting, equipping, loading and restoring twenty-two official guns, with a single shot verified for twenty. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
+The runtime audit counts 24 official guns verified for crafting, equipping, loading and restoring in both environments, including 22 verified in single-shot samples. Fifteen official ammo types have verified crafting and persistence, and fourteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 now also has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -344,11 +344,24 @@ Paper 26.4 survival and Fabric 26.4 singleplayer survival completed 32 first-per
 
 Both environments also tested each gun with the model missing, the extended tactical clip missing, and the local display pack absent. The clip-only test kept the level-three branch and played the base tactical clip. Each fallback completed feed to 60+1 on the same gun.
 
+### Type 81 and M16A4 with base magazines
+
+| Gun | Materials | Ammo | Initial mode → next mode | Empty feed / ready | Tactical feed / ready |
+| --- | --- | --- | --- | --- | --- |
+| Type 81 | 28 iron, ten logs | 35 `tacz:762x39` per craft | AUTO → SEMI | 45 / 52 ticks | 28 / 40 ticks |
+| M16A4 | 36 iron, eight lapis, six logs | 45 `tacz:556x45` per craft | BURST → SEMI | 44 / 53 ticks | 27 / 37 ticks |
+
+Both recipes create one empty closed-bolt item with a 30-round magazine and no attached item. Type 81 uses the pack's game input rates of 650 in AUTO and 320 in SEMI after its −330 adjustment. The unlisted Type 81 burst data does not create a selectable mode. M16A4 approves a single three-shot group per press under its 937 game rounds-per-minute burst profile and six-tick restart interval. Holding input does not start another group. The local model shows the base Type 81 magazine with its keyed spare and hides the M16A4's folded-sight branch in the factory configuration. Extended magazines, additional refits and mode-dependent changes to damage or projectile behavior remain open.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival each crafted both guns and ammo types at the existing workbenches. The empty reloads reached 29+1, and tactical reloads reached 30+1. Held Type 81 AUTO approved six shots in each sampled run and stopped on release. Both SEMI samples approved one shot and the held M16A4 BURST samples approved one group of three. The tests covered insufficient materials and inventory space, stale or repeated requests, slot changes, cancellation on both sides of feed and preservation of the other ammo type. Re-entry restored the same gun IDs, Type 81 in SEMI and M16A4 in BURST, both at 30+1. M16A1 drew from the crafted 5.56 reserve, while AK-47 and RPK drew from the crafted 7.62 reserve. The MP5A5 and SCAR-L held samples remained at three and nine shots respectively. The identical Java 21 Paper artifact passed eight gun-state and four ammo PDC round trips on Paper 1.21.4. The fixed Forge reference was checked through local data and source. Runtime tests used isolated game input.
+
+The preceding Fabric build showed both local models on updated Paper and sent the first attack. Its HUD did not label their new selector modes. The server approved one Type 81 SEMI shot and one M16A4 BURST group in that combination. Removing the local display pack kept action approvals and used the fallback appearance in both environments. Removing the authoritative pack blocked use and preserved the saved inventory. Restoring both packs recovered the models and approvals on the same items.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 33 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 31 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -382,7 +395,7 @@ Both environments also tested each gun with the model missing, the extended tact
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
 | `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory Contender recovery and reinstallation, EXP3 replacement · Upstream lens composition and extended magazines unverified |
 | `tacz:m16a1` | Craft, equip, load, use both modes and restore on both | `tacz:gun/m16a1` | AUTO → SEMI · Crafted `tacz:556x45` used · OEM grip and other attachments unverified |
-| `tacz:m16a4` | Definition read | `tacz:gun/m16a4` | Modes needed for new item: burst / semi |
+| `tacz:m16a4` | Base equipment | `tacz:gun/m16a4` | `tacz:556x45` · Base 30 · BURST → SEMI · One group per press · Extended magazines and refits remain open |
 | `tacz:m1866` | Definition read | `tacz:gun/m1866` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m1866_gun_logic` |
 | `tacz:m1897` | Definition read | `tacz:gun/m1897` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m870_unload_gun_logic` |
 | `tacz:m1911` | Game verified on both | `tacz:gun/m1911` | — |
@@ -419,7 +432,7 @@ Both environments also tested each gun with the model missing, the extended tact
 | `tacz:taurus943` | Definition read | `tacz:gun/taurus943` | Open bolt · Upstream script `tacz:taurus943_gun_logic` |
 | `tacz:tec_9` | Definition read | `tacz:gun/tec_9` | Open bolt · Modes needed for new item: auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:type_81` | Definition read | `tacz:gun/type_81` | Modes needed for new item: auto / semi |
+| `tacz:type_81` | Base equipment | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · AUTO → SEMI · Extended magazines and refits remain open |
 | `tacz:ump45` | Definition read | `tacz:gun/ump45` | Modes needed for new item: auto / burst |
 | `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Four first-person magazine branches and shared extended reload clips checked |
 | `tacz:uzi` | Definition read | `tacz:gun/uzi` | Open bolt · Modes needed for new item: auto |

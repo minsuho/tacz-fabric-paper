@@ -407,7 +407,8 @@ public final class GunPackCatalog {
             }
             var scopeSlots = new HashMap<String, Set<String>>();
             for (String gunId : externalGuns.keySet()) {
-                if (!GunType.MP5A5_ID.equals(gunId) && !GunType.MP7A1_ID.equals(gunId) && hasScopeSlot(gunId)) {
+                if (!GunType.MP5A5_ID.equals(gunId) && !GunType.MP7A1_ID.equals(gunId)
+                        && !GunType.M16A4_ID.equals(gunId) && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
@@ -564,9 +565,9 @@ public final class GunPackCatalog {
                 boolean supportedProfile = switch (id) {
                     case GunType.AK12_ID, GunType.AK74M_ID ->
                             "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
-                    case GunType.AK47_ID, GunType.RPK_ID -> "tacz:762x39".equals(ammo.packId)
+                    case GunType.AK47_ID, GunType.RPK_ID, GunType.TYPE_81_ID -> "tacz:762x39".equals(ammo.packId)
                             && ammo.stackSize == 60 && definition.capacity == (GunType.RPK_ID.equals(id) ? 40 : 30);
-                    case GunType.G36K_ID, GunType.AUG_ID, GunType.URGI_ID, GunType.SCAR_L_ID ->
+                    case GunType.G36K_ID, GunType.AUG_ID, GunType.URGI_ID, GunType.SCAR_L_ID, GunType.M16A4_ID ->
                             ammo == AmmoType.NATO_556 && definition.capacity == 30;
                     case GunType.MCX_SPEAR_LT_ID ->
                             "tacz:300blk".equals(ammo.packId) && ammo.stackSize == 50 && definition.capacity == 30;
@@ -589,12 +590,17 @@ public final class GunPackCatalog {
                     burst = new GunType.BurstProfile(integer(data, "count", 2, 8), integer(data, "bpm", 1, 1200),
                             toTicks(data, "min_interval"), repeatsBurst);
                 }
-                int autoRpm = definition.rpm;
+                int autoRpm = definition.modes.contains(FireMode.AUTO) ? definition.rpm : 0;
                 if (GunType.MK14_ID.equals(id) || GunType.FN_FAL_ID.equals(id) || GunType.HK_G3_ID.equals(id)) {
                     var auto = object(object(gun, "fire_mode_adjust"), "auto");
                     autoRpm += integer(auto, "rpm", 1 - autoRpm, 1200 - autoRpm);
                 }
-                return GunType.packAutomatic(id, ammo, definition.capacity, definition.rpm, autoRpm,
+                int semiRpm = definition.rpm;
+                if (GunType.TYPE_81_ID.equals(id)) {
+                    var semi = object(object(gun, "fire_mode_adjust"), "semi");
+                    semiRpm += integer(semi, "rpm", 1 - semiRpm, 1200 - semiRpm);
+                }
+                return GunType.packSelector(id, ammo, definition.capacity, semiRpm, autoRpm,
                         toTicks(gun, "draw_time"), timing, burst);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());

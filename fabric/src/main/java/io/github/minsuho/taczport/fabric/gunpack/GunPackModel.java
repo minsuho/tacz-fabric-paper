@@ -77,6 +77,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             hiddenParts = oemStock(geometry, definition, "oem_stock_unfolded");
         } else if (GunType.QBZ_191_ID.equals(packId)) {
             hiddenParts = Set.of("attachment_adapter");
+        } else if (GunType.M16A4_ID.equals(packId)) {
+            hiddenParts = Set.of("sight_folded");
         }
         if (GunType.SCAR_H_ID.equals(packId) || GunType.SCAR_L_ID.equals(packId)) {
             hiddenParts = hasOemDefault(definition, "laser", "tacz:oem_side_cover")

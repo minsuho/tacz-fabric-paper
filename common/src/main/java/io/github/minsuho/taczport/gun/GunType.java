@@ -28,7 +28,9 @@ public final class GunType {
     public static final String SCAR_L_ID = "tacz:scar_l";
     public static final String MP5A5_ID = "tacz:hk_mp5a5";
     public static final String MP7A1_ID = "tacz:hk_mp7a1";
+    public static final String TYPE_81_ID = "tacz:type_81";
     public static final String M16A1_ID = "tacz:m16a1";
+    public static final String M16A4_ID = "tacz:m16a4";
     public static final String MK14_ID = "tacz:mk14";
     public static final String FN_FAL_ID = "tacz:fn_fal";
     public static final String HK_G3_ID = "tacz:hk_g3";
@@ -108,7 +110,7 @@ public final class GunType {
                         + "/" + m1014Reload.emptyIntro() + "/" + m1014Reload.tacticalIntro()
                         + "/" + m1014Reload.loop() + "/" + m1014Reload.ending()
                         + "/" + m1014Reload.chamberFeed() + "/" + m1014Reload.loopFeed()
-                : repeatRpm > 0 ? "2/" + modes.stream().map(mode -> mode.name().toLowerCase(Locale.ROOT))
+                : hasFireSelector() ? "2/" + modes.stream().map(mode -> mode.name().toLowerCase(Locale.ROOT))
                         .collect(Collectors.joining("-")) + "/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
                         + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
                         + (burst == null ? "" : "/" + burst.count() + "/" + burst.rpm() + "/" + burst.cooldownTicks())
@@ -152,9 +154,9 @@ public final class GunType {
                 0, 0, 0, 0, 0, null, timing, null, null);
     }
 
-    static GunType packAutomatic(String id, AmmoType ammo, int capacity, int baseRpm, int autoRpm, int draw,
-                                 ExtendedMagazine.Timing timing, BurstProfile burst) {
-        return new GunType(null, 0, id, id, id, ammo, capacity, draw, (1200 + baseRpm - 1) / baseRpm,
+    static GunType packSelector(String id, AmmoType ammo, int capacity, int semiRpm, int autoRpm, int draw,
+                                ExtendedMagazine.Timing timing, BurstProfile burst) {
+        return new GunType(null, 0, id, id, id, ammo, capacity, draw, (1200 + semiRpm - 1) / semiRpm,
                 timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), autoRpm,
                 null, null, null, burst);
     }
@@ -241,8 +243,9 @@ public final class GunType {
     public static List<FireMode> packModes(String id) {
         return switch (id) {
             case AK12_ID, AK74M_ID, AK47_ID, G36K_ID, AUG_ID, M16A1_ID, MCX_SPEAR_LT_ID, URGI_ID,
-                    QBZ_191_ID, RPK_ID, MP7A1_ID ->
+                    QBZ_191_ID, RPK_ID, MP7A1_ID, TYPE_81_ID ->
                     List.of(FireMode.AUTO, FireMode.SEMI);
+            case M16A4_ID -> List.of(FireMode.BURST, FireMode.SEMI);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case P90_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);

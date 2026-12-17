@@ -350,6 +350,62 @@ class GunPackCatalogTest {
 
 
     @Test
+    void type81AndM16a4KeepTheirBaseReloadsAndDifferentSelectors() throws IOException {
+        put("sample", "data/tacz/index/ammo/762x39.json", "{\"stack_size\":60}");
+        for (String name : List.of("type_81", "m16a4")) {
+            boolean type81 = name.equals("type_81");
+            put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/data/guns/" + name + ".json", """
+                    {"ammo":"tacz:%s","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["%s","semi"],
+                     "rpm":%d,"draw_time":%s,"reload":{"type":"magazine","feed":{"empty":%s,"tactical":%s},
+                     "cooldown":{"empty":%s,"tactical":%s}},"allow_attachment_types":["extended_mag","%s"],
+                     "fire_mode_adjust":{"semi":{"rpm":-330}},
+                     "burst_data":{"continuous_shoot":false,"count":3,"bpm":%d,"min_interval":0.3}}
+                    """.formatted(type81 ? "762x39" : "556x45", type81 ? "auto" : "burst", type81 ? 650 : 400,
+                    type81 ? "0.71" : "0.43", type81 ? "2.25" : "2.17", type81 ? "1.4" : "1.33",
+                    type81 ? "2.6" : "2.65", type81 ? "2.0" : "1.85", type81 ? "muzzle" : "scope", type81 ? 900 : 937));
+            put("sample", "data/tacz/recipes/gun/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(type81 ? 28 : 36, name));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(List.of(GunType.M16A4_ID, GunType.TYPE_81_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).toList());
+        var type81 = catalog.externalGun(GunType.TYPE_81_ID);
+        var m16a4 = catalog.externalGun(GunType.M16A4_ID);
+        assertSame(catalog.externalAmmo("tacz:762x39"), type81.ammoType);
+        assertSame(AmmoType.NATO_556, m16a4.ammoType);
+        assertEquals(List.of(FireMode.AUTO, FireMode.SEMI), type81.modes);
+        assertEquals(List.of(FireMode.BURST, FireMode.SEMI), m16a4.modes);
+        assertEquals(List.of(45, 52, 28, 40), List.of(type81.emptyFeed, type81.emptyReady, type81.tacticalFeed, type81.tacticalReady));
+        assertEquals(List.of(44, 53, 27, 37), List.of(m16a4.emptyFeed, m16a4.emptyReady, m16a4.tacticalFeed, m16a4.tacticalReady));
+        assertNull(type81.burst);
+        assertEquals(2, type81.shotTicks(FireMode.AUTO));
+        assertEquals(4, type81.shotTicks(FireMode.SEMI));
+        assertEquals(3, m16a4.shotTicks(FireMode.SEMI));
+        assertFalse(m16a4.hasAutomaticFire());
+        assertTrue(m16a4.packRules.startsWith("2/burst-semi/"));
+        for (var gun : List.of(type81, m16a4)) {
+            assertEquals(0, gun.craftItem().total());
+            assertTrue(PackGunState.supportsReloadCancel(gun.packId));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            assertFalse(catalog.hasScopeSlot(gun));
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+        }
+        var burst = m16a4.craftItem().load(30);
+        var window = new GlockActionWindow(0, m16a4);
+        assertTrue(window.tryShot(10, burst, false));
+        assertFalse(window.takeBurstShot(11, burst.fire()));
+        assertTrue(window.takeBurstShot(12, burst.fire()));
+        assertTrue(window.takeBurstShot(13, burst.fire().fire()));
+        assertFalse(window.takeBurstShot(14, burst.fire().fire().fire()));
+        assertFalse(window.tryShot(30, burst, true));
+        assertTrue(window.tryShot(30, burst, false));
+    }
+
+    @Test
     void falAndG3UseDistinctBaseMagazineTimingAndPersistTheirModeRules() throws IOException {
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
         for (var part : ExtendedMagazine.partsFor(ExtendedMagazine.GUN_ID)) {

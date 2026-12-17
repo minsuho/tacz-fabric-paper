@@ -39,6 +39,9 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     }
 
     static int equippedTier(String gunId, ItemStack stack) {
+        if (GunType.TYPE_81_ID.equals(gunId)) {
+            return 0;
+        }
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom == null) {
             return 0;
@@ -62,7 +65,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
             case ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                     GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
                     GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
-                    GunType.MP5A5_ID, GunType.MP7A1_ID -> true;
+                    GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.TYPE_81_ID -> true;
             default -> false;
         };
     }
