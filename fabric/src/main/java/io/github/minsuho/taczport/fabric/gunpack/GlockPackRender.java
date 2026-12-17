@@ -652,7 +652,8 @@ public final class GlockPackRender {
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack, boolean firstPerson) {
         GunPackModel active = loaded.model();
         float progress = elapsed(now, view.started);
-        PackAnimation idle = active.clips().get(IDLE);
+        PackAnimation idle = firstPerson && view.snapshot.magazine() == 0 && GunType.usesOpenBoltAuto(view.packId)
+                ? active.clips().getOrDefault("static_bolt_caught", active.clips().get(IDLE)) : active.clips().get(IDLE);
         String name = view.clip;
         if (Kar98Action.GUN_ID.equals(view.packId) && stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
                 .strings().contains(GunPackCatalog.KAR98_SCOPE_ID)) {
@@ -677,7 +678,7 @@ public final class GlockPackRender {
                 name = extendedClip;
             }
         }
-        PackAnimation clip = active.clips().getOrDefault(name, idle);
+        PackAnimation clip = IDLE.equals(name) ? idle : active.clips().getOrDefault(name, idle);
         if (progress >= clip.duration() && clip != idle && view.snapshot.reloading()
                 && (name.startsWith("reload_intro") || name.equals("reload_loop"))) {
             progress = clip.duration();
@@ -883,14 +884,8 @@ public final class GlockPackRender {
     private static void placeFirstPerson(Pose frame, PoseStack poses) {
         var idle = frame.model.idleView();
         var sightView = frame.optic == null ? frame.model.ironView() : frame.optic.model().sightView();
-        Vector3f origin = new Vector3f(idle.position()).lerp(sightView.position(), frame.aim);
-        // Leave room to see the target over the sights without resizing the gun or the attached arms.
-        if (frame.optic == null) {
-            origin.add(0, .22f * frame.aim, 3.5f * frame.aim);
-        }
-        Quaternionf orientation = new Quaternionf(idle.rotation()).slerp(sightView.rotation(), frame.aim);
         poses.scale(frame.leftHanded ? MODEL_UNIT : -MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
-        poses.mulPose(new Matrix4f().rotation(orientation.conjugate()).translate(-origin.x, -origin.y, -origin.z));
+        poses.mulPose(idle.firstPersonTransform(sightView, frame.aim, frame.optic == null));
     }
 
     private static void submitGun(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,

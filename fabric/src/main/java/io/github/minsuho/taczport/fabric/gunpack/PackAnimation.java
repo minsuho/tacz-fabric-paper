@@ -38,6 +38,15 @@ record PackAnimation(float duration, Map<String, Channels> bones) {
                 sample(animated == null ? null : animated.scale, base == null ? null : base.scale, time, ONE));
     }
 
+    PackAnimation withStaticOverlay(PackAnimation overlay) {
+        var combined = new HashMap<>(bones);
+        overlay.bones.forEach((name, tracks) -> combined.merge(name, tracks, (base, top) -> new Channels(
+                top.position != null ? top.position : base.position,
+                top.rotation != null ? top.rotation : base.rotation,
+                top.scale != null ? top.scale : base.scale)));
+        return new PackAnimation(duration, Map.copyOf(combined));
+    }
+
     private static Vector3f sample(Track action, Track idle, float time, Vector3f fallback) {
         if (action != null) {
             return action.sample(time);

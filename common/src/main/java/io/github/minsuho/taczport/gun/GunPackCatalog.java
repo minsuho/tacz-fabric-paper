@@ -352,7 +352,7 @@ public final class GunPackCatalog {
                 var modes = GunType.packModes(id);
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
                         || !definition.bolt.equals(kar98 || m870 || manualMagazine ? "manual_action"
-                                : rhino ? "open_bolt" : "closed_bolt")
+                                : rhino || GunType.usesOpenBoltAuto(id) ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(modes)
                         || definition.capacity > GunType.MAX_PACK_CAPACITY
                         || definition.rpm < 1 || definition.rpm > 1200) {
@@ -438,7 +438,8 @@ public final class GunPackCatalog {
                         && !GunType.VECTOR45_ID.equals(gunId) && !GunType.CZ75_ID.equals(gunId)
                         && !GunType.QR_24_ID.equals(gunId) && !GunType.HCAR_ID.equals(gunId)
                         && !GunType.SPR15HB_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId)
-                        && !GunType.usesManualMagazine(gunId) && hasScopeSlot(gunId)) {
+                        && !GunType.usesManualMagazine(gunId) && !GunType.usesOpenBoltAuto(gunId)
+                        && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
@@ -629,7 +630,7 @@ public final class GunPackCatalog {
                             GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
                             GunType.QBZ_191_ID, GunType.RPK_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
                             GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID,
-                            GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID -> true;
+                            GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID, GunType.TEC_9_ID -> true;
                     default -> false;
                 };
                 boolean supportedProfile = switch (id) {
@@ -646,6 +647,8 @@ public final class GunPackCatalog {
                     case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
                     case GunType.MP5A5_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 30;
                     case GunType.CZ75_ID -> ammo == AmmoType.NINE_MM && definition.capacity == 16;
+                    case GunType.UZI_ID, GunType.TEC_9_ID -> ammo == AmmoType.NINE_MM
+                            && definition.capacity == GunType.OPEN_BOLT_AUTO_CAPACITY;
                     case GunType.QR_24_ID -> "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 32;
                     case GunType.HCAR_ID -> "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36 && definition.capacity == 20;
                     case GunType.SPR15HB_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 15;

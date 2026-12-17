@@ -75,8 +75,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             hiddenParts = oemStock(geometry, definition, "oem_stock_heavy");
         } else if (GunType.VECTOR45_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_light");
-        } else if (GunType.MP5A5_ID.equals(packId) || GunType.MP7A1_ID.equals(packId)) {
+        } else if (GunType.MP5A5_ID.equals(packId) || GunType.MP7A1_ID.equals(packId) || GunType.UZI_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_unfolded");
+        } else if (GunType.TEC_9_ID.equals(packId)) {
+            hiddenParts = Set.of("attachment_adapter");
         } else if (GunType.QBZ_191_ID.equals(packId)) {
             hiddenParts = Set.of("attachment_adapter");
         } else if (GunType.M16A4_ID.equals(packId)) {
@@ -105,6 +107,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             clips.put(id, external && clip == null
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
+        }
+        if (GunType.usesOpenBoltAuto(packId) && animations.get("static_bolt_caught") instanceof JsonObject empty) {
+            clips.put("static_bolt_caught", clips.get("static_idle").withStaticOverlay(PackAnimation.read(empty, true)));
         }
         if (M1014Reload.GUN_ID.equals(packId)) {
             for (String name : List.of("reload_intro_empty", "reload_intro", "reload_loop", "reload_end")) {
@@ -380,6 +385,16 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     record Locator(Vector3f position, Quaternionf rotation) {
+        Matrix4f firstPersonTransform(Locator sight, float aim, boolean ironSight) {
+            Vector3f origin = new Vector3f(position).lerp(sight.position, aim);
+            // Leave space for the target above the iron sights at full aim.
+            if (ironSight) {
+                origin.add(0, .22f * aim, 3.5f * aim);
+            }
+            Quaternionf orientation = new Quaternionf(rotation).slerp(sight.rotation, aim);
+            return new Matrix4f().rotation(orientation.conjugate()).translate(-origin.x, -origin.y, -origin.z);
+        }
+
     }
 
     static List<Bone> bones(JsonArray array, Set<String> hiddenParts) {

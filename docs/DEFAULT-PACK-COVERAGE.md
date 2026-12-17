@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the MRAD workbench entry after public main `054ca8c`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes UZI and TEC-9 after public main `1e04aae`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 51 guns and 25 ammo types, including `tacz:mrad`.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 53 guns and 25 ammo types, including `tacz:uzi` and `tacz:tec_9`.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 46 pack-driven gun IDs, including the MRAD. For the MRAD, this count covers server-side checks. The workbench includes those 46 IDs and the five original built-in guns. Eighteen definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 48 pack-driven gun IDs. MRAD, UZI and TEC-9 are counted on the strength of server-side checks. The workbench includes those 48 IDs and the five original built-in guns. Sixteen definitions and one index are outside the menu. Seventeen official ammo types have verified crafting and persistence, and sixteen of those were used in sampled reloads. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -642,11 +642,28 @@ Both environments kept 9+1 with six in reserve after closing before feed, and 10
 
 The same Java 21 Paper JAR passed serialized-item recovery on Paper 26.4 and 1.21.4 for five ammo states and the .338 stack, including a server restart and a catalog-absence and recovery check. The Fabric display loader read the fixed model and clips for MRAD and the previous four manual-magazine guns. The guarded test clients launched with the game’s startup options. Physical input, original Forge gameplay, and first-person frames are unverified.
 
+The initial MRAD workbench sample produced the gun, but the fixture expected 30 reserve rounds from one .338 craft. The fixed recipe produces 18 and the stack limit is 30. Corrected samples started with the already crafted 18, counted eight after an empty reload and six after a tactical reload, then observed five in reserve after the separate feed-and-close sample. The later renderer audit also loaded the MRAD base branch, empty and tactical reloads, the 1.05-second cycle clip and its iron-sight transform at aim progress 0, 0.5 and 1. First-person frames are still unverified.
+
+### UZI and TEC-9 base equipment
+
+Both use the official `tacz:9mm` reserve, a 20-round open-bolt magazine and a single AUTO mode. The workbench gives the gun alone. The UZI’s unfolded OEM stock lives in the local model. TEC-9 uses the base stock mesh.
+
+| Gun | Recipe | Empty feed / ready | Tactical feed / ready | Earliest repeated request |
+| --- | --- | --- | --- | --- |
+| UZI | 32 iron ingots | 40 / 57 ticks | 24 / 36 ticks | 2 ticks |
+| TEC-9 | 20 iron ingots and 2 lapis lazuli | 39 / 53 ticks | 26 / 39 ticks | 1 tick |
+
+The UZI uses the ordinary reload data. TEC-9 uses level 0 of `tacz:xmag_reload_logic`. Server-side tests on Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival crafted both guns and one 50-round 9mm result. Both checked missing ingredients, replayed and stale tokens, empty and tactical reloads, fixed AUTO, a duplicate shot request, stopping repeat requests, slot changes, and reload cancellation before and after feed. Sharing the same reserve left both guns at 20 rounds with no additional chambered round, and six rounds in reserve. The identical 1.21.4-compatible Paper JAR independently recovered eight item states and verified the 50-round 9mm stack against both guns, Glock, CZ75 and MP5A5.
+
+Both environments recovered the same items, AUTO and 20 rounds each with six in reserve after reconnecting. With the authoritative pack removed, both environments kept the item data and could no longer resolve the two gun definitions. Restoring the fixed pack recovered both items. The older Fabric client connected without a local display pack, and Paper read both saved items. The legacy client’s input and display are unverified.
+
+The Fabric audit loaded the base magazine branches and both official reload clips, sampled the spare-magazine keys and the empty-bolt poses, and exercised the production iron-sight transform with the original assets. Physical input, first-person frames, extended magazines and additional refits remain open.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The 19 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The 17 indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -695,7 +712,7 @@ The same Java 21 Paper JAR passed serialized-item recovery on Paper 26.4 and 1.2
 | `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |
 | `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
 | `tacz:mk18` | Craft, equip, reload, use both modes and restore on both | `tacz:gun/mk18` | `tacz:556x45` · AUTO → SEMI · Base magazine 30 plus separate chamber · `xmag_reload_logic` level 0 · Stores the crafted Militech B5 stock · B5 crafting, fitting, removal and replacement verified · Standard extended limits 40/50/60 · Tier-specific first-person models and shared extended reload clips verified · Other refits remain open |
-| `tacz:mrad` | Craft, equip, load, cycle and restore on both via server test commands | `tacz:gun/mrad` | `tacz:338` · Base 10 · SEMI and manual cycle · No factory attachment or extended magazine · First-person comparison pending |
+| `tacz:mrad` | Craft, equip, load, cycle and restore on both via server test commands | `tacz:gun/mrad` | `tacz:338` · Base 10 · SEMI and manual cycle · No factory attachment or extended magazine · Base render data checked, frames pending |
 | `tacz:p320` | Craft, equip, aim, reload, fire and restore on both | `tacz:gun/p320` | `tacz:45acp` · Base 12 · SEMI · Light magazines 14/16/18 · Standard reload timing across all stages · First-person magazine and reload rendering verified |
 | `tacz:p90` | Crafted, equipped, loaded, switched AUTO/BURST, fired and restored on both | `tacz:gun/p90` | `tacz:57x28` · AUTO first · Groups of five in BURST · Local built-in sight verified · No attachment awarded by the recipe |
 | `tacz:pkm` | Definition read | `tacz:gun/pkm` | Open bolt · Modes needed for new item: auto |
@@ -715,12 +732,12 @@ The same Java 21 Paper JAR passed serialized-item recovery on Paper 26.4 and 1.2
 | `tacz:svd` | Craft, equip, load, fire and restore on both · 1 per craft | `tacz:gun/svd` | Five ingredients · The result tooltip shows lapis · Uses `tacz:762x54` |
 | `tacz:taurus500` | Definition read | `tacz:gun/taurus500` | Open bolt |
 | `tacz:taurus943` | Definition read | `tacz:gun/taurus943` | Open bolt · Upstream script `tacz:taurus943_gun_logic` |
-| `tacz:tec_9` | Definition read | `tacz:gun/tec_9` | Open bolt · Modes needed for new item: auto · Upstream script `tacz:xmag_reload_logic` |
+| `tacz:tec_9` | Craft, equip, load, AUTO and restore on both via server test commands | `tacz:gun/tec_9` | `tacz:9mm` · Open bolt, base 20 · Script level 0 · Base render data checked |
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:type_81` | Base equipment and extended magazines | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · Extended 33/36/40 · AUTO → SEMI · Four first-person model branches; shared reload clips |
 | `tacz:ump45` | Base equipment and light extended magazines | `tacz:gun/ump45` | .45 ACP · Base 25 · Extended 32/40/48 · AUTO → BURST · First-person magazines and reloads checked |
 | `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Four first-person magazine branches and shared extended reload clips checked |
-| `tacz:uzi` | Definition read | `tacz:gun/uzi` | Open bolt · Modes needed for new item: auto |
+| `tacz:uzi` | Craft, equip, load, AUTO and restore on both via server test commands | `tacz:gun/uzi` | `tacz:9mm` · Open bolt, base 20 · Ordinary reload · Local unfolded OEM stock |
 | `tacz:vector45` | Base equipment and light extended magazines | `tacz:gun/vector45` | .45 ACP · Base 20 · Extended 30/40/50 · AUTO → BURST → SEMI · First-person magazines and reloads checked |
 
 ## Ammunition

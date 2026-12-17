@@ -18,7 +18,7 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
 
     public static boolean supportsReloadCancel(String id) {
         return ExtendedMagazine.usesCapacityMarker(id) || GunType.HCAR_ID.equals(id) || GunType.SPR15HB_ID.equals(id)
-                || GunType.usesManualMagazine(id);
+                || GunType.usesManualMagazine(id) || GunType.usesOpenBoltAuto(id);
     }
 
     public byte[] encode() {

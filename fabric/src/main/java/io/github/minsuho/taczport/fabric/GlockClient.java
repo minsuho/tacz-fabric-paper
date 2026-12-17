@@ -461,8 +461,14 @@ public final class GlockClient {
                     }
                 }
             }
-            String rounds = GunType.RHINO_357_ID.equals(ownPackGun) ? own.magazine() + "/" + GunType.RHINO_357_CAPACITY
-                    : own.magazine() + limit + " + " + (own.chambered() ? 1 : 0);
+            String rounds;
+            if (GunType.RHINO_357_ID.equals(ownPackGun)) {
+                rounds = own.magazine() + "/" + GunType.RHINO_357_CAPACITY;
+            } else if (GunType.usesOpenBoltAuto(ownPackGun)) {
+                rounds = own.magazine() + "/" + GunType.OPEN_BOLT_AUTO_CAPACITY;
+            } else {
+                rounds = own.magazine() + limit + " + " + (own.chambered() ? 1 : 0);
+            }
             String label = name + "  " + rounds
                     + "  |  예비 " + own.reserve() + "  |  " + status;
             if (fireMode != null) {
