@@ -386,7 +386,8 @@ public final class GunPackCatalog {
             var magazines = new HashMap<String, Map<ExtendedMagazine.Part, ExtendedMagazine>>();
             var magazineParts = EnumSet.noneOf(ExtendedMagazine.Part.class);
             for (var id : List.of(ExtendedMagazine.GUN_ID, GunType.AK12_ID, GunType.AK74M_ID,
-                    GunType.AK47_ID, GunType.G36K_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID)) {
+                    GunType.AK47_ID, GunType.G36K_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID,
+                    GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);

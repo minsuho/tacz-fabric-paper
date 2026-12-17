@@ -2,7 +2,7 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-공개 main `53a590b` 이후의 MCX Spear LT·URGI까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+공개 main `3730eec` 이후의 MCX Spear LT·URGI 확장 탄창까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
 공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 `tacz:mcx_spear_lt`와 `tacz:urgi`를 포함해 총기 31종·탄종 25종이다.
 
@@ -179,11 +179,28 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비·�
 
 고정 팩의 두 장비는 기본 탄창 30개, 게임 표식 `closed_bolt`, AUTO → SEMI를 사용한다. 두 게임 탄종은 각각 구리괴 15개와 화약 3개로 45개를 만든다. 스택 한도는 .300 BLK 50개와 5.56 60개다. 포팅은 `tacz:xmag_reload_logic` 레벨 0과 기존 모드·저장 형식을 사용한다.
 
-MCX는 로컬 Phantom S1 모델과 텍스처가 준비되면 `muzzle_pos`에 모델을 붙이고 기본 총구 메시를 숨긴다. URGI는 모델의 `oem_stock_tactical` 가지를 선택한다. 두 가상 OEM은 표시용이다. 확장 탄창·개조 및 OEM의 게임 효과·음향 변화는 후속 범위다.
+MCX는 로컬 Phantom S1 모델과 텍스처가 준비되면 `muzzle_pos`에 모델을 붙이고 기본 총구 메시를 숨긴다. URGI는 모델의 `oem_stock_tactical` 가지를 선택한다. 두 가상 OEM은 표시용이다. 다른 부착물 개조와 OEM의 게임 효과·음향 변화는 후속 범위다.
 
 Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 각 탄종 45개를 제작했다. 급탄 중 다른 탄종의 재고는 그대로였다. 빈 장전은 `29+1`, 잔탄 장전은 `30+1`까지 채웠다. 급탄 전 취소와 슬롯 변경 때 재고가 유지됐고 급탄 후 취소 때는 넣은 수량이 보존됐다. 재료 부족, 가득 찬 재고, 제작 토큰 및 발사 요청 재전송에서도 추가 차감은 없었다. 두 환경에서 AUTO·SEMI 저장을 각각 열어 같은 ID·장탄·예비탄을 확인했다. G36K·M4A1·FN FAL·HK G3는 회귀 시험에서 각 한 발을 승인했다.
 
 구형 Fabric은 Paper에서 두 장비 각각 한 발을 승인했고 모드 라벨은 나타나지 않았다. 싱글은 로컬 팩 없이도 사용했고 팩 복원 뒤 로컬 모델을 다시 표시했다. Paper 서버 팩 누락 때는 사용을 거절하고 두 저장품과 예비탄을 보존했고, 팩을 복원하자 다시 승인했다. 같은 Java 21 Paper JAR을 1.21.4에서 로드해 장비 PDC 4건과 탄약 PDC 2건을 확인했다. 포팅판은 격리 게임 콜백으로 시험했으며 원작은 고정 팩과 소스를 대조했다.
+
+### MCX Spear LT·URGI 확장 탄창
+
+고정 팩에서 두 장비는 `#tacz:extended_mag`의 `tacz:extended_mag_1`~`tacz:extended_mag_3`을 허용한다. 기존 제작대로 각 부품 하나를 만든다. 1단계는 철괴 16개와 금괴 4개, 2단계는 철괴 20개·금괴 8개·청금석 8개, 3단계는 철괴 32개·금괴 12개·다이아몬드 3개를 쓴다.
+
+| 장비 | 단계 | 용량 | 빈 장전 급탄 / 완료 | 잔탄 장전 급탄 / 완료 |
+|---|---|---|---|---|
+| MCX Spear LT | 1 | 40 | 36 / 54틱 | 29 / 49틱 |
+| MCX Spear LT | 2 | 50 | 40 / 58틱 | 32 / 54틱 |
+| MCX Spear LT | 3 | 60 | 42 / 60틱 | 35 / 52틱 |
+| URGI | 1~3 | 40 / 50 / 60 | 46 / 54틱 | 30 / 46틱 |
+
+기존 개조 거래는 약실·장비 ID·모드·부품 정보를 보존한다. 반환 탄약은 같은 탄종 스택과 빈칸부터 채우고, 넘치는 수량은 기존 월드 반환 경로로 분할한다. .300 BLK와 5.56의 스택 한도는 각각 50개와 60개다. 제작·개조·HUD·재고 정산·저장이 이번 범위다. 단계별 1인칭 탄창 외형과 전용 장전 클립은 후속이다.
+
+Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 탄종과 각 단계 부품 두 개를 직접 제작했다. 1→2→3→1, 빈·잔탄 장전 24조합, 급탄 전후 취소 및 슬롯 변경을 확인했다. MCX는 정확히 50개와 10개의 두 스택에서 60개를 급탄했다. 공간이 있으면 50+10이 인벤토리에 돌아왔고, 가득 차면 월드에 두 스택으로 나와 전량 다시 주울 수 있었다. 다른 탄종, 약실, 선택 모드와 장비 ID를 보존했다. 재접속과 월드 재개에서는 60+1과 40+1 및 장착 부품의 원래 정보를 확인했다.
+
+재료·부품 반환 공간 부족, 비호환 M16A1과 중복 요청에서는 재고가 그대로였다. 기본 잔탄 장전, MCX Phantom S1과 URGI 전술 개머리판 표시, G36K·FN FAL·HK G3 장전을 함께 확인했다. 직전 Fabric 빌드도 새 Paper에서 두 장비를 사용할 수 있었다. 싱글 로컬 팩이 빠지면 기본 표시를 사용했다. Paper 서버 팩이 빠지면 장비 사용을 제한하고 저장품과 재고를 보존했다. 팩을 되돌린 뒤 두 환경에서 로컬 모델과 정상 승인 요청을 다시 확인했다. 같은 Java 21 플러그인 JAR로 Paper 1.21.4의 두 장비, 각 3단계, 두 모드에 대해 PDC 12건을 왕복했다. 포팅판 실게임에는 격리 메뉴 호출과 제품 입력 콜백을 사용했다. 고정 Forge는 로컬 팩과 소스로 대조했다.
 
 ## 다음 차단 항목
 
@@ -234,7 +251,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 
 | `tacz:m870` | 양 환경 제작·장착·단발·순환·장전·복원 | `tacz:gun/m870` | 장탄 5개와 별도 약실 · 12g 한 개씩 삽입 · 기본 스크립트 분기 · 산탄 및 부착 효과 후속 |
 | `tacz:m95` | 정의만 인식 | `tacz:gun/m95` | 수동 작동 · 기본 부착물 `tacz:scope_contender` |
 | `tacz:m9a4` | 양 환경 실게임 | `tacz:gun/m9a4` | — |
-| `tacz:mcx_spear_lt` | 기본 탄창, AUTO/SEMI 및 제작 .300 BLK | `tacz:gun/mcx_spear_lt` | 기본 30·로컬 Phantom S1 표시 · 확장 탄창·개조 후속 |
+| `tacz:mcx_spear_lt` | 기본·1~3단계 탄창, AUTO/SEMI 및 제작 .300 BLK | `tacz:gun/mcx_spear_lt` | 30/40/50/60 · 로컬 Phantom S1 · 확장 단계별 1인칭 외형·클립 후속 |
 | `tacz:minigun` | 색인만 | `tacz:gun/minigun` | 장탄수 필드 없음, 원작 열·공급 규칙 필요 · 오픈 볼트 · 신규 품목의 모드 지원 auto / burst |
 | `tacz:mk14` | 양 환경 제작·장착·장전·두 모드·복원 | `tacz:gun/mk14` | SEMI → AUTO · 제작한 `tacz:308` 사용 · AUTO 간격 확인 · 모드별 기타 효과 미검증 |
 | `tacz:mk18` | 정의만 인식 | `tacz:gun/mk18` | 신규 품목의 모드 지원 auto / semi · 원작 스크립트 `tacz:xmag_reload_logic` · 기본 부착물 `tacz:stock_militech_b5` |
@@ -262,7 +279,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 
 | `tacz:timeless50` | 양 환경 실게임 | `tacz:gun/timeless50` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:type_81` | 정의만 인식 | `tacz:gun/type_81` | 신규 품목의 모드 지원 auto / semi |
 | `tacz:ump45` | 정의만 인식 | `tacz:gun/ump45` | 신규 품목의 모드 지원 auto / burst |
-| `tacz:urgi` | 기본 탄창, AUTO/SEMI 및 제작 5.56 | `tacz:gun/urgi` | 기본 30·로컬 전술 OEM 표시 · 확장 탄창·개조 후속 |
+| `tacz:urgi` | 기본·1~3단계 탄창, AUTO/SEMI 및 제작 5.56 | `tacz:gun/urgi` | 30/40/50/60 · 로컬 전술 OEM · 확장 단계별 1인칭 외형·클립 후속 |
 | `tacz:uzi` | 정의만 인식 | `tacz:gun/uzi` | 오픈 볼트 · 신규 품목의 모드 지원 auto |
 | `tacz:vector45` | 정의만 인식 | `tacz:gun/vector45` | 신규 품목의 모드 지원 auto / burst / semi · 원작 스크립트 `tacz:xmag_reload_logic` |
 

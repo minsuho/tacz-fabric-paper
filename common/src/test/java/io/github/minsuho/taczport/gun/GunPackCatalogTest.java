@@ -447,21 +447,39 @@ class GunPackCatalogTest {
     }
 
     @Test
-    void mcxAndUrgiUseOnlyTheirOwnBaseMagazineAndAmmunitionProfiles() throws IOException {
+    void mcxAndUrgiKeepTheirOwnTimingsAndAmmunitionWithExtendedMagazines() throws IOException {
         put("sample", "data/tacz/index/ammo/300blk.json", "{\"stack_size\":50}");
+        put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json",
+                "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
+        for (var part : ExtendedMagazine.Part.values()) {
+            String name = "extended_mag_" + part.level;
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"data\":\"tacz:" + name + "\",\"type\":\"extended_mag\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json",
+                    "{\"extended_mag_level\":" + part.level + "}");
+        }
         for (String name : List.of("mcx_spear_lt", "urgi")) {
             boolean mcx = name.equals("mcx_spear_lt");
             put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + name + ".json",
+                    "[\"#tacz:extended_mag\"]");
+            var tactical = mcx ? List.of("1.42", "2.42", "1.57", "2.67", "1.72", "2.57")
+                    : List.of("1.46", "2.29", "1.46", "2.29", "1.46", "2.29");
+            var empty = mcx ? List.of("1.8", "2.68", "2", "2.88", "2.1", "3")
+                    : List.of("2.29", "2.67", "2.29", "2.67", "2.29", "2.67");
             put("sample", "data/tacz/data/guns/" + name + ".json", """
                     {"ammo":"tacz:%s","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],"rpm":%d,
                      "draw_time":0.4,"reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic",
                      "allow_attachment_types":["extended_mag"],"extended_mag_ammo_amount":[40,50,60],
                      "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
-                     "reload_xmag_1_feed":1.8,"reload_xmag_1_cooldown":2.7,"empty_xmag_1_feed":2.2,"empty_xmag_1_cooldown":3.1,
-                     "reload_xmag_2_feed":1.8,"reload_xmag_2_cooldown":2.7,"empty_xmag_2_feed":2.2,"empty_xmag_2_cooldown":3.1,
-                     "reload_xmag_3_feed":1.8,"reload_xmag_3_cooldown":2.7,"empty_xmag_3_feed":2.2,"empty_xmag_3_cooldown":3.1}}
+                     "reload_xmag_1_feed":%s,"reload_xmag_1_cooldown":%s,"empty_xmag_1_feed":%s,"empty_xmag_1_cooldown":%s,
+                     "reload_xmag_2_feed":%s,"reload_xmag_2_cooldown":%s,"empty_xmag_2_feed":%s,"empty_xmag_2_cooldown":%s,
+                     "reload_xmag_3_feed":%s,"reload_xmag_3_cooldown":%s,"empty_xmag_3_feed":%s,"empty_xmag_3_cooldown":%s}}
                     """.formatted(mcx ? "300blk" : "556x45", mcx ? 1000 : 750, mcx ? "1.32" : "1.4",
-                    mcx ? "2.27" : "1.87", mcx ? "1.65" : "1.87", mcx ? "2.55" : "2.2"));
+                    mcx ? "2.27" : "1.87", mcx ? "1.65" : "1.87", mcx ? "2.55" : "2.2",
+                    tactical.get(0), tactical.get(1), empty.get(0), empty.get(1),
+                    tactical.get(2), tactical.get(3), empty.get(2), empty.get(3),
+                    tactical.get(4), tactical.get(5), empty.get(4), empty.get(5)));
             put("sample", "data/tacz/recipes/gun/" + name + ".json", """
                     {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
                      "result":{"type":"gun","id":"tacz:%s"}}
@@ -484,8 +502,30 @@ class GunPackCatalogTest {
             assertEquals(FireMode.AUTO, crafted.fireMode());
             assertEquals(FireMode.SEMI, crafted.selectFireMode().fireMode());
             assertEquals(crafted, crafted.selectFireMode().selectFireMode());
-            assertFalse(catalog.hasMagazineSlot(gun));
+            assertTrue(catalog.hasMagazineSlot(gun));
+            var expected = gun == mcx ? List.of(new ExtendedMagazine.Timing(29, 49, 36, 54),
+                    new ExtendedMagazine.Timing(32, 54, 40, 58), new ExtendedMagazine.Timing(35, 52, 42, 60))
+                    : java.util.Collections.nCopies(3, new ExtendedMagazine.Timing(30, 46, 46, 54));
+            for (var part : ExtendedMagazine.Part.values()) {
+                var profile = catalog.extendedMagazine(gun, part);
+                assertEquals(30 + 10 * part.level, profile.capacity());
+                assertEquals(expected.get(part.level - 1), profile.timing());
+                assertFalse(profile.supports(gun == mcx ? urgi : mcx));
+                var ready = crafted.selectFireMode().load(1).exchangeMagazine(profile).load(profile.capacity());
+                var detached = ready.exchangeMagazine(null);
+                assertEquals(crafted.id(), detached.id());
+                assertTrue(detached.chambered());
+                assertEquals(FireMode.SEMI, detached.fireMode());
+                assertEquals(0, detached.magazine());
+                assertEquals(30, detached.capacity());
+            }
         }
+        var split = ExtendedMagazine.returnRounds(60, mcx.ammoType.stackSize, new int[]{0, 0});
+        assertArrayEquals(new int[]{50, 10}, split.put());
+        assertEquals(0, split.overflow());
+        var overflow = ExtendedMagazine.returnRounds(60, mcx.ammoType.stackSize, new int[]{50});
+        assertArrayEquals(new int[]{0}, overflow.put());
+        assertEquals(60, overflow.overflow());
     }
 
     @Test
