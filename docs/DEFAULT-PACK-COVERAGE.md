@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit includes the Type 81 and M16A4 extended-magazine pass following public main `86a00f0` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit includes the Type 81 and M16A4 first-person magazine pass following public main `2a45560` and uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 39 guns and 25 ammo types, including `tacz:type_81` and `tacz:m16a4`.
 
@@ -365,11 +365,19 @@ The preceding Fabric build showed both local models on updated Paper and sent th
 | 2 | 20 iron, eight gold, eight lapis → `tacz:extended_mag_2` | 36 | 39 |
 | 3 | 32 iron, 12 gold, three diamonds → `tacz:extended_mag_3` | 40 | 45 |
 
-Both guns have the standard `#tacz:extended_mag` allow-list. The fixed definitions have ordinary magazine reload data and no reload script. `ModernKineticGunItem.defaultTickReload` uses `reload.feed` and `reload.cooldown`, and `getNeededAmmoAmount` reads the capacity with the attached magazine. Type 81 therefore uses 45/52 ticks for empty feed and completion and 28/40 for tactical at every stage. M16A4 uses 44/53 and 27/37. The local animation durations are separate. This pass preserves the original models used by the port and leaves stage-specific first-person models and clips open.
+Both guns have the standard `#tacz:extended_mag` allow-list. The fixed definitions have ordinary magazine reload data and no reload script. `ModernKineticGunItem.defaultTickReload` uses `reload.feed` and `reload.cooldown`, and `getNeededAmmoAmount` reads the capacity with the attached magazine. Type 81 therefore uses 45/52 ticks for empty feed and completion and 28/40 for tactical at every stage. M16A4 uses 44/53 and 27/37. The local animation durations are separate.
 
 Internal input exercised 24 extended-magazine reloads in survival across Paper 26.4 (non-operator) and Fabric 26.4 single-player: two guns × three levels × empty/tactical × two environments. Both completed 1→2→3→1 changes, returned all magazine rounds to inventory, and preserved the chamber, other caliber, equipment ID, selected mode, and attachment metadata. Reconnect or world reopen restored Type 81 at 40+1 and M16A4 at 45+1 with the recorded attachments. An aborted reload before feed changed no rounds; cancelling after feed retained the applied rounds. Changing slots before feed stopped pending feed, and changing slots after feed kept the committed rounds. M16A4 approved one three-shot burst while held.
 
 Paper 1.21.4 ran the same Java 21 plugin JAR and round-tripped 12 gun states and four ammo items. The preceding Fabric client could receive the 40+1 and 45+1 values and use both guns; its HUD lacked the new capacity suffix. On the current client, missing local display assets retained approved play with fallback visuals. Missing authoritative definitions blocked use and left the stored items intact. Restoring the pack recovered the same equipment and approvals. Forge gameplay and physical input were not measured.
+
+#### Type 81 and M16A4 first-person magazines
+
+Type 81 uses `default_state_machine_v2`. M16A4 inherits that module's reload selection through `m16a4_state_machine`. Both use `reload_empty` and `reload_tactical` at levels 0–3. Type 81's three extended branches share one shape and use the clip's additional-magazine keyframes. M16A4 has a distinct level-one shape; levels two and three share a shape, and its reload clips contain no additional-magazine keys. D-098's server timing remains independent of the displayed clips.
+
+Paper 26.4 and Fabric 26.4 single-player passed 32 first-person cases (two guns × four levels × empty/tactical × two environments) using internal game input. Cancelling or changing slots before and after feed cleared the reload pose while preserving the corresponding ammo settlement. Normal exit and exit on the first feed update restored Type 81 at 40+1 and M16A4 at 45+1 with the same equipment and attachment metadata, with no resumed reload pose. The Paper JAR matched the existing Java 21 and 1.21.4 PDC verification hash.
+
+The official pack has no separate extended reload clip for these guns. The missing-resource checks isolated the model, the shared tactical clip and the entire local display pack. The shared-clip check kept the attached branch in its idle pose; missing model or pack used the fallback display. Authoritative ammo settlement continued in each case. Original Forge gameplay and physical input were not measured.
 
 ## Remaining blockers
 
@@ -409,7 +417,7 @@ Paper 1.21.4 ran the same Java 21 plugin JAR and round-tripped 12 gun states and
 | `tacz:m1014` | Craft, equip, fire, single-shell reload and restore on both | `tacz:gun/m1014` | Crafted `tacz:12g` from loose stacks and iron boxes · First-person single-shell clips · Pellet handling, dedicated ejection and impact effects pending |
 | `tacz:m107` | Crafted, equipped, loaded and restored on both | `tacz:gun/m107` | Factory Contender recovery and reinstallation, EXP3 replacement · Upstream lens composition and extended magazines unverified |
 | `tacz:m16a1` | Craft, equip, load, use both modes and restore on both | `tacz:gun/m16a1` | AUTO → SEMI · Crafted `tacz:556x45` used · OEM grip and other attachments unverified |
-| `tacz:m16a4` | Base equipment and extended magazines | `tacz:gun/m16a4` | `tacz:556x45` · Base 30 · Extended 33/39/45 · BURST → SEMI · Stage-specific models and clips remain open |
+| `tacz:m16a4` | Base equipment and extended magazines | `tacz:gun/m16a4` | `tacz:556x45` · Base 30 · Extended 33/39/45 · BURST → SEMI · Four first-person model branches; shared reload clips |
 | `tacz:m1866` | Definition read | `tacz:gun/m1866` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m1866_gun_logic` |
 | `tacz:m1897` | Definition read | `tacz:gun/m1897` | Manual action · Modes needed for new item: auto · Upstream script `tacz:m870_unload_gun_logic` |
 | `tacz:m1911` | Game verified on both | `tacz:gun/m1911` | — |
@@ -446,7 +454,7 @@ Paper 1.21.4 ran the same Java 21 plugin JAR and round-tripped 12 gun states and
 | `tacz:taurus943` | Definition read | `tacz:gun/taurus943` | Open bolt · Upstream script `tacz:taurus943_gun_logic` |
 | `tacz:tec_9` | Definition read | `tacz:gun/tec_9` | Open bolt · Modes needed for new item: auto · Upstream script `tacz:xmag_reload_logic` |
 | `tacz:timeless50` | Game verified on both | `tacz:gun/timeless50` | Upstream script `tacz:xmag_reload_logic` |
-| `tacz:type_81` | Base equipment and extended magazines | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · Extended 33/36/40 · AUTO → SEMI · Stage-specific models and clips remain open |
+| `tacz:type_81` | Base equipment and extended magazines | `tacz:gun/type_81` | `tacz:762x39` · Base 30 · Extended 33/36/40 · AUTO → SEMI · Four first-person model branches; shared reload clips |
 | `tacz:ump45` | Definition read | `tacz:gun/ump45` | Modes needed for new item: auto / burst |
 | `tacz:urgi` | Base and level 1–3 magazines, AUTO/SEMI and crafted 5.56 | `tacz:gun/urgi` | Capacity 30/40/50/60 · Local tactical OEM stock · Four first-person magazine branches and shared extended reload clips checked |
 | `tacz:uzi` | Definition read | `tacz:gun/uzi` | Open bolt · Modes needed for new item: auto |

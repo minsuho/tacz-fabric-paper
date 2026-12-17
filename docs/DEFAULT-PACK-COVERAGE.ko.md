@@ -2,7 +2,7 @@
 
 [EN](DEFAULT-PACK-COVERAGE.md) / **한국어**
 
-공개 main `86a00f0` 이후의 Type 81·M16A4 확장 탄창까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
+공개 main `2a45560` 이후의 Type 81·M16A4 1인칭 탄창까지 공식 TaCZ `1.2.0-hotfix-forge-mc1.20.1`과 대조했다. 기준 원본 SHA-256은 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`다. 이전 세 장비 대조표는 당시 기록이다. [이전 대조표](FEATURE-COVERAGE.ko.md) · [실게임 근거](VERIFICATION.ko.md)
 
 공식 JAR의 전체 ID를 제품의 `GunPackCatalog` 및 최신 클라이언트용 `WorkbenchSelection`과 대조했다. 색인은 총기 70종·탄종 25종이고 해석된 정의는 69종·25종이다. 제작대 목록은 `tacz:type_81`과 `tacz:m16a4`를 포함해 총기 39종·탄종 25종이다.
 
@@ -365,11 +365,19 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 두 장비와 
 | 2 | 철괴 20개, 금괴 8개, 청금석 8개 → `tacz:extended_mag_2` | 36 | 39 |
 | 3 | 철괴 32개, 금괴 12개, 다이아몬드 3개 → `tacz:extended_mag_3` | 40 | 45 |
 
-두 장비는 일반 `#tacz:extended_mag`를 허용하며 고정 정의에는 장전 스크립트 없이 일반 탄창 장전 데이터가 있다. 원작 `ModernKineticGunItem.defaultTickReload`는 `reload.feed`와 `reload.cooldown`을 사용한다. `getNeededAmmoAmount`가 장착한 탄창의 한도를 읽는다. Type 81은 모든 단계에서 빈 급탄·완료 45/52틱, 잔탄 28/40틱이고, M16A4는 빈 44/53틱, 잔탄 27/37틱이다. 로컬 모션 길이는 서버 판정과 별개다. 이번 단계에서는 기존 기본 외형을 유지하며 단계별 1인칭 모델·클립은 후속 범위다.
+두 장비는 일반 `#tacz:extended_mag`를 허용하며 고정 정의에는 장전 스크립트 없이 일반 탄창 장전 데이터가 있다. 원작 `ModernKineticGunItem.defaultTickReload`는 `reload.feed`와 `reload.cooldown`을 사용한다. `getNeededAmmoAmount`가 장착한 탄창의 한도를 읽는다. Type 81은 모든 단계에서 빈 급탄·완료 45/52틱, 잔탄 28/40틱이고, M16A4는 빈 44/53틱, 잔탄 27/37틱이다. 로컬 모션 길이는 서버 판정과 별개다.
 
 Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 내부 입력으로 확장 탄창 장전 24조합(두 장비 × 세 단계 × 빈/잔탄 × 두 환경)을 확인했다. 양쪽에서 1→2→3→1 교체 시 장탄 전량을 재고로 반환하고 약실·반대 탄종·장비 ID·모드·부품 메타데이터를 보존했다. 재접속·월드 재개 뒤 기록한 부품과 Type 81 40+1, M16A4 45+1이 복원됐다. 급탄 전 취소는 수량을 유지하고 급탄 후 취소는 완료된 급탄을 보존했다. 슬롯 전환 시 급탄 전에는 이후 정산을 막았고 급탄 후에는 확정 수량을 유지했다. M16A4 입력 유지에는 3발 한 묶음만 승인됐다.
 
 동일 Java 21 플러그인 JAR로 Paper 1.21.4에서 장비 상태 12건과 탄약 4건을 왕복했다. 직전 Fabric은 40+1과 45+1 상태를 수신하고 두 장비를 쓸 수 있었으며 HUD에 새 장탄 한도는 표시되지 않았다. 최신 Fabric에서는 로컬 표시 팩 누락 시 기본 표시로 게임 승인이 이어졌다. 서버 판정 팩 누락 시 조작이 막혔고 저장품은 유지됐다. 팩을 복원하자 같은 장비의 표시와 조작이 이어졌다. 고정 Forge 실게임과 물리 입력은 미측정이다.
+
+#### Type 81·M16A4 1인칭 탄창
+
+Type 81은 `default_state_machine_v2`를 사용한다. M16A4의 `m16a4_state_machine`은 그 모듈의 장전 선택을 상속한다. 두 장비 모두 기본과 1~3단계에서 `reload_empty`와 `reload_tactical`을 사용한다. Type 81은 확장 1~3의 외형이 같고 클립의 보조 탄창 키를 따른다. M16A4는 1단계 외형이 다르며 2·3단계는 외형을 공유한다. M16A4 장전 클립에는 보조 탄창 키가 없다. D-098 서버 시점은 표시 클립과 독립적으로 유지한다.
+
+Paper 26.4와 Fabric 26.4 싱글에서 내부 입력으로 장비 2종 × 기본·확장 1~3단계 × 빈·잔탄 × 두 환경의 32조합을 통과했다. 급탄 전후의 취소와 슬롯 교체는 해당 정산을 보존하고 장전 자세를 정리했다. 정상 종료 및 급탄 갱신 직후 종료에서 같은 장비와 부품 정보, Type 81 40+1과 M16A4 45+1이 복원됐고 이전 장전 자세가 재개되지 않았다. Paper JAR은 기존 Java 21·1.21.4 PDC 검증 해시와 일치했다.
+
+두 장비의 공식 팩에는 확장 전용 장전 클립이 없다. 누락 시험은 모델, 공용 잔탄 클립, 로컬 표시 팩 전체를 분리했다. 공용 클립만 없을 때는 장착한 가지의 기본 자세를, 모델이나 팩이 없을 때는 기본 폴백을 표시했다. 각 조건의 탄약 정산은 이어졌다. 원작 Forge 실게임과 물리 입력은 미측정이다.
 
 ## 다음 차단 항목
 
@@ -409,7 +417,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 내부 입력�
 | `tacz:m1014` | 양 환경 제작·장착·단발·단일 삽입 장전·복원 | `tacz:gun/m1014` | 제작한 `tacz:12g` 낱탄과 철 함 · 1인칭 단일 삽입 클립 · 산탄 처리와 전용 탄피·탄착 효과는 후속 |
 | `tacz:m107` | 양 환경 제작·장착·장전·저장 | `tacz:gun/m107` | 제작 기본 Contender 회수·재장착 및 EXP3 교체 · 원작 렌즈 합성·확장 탄창 미검증 |
 | `tacz:m16a1` | 양 환경 제작·장착·장전·두 모드·복원 | `tacz:gun/m16a1` | AUTO → SEMI · 제작한 `tacz:556x45` 사용 · OEM 손잡이와 다른 부착물은 미검증 |
-| `tacz:m16a4` | 기본 장비와 확장 탄창 | `tacz:gun/m16a4` | `tacz:556x45` · 기본 30 · 확장 33/39/45 · BURST → SEMI · 단계별 모델·클립 후속 |
+| `tacz:m16a4` | 기본 장비와 확장 탄창 | `tacz:gun/m16a4` | `tacz:556x45` · 기본 30 · 확장 33/39/45 · BURST → SEMI · 1인칭 모델 가지 네 단계·공용 장전 클립 |
 | `tacz:m1866` | 정의만 인식 | `tacz:gun/m1866` | 수동 작동 · 신규 품목의 모드 지원 auto · 원작 스크립트 `tacz:m1866_gun_logic` |
 | `tacz:m1897` | 정의만 인식 | `tacz:gun/m1897` | 수동 작동 · 신규 품목의 모드 지원 auto · 원작 스크립트 `tacz:m870_unload_gun_logic` |
 | `tacz:m1911` | 양 환경 실게임 | `tacz:gun/m1911` | — |
@@ -446,7 +454,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 내부 입력�
 | `tacz:taurus943` | 정의만 인식 | `tacz:gun/taurus943` | 오픈 볼트 · 원작 스크립트 `tacz:taurus943_gun_logic` |
 | `tacz:tec_9` | 정의만 인식 | `tacz:gun/tec_9` | 오픈 볼트 · 신규 품목의 모드 지원 auto · 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:timeless50` | 양 환경 실게임 | `tacz:gun/timeless50` | 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:type_81` | 기본 장비와 확장 탄창 | `tacz:gun/type_81` | `tacz:762x39` · 기본 30 · 확장 33/36/40 · AUTO → SEMI · 단계별 모델·클립 후속 |
+| `tacz:type_81` | 기본 장비와 확장 탄창 | `tacz:gun/type_81` | `tacz:762x39` · 기본 30 · 확장 33/36/40 · AUTO → SEMI · 1인칭 모델 가지 네 단계·공용 장전 클립 |
 | `tacz:ump45` | 정의만 인식 | `tacz:gun/ump45` | 신규 품목의 모드 지원 auto / burst |
 | `tacz:urgi` | 기본·1~3단계 탄창, AUTO/SEMI 및 제작 5.56 | `tacz:gun/urgi` | 30/40/50/60 · 로컬 전술 OEM · 1인칭 외형 4종과 공용 확장 장전 클립 확인 |
 | `tacz:uzi` | 정의만 인식 | `tacz:gun/uzi` | 오픈 볼트 · 신규 품목의 모드 지원 auto |
