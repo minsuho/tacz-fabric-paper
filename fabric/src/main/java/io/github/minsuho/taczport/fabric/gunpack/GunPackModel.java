@@ -70,7 +70,11 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         var geometry = geo.getAsJsonArray("bones");
         Set<String> hiddenParts = gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of();
         if (GunType.HK_G3_ID.equals(packId) || GunType.URGI_ID.equals(packId)) {
-            hiddenParts = tacticalOemStock(geometry, definition);
+            hiddenParts = oemStock(geometry, definition, "oem_stock_tactical");
+        } else if (GunType.RPK_ID.equals(packId)) {
+            hiddenParts = oemStock(geometry, definition, "oem_stock_heavy");
+        } else if (GunType.QBZ_191_ID.equals(packId)) {
+            hiddenParts = Set.of("attachment_adapter");
         }
         if (GunType.MCX_SPEAR_LT_ID.equals(packId) || GunType.URGI_ID.equals(packId)) {
             hiddenParts = new HashSet<>(hiddenParts);
@@ -168,8 +172,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 && new JsonPrimitive(id).equals(attachment.get("default_attached"));
     }
 
-    private static Set<String> tacticalOemStock(JsonArray geometry, JsonObject definition) {
-        if (hasOemDefault(definition, "stock", "tacz:oem_stock_tactical")) {
+    private static Set<String> oemStock(JsonArray geometry, JsonObject definition, String branch) {
+        if (hasOemDefault(definition, "stock", "tacz:" + branch)) {
             boolean hasDefault = false;
             var hidden = new java.util.HashSet<String>();
             for (JsonElement element : geometry) {
@@ -178,7 +182,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     continue;
                 }
                 String name = bone.get("name").getAsString();
-                if (name.equals("oem_stock_tactical")) {
+                if (name.equals(branch)) {
                     hasDefault = true;
                 } else {
                     hidden.add(name);

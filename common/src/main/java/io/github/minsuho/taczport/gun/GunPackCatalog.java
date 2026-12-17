@@ -555,20 +555,21 @@ public final class GunPackCatalog {
                 boolean p90 = GunType.P90_ID.equals(id);
                 boolean scriptedMagazine = switch (id) {
                     case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
-                            GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID -> true;
+                            GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID,
+                            GunType.QBZ_191_ID, GunType.RPK_ID -> true;
                     default -> false;
                 };
                 boolean supportedProfile = switch (id) {
                     case GunType.AK12_ID, GunType.AK74M_ID ->
                             "tacz:545x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
-                    case GunType.AK47_ID ->
-                            "tacz:762x39".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
+                    case GunType.AK47_ID, GunType.RPK_ID -> "tacz:762x39".equals(ammo.packId)
+                            && ammo.stackSize == 60 && definition.capacity == (GunType.RPK_ID.equals(id) ? 40 : 30);
                     case GunType.G36K_ID, GunType.AUG_ID, GunType.URGI_ID ->
                             ammo == AmmoType.NATO_556 && definition.capacity == 30;
                     case GunType.MCX_SPEAR_LT_ID ->
                             "tacz:300blk".equals(ammo.packId) && ammo.stackSize == 50 && definition.capacity == 30;
                     case GunType.P90_ID -> "tacz:57x28".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 50;
-                    case GunType.QBZ_95_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
+                    case GunType.QBZ_95_ID, GunType.QBZ_191_ID -> "tacz:58x42".equals(ammo.packId) && ammo.stackSize == 60 && definition.capacity == 30;
                     case GunType.M16A1_ID -> ammo == AmmoType.NATO_556 && definition.capacity == 20;
                     case GunType.MK14_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID -> "tacz:308".equals(ammo.packId)
                             && ammo.stackSize == 48 && definition.capacity == (GunType.MK14_ID.equals(id) ? 10 : 20);

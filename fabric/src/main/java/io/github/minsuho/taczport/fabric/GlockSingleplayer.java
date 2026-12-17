@@ -535,7 +535,7 @@ public final class GlockSingleplayer {
             ServerPlayNetworking.send(player, new PortPayloads.M1014ReloadPayload(new M1014ReloadState(motion, snapshot)));
         } else if (hasGun && gun.gunType().external()) {
             String id = gun.gunType().packId;
-            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.usesCapacityMarker(id)
+            boolean cancel = cue == AudioCue.CANCEL_RELOAD && PackGunState.supportsReloadCancel(id)
                     && ServerPlayNetworking.canSend(player, PortPayloads.PackGunStatePayload.SCAR_CANCEL);
             var type = localPackMuzzle ? PortPayloads.PackGunStatePayload.MUZZLE
                     : cancel ? PortPayloads.PackGunStatePayload.SCAR_CANCEL : PortPayloads.PackGunStatePayload.TYPE;

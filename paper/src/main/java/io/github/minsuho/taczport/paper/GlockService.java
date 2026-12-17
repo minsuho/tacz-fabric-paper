@@ -439,7 +439,7 @@ final class GlockService implements Listener {
         } else if (!m870 && motion != null && player.getListeningPluginChannels().contains(M1014ReloadState.CHANNEL)) {
             player.sendPluginMessage(plugin, M1014ReloadState.CHANNEL, new M1014ReloadState(motion, own).encode());
         } else if (gunType.external()) {
-            boolean cancel = cue == AudioCue.CANCEL_RELOAD && ExtendedMagazine.usesCapacityMarker(gunType.packId)
+            boolean cancel = cue == AudioCue.CANCEL_RELOAD && PackGunState.supportsReloadCancel(gunType.packId)
                     && player.getListeningPluginChannels().contains(PackGunState.SCAR_CANCEL_CHANNEL);
             String channel = cancel ? PackGunState.SCAR_CANCEL_CHANNEL : PackGunState.CHANNEL;
             if (packMuzzle && localMuzzle != null && player.getListeningPluginChannels().contains(PackGunState.MUZZLE_CHANNEL)) {

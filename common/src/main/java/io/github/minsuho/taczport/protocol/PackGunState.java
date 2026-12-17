@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.protocol;
 
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.GunType;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +14,10 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
     public static final String SCAR_CANCEL_CHANNEL = "taczport:scar_reload_cancel";
     public static final String MUZZLE_CHANNEL = "taczport:pack_muzzle_shot";
     public static final int MAX_BYTES = GlockProtocol.STATE_BYTES + GunPackCatalog.MAX_ID_LENGTH;
+
+    public static boolean supportsReloadCancel(String id) {
+        return ExtendedMagazine.usesCapacityMarker(id) || GunType.QBZ_191_ID.equals(id) || GunType.RPK_ID.equals(id);
+    }
 
     public byte[] encode() {
         byte[] name = id.getBytes(StandardCharsets.US_ASCII);

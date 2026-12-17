@@ -301,7 +301,7 @@ class GunPackCatalogTest {
                  "rpm":300,"draw_time":0.47,"reload":{"type":"magazine","feed":{"empty":1.97,"tactical":1.53},
                  "cooldown":{"empty":2.4,"tactical":2.07}},"fire_mode_adjust":{"auto":{"rpm":380}}}
                 """;
-        for (String id : List.of("m16a1", "mk14", "qbz_191")) {
+        for (String id : List.of("m16a1", "mk14", "qbz_unverified")) {
             put("sample", "data/tacz/index/guns/" + id + ".json", "{\"data\":\"tacz:" + id + "\"}");
             put("sample", "data/tacz/data/guns/" + id + ".json", id.equals("mk14") ? mk14 : m16);
             put("sample", "data/tacz/recipes/gun/" + id + ".json", """
@@ -526,6 +526,55 @@ class GunPackCatalogTest {
         var overflow = ExtendedMagazine.returnRounds(60, mcx.ammoType.stackSize, new int[]{50});
         assertArrayEquals(new int[]{0}, overflow.put());
         assertEquals(60, overflow.overflow());
+    }
+
+    @Test
+    void qbz191AndRpkUseTheirOwnBaseProfilesWithoutEnablingAttachments() throws IOException {
+        for (String caliber : List.of("58x42", "762x39")) {
+            put("sample", "data/tacz/index/ammo/" + caliber + ".json", "{\"stack_size\":60}");
+        }
+        for (String name : List.of("qbz_191", "rpk")) {
+            boolean qbz = name.equals("qbz_191");
+            put("sample", "data/tacz/index/guns/" + name + ".json", "{\"data\":\"tacz:" + name + "\"}");
+            put("sample", "data/tacz/data/guns/" + name + ".json", """
+                    {"ammo":"tacz:%s","ammo_amount":%d,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                     "rpm":%d,"draw_time":0.7,"reload":{"type":"magazine","feed":{"empty":1,"tactical":1}},
+                     "script":"tacz:xmag_reload_logic","allow_attachment_types":["extended_mag"],
+                     "script_param":{"reload_feed":%s,"reload_cooldown":%s,"empty_feed":%s,"empty_cooldown":%s,
+                     "reload_xmag_1_feed":2,"reload_xmag_1_cooldown":3,"empty_xmag_1_feed":3,"empty_xmag_1_cooldown":4,
+                     "reload_xmag_2_feed":2,"reload_xmag_2_cooldown":3,"empty_xmag_2_feed":3,"empty_xmag_2_cooldown":4,
+                     "reload_xmag_3_feed":2,"reload_xmag_3_cooldown":3,"empty_xmag_3_feed":3,"empty_xmag_3_cooldown":4}}
+                    """.formatted(qbz ? "58x42" : "762x39", qbz ? 30 : 40, qbz ? 750 : 600,
+                    qbz ? "1.3" : "1.95", qbz ? "2.08" : "2.77", qbz ? "1.87" : "2.95", qbz ? "2.53" : "3.69"));
+            put("sample", "data/tacz/recipes/gun/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
+                     "result":{"type":"gun","id":"tacz:%s"}}
+                    """.formatted(qbz ? 64 : 56, name));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var qbz = catalog.externalGun(GunType.QBZ_191_ID);
+        var rpk = catalog.externalGun(GunType.RPK_ID);
+        assertEquals(List.of(GunType.QBZ_191_ID, GunType.RPK_ID),
+                catalog.externalRecipes().stream().map(GunPackCatalog.Product::id).sorted().toList());
+        assertSame(catalog.externalAmmo("tacz:58x42"), qbz.ammoType);
+        assertSame(catalog.externalAmmo("tacz:762x39"), rpk.ammoType);
+        assertEquals(List.of(30, 750, 38, 51, 26, 42),
+                List.of(qbz.capacity, qbz.repeatRpm, qbz.emptyFeed, qbz.emptyReady, qbz.tacticalFeed, qbz.tacticalReady));
+        assertEquals(List.of(40, 600, 59, 74, 39, 56),
+                List.of(rpk.capacity, rpk.repeatRpm, rpk.emptyFeed, rpk.emptyReady, rpk.tacticalFeed, rpk.tacticalReady));
+        for (var gun : List.of(qbz, rpk)) {
+            var state = gun.craftItem();
+            assertEquals(0, state.magazine());
+            assertFalse(state.chambered());
+            assertEquals(FireMode.AUTO, state.fireMode());
+            var semi = state.selectFireMode();
+            assertEquals(FireMode.SEMI, semi.fireMode());
+            assertEquals(state, semi.selectFireMode());
+            assertSame(gun, catalog.resolveGun(gun.packId, gun.packRules));
+            assertFalse(catalog.hasMagazineSlot(gun));
+            assertTrue(PackGunState.supportsReloadCancel(gun.packId));
+        }
+        assertFalse(PackGunState.supportsReloadCancel(GunType.QBZ_95_ID));
     }
 
     @Test
