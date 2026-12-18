@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **534 direct pairs covering 42 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and fourteen guns accept it in total. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **544 direct pairs covering 42 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -265,7 +265,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:scope_amg_10` | `scope` | `tacz:attachments/scope_amg_10` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_aug_default` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
 | `tacz:scope_c79` | `scope` | `tacz:attachments/scope_c79` | 44 / 22 | 1 crafted and restored on both | 3.75× zoom, 36° model FOV, idle height 1.25→0. Automated reticle and ocular checks |
-| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · factory on 6 | 24 / 14 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · factory on 6 | 24 / 24 | One crafted and refit, exchange, recovery and restoration on 24 hosts in both | 4.25×, model FOV 36°, both-hand projection and fallback probes |
 | `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | Dedicated path unverified |

@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·534개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 총 14종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·544개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -265,7 +265,7 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:scope_amg_10` | `scope` | `tacz:attachments/scope_amg_10` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_aug_default` | `scope` | 가상·내장 | 1 / 0 | — | 내장 조준 표시·확대 |
 | `tacz:scope_c79` | `scope` | `tacz:attachments/scope_c79` | 44 / 22 | 양쪽에서 1개 제작·복원 | 3.75배·모델 FOV 36°, 높이 1.25→0. 조준선·접안부 자동검사 |
-| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · 6종 동봉 | 24 / 14 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · 6종 동봉 | 24 / 24 | 양쪽에서 1개 제작 및 24종 장착·교체·회수·복원 | 4.25배·모델 FOV 36°, 양손 투영 및 폴백 자동검사 |
 | `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | 전용 경로 미확인 |

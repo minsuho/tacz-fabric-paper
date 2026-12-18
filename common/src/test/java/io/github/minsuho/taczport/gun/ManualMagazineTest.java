@@ -138,7 +138,8 @@ class ManualMagazineTest {
 
     @Test
     void mradUsesManualMagazineWithoutFactoryScopeOrExtendedParts() throws IOException {
-        put("index/attachments/scope_contender", "{\"type\":\"scope\"}");
+        put("index/attachments/scope_contender", "{\"type\":\"scope\",\"data\":\"tacz:scope_contender_data\"}");
+        put("data/attachments/scope_contender_data", "{}");
         put("index/ammo/338", "{\"stack_size\":30}");
         fixture("ai_awp", "338", 171, "2.05", "3.25", "0.9");
         put("index/guns/mrad", "{\"data\":\"tacz:mrad_data\"}");
@@ -172,7 +173,9 @@ class ManualMagazineTest {
                 .findFirst().orElseThrow().recipe().defaultScope());
         assertFalse(catalog.factoryScope(mrad, GunPackCatalog.CONTENDER_ID));
         assertTrue(catalog.factoryScope(awp, GunPackCatalog.CONTENDER_ID));
-        assertFalse(catalog.hasScopeSlot(mrad));
+        assertTrue(catalog.hasScopeSlot(mrad));
+        assertTrue(catalog.allowsScope(mrad, GunPackCatalog.CONTENDER_ID));
+        assertFalse(catalog.allowsScope(mrad, GunType.M4A1_OPTIC_ID));
         for (var part : ExtendedMagazine.Part.values()) {
             assertFalse(ExtendedMagazine.acceptsPartFamily(mrad.packId, part));
             assertNull(catalog.extendedMagazine(mrad, part));
@@ -208,6 +211,23 @@ class ManualMagazineTest {
         var changedRecipe = GunPackCatalog.load(pack, ignored -> {});
         assertTrue(changedRecipe.externalRecipes().stream().noneMatch(entry -> entry.id().equals(GunType.MRAD_ID)));
         assertNotNull(changedRecipe.resolveGun(mrad.packId, mrad.packRules));
+
+        put("tacz_tags/attachments/allow_attachments/mrad", "[\"#tacz:adapter/low\"]");
+        put("tacz_tags/attachments/adapter/low", "[\"#tacz:scope_lowsight\"]");
+        var adapterOnly = GunPackCatalog.load(pack, ignored -> {});
+        assertFalse(adapterOnly.allowsScope(adapterOnly.externalGun(GunType.MRAD_ID), GunPackCatalog.CONTENDER_ID));
+
+        put("index/guns/deagle", "{\"data\":\"tacz:deagle_data\"}");
+        put("data/guns/deagle_data", """
+                {"ammo":"tacz:50ae","ammo_amount":7,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("tacz_tags/attachments/allow_attachments/deagle", "[\"#tacz:adapter/low\"]");
+        assertFalse(GunPackCatalog.load(pack, ignored -> {}).allowsScope(GunType.DEAGLE, GunPackCatalog.CONTENDER_ID));
+        put("tacz_tags/attachments/allow_attachments/deagle", "[\"#tacz:scope_lowsight\"]");
+        var direct = GunPackCatalog.load(pack, ignored -> {});
+        assertTrue(direct.allowsScope(GunType.DEAGLE, GunPackCatalog.CONTENDER_ID));
+        assertFalse(direct.factoryScope(GunType.DEAGLE, GunPackCatalog.CONTENDER_ID));
     }
 
     @Test

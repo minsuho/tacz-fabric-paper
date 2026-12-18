@@ -90,6 +90,9 @@ public final class GunPackCatalog {
             GunType.M700_ID, GunType.M95_ID, GunType.MRAD_ID, GunType.SPR15HB_ID);
     private static final Set<String> FACTORY_CONTENDER_HOSTS = Set.of(M107_ID, GunType.AI_AWP_ID, GunType.M700_ID,
             GunType.HM50B_ID, GunType.M95_ID, GunType.LONETRAIL_ID);
+    private static final Set<String> ADDITIONAL_CONTENDER_PACK_HOSTS = Set.of(GunType.MP5A5_ID, GunType.MP7A1_ID,
+            GunType.M16A4_ID, GunType.MK18_ID, GunType.MRAD_ID, GunType.SPR15HB_ID, GunType.TAURUS_500_ID,
+            GunType.UMP45_ID, GunType.VECTOR45_ID);
     private static final Set<String> MAGNIFIED_SCOPE_EXCLUDED_HOSTS = Set.of(GunType.GOLDEN_DEAGLE_ID, M1014Reload.GUN_ID,
             GunType.RHINO_357_ID, GunType.SPAS_12_ID);
     private static final Set<String> PACK_RED_DOTS = Set.of(
@@ -540,6 +543,13 @@ public final class GunPackCatalog {
             if (scopes.contains(CONTENDER_ID) && hasAttachmentData(contender)) {
                 for (String host : FACTORY_CONTENDER_HOSTS) {
                     addDirectScope(scopeSlots, externalGuns.keySet(), host, CONTENDER_ID);
+                }
+                for (String host : ADDITIONAL_CONTENDER_PACK_HOSTS) {
+                    addDirectScope(scopeSlots, externalGuns.keySet(), host, CONTENDER_ID);
+                }
+                String deagle = GunType.DEAGLE.packId;
+                if (hasScopeSlot(deagle) && allowedScopes(deagle, Set.of(CONTENDER_ID), true).contains(CONTENDER_ID)) {
+                    addScope(scopeSlots, deagle, CONTENDER_ID);
                 }
             }
             var redDotRecipes = new HashSet<String>();
