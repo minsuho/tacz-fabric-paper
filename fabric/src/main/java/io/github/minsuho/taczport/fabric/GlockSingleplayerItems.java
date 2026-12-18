@@ -246,6 +246,8 @@ final class GlockSingleplayerItems {
             case GunPackCatalog.QMK152_ID -> WorkbenchCrafting.QMK152.resultName;
             case GunPackCatalog.MK4ERT_ID -> WorkbenchCrafting.MK4ERT.resultName;
             case GunPackCatalog.RETRO_2X_ID -> WorkbenchCrafting.RETRO_2X.resultName;
+            case GunPackCatalog.M1866_SCOPE_ID -> WorkbenchCrafting.M1866_SCOPE.resultName;
+            case GunPackCatalog.SPRINGFIELD_SCOPE_ID -> WorkbenchCrafting.SPRINGFIELD_SCOPE.resultName;
             default -> "EXP3 HCOG";
         }));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
