@@ -2072,7 +2072,7 @@ class GunPackCatalogTest {
             put("sample", tags + "allow_attachments/" + host + ".json", "[\"#tacz:standard\"]");
         }
         var addedSights = List.of(GunPackCatalog.SIGHT_1P87_ID, GunPackCatalog.SIGHT_COYOTE_ID,
-                GunPackCatalog.SIGHT_OKP7_ID, GunPackCatalog.SIGHT_SRS_02_ID);
+                GunPackCatalog.SIGHT_OKP7_ID, GunPackCatalog.SIGHT_SRS_02_ID, GunPackCatalog.SIGHT_APM4S_ID, GunPackCatalog.SIGHT_UH1_ID);
         var ids = new ArrayList<>(List.of(GunType.M4A1_OPTIC_ID, GunPackCatalog.SIGHT_552_ID, GunPackCatalog.SIGHT_T2_ID));
         ids.addAll(addedSights);
         for (String id : ids) {
@@ -2091,9 +2091,12 @@ class GunPackCatalogTest {
         assertFalse(catalog.allowsScope(GunType.M4A1, GunType.M4A1_OPTIC_ID));
         assertTrue(catalog.allowsScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
 
-        put("sample", tags + "adapter/demo.json", "[\"tacz:sight_exp3\",\"tacz:sight_552\",\"tacz:sight_1p87\"]");
-        put("sample", tags + "allow_attachments/hk416d.json",
-                "[\"#tacz:adapter/demo\",\"tacz:sight_t2\",\"tacz:sight_coyote\"]");
+        put("sample", tags + "adapter/demo.json", """
+                ["tacz:sight_exp3","tacz:sight_552","tacz:sight_1p87","tacz:sight_apm4s"]
+                """);
+        put("sample", tags + "allow_attachments/hk416d.json", """
+                ["#tacz:adapter/demo","tacz:sight_t2","tacz:sight_coyote","tacz:sight_uh1"]
+                """);
         Files.delete(packs.resolve("sample/" + root + "data/attachments/sight_exp3_data.json"));
         var incomplete = GunPackCatalog.load(packs, message -> {});
         assertFalse(incomplete.knowsScope(GunType.M4A1_OPTIC_ID));
@@ -2107,6 +2110,16 @@ class GunPackCatalogTest {
         }
         assertFalse(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_1P87_ID));
         assertTrue(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_COYOTE_ID));
+        assertFalse(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_APM4S_ID));
+        assertTrue(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_UH1_ID));
+        assertFalse(GunPackCatalog.usesStandardSightReticle(GunPackCatalog.SIGHT_APM4S_ID));
+        assertFalse(GunPackCatalog.usesStandardSightReticle(GunPackCatalog.SIGHT_UH1_ID));
+        assertTrue(GunPackCatalog.usesStandardSightReticle(GunPackCatalog.SIGHT_SRS_02_ID));
+
+        Files.delete(packs.resolve("sample/" + root + "data/attachments/sight_apm4s_data.json"));
+        var missingApm4s = GunPackCatalog.load(packs, message -> {});
+        assertFalse(missingApm4s.allowsScope(GunType.DEAGLE, GunPackCatalog.SIGHT_APM4S_ID));
+        assertTrue(missingApm4s.allowsScope(GunType.DEAGLE, GunPackCatalog.SIGHT_UH1_ID));
     }
 
     @Test

@@ -114,13 +114,6 @@ public final class GunPackCatalog {
             SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, SCOUT_ID, RETRO_2X_ID,
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
             SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
-    private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
-            GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
-            GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
-            GunType.M16A1_ID, GunType.MCX_SPEAR_LT_ID, GunType.MK14_ID, GunType.P90_ID,
-            GunType.QBZ_191_ID, GunType.QBZ_95_ID, GunType.RHINO_357_ID, GunType.RPK_ID,
-            GunType.SCAR_H_ID, GunType.SCAR_L_ID, ExtendedMagazine.GUN_ID, "tacz:sks_tactical",
-            GunType.SPAS_12_ID, "tacz:svd", GunType.URGI_ID);
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
             List.of(), Set.of(), Map.of(), Map.of(), false);
 
@@ -245,9 +238,13 @@ public final class GunPackCatalog {
         return GunType.M4A1_OPTIC_ID.equals(id) || SIGHT_552_ID.equals(id) || SIGHT_T2_ID.equals(id);
     }
 
-    public static boolean usesStandardSightHosts(String id) {
+    public static boolean usesStandardSightReticle(String id) {
         return isStandardSight(id) || SIGHT_1P87_ID.equals(id) || SIGHT_COYOTE_ID.equals(id)
                 || SIGHT_OKP7_ID.equals(id) || SIGHT_SRS_02_ID.equals(id);
+    }
+
+    public static boolean usesStandardSightHosts(String id) {
+        return usesStandardSightReticle(id) || SIGHT_APM4S_ID.equals(id) || SIGHT_UH1_ID.equals(id);
     }
 
     public static boolean isMediumScope(String id) {
@@ -1213,7 +1210,6 @@ public final class GunPackCatalog {
                 }
                 return;
             }
-            String m4a1 = GunType.M4A1.packId;
             if (isMediumScope(id)) {
                 for (GunType gun : List.of(GunType.M4A1, GunType.HK416D)) {
                     if (hasScopeSlot(gun.packId) && allowedScopes(gun.packId, sight, true).contains(id)) {
@@ -1247,15 +1243,6 @@ public final class GunPackCatalog {
                     addScope(scopeSlots, dedicatedHost, id);
                 }
                 return;
-            }
-            if (hasScopeSlot(m4a1) && allowedScopes(m4a1, sight).contains(id)) {
-                addScope(scopeSlots, m4a1, id);
-            }
-            for (String host : PACK_RED_DOT_HOSTS) {
-                var allowed = scopeSlots.get(host);
-                if (allowed != null && allowed.contains(GunType.M4A1_OPTIC_ID) && allowedScopes(host, sight).contains(id)) {
-                    addScope(scopeSlots, host, id);
-                }
             }
         }
 
