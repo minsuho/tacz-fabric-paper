@@ -82,7 +82,7 @@ final class PaperRefit implements Listener {
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
         boolean packGun = gun.gunType().external();
         String scope = items.packScope(held);
-        boolean packOptic = packGun || (m4a1 && scope != null);
+        boolean packOptic = packGun || scope != null || GunPackCatalog.builtInPistolSightHost(gun.gunType());
         ItemStack optic = packOptic ? items.installedPackScope(held, gun.gunType(), catalog)
                 : gun.optic() ? items.installedOptic(held) : null;
         if (optic != null) {
@@ -90,7 +90,8 @@ final class PaperRefit implements Listener {
         } else {
             String label = RefitSession.NO_OPTIC;
             if (packOptic) {
-                label = scope == null ? RefitSession.PACK_SCOPE_HINT : RefitSession.PACK_SCOPE_UNAVAILABLE;
+                label = scope != null ? RefitSession.PACK_SCOPE_UNAVAILABLE
+                        : catalog.hasScopeSlot(gun.gunType()) || packGun ? RefitSession.PACK_SCOPE_HINT : RefitSession.NO_OPTIC;
             } else if (m4a1) {
                 label = gun.optic() ? "저장된 EXP3를 읽을 수 없습니다."
                         : catalog.hasScopeSlot(gun.gunType()) ? RefitSession.PACK_SCOPE_HINT : RefitSession.EMPTY_SLOT;
@@ -168,7 +169,6 @@ final class PaperRefit implements Listener {
             completeExchange(player, menu, catalog);
             return;
         }
-        boolean packGun = gun.gunType().external();
         if (clicked == RefitSession.STOCK_SLOT && !catalog.hasStockSlot(gun.gunType())) {
             return;
         }
@@ -177,7 +177,7 @@ final class PaperRefit implements Listener {
             if (clicked == RefitSession.STOCK_SLOT) {
                 error = items.changeStock(inventory, gun.gunType(), stock);
             } else {
-                error = (packGun || (gun.gunType() == GunType.M4A1 && scope != null))
+                error = scope != null
                         ? items.removePackScope(inventory, gun.gunType(), catalog) : items.removeOptic(inventory, gun);
             }
             if (error != null) {
@@ -189,7 +189,8 @@ final class PaperRefit implements Listener {
             if (clicked < view.getTopInventory().getSize() || slot < 0 || slot >= 36) {
                 return;
             }
-            boolean exchanged = (packGun || gun.gunType() == GunType.M4A1) && items.installPackScope(inventory, gun.gunType(), catalog, slot);
+            boolean exchanged = catalog.hasScopeSlot(gun.gunType())
+                    && items.installPackScope(inventory, gun.gunType(), catalog, slot);
             exchanged = exchanged || (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && items.installStock(inventory, gun.gunType(), stock, slot));

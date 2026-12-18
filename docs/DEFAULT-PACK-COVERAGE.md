@@ -858,7 +858,7 @@ The pinned pack indexes 128 attachments with 104 official recipe results. All 35
 | `tacz:ak47` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/ak47` | `tacz:762x39` · Base 30, extended 34/37/40 · Shared local extended mesh and reload clips · OEM display remains open |
 | `tacz:ak74m` | Craft, equip, load, use both modes and restore on both | `tacz:gun/ak74m` | AUTO → SEMI · Crafted `tacz:545x39` · `tacz:xmag_reload_logic` levels 0–3 · First-person magazine meshes and reloads checked · OEM stock unverified |
 | `tacz:aug` | Craft, equip, switch AUTO/SEMI, fire, load and restore on both | `tacz:gun/aug` | `tacz:556x45` · AUTO first · No attachment in the recipe result · Built-in optic display verified · Extended magazines and other attachment effects remain open |
-| `tacz:b93r` | Built-in workbench entry | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:b93r` | Built-in workbench entry and verified RMR/SRO refit | `tacz:gun/b93r` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:cz75` | Craft, equip, reload and restore on both | `tacz:gun/cz75` | Fixed AUTO · 9mm · Base 16 · Extended magazines at levels 1–3 |
 | `tacz:db_long` | Craft, equip, reload, fire and restore on both | `tacz:gun/db_long` | Open bolt · Two rounds · Chamber zero · Loose or boxed 12g · SEMI · 12 pellets per shell |
 | `tacz:db_short` | Craft, equip, reload, switch modes and restore on both | `tacz:gun/db_short` | Open bolt · Two rounds · Chamber zero · BURST→SEMI · Same-request settlement for 2/1/0 loaded · 16 pellets per shell |
@@ -867,7 +867,7 @@ The pinned pack indexes 128 attachments with 104 official recipe results. All 35
 | `tacz:fn_evolys` | Craft, equip, load, fire and restore on both | `tacz:gun/fn_evolys` | Base 75 / extended 100/125/150 · No chamber count · Fixed AUTO · `tacz:308` · Model, ADS and clip automation |
 | `tacz:fn_fal` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/fn_fal` | `tacz:308` · Base 20 · Extended 25/30/35 · Local first-person magazine branches and clips |
 | `tacz:g36k` | Craft, equip, reload empty/partial, use AUTO/SEMI and restore on both | `tacz:gun/g36k` | `tacz:556x45` · Base 30, extended 50/75/100 · Tier-specific first-person meshes and reload clips · Special attachments remain open |
-| `tacz:glock_17` | Built-in workbench entry | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:glock_17` | Built-in workbench entry and verified RMR/SRO refit | `tacz:gun/glock_17` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hcar` | Craft, equip, reload and restore on both | `tacz:gun/hcar` | .30-06 · Base 20 · AUTO → BURST · Repeating one-shot groups · Standard extended 30/40/50 |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |

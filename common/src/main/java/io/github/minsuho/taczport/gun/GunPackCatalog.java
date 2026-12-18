@@ -197,6 +197,14 @@ public final class GunPackCatalog {
         return stock != null && (stock != RifleStock.MILITECH_B5 || mk18Stock);
     }
 
+    public static boolean builtInPistolSightHost(GunType gun) {
+        return gun == GunType.GLOCK_17 || gun == GunType.B93R;
+    }
+
+    public static boolean isPistolSight(String id) {
+        return SIGHT_RMR_ID.equals(id) || SIGHT_SRO_ID.equals(id);
+    }
+
     public boolean hasScopeSlot(GunType gun) {
         return scopeSlots.containsKey(gun.packId);
     }
@@ -1103,7 +1111,12 @@ public final class GunPackCatalog {
             }
             scopes.add(id);
             Set<String> sight = Set.of(id);
-            if (SIGHT_RMR_ID.equals(id) || SIGHT_SRO_ID.equals(id)) {
+            if (isPistolSight(id)) {
+                for (GunType gun : List.of(GunType.GLOCK_17, GunType.B93R)) {
+                    if (hasScopeSlot(gun.packId) && allowedScopes(gun.packId, sight).contains(id)) {
+                        addScope(scopeSlots, gun.packId, id);
+                    }
+                }
                 for (String host : PISTOL_SIGHT_HOSTS) {
                     if (externalGuns.contains(host) && hasScopeSlot(host) && allowedScopes(host, sight).contains(id)) {
                         addScope(scopeSlots, host, id);

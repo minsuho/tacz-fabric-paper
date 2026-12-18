@@ -29,13 +29,14 @@ class GunPackCatalogTest {
     @TempDir Path packs;
 
     @Test
-    void pistolSightsHaveDistinctResultsAndOnlyDirectPackHosts() throws IOException {
+    void pistolSightsHaveDistinctResultsAndOnlyDirectHosts() throws IOException {
         var accepted = List.of("cz75", "hk_mk23", "m9a4", "p320", "tec_9", "timeless50");
-        var rejected = List.of("glock_17", "b93r", "other", "m4a1");
+        var builtIn = List.of(GunType.GLOCK_17, GunType.B93R);
+        var otherHosts = List.of("glock_17", "b93r", "other", "m4a1");
         var parts = List.of(WorkbenchCrafting.SIGHT_RMR, WorkbenchCrafting.SIGHT_SRO);
         assertEquals("tacz:sight_rmr_dot", parts.getFirst().packScopeId());
         assertEquals("tacz:sight_sro_dot", parts.getLast().packScopeId());
-        for (String host : java.util.stream.Stream.concat(accepted.stream(), rejected.stream()).toList()) {
+        for (String host : java.util.stream.Stream.concat(accepted.stream(), otherHosts.stream()).toList()) {
             String id = "tacz:" + host;
             put("sample", "data/tacz/index/guns/" + host + ".json", "{\"data\":\"" + id + "\"}");
             String caps = switch (host) {
@@ -94,9 +95,13 @@ class GunPackCatalogTest {
                 assertTrue(catalog.allowsScope(gun, part.packScopeId()), host);
             }
             assertFalse(catalog.allowsScope(catalog.externalGun("tacz:other"), part.packScopeId()));
-            for (var gun : List.of(GunType.GLOCK_17, GunType.B93R, GunType.M4A1)) {
-                assertFalse(catalog.allowsScope(gun, part.packScopeId()));
+            for (var gun : builtIn) {
+                assertNull(catalog.externalGun(gun.packId));
+                assertTrue(catalog.hasScopeSlot(gun));
+                assertTrue(catalog.allowsScope(gun, part.packScopeId()));
+                assertFalse(catalog.allowsScope(gun, GunType.M4A1_OPTIC_ID));
             }
+            assertFalse(catalog.allowsScope(GunType.M4A1, part.packScopeId()));
         }
         assertEquals(catalog.recipe(parts.getFirst()).materials(), catalog.recipe(parts.getLast()).materials());
         var menu = new WorkbenchSelection(WorkbenchCrafting.EXP3, gun -> true, catalog, true);
@@ -116,6 +121,18 @@ class GunPackCatalogTest {
         assertTrue(adapter.hasPackRecipe(parts.getFirst()));
         assertFalse(adapter.hasPackRecipe(parts.getLast()));
         assertFalse(adapter.allowsScope(adapter.externalGun("tacz:m9a4"), parts.getLast().packScopeId()));
+        for (var gun : builtIn) {
+            assertTrue(adapter.allowsScope(gun, parts.getFirst().packScopeId()));
+            assertFalse(adapter.allowsScope(gun, parts.getLast().packScopeId()));
+        }
+
+        put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\"]");
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/sight_sro_dot.json"));
+        Files.delete(packs.resolve("sample/data/tacz/index/guns/b93r.json"));
+        var missing = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(missing.allowsScope(GunType.GLOCK_17, parts.getFirst().packScopeId()));
+        assertFalse(missing.allowsScope(GunType.GLOCK_17, parts.getLast().packScopeId()));
+        assertFalse(missing.hasScopeSlot(GunType.B93R));
     }
 
 

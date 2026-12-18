@@ -469,6 +469,7 @@ final class GlockSingleplayerItems {
         var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         String id = packScope(data);
         if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)
+                || (GunPackCatalog.builtInPistolSightHost(gun) && !catalog.allowsScope(gun, id))
                 || (gun == GunType.M4A1 && (!catalog.allowsScope(gun, id) || data.contains(OPTIC)
                         || data.contains(OPTIC_ITEM)))) {
             return ItemStack.EMPTY;

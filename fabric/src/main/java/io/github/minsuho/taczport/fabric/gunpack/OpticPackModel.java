@@ -45,7 +45,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean retro = GunPackCatalog.RETRO_2X_ID.equals(id);
         boolean pso = SVD_DEFAULT_SCOPE.equals(id);
         boolean vintage = GunPackCatalog.M1866_SCOPE_ID.equals(id) || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id);
-        boolean clipSight = GunPackCatalog.SIGHT_RMR_ID.equals(id) || GunPackCatalog.SIGHT_SRO_ID.equals(id);
+        boolean clipSight = GunPackCatalog.isPistolSight(id);
         boolean hasDepthWindow = vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert || retro || pso;
         boolean magnified = contender || mauser || hasDepthWindow;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified

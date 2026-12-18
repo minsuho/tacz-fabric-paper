@@ -396,6 +396,14 @@ public final class GlockPackRender {
             }
             String gunId = GunPackIcons.ownedPackGun(gun);
             for (String scopeId : model.strings()) {
+                if (gunId == null && GunPackCatalog.isPistolSight(scopeId)) {
+                    if (GunModels.matches(gun, GunType.GLOCK_17)) {
+                        return PackDisplayAssets.scope(GunType.GLOCK_17.packId, scopeId, loaded.model());
+                    }
+                    if (GunModels.matches(gun, GunType.B93R)) {
+                        return PackDisplayAssets.scope(GunType.B93R.packId, scopeId, loaded.model());
+                    }
+                }
                 if (GunPackCatalog.supportedScope(scopeId)) {
                     if (gunId != null) {
                         return PackDisplayAssets.scope(gunId, scopeId, loaded.model());

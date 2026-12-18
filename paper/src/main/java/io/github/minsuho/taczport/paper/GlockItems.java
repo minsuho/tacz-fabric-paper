@@ -418,6 +418,7 @@ final class GlockItems {
     ItemStack installedPackScope(ItemStack held, GunType gun, GunPackCatalog catalog) {
         String id = packScope(held);
         if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)
+                || (GunPackCatalog.builtInPistolSightHost(gun) && !catalog.allowsScope(gun, id))
                 || (gun == GunType.M4A1 && (!catalog.allowsScope(gun, id)
                         || held.getPersistentDataContainer().has(OPTIC) || hasSavedOptic(held)))) {
             return null;
