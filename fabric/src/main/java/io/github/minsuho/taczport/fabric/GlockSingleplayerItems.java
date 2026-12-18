@@ -244,6 +244,7 @@ final class GlockSingleplayerItems {
             case GunPackCatalog.ACOG_TA31_ID -> WorkbenchCrafting.ACOG_TA31.resultName;
             case GunPackCatalog.C79_ID -> WorkbenchCrafting.C79.resultName;
             case GunPackCatalog.QMK152_ID -> WorkbenchCrafting.QMK152.resultName;
+            case GunPackCatalog.MK4ERT_ID -> WorkbenchCrafting.MK4ERT.resultName;
             default -> "EXP3 HCOG";
         }));
         item.set(DataComponents.MAX_STACK_SIZE, 1);

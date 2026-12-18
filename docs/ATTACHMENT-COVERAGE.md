@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **29** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79 and QMK152. All 29 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **30** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152 and MK4ERT. All 30 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **430 direct pairs covering 29 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **439 direct pairs covering 30 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -109,6 +109,12 @@ Fabric uses the local C79 icon, 3.75× zoom, 36° model FOV and a 1.25-model-uni
 QMK152 makes one from twelve iron ingots, eight amethyst shards and ten redstone dust. Both survival environments verified distinct previews, craft tokens, quantities and item IDs for QMK152, C79 and TA31. QMK152 passed refit, exact recovery and save restoration on the same 22 of 44 upstream direct hosts. Golden Desert Eagle, M1014, Rhino 357 and SPAS-12 rejected installation. The M4A1 kept its detach-first rule and original EXP3 data. Removing one QMK152 or C79 definition preserved saved parts and left the other optics available.
 
 Fabric reads the local optic, with 3.25× zoom, 50° model FOV and an idle height adjustment of 0.5 that reaches zero at full ADS. Upstream’s views array selects view 2 and falls back to the sole authored scope_view. The port uses the authored ocular and illuminated reticle. Both hands passed automated projection and depth checks. Local index, model, texture and icon availability was tested separately. Upstream’s lens composition and stencil clipping during movement are unsupported. Live first-person frames and physical input remain unverified.
+
+### MK4ERT crafting and 8× sight display
+
+MK4ERT makes one from sixteen iron ingots, eight amethyst shards, eight glowstone dust and eight redstone dust. Both survival environments verified crafting, exchange, exact recovery and restoration on nine of the 18 official direct hosts already covered for QMK152: FN FAL, HK G3, M107, Mk14, RPK, SCAR-H, SCAR Mk20, SKS Tactical and SVD. The other 13 QMK152 hosts, including M4A1, rejected it. The M107's factory Contender and the M4A1's stored EXP3 retained their existing recovery and persistence rules.
+
+Fabric reads the local icon and first scope view. It uses 8× zoom, 25° model FOV and an idle height offset of 0.5 that fades to zero at full ADS. Automated checks covered projection, ocular depth and near-plane clipping in both hands, with separate missing-index, model, texture and icon checks. Upstream lens composition and stencil masking are unsupported. Live first-person frames and physical input remain unverified.
 
 ## Implementation order
 
@@ -199,7 +205,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | Dedicated path unverified |
-| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 0 | — | Dedicated path unverified |
+| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 9 | 1 crafted and restored on both | 8× zoom, 25° model FOV, idle height 0.5→0. Automated ocular depth and near-plane checks |
 | `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | Dedicated path unverified |
 | `tacz:scope_pso_1` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
 | `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 22 | 1 crafted and restored on both | 3.25× zoom, 50° model FOV, idle height 0.5→0. Animated projection and ocular depth checked automatically |

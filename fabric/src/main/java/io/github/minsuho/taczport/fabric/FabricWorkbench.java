@@ -230,7 +230,7 @@ final class FabricWorkbench extends HopperMenu {
         return switch (product.builtIn()) {
             case EXP3 -> GlockSingleplayerItems.optic();
             case KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
-                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152 -> GlockSingleplayerItems.scopeItem(product.builtIn().packScopeId());
+                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT -> GlockSingleplayerItems.scopeItem(product.builtIn().packScopeId());
             case M4A1_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> GlockSingleplayerItems.stockItem(RifleStock.HK_SLIM_LINE);
             case MILITECH_B5 -> GlockSingleplayerItems.stockItem(RifleStock.MILITECH_B5);

@@ -2037,6 +2037,50 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void validatesMk4ertGlowstoneRecipeWithoutOpeningM4a1() throws IOException {
+        put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
+        put("sample", "data/tacz/data/guns/m4a1_data.json", """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json", "[\"tacz:scope_mk4ert\"]");
+        put("sample", "data/tacz/index/ammo/50bmg.json", "{\"stack_size\":30}");
+        put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
+        put("sample", "data/tacz/data/guns/m107_data.json", """
+                {"ammo":"tacz:50bmg","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        String allowed = "data/tacz/tacz_tags/attachments/allow_attachments/m107.json";
+        put("sample", allowed, "[\"tacz:sight_exp3\",\"tacz:scope_mk4ert\"]");
+        put("sample", "data/tacz/index/attachments/scope_mk4ert.json", "{\"type\":\"scope\",\"data\":\"tacz:scope_mk4ert_data\"}");
+        put("sample", "data/tacz/data/attachments/scope_mk4ert_data.json", "{}");
+        String path = "data/tacz/recipes/attachments/scope_mk4ert.json";
+        String definition = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:scope_mk4ert"},
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":16},
+                 {"item":{"tag":"forge:gems/amethyst"},"count":8},{"item":{"tag":"forge:dusts/glowstone"},"count":8},
+                 {"item":{"tag":"forge:dusts/redstone"},"count":8}]}
+                """;
+        put("sample", path, definition);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var entry = WorkbenchCrafting.MK4ERT;
+        assertTrue(catalog.hasPackRecipe(entry));
+        assertTrue(catalog.allowsScope(catalog.externalGun(GunPackCatalog.M107_ID), entry.packScopeId()));
+        assertFalse(catalog.allowsScope(GunType.M4A1, entry.packScopeId()));
+        var recipe = catalog.recipe(entry);
+        var inventory = recipe.materials().stream().map(material -> new WorkbenchCrafting.Stack(
+                WorkbenchCrafting.Material.of(material.material().item()), material.count(), false)).toList();
+        assertEquals(WorkbenchCrafting.Status.READY, recipe.plan(inventory).status());
+        put("sample", path, definition.replace("forge:dusts/glowstone", "forge:dusts/gunpowder"));
+        assertFalse(GunPackCatalog.load(packs, message -> {}).hasPackRecipe(entry));
+        put("sample", allowed, "[\"tacz:sight_exp3\",\"#tacz:adapter/rail_mid\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/rail_mid.json", "[\"tacz:scope_mk4ert\"]");
+        var adapterOnly = GunPackCatalog.load(packs, message -> {});
+        assertFalse(adapterOnly.allowsScope(adapterOnly.externalGun(GunPackCatalog.M107_ID), entry.packScopeId()));
+    }
+
+    @Test
     void verifiesBothOverflowIngredientsOfTheUh1Recipe() throws IOException {
         put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
         put("sample", "data/tacz/data/guns/m4a1_data.json", """

@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152 단독 제작을 포함해 포팅판 부착물 제작대에는 **29종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT 단독 제작을 포함해 포팅판 부착물 제작대에는 **30종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **29종·430개** 직접 장착 조합을 대조했다. 장착 가능한 장비는 52종이며 개조 메뉴는 54종에서 열린다. 그중 2종은 제공되는 부품 조합이 없다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **30종·439개** 직접 장착 조합을 대조했다. 장착 가능한 장비는 52종이며 개조 메뉴는 54종에서 열린다. 그중 2종은 제공되는 부품 조합이 없다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
 
 ## 레시피가 없는 24종
 
@@ -109,6 +109,12 @@ Fabric은 C79의 로컬 아이콘, 3.75배·모델 FOV 36°와 비조준 높이 
 QMK152는 철괴 12개·자수정 조각 8개·레드스톤 10개로 1개를 제작한다. 두 생존 환경에서 QMK152·C79·TA31의 미리보기, 제작 토큰, 재료 수량, 지급 ID를 각각 대조했다. 공식 직접 허용 44종 중 기존 22종의 개조·원본 부품 회수·저장 복원과 골든 데저트 이글·M1014·Rhino 357·SPAS-12의 장착 거절을 확인했다. M4A1은 기존 EXP3 저장과 해제 우선 규칙을 유지한다. QMK152 또는 C79 중 한 정의가 빠져도 기존 장착품을 보존하며 나머지 조준기를 사용할 수 있다.
 
 Fabric은 로컬 모델과 아이콘을 읽어 3.25배 확대, 모델 FOV 50°, 비조준 높이 0.5에서 완전 조준 시 0을 적용한다. 원작은 views에서 2번을 고르며 모델에 둘째 관절이 없어 유일한 scope_view를 사용한다. 원본 접안부와 발광 조준선의 양손 투영 및 깊이 검사를 자동으로 확인했다. 로컬 색인·모델·텍스처·아이콘 누락은 각각 시험했다. 원작 렌즈 합성과 이동 중 스텐실에 의한 가장자리 잘림은 미지원이다. 실제 1인칭 화면과 물리 입력은 미검증이다.
+
+### MK4ERT 제작과 8배 조준 표시
+
+MK4ERT는 철괴 16개·자수정 조각 8개·발광석 가루 8개·레드스톤 8개로 한 개를 제작한다. 공식 직접 허용 18종과 기존 QMK152 실측 22종의 교집합인 FN FAL, HK G3, M107, Mk14, RPK, SCAR-H, SCAR Mk20, SKS Tactical, SVD에서 두 생존 환경의 제작·교체·회수·저장 복원을 확인했다. M4A1을 포함한 다른 QMK152 장비 13종은 장착을 거절했다. M107의 제작 동봉 Contender와 M4A1의 EXP3는 기존 회수·저장 규칙을 유지한다.
+
+Fabric은 로컬 아이콘과 모델의 첫 조준 관절을 읽어 8배 확대, 모델 FOV 25°, 비조준 높이 0.5에서 완전 조준 시 0을 적용한다. 원본 접안부와 발광 조준선의 양손 투영·깊이·근평면을 자동검사했다. 색인·모델·텍스처·아이콘의 개별 누락도 확인했다. 원작의 렌즈 합성과 스텐실 가림은 미지원이다. 실제 1인칭 화면과 물리 입력은 미검증이다.
 
 ## 다음 구현 순서
 
@@ -199,7 +205,7 @@ Fabric은 로컬 모델과 아이콘을 읽어 3.25배 확대, 모델 FOV 50°, 
 | `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | 전용 경로 미확인 |
-| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 9 | 양쪽에서 1개 제작·복원 | 8배·모델 FOV 25°, 높이 0.5→0. 양손 투영·접안부·근평면 자동검사 |
 | `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_pso_1` | `scope` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 22 | 양쪽에서 1개 제작·복원 | 3.25배·모델 FOV 50°, 높이 0.5→0. 움직임 투영·접안부 깊이 자동검사 |
