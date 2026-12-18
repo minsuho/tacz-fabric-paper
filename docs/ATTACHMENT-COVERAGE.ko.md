@@ -96,7 +96,7 @@ Fabric은 로컬 아이콘과 접안부를 읽고 1.75배·모델 FOV 35°로 �
 
 UH-1 후속 자동검사에서 가까운 엔티티, 블록 엄폐, 같은 탈것과 관전자 제외, 조준 진행도 0.9의 진입과 2틱 갱신, 해제·장비 교체 초기화를 확인했다. 엔티티의 확장 상자가 미로드 경계에 걸쳐도 엔티티가 위치한 청크가 로드된 경우에만 측정한다. 시험에 월드와 엔티티 대역을 사용했다. 최종 설치본의 클라이언트 틱 경로에서 탄창 200·약실 0은 200, 탄창 100·약실 1은 101로 표시됐으며 예비탄은 합산하지 않았다.
 
-호환 확대는 두 조준기의 기존 표시 방식을 유지한다. 양손·두 깊이 범위·보행·반동·렌즈 경계의 동일 CPU 3,136표본에서 이전 빌드와 최종 빌드의 결과가 일치했다. 원작 접안부 스텐실과 포팅판의 깊이 기반 표시에는 차이가 남는다. 깊이 범위마다 APM4s 784개 중 121개, UH-1 784개 중 152개에서 렌즈 밖 조준점 픽셀을 계산했다. 접안부 깊이 검사가 가린 픽셀은 별도로 집계했다. 실제 GPU 화면과 원작 렌즈 합성은 미검증이다.
+Fabric은 APM4s·UH-1의 조준선과 계기 아이콘 형상을 원작 접안면의 알파 경계에서 자른다. APM4s는 겹치는 접안면 일곱 개의 미세한 깊이 차이와 기존 발광점 깊이·높이 보정을 유지한다. UH-1의 원형 조준선과 아이콘은 같은 `division` 가지에 속한다. 탄수·거리 숫자는 조준기 몸체의 별도 `text` 가지이며 기존 제출과 깊이 검사를 유지한다. 양손·두 깊이의 동일 CPU 3,136표본에서 렌즈 밖 픽셀이 0이 됐다. 추가 경계·반동 14,896표본에서는 각 깊이 범위의 UH-1 한 표본에서 접안면 알파 경계와 0.00020픽셀 이내의 CPU 픽셀이 하나씩 검출됐다. 렌즈 안 누락·추가, 색과 정상 가림 변화는 모두 0이었다. 실제 GPU 화면과 원작 렌즈 합성은 미검증이다.
 
 ### ACOG TA31 제작과 확대 조준 표시
 
@@ -294,7 +294,7 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_acro_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
-| `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 49 | 양쪽에서 1개 제작·복원 | 2배 조준·모델 FOV 38°. 원작 렌즈 합성 미검증 |
+| `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 49 | 양쪽에서 1개 제작·복원 | 2배 조준·모델 FOV 38°. 접안부 경계 CPU 확인 |
 | `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 49 | 양쪽 생존 제작·교체·원본 회수 및 신규 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_deltapoint_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
@@ -311,7 +311,7 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 49 | 양쪽 생존 제작·교체·원본 회수 및 신규 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 3 | 한 개 제작, 양쪽 생존에서 3종 장착·회수·복원 | 1.5배·모델 FOV 35°, 로컬 접안부와 조준점 자동검사 |
 | `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
-| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 49 | 양쪽에서 1개 제작·복원 | 1.75배·모델 FOV 35°, 탄수·거리. 표시 자동검사 |
+| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 49 | 양쪽에서 1개 제작·복원 | 1.75배·모델 FOV 35°, 조준선·아이콘 경계와 별도 탄수·거리. CPU 확인 |
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |

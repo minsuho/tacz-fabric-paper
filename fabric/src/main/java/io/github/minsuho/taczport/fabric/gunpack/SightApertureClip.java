@@ -25,6 +25,7 @@ final class SightApertureClip {
     private final OffsetWindow secondary;
     private final List<Mark> marks;
     private final List<PlaneWindow> ocularPlanes;
+    private final List<PlaneWindow> texturedPlanes;
     private final boolean clipNearPlane;
     private final boolean keepMarkAheadOfWindow;
 
@@ -33,29 +34,36 @@ final class SightApertureClip {
     }
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height, NativeImage secondaryAtlas) {
-        this(ocular, reticle, width, height, secondaryAtlas, false, false, false);
+        this(ocular, reticle, width, height, secondaryAtlas, false, false, false, false);
     }
 
     static SightApertureClip onOcular(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
-        return new SightApertureClip(ocular, reticle, width, height, null, true, false, false);
+        return new SightApertureClip(ocular, reticle, width, height, null, true, false, false, false);
     }
 
     static SightApertureClip magnified(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
                                        int width, int height, NativeImage atlas, boolean keepMarkAheadOfWindow) {
-        return new SightApertureClip(ocular, reticle, width, height, atlas, false, keepMarkAheadOfWindow, false);
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, keepMarkAheadOfWindow, false, false);
     }
 
-    static SightApertureClip texturedSight(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
+    static SightApertureClip texturedFront(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
                                            int width, int height, NativeImage atlas) {
-        return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true);
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true, false);
+    }
+
+    static SightApertureClip offsetTexturedFront(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
+                                                int width, int height, NativeImage atlas) {
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true, true);
     }
 
     private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
-                              NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow, boolean texturedFront) {
+                              NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow,
+                              boolean texturedFront, boolean offsetTexturedFront) {
         clipNearPlane = onOcular || atlas != null;
         this.keepMarkAheadOfWindow = keepMarkAheadOfWindow;
         var area = new Area();
         var planes = new ArrayList<PlaneWindow>();
+        var textured = new ArrayList<PlaneWindow>();
         var faces = ocular.quads();
         if (faces.isEmpty() || faces.size() > (atlas == null ? 16 : 17)) {
             throw new IllegalArgumentException("Invalid pistol sight ocular faces");
@@ -82,6 +90,11 @@ final class SightApertureClip {
             }
             if (onOcular) {
                 planes.add(new PlaneWindow(Window.fromQuad(corners), z));
+            } else if (offsetTexturedFront) {
+                // APM4s has slightly different authored inflate values on overlapping faces.
+                for (var window : OffsetWindow.read(corners, z, face, atlas, width, height, OffsetWindow.SIGHT_MAX_TEXELS).solid) {
+                    textured.add(new PlaneWindow(window, z));
+                }
             } else if (Math.abs(z - planeZ) > 1e-5f) {
                 if (atlas == null || texturedFront || offset != null) {
                     throw new IllegalArgumentException("Unexpected secondary sight ocular face");
@@ -105,10 +118,14 @@ final class SightApertureClip {
             }
         }
         ocularPlanes = List.copyOf(planes);
+        if (textured.size() > 32) {
+            throw new IllegalArgumentException("Excessive textured ocular geometry");
+        }
+        texturedPlanes = List.copyOf(textured);
         secondary = offset;
         // The SRO has overlapping faces. Split their union once so a shared texel can't blend twice.
         windows = tessellate(area);
-        if (windows.isEmpty() && ocularPlanes.isEmpty()) {
+        if (windows.isEmpty() && ocularPlanes.isEmpty() && texturedPlanes.isEmpty()) {
             throw new IllegalArgumentException("Missing pistol sight ocular area");
         }
         var prepared = new ArrayList<Mark>();
@@ -201,7 +218,7 @@ final class SightApertureClip {
         var eye = toWindow.transform(scratch.eye.set(scratch.modelEye));
         float height = eye.z - planeZ;
         float secondaryHeight = secondary == null ? 0f : eye.z - secondary.z;
-        if (ocularPlanes.isEmpty() && !(height > 0f || secondaryHeight > 0f)) {
+        if (ocularPlanes.isEmpty() && texturedPlanes.isEmpty() && !(height > 0f || secondaryHeight > 0f)) {
             return;
         }
         // The 26.4 hand projection uses a 0.05-block near plane. The mark pose has already
@@ -227,6 +244,15 @@ final class SightApertureClip {
             return;
         }
         scratch.markDepth = 0f;
+        if (!texturedPlanes.isEmpty()) {
+            if (scratch.textured == null) {
+                scratch.textured = new TexturedScratch();
+            }
+            for (var mark : marks) {
+                renderTexturedPlanes(mark, eye, near, scratch, pose, out, overlay, mirrored);
+            }
+            return;
+        }
         for (var mark : marks) {
             float[] subtract = null;
             if (secondaryHeight > 0f) {
@@ -257,6 +283,77 @@ final class SightApertureClip {
         }
     }
 
+    private void renderTexturedPlanes(Mark mark, Vector3f eye, float near, Scratch scratch, PoseStack.Pose pose,
+                                       VertexConsumer out, int overlay, boolean mirrored) {
+        var clips = scratch.textured;
+        int used = 0;
+        for (var face : texturedPlanes) {
+            float height = eye.z - face.z;
+            if (height <= 0f) {
+                continue;
+            }
+            var bounds = clips.bounds[used];
+            planes(mark, face.window, eye, height, bounds, 0);
+            nearPlane(mark, eye, height, near, scratch.cameraZ, bounds, 12);
+            var src = scratch.first;
+            var dst = scratch.second;
+            startMark(src, mirrored);
+            int count = 4;
+            for (int edge = 0; edge < 15 && count >= 3; edge += 3) {
+                count = clipPolygon(src, dst, count, bounds[edge], bounds[edge + 1], bounds[edge + 2]);
+                var swap = src;
+                src = dst;
+                dst = swap;
+            }
+            if (count >= 3) {
+                // Subtract already drawn stencil regions so translucent marks never blend twice.
+                emitUncovered(mark, src, count, used, 0, scratch, pose, out, overlay, mirrored);
+                used++;
+            }
+        }
+    }
+
+    private static void emitUncovered(Mark mark, float[] input, int count, int previous, int index,
+                                      Scratch scratch, PoseStack.Pose pose, VertexConsumer out, int overlay,
+                                      boolean mirrored) {
+        var clips = scratch.textured;
+        for (int i = index; i < previous; i++) {
+            var window = clips.bounds[i];
+            if (separated(input, count, window)) {
+                continue;
+            }
+            var remainder = input;
+            var clipped = clips.first[i];
+            var outside = clips.outside[i];
+            for (int edge = 0; edge < 15 && count >= 3; edge += 3) {
+                float origin = window[edge], ds = window[edge + 1], dt = window[edge + 2];
+                int size = clipPolygon(remainder, outside, count, -origin, -ds, -dt);
+                if (size >= 3) {
+                    emitUncovered(mark, outside, size, previous, i + 1, scratch, pose, out, overlay, mirrored);
+                }
+                count = clipPolygon(remainder, clipped, count, origin, ds, dt);
+                remainder = clipped;
+                clipped = clipped == clips.first[i] ? clips.second[i] : clips.first[i];
+            }
+            return;
+        }
+        emitClipped(mark, input, count, scratch, pose, out, overlay, mirrored);
+    }
+
+    private static boolean separated(float[] vertices, int count, float[] window) {
+        for (int edge = 0; edge < 15; edge += 3) {
+            int i = 0;
+            while (i < 2 * count && window[edge] + window[edge + 1] * vertices[i]
+                    + window[edge + 2] * vertices[i + 1] <= 0f) {
+                i += 2;
+            }
+            if (i == 2 * count) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private record PlaneWindow(Window window, float z) {
     }
 
@@ -266,12 +363,7 @@ final class SightApertureClip {
         // through each window edge. This interpolates geometry and UVs together.
         float[] src = scratch.first;
         float[] dst = scratch.second;
-        src[0] = src[1] = 0f;
-        src[2] = mirrored ? 0f : 1f;
-        src[3] = mirrored ? 1f : 0f;
-        src[4] = src[5] = 1f;
-        src[6] = src[3];
-        src[7] = src[2];
+        startMark(src, mirrored);
         int count = 4;
         for (int edge = 0; edge < 4; edge++) {
             plane(mark, window, eye, height, edge, scratch.plane, 0);
@@ -294,16 +386,7 @@ final class SightApertureClip {
             dst = swap;
         }
         if (subtract == null) {
-            if (mark.original != null && count == 4 && src[0] == 0f && src[1] == 0f
-                    && src[2] == (mirrored ? 0f : 1f) && src[3] == (mirrored ? 1f : 0f)
-                    && src[4] == 1f && src[5] == 1f && src[6] == src[3] && src[7] == src[2]) {
-                // Preserve the original vertex positions and interpolation when nothing was clipped.
-                var original = mark.original;
-                GlockPackRender.attachmentMesh(original.parts, original.width, original.height, pose, out,
-                        0xF000F0, overlay, mirrored);
-                return;
-            }
-            emit(mark, src, count, scratch, pose, out, overlay);
+            emitClipped(mark, src, count, scratch, pose, out, overlay, mirrored);
             return;
         }
         // The transparent texels of the secondary face can still show the main window.
@@ -366,6 +449,29 @@ final class SightApertureClip {
         result[offset] = origin;
         result[offset + 1] = ds;
         result[offset + 2] = dt;
+    }
+
+    private static void startMark(float[] src, boolean mirrored) {
+        src[0] = src[1] = 0f;
+        src[2] = mirrored ? 0f : 1f;
+        src[3] = mirrored ? 1f : 0f;
+        src[4] = src[5] = 1f;
+        src[6] = src[3];
+        src[7] = src[2];
+    }
+
+    private static void emitClipped(Mark mark, float[] src, int count, Scratch scratch,
+                                    PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored) {
+        if (mark.original != null && count == 4 && src[0] == 0f && src[1] == 0f
+                && src[2] == (mirrored ? 0f : 1f) && src[3] == (mirrored ? 1f : 0f)
+                && src[4] == 1f && src[5] == 1f && src[6] == src[3] && src[7] == src[2]) {
+            // Preserve the original vertex positions and interpolation when nothing was clipped.
+            var original = mark.original;
+            GlockPackRender.attachmentMesh(original.parts, original.width, original.height, pose, out,
+                    0xF000F0, overlay, mirrored);
+            return;
+        }
+        emit(mark, src, count, scratch, pose, out, overlay);
     }
 
     private static int clipPolygon(float[] src, float[] dst, int count, float origin, float ds, float dt) {
@@ -558,5 +664,23 @@ final class SightApertureClip {
         final float[] holePlanes = new float[OffsetWindow.MAX_TEXELS * 12];
         final float[] plane = new float[3];
         final float[] secondaryPlanes = new float[15];
+        TexturedScratch textured;
+    }
+
+    private static final class TexturedScratch {
+        final float[][] bounds = new float[32][15];
+        final float[][] first = new float[32][];
+        final float[][] second = new float[32][];
+        final float[][] outside = new float[32][];
+
+        TexturedScratch() {
+            for (int i = 0; i < bounds.length; i++) {
+                // Four mark vertices, five planes per earlier polygon and five for this one.
+                int coordinates = 2 * (4 + 5 * (i + 2));
+                first[i] = new float[coordinates];
+                second[i] = new float[coordinates];
+                outside[i] = new float[coordinates];
+            }
+        }
     }
 }

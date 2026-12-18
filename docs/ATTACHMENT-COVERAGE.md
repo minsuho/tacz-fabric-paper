@@ -96,7 +96,7 @@ Fabric loads the local icon and ocular geometry with 1.75? zoom and 35? model FO
 
 Follow-up UH-1 automated checks exercised the nearest eligible entity, cover, same-vehicle and spectator exclusion, the 0.9 aim threshold, the two-tick cadence and resets after releasing aim or switching gear. Targets also require a loaded origin chunk when their expanded bounds overlap the loaded ray. These checks supply controlled world and entity doubles. The installed client tick path displayed 200 for a 200-round magazine with no chambered round and 101 for 100 plus one chambered round, excluding reserve ammo.
 
-The compatibility expansion preserves both optics' existing display paths. Across 3,136 matching CPU samples with both hands, two depth ranges, walk, recoil and edge poses, the previous and final builds produced matching samples. The upstream ocular stencil reference still differs from the port's depth-based display. In each depth range, the CPU probe counted exterior reticle pixels in 121 of 784 APM4s poses and 152 of 784 UH-1 poses. The probe counts ocular-depth rejection separately. Live GPU output and upstream lens composition remain unverified.
+Fabric clips APM4s and UH-1 division geometry against the authored ocular alpha boundary. The APM4s clip retains the small depth offsets of its seven overlapping faces. Its existing illuminated dot depth and height adjustment remain in effect. The UH-1 division contains the ring reticle and textured indicators. Its ammo and range glyphs belong to the separate text branch of the scope body and keep their own submission and depth. In 3,136 matching CPU poses across both hands and both depth ranges, the exterior pixels dropped to zero. In a further 14,896 edge and recoil poses, one UH-1 sample per depth range fell within 0.00020 pixel of a sampled ocular alpha edge. The CPU comparisons found no missing or added interior pixels, color changes or changes to normal occlusion. Live GPU output and upstream lens compositing remain unverified.
 
 ### ACOG TA31 crafting and magnified display
 
@@ -294,7 +294,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_acro_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
-| `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 49 | 1 crafted and restored on both | 2× aim, 38° model FOV. Upstream lens composition unverified |
+| `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 49 | 1 crafted and restored on both | 2× aim, 38° model FOV. Ocular clipping checked by CPU |
 | `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration for the new pairs | Aim display and zoom |
 | `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_deltapoint_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
@@ -311,7 +311,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration for the new pairs | Aim display and zoom |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 3 | One crafted; three hosts fitted, recovered and restored on both | 1.5× zoom, 35° model FOV, local ocular and reticle projection checks |
 | `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
-| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 49 | 1 crafted and restored on both | 1.75× zoom, 35° model FOV, ammo and range. Automated display checks |
+| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 49 | 1 crafted and restored on both | 1.75× zoom, 35° model FOV, clipped reticle and indicators, separate ammo and range. CPU checks |
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
