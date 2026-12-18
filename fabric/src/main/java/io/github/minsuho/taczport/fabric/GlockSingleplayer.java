@@ -12,6 +12,8 @@ import io.github.minsuho.taczport.fabric.PortPayloads.WelcomePayload;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.HotMinigunSlots;
+import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.M1014Reload;
@@ -58,6 +60,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -74,6 +79,7 @@ public final class GlockSingleplayer {
     private final MinecraftServer server;
     private final UUID session = UUID.randomUUID();
     private final Set<UUID> b93rObservers = new HashSet<>();
+    private final HotMinigunSlots<UUID> hotMiniguns = new HotMinigunSlots<>();
     private UUID owner;
     private long tick;
     private long lastEquipment;
@@ -130,12 +136,21 @@ public final class GlockSingleplayer {
             if (active != null && active.server == server) {
                 var id = handler.player.getUUID();
                 active.b93rObservers.remove(id);
+                active.hotMiniguns.forget(id);
                 if (id.equals(active.owner)) {
                     active.clearB93RObservers(handler.player);
                     active.owner = null;
                     active.equipped = null;
                     active.reloading = false;
                     active.invalidItem = false;
+                }
+            }
+        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (active != null && active.server == server) {
+                var player = handler.player;
+                for (int slot = 0; slot < ReloadAmmo.SLOT_COUNT; slot++) {
+                    observeMinigunSlot(player, slot, player.getInventory().getItem(slot));
                 }
             }
         });
@@ -181,6 +196,13 @@ public final class GlockSingleplayer {
 
     private void tick() {
         tick++;
+        if (!hotMiniguns.isEmpty()) {
+            var catalog = FabricWorkbench.catalog(server);
+            if (catalog != null && catalog.externalGun(GunType.MINIGUN_ID) != null) {
+                // Advance recorded warm inventory items so a slot move sees the current heat.
+                hotMiniguns.cool((id, slot) -> coolStowedMinigun(server.getPlayerList().getPlayer(id), slot, catalog));
+            }
+        }
         ServerPlayer player = owner == null ? null : server.getPlayerList().getPlayer(owner);
         if (player == null) {
             return;
@@ -188,6 +210,19 @@ public final class GlockSingleplayer {
         // Check the held item before the feed tick so a slot change cancels the pending reload.
         GlockState gun = refresh(player);
         if (gun == null) {
+            return;
+        }
+        if (gun.heat() != null) {
+            var window = equipped.window();
+            var cooled = window.coolHeld(tick, gun);
+            if (cooled != gun) {
+                writeHeldHeat(player, cooled);
+            }
+            if (window.takeBurstShot(tick, cooled)) {
+                fire(player, cooled, false);
+            } else if (tick % 10 == 0) {
+                publish(player, cooled, Effect.NONE, null);
+            }
             return;
         }
         var kar98Step = equipped.window().takeManualStep(tick, gun,
@@ -346,7 +381,8 @@ public final class GlockSingleplayer {
                     return;
                 }
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
-                        && window.tryShot(tick, gun, repeat)) {
+                        && window.tryShot(tick, gun, repeat,
+                                gun.heat() != null && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
                     GlockState next = fire(player, gun, localMuzzle);
                     if (gun.immediateShots() > 1) {
@@ -356,7 +392,9 @@ public final class GlockSingleplayer {
             }
             case SELECT_MODE -> {
                 if (gun.gunType().hasFireSelector() && supportsMode(player, gun) && window.canSelectMode(tick)) {
-                    window.cancelBurst();
+                    if (gun.heat() == null) {
+                        window.cancelBurst();
+                    }
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
                     sendMode(player, selected);
@@ -422,13 +460,87 @@ public final class GlockSingleplayer {
         player.getInventory().setChanged();
     }
 
+    public static void observeMinigunSlot(ServerPlayer player, int slot, ItemStack stack) {
+        var world = active;
+        if (world == null || world.server != player.level().getServer() || slot < 0 || slot >= ReloadAmmo.SLOT_COUNT) {
+            return;
+        }
+        var id = player.getUUID();
+        boolean warm = GlockSingleplayerItems.warmMinigun(stack);
+        world.hotMiniguns.observe(id, slot, warm);
+    }
+
+    public static ContainerListener minigunSlotListener(ServerPlayer player) {
+        return new ContainerListener() {
+            @Override
+            public void slotChanged(AbstractContainerMenu menu, int index, ItemStack stack) {
+                var slot = menu.getSlot(index);
+                if (slot.container == player.getInventory()) {
+                    var world = active;
+                    boolean wasWarm = world != null && world.hotMiniguns.tracks(player.getUUID(), slot.getContainerSlot());
+                    observeMinigunSlot(player, slot.getContainerSlot(), stack);
+                    if (world != null && (wasWarm || GlockSingleplayerItems.warmMinigun(stack)
+                            || world.hotMiniguns.tracks(player.getUUID(), Inventory.SLOT_OFFHAND))) {
+                        observeMinigunSlot(player, Inventory.SLOT_OFFHAND, player.getOffhandItem());
+                    }
+                }
+            }
+
+            @Override
+            public void dataChanged(AbstractContainerMenu menu, int index, int value) {
+            }
+        };
+    }
+
+    private static boolean coolStowedMinigun(ServerPlayer player, int slot, GunPackCatalog catalog) {
+        if (player == null) {
+            return false;
+        }
+        var inventory = player.getInventory();
+        var stack = inventory.getItem(slot);
+        if (!GlockSingleplayerItems.warmMinigun(stack)) {
+            return false;
+        }
+        if (slot == inventory.getSelectedSlot()) {
+            return true;
+        }
+        GlockState gun = GlockSingleplayerItems.read(stack, catalog);
+        if (gun == null || gun.heat() == null) {
+            return false;
+        }
+        var heat = gun.heat().coolStowed();
+        GlockSingleplayerItems.writeHeat(stack, heat);
+        inventory.setChanged();
+        return heat.amount() > 0;
+    }
+
+    private void writeHeldHeat(ServerPlayer player, GlockState gun) {
+        var inventory = player.getInventory();
+        GlockSingleplayerItems.writeHeat(player.getMainHandItem(), gun.heat());
+        inventory.setChanged();
+        hotMiniguns.observe(player.getUUID(), inventory.getSelectedSlot(), gun.heat().amount() > 0);
+    }
+
     private GlockState fire(ServerPlayer player, GlockState gun, boolean packMuzzle) {
-        if (gun.total() == 0) {
+        GlockState next = null;
+        if (gun.heat() != null) {
+            if (GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType, 1) == 1) {
+                next = gun.withHeat(gun.heat().afterShot());
+            } else {
+                equipped.window().cancelBurst();
+            }
+        } else if (gun.total() > 0) {
+            next = gun.fire();
+        }
+        if (next == null) {
             publish(player, gun, Effect.DRY, null);
             return gun;
         }
-        GlockState next = gun.fire();
-        writeHeld(player, next);
+        if (next.heat() != null) {
+            writeHeldHeat(player, next);
+        } else {
+            writeHeld(player, next);
+        }
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
         Vec3 direction = player.getLookAngle();

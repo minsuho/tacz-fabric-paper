@@ -3,6 +3,8 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.MinigunHeat;
+import io.github.minsuho.taczport.fabric.mixin.CustomDataAccessor;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.FireMode;
@@ -159,7 +161,15 @@ final class GlockSingleplayerItems {
         if (!gunType.supportsMode(mode) || (optic && !GunType.M4A1_OPTIC_ID.equals(root.getStringOr(OPTIC, "")))) {
             return null;
         }
-        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode, optic, extension);
+        MinigunHeat heat = null;
+        if (GunType.inventoryFed(gunType.packId)) {
+            heat = root.get(MinigunHeat.ITEM_KEY) instanceof net.minecraft.nbt.IntTag
+                    ? MinigunHeat.decode(root.getIntOr(MinigunHeat.ITEM_KEY, Integer.MIN_VALUE)) : null;
+            if (heat == null) {
+                return null;
+            }
+        }
+        return new GlockState(new UUID(most.get(), least.get()), magazine, chamber == 1, gunType, mode, optic, extension, heat);
     }
 
     static void write(ItemStack item, GlockState state) {
@@ -177,6 +187,9 @@ final class GlockSingleplayerItems {
             data.put(STATE, tag);
             if (state.gunType().hasFireSelector()) {
                 data.putByte(modeKey(state.gunType()), (byte) state.fireMode().ordinal());
+            }
+            if (state.heat() != null) {
+                data.putInt(MinigunHeat.ITEM_KEY, state.heat().encode());
             }
             if (state.gunType() == GunType.M4A1) {
                 if (state.optic()) {
@@ -640,6 +653,25 @@ final class GlockSingleplayerItems {
         inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setChanged();
         return null;
+    }
+
+    static boolean warmMinigun(ItemStack stack) {
+        return stack.is(Items.PAPER) && GunModels.matchesPack(stack, GunType.MINIGUN_ID)
+                && minigunHeatValue(stack) != 0;
+    }
+
+    static int minigunHeatValue(ItemStack stack) {
+        var data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return 0;
+        }
+        var tag = ((CustomDataAccessor) (Object) data).taczport$tag();
+        return tag.getIntOr(MinigunHeat.ITEM_KEY,
+                tag.getCompoundOrEmpty("PublicBukkitValues").getIntOr("taczport:" + MinigunHeat.ITEM_KEY, 0));
+    }
+
+    static void writeHeat(ItemStack stack, MinigunHeat heat) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putInt(MinigunHeat.ITEM_KEY, heat.encode()));
     }
 
     static int reserve(Inventory inventory, AmmoType type) {

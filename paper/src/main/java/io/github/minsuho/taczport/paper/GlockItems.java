@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.paper;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.MinigunHeat;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.FireMode;
@@ -24,6 +25,8 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.IntFunction;
 
 final class GlockItems {
     private static final int STATE_BYTES = 19;
@@ -44,6 +47,7 @@ final class GlockItems {
     private static final NamespacedKey HK416D_FIRE_MODE = key("hk416d_fire_mode");
     private static final NamespacedKey B93R_FIRE_MODE = key("b93r_fire_mode");
     private static final NamespacedKey PACK_FIRE_MODE = key("pack_fire_mode");
+    private static final NamespacedKey MINIGUN_HEAT = key(MinigunHeat.ITEM_KEY);
     private static final NamespacedKey OPTIC = key("m4a1_optic");
     private static final NamespacedKey STOCK = key("m4a1_stock");
     private static final NamespacedKey HK416D_STOCK = key("hk416d_stock");
@@ -147,7 +151,15 @@ final class GlockItems {
                 || !GunType.M4A1_OPTIC_ID.equals(item.getPersistentDataContainer().get(OPTIC, PersistentDataType.STRING))))) {
             return null;
         }
-        return new GlockState(id, magazine, chamber == 1, gunType, mode, optic, extension);
+        MinigunHeat heat = null;
+        if (GunType.inventoryFed(gunType.packId)) {
+            heat = saved.has(MINIGUN_HEAT, PersistentDataType.INTEGER)
+                    ? MinigunHeat.decode(saved.getOrDefault(MINIGUN_HEAT, PersistentDataType.INTEGER, Integer.MIN_VALUE)) : null;
+            if (heat == null) {
+                return null;
+            }
+        }
+        return new GlockState(id, magazine, chamber == 1, gunType, mode, optic, extension, heat);
     }
 
     void write(ItemStack item, GlockState state) {
@@ -163,6 +175,9 @@ final class GlockItems {
         if (state.gunType().hasFireSelector()) {
             NamespacedKey modeKey = modeKey(state.gunType());
             meta.getPersistentDataContainer().set(modeKey, PersistentDataType.BYTE, (byte) state.fireMode().ordinal());
+        }
+        if (state.heat() != null) {
+            meta.getPersistentDataContainer().set(MINIGUN_HEAT, PersistentDataType.INTEGER, state.heat().encode());
         }
         if (state.gunType() == GunType.M4A1) {
             if (state.optic()) {
@@ -642,6 +657,20 @@ final class GlockItems {
         return item;
     }
 
+    boolean warmMinigun(ItemStack stack) {
+        if (stack == null || stack.getType() != Material.PAPER) {
+            return false;
+        }
+        var data = stack.getPersistentDataContainer();
+        return data.has(MINIGUN_HEAT, PersistentDataType.INTEGER)
+                && data.getOrDefault(MINIGUN_HEAT, PersistentDataType.INTEGER, 0) != 0
+                && GunType.inventoryFed(data.get(PACK_GUN, PersistentDataType.STRING));
+    }
+
+    void writeHeat(ItemStack stack, MinigunHeat heat) {
+        stack.editPersistentDataContainer(data -> data.set(MINIGUN_HEAT, PersistentDataType.INTEGER, heat.encode()));
+    }
+
     int reserve(PlayerInventory inventory, AmmoType type) {
         return ReloadAmmo.reserve(slot -> {
             ItemStack item = inventory.getItem(slot);
@@ -654,17 +683,25 @@ final class GlockItems {
     }
 
     int consume(ItemStack[] contents, AmmoType type, int limit) {
+        return consumeSlots(slot -> contents[slot], (slot, stack) -> contents[slot] = stack, type, limit);
+    }
+
+    boolean consumeRound(PlayerInventory inventory, AmmoType type) {
+        return consumeSlots(inventory::getItem, inventory::setItem, type, 1) == 1;
+    }
+
+    private int consumeSlots(IntFunction<ItemStack> read, BiConsumer<Integer, ItemStack> write, AmmoType type, int limit) {
         return ReloadAmmo.take(limit, (slot, remaining) -> {
-            ItemStack item = contents[slot];
+            ItemStack item = read.apply(slot);
             if (matchesAmmo(item, type)) {
                 int taken = Math.min(item.getAmount(), remaining);
-                contents[slot] = taken == item.getAmount() ? null : item.asQuantity(item.getAmount() - taken);
+                write.accept(slot, taken == item.getAmount() ? null : item.asQuantity(item.getAmount() - taken));
                 return taken;
             }
             var box = PaperIronAmmoBox.read(item, type);
             int taken = box == null ? 0 : Math.min(box.reserveFor(type), remaining);
             if (taken > 0) {
-                contents[slot] = PaperIronAmmoBox.write(item, box.withdraw(taken));
+                write.accept(slot, PaperIronAmmoBox.write(item, box.withdraw(taken)));
             }
             return taken;
         });

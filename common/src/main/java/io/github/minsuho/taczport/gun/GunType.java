@@ -40,6 +40,7 @@ public final class GunType {
     public static final String LONETRAIL_ID = "tacz:lonetrail";
     public static final String M320_ID = "tacz:m320";
     public static final String RPG7_ID = "tacz:rpg7";
+    public static final String MINIGUN_ID = "tacz:minigun";
     public static final int DOUBLE_BARREL_CAPACITY = 2;
     public static final String UZI_ID = "tacz:uzi";
     public static final String TEC_9_ID = "tacz:tec_9";
@@ -231,6 +232,11 @@ public final class GunType {
                 null, null, null, burst);
     }
 
+    static GunType minigun(AmmoType ammo, int rpm, int draw, BurstProfile burst) {
+        return new GunType(null, 0, MINIGUN_ID, MINIGUN_ID, MINIGUN_ID, ammo, 0, draw,
+                (1200 + rpm - 1) / rpm, 0, 0, 0, 0, rpm, null, null, null, burst);
+    }
+
     static GunType mk23(AmmoType ammo, int rpm, int draw, ExtendedMagazine.Timing semiReload,
                         ExtendedMagazine.Timing burstReload, BurstProfile burst) {
         return new GunType(null, 0, HK_MK23_ID, HK_MK23_ID, HK_MK23_ID, ammo, HK_MK23_CAPACITY, draw,
@@ -289,7 +295,11 @@ public final class GunType {
     }
 
     public boolean openBolt() {
-        return RHINO_357_ID.equals(packId) || usesOpenBoltMagazine(packId);
+        return RHINO_357_ID.equals(packId) || usesOpenBoltMagazine(packId) || inventoryFed(packId);
+    }
+
+    public static boolean inventoryFed(String id) {
+        return MINIGUN_ID.equals(id);
     }
 
     public static boolean isDoubleBarrel(String id) {
@@ -394,7 +404,7 @@ public final class GunType {
             case SPR15HB_ID, SPAS_12_ID, HK_MK23_ID -> List.of(FireMode.SEMI, FireMode.BURST);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID, AA12_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case CZ75_ID, UZI_ID, TEC_9_ID, M249_ID, PKM_ID, FN_EVOLYS_ID, M1897_ID, M1866_ID -> List.of(FireMode.AUTO);
-            case P90_ID, UMP45_ID, HCAR_ID -> List.of(FireMode.AUTO, FireMode.BURST);
+            case P90_ID, UMP45_ID, HCAR_ID, MINIGUN_ID -> List.of(FireMode.AUTO, FireMode.BURST);
             case QBZ_95_ID -> List.of(FireMode.AUTO, FireMode.SEMI, FireMode.BURST);
             case SCAR_L_ID, MP5A5_ID, VECTOR45_ID, QR_24_ID -> List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI);
             case null, default -> List.of(FireMode.SEMI);
@@ -403,7 +413,7 @@ public final class GunType {
 
     public static boolean packRepeatsBurst(String id) {
         return P90_ID.equals(id) || SCAR_L_ID.equals(id) || QR_24_ID.equals(id)
-                || HCAR_ID.equals(id) || SPR15HB_ID.equals(id);
+                || HCAR_ID.equals(id) || SPR15HB_ID.equals(id) || inventoryFed(id);
     }
 
     public GlockState craftItem() {

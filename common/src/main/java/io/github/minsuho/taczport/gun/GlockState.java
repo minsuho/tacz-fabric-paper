@@ -3,7 +3,13 @@ package io.github.minsuho.taczport.gun;
 import java.util.UUID;
 
 public record GlockState(UUID id, int magazine, boolean chambered, GunType gunType, FireMode fireMode, boolean optic,
-                         ExtendedMagazine extendedMagazine) {
+                         ExtendedMagazine extendedMagazine, MinigunHeat heat) {
+    public GlockState(UUID id, int magazine, boolean chambered, GunType gunType, FireMode fireMode, boolean optic,
+                      ExtendedMagazine extendedMagazine) {
+        this(id, magazine, chambered, gunType, fireMode, optic, extendedMagazine,
+                gunType != null && GunType.inventoryFed(gunType.packId) ? MinigunHeat.COLD : null);
+    }
+
     public GlockState(UUID id, int magazine, boolean chambered, GunType gunType, FireMode fireMode, boolean optic) {
         this(id, magazine, chambered, gunType, fireMode, optic, null);
     }
@@ -22,7 +28,8 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     public GlockState {
         if (id == null || gunType == null || (extendedMagazine != null && !extendedMagazine.supports(gunType))
                 || magazine < 0 || magazine > (extendedMagazine == null ? gunType.capacity : extendedMagazine.capacity())
-                || (gunType.openBolt() && chambered) || !gunType.supportsMode(fireMode) || (gunType != GunType.M4A1 && optic)) {
+                || (gunType.openBolt() && chambered) || !gunType.supportsMode(fireMode) || (gunType != GunType.M4A1 && optic)
+                || ((heat != null) != GunType.inventoryFed(gunType.packId))) {
             throw new IllegalArgumentException("Invalid gun item state");
         }
     }
@@ -36,7 +43,7 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     public GlockState exchangeMagazine(ExtendedMagazine next) {
-        return new GlockState(id, 0, chambered, gunType, fireMode, optic, next);
+        return new GlockState(id, 0, chambered, gunType, fireMode, optic, next, heat);
     }
 
     public int immediateShots() {
@@ -111,17 +118,21 @@ public record GlockState(UUID id, int magazine, boolean chambered, GunType gunTy
     }
 
     private GlockState withAmmo(int magazine, boolean chambered) {
-        return new GlockState(id, magazine, chambered, gunType, fireMode, optic, extendedMagazine);
+        return new GlockState(id, magazine, chambered, gunType, fireMode, optic, extendedMagazine, heat);
     }
 
     public GlockState selectFireMode() {
         if (!gunType.hasFireSelector()) {
             return this;
         }
-        return new GlockState(id, magazine, chambered, gunType, gunType.nextMode(fireMode), optic, extendedMagazine);
+        return new GlockState(id, magazine, chambered, gunType, gunType.nextMode(fireMode), optic, extendedMagazine, heat);
     }
 
     public GlockState withOptic(boolean installed) {
-        return optic == installed ? this : new GlockState(id, magazine, chambered, gunType, fireMode, installed, extendedMagazine);
+        return optic == installed ? this : new GlockState(id, magazine, chambered, gunType, fireMode, installed, extendedMagazine, heat);
+    }
+
+    public GlockState withHeat(MinigunHeat value) {
+        return value.equals(heat) ? this : new GlockState(id, magazine, chambered, gunType, fireMode, optic, extendedMagazine, value);
     }
 }

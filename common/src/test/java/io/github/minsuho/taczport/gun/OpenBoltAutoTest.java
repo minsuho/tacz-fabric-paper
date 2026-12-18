@@ -491,6 +491,63 @@ class OpenBoltAutoTest {
     }
 
     @Test
+    void minigunUsesInventoryOnlyAndRetainsCommittedBurstAndHeat() throws IOException {
+        put("index/ammo/308", "{\"stack_size\":48}");
+        put("index/guns/minigun", "{\"data\":\"tacz:minigun_data\"}");
+        put("data/guns/minigun_data", """
+                {"ammo":"tacz:308","bolt":"open_bolt","fire_mode":["auto","burst"],"rpm":1200,"draw_time":1.4,
+                 "reload":{"type":"inventory"},
+                 "burst_data":{"count":6,"bpm":1200,"min_interval":0.5,"continuous_shoot":true},
+                 "heat":{"max":500,"per_shot":2,"inventory_cooling_per_tick":3.25,"cooling_multiplier":15,
+                         "cooling_delay":5,"over_heat_time":2500}}
+                """);
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var gun = catalog.externalGun(GunType.MINIGUN_ID);
+        assertNotNull(gun);
+        assertEquals(0, gun.capacity);
+        assertEquals("tacz:308", gun.ammoType.packId);
+        assertEquals(List.of(FireMode.AUTO, FireMode.BURST), gun.modes);
+        assertFalse(catalog.hasMagazineSlot(gun));
+        assertFalse(gun.craftItem().needsReload());
+        assertThrows(IllegalArgumentException.class, () -> gun.craftItem().load(1));
+        assertNotNull(PackGunState.decode(beltPayload(GunType.MINIGUN_ID, 0).encode()));
+        assertNull(PackGunState.decode(beltPayload(GunType.MINIGUN_ID, 1).encode()));
+        var chambered = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 0, 12, true, false, false, GlockProtocol.Effect.NONE);
+        assertNull(PackGunState.decode(new PackGunState(GunType.MINIGUN_ID, chambered).encode()));
+
+        var cold = gun.craftItem();
+        var window = new GlockActionWindow(0, gun);
+        assertFalse(window.tryShot(27, cold, false, true));
+        assertFalse(window.tryShot(28, cold, true, false));
+        assertTrue(window.tryShot(28, cold, false, true));
+        assertFalse(window.tryShot(28, cold, true, true));
+        var burst = cold.selectFireMode();
+        assertTrue(window.tryShot(30, burst, false, true));
+        assertEquals(FireMode.AUTO, burst.selectFireMode().fireMode());
+        for (int tick = 31; tick <= 35; tick++) {
+            assertTrue(window.takeBurstShot(tick, burst.selectFireMode()));
+        }
+        assertFalse(window.takeBurstShot(36, burst));
+        assertFalse(window.tryShot(39, burst, true, true));
+        assertTrue(window.tryShot(40, burst, true, true));
+        window.cancelBurst();
+        assertFalse(window.takeBurstShot(41, burst));
+
+        var last = burst.withHeat(new MinigunHeat(498_000, false));
+        var locked = last.withHeat(last.heat().afterShot());
+        assertEquals(-500_000, locked.heat().encode());
+        assertSame(locked, window.coolHeld(89, locked));
+        assertFalse(window.tryShot(89, locked, true, true));
+        var cooling = window.coolHeld(90, locked);
+        assertEquals(new MinigunHeat(496_250, true), cooling.heat());
+        assertEquals(new MinigunHeat(496_750, true), locked.heat().coolStowed());
+        assertEquals(MinigunHeat.COLD, cooling.heat().coolHeld(10_000));
+        assertEquals(locked.heat(), MinigunHeat.decode(locked.heat().encode()));
+        assertNull(MinigunHeat.decode(500_001));
+        assertEquals(locked.heat(), locked.selectFireMode().heat());
+    }
+
+    @Test
     void taurus500UsesOnlyItsFixedChargedProfileAndOpenBoltLimit() throws IOException {
         put("index/ammo/500mag", "{\"stack_size\":42}");
         String fixture = """

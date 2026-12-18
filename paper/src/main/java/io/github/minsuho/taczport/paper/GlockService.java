@@ -4,6 +4,9 @@ import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
+import io.github.minsuho.taczport.gun.HotMinigunSlots;
+import io.github.minsuho.taczport.gun.ReloadAmmo;
+import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.protocol.PackGunState;
@@ -40,6 +43,9 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
@@ -61,6 +67,7 @@ final class GlockService implements Listener {
     private final GlockItems items = new GlockItems();
     private final CompletableFuture<GunPackCatalog> packs;
     private final Map<UUID, PlayerState> players = new HashMap<>();
+    private final HotMinigunSlots<Player> hotMiniguns = new HotMinigunSlots<>();
     private long tick;
     private long equipmentNumber;
     private Player shotSource;
@@ -111,6 +118,7 @@ final class GlockService implements Listener {
             }
         }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getOnlinePlayers().forEach(this::indexWarmSlots);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
@@ -122,6 +130,13 @@ final class GlockService implements Listener {
 
     private void tick() {
         tick++;
+        if (!hotMiniguns.isEmpty()) {
+            var catalog = packs.getNow(null);
+            if (catalog != null && catalog.externalGun(GunType.MINIGUN_ID) != null) {
+                // Heat can be observed again after any slot move. Only indexed warm slots advance.
+                hotMiniguns.cool((player, slot) -> coolStowedMinigun(player, slot, catalog));
+            }
+        }
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             PlayerState state = players.get(player.getUniqueId());
             if (state == null) {
@@ -133,6 +148,18 @@ final class GlockService implements Listener {
             }
             GlockState gun = refresh(player, state);
             if (gun == null) {
+                continue;
+            }
+            if (gun.heat() != null) {
+                var cooled = state.window.coolHeld(tick, gun);
+                if (cooled != gun) {
+                    writeHeldHeat(player, cooled);
+                }
+                if (state.window.takeBurstShot(tick, cooled)) {
+                    fire(player, state, cooled, false);
+                } else if (tick % 10 == 0) {
+                    publish(player, state, cooled, Effect.NONE);
+                }
                 continue;
             }
             var kar98Step = state.window.takeManualStep(tick, gun,
@@ -255,7 +282,8 @@ final class GlockService implements Listener {
                     return;
                 }
                 if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
-                        && window.tryShot(tick, gun, repeat)) {
+                        && window.tryShot(tick, gun, repeat,
+                                gun.heat() != null && items.reserve(player.getInventory(), gun.gunType().ammoType) > 0)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
                     GlockState next = fire(player, state, gun, localMuzzle);
                     if (gun.immediateShots() > 1) {
@@ -265,7 +293,9 @@ final class GlockService implements Listener {
             }
             case SELECT_MODE -> {
                 if (gun.gunType().hasFireSelector() && supportsMode(player, gun) && window.canSelectMode(tick)) {
-                    window.cancelBurst();
+                    if (gun.heat() == null) {
+                        window.cancelBurst();
+                    }
                     GlockState selected = gun.selectFireMode();
                     writeHeld(player, selected);
                     sendMode(player, state, selected);
@@ -338,14 +368,51 @@ final class GlockService implements Listener {
         inventory.setItemInMainHand(item);
     }
 
+    private void writeHeldHeat(Player player, GlockState gun) {
+        PlayerInventory inventory = player.getInventory();
+        ItemStack held = inventory.getItemInMainHand();
+        items.writeHeat(held, gun.heat());
+        inventory.setItem(inventory.getHeldItemSlot(), held);
+        hotMiniguns.observe(player, inventory.getHeldItemSlot(), gun.heat().amount() > 0);
+    }
+
+    private boolean coolStowedMinigun(Player player, int slot, GunPackCatalog catalog) {
+        var inventory = player.getInventory();
+        ItemStack stack = inventory.getItem(slot);
+        if (!items.warmMinigun(stack)) {
+            return false;
+        }
+        if (slot == inventory.getHeldItemSlot()) {
+            return true;
+        }
+        GlockState gun = items.read(stack, catalog);
+        if (gun == null || gun.heat() == null) {
+            return false;
+        }
+        var heat = gun.heat().coolStowed();
+        items.writeHeat(stack, heat);
+        inventory.setItem(slot, stack);
+        return heat.amount() > 0;
+    }
+
     private GlockState fire(Player player, PlayerState state, GlockState gun, boolean packMuzzle) {
-        if (gun.total() == 0) {
+        GlockState next = null;
+        if (gun.heat() != null) {
+            PlayerInventory inventory = player.getInventory();
+            if (items.consumeRound(inventory, gun.gunType().ammoType)) {
+                next = gun.withHeat(gun.heat().afterShot());
+                writeHeldHeat(player, next);
+            } else {
+                state.window.cancelBurst();
+            }
+        } else if (gun.total() > 0) {
+            next = gun.fire();
+            writeHeld(player, next);
+        }
+        if (next == null) {
             publish(player, state, gun, Effect.DRY);
             return gun;
         }
-
-        GlockState next = gun.fire();
-        writeHeld(player, next);
 
         if (!GunType.isSingleRoundLauncher(gun.gunType().packId)) {
             traceShot(player, gun.gunType());
@@ -663,7 +730,38 @@ final class GlockService implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void swapHands(PlayerSwapHandItemsEvent event) {
-        invalidate(event.getPlayer());
+        Player player = event.getPlayer();
+        hotMiniguns.observe(player, player.getInventory().getHeldItemSlot(), items.warmMinigun(event.getMainHandItem()));
+        hotMiniguns.observe(player, ReloadAmmo.SLOT_COUNT - 1, items.warmMinigun(event.getOffHandItem()));
+        invalidate(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void swapInventoryOffhand(InventoryClickEvent event) {
+        if (event.getClick() == ClickType.SWAP_OFFHAND && event.getWhoClicked() instanceof Player player
+                && (items.warmMinigun(event.getCurrentItem()) || hotMiniguns.tracks(player, ReloadAmmo.SLOT_COUNT - 1))) {
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (player.isOnline()) {
+                    hotMiniguns.observe(player, ReloadAmmo.SLOT_COUNT - 1, items.warmMinigun(player.getInventory().getItemInOffHand()));
+                }
+            });
+        }
+    }
+
+    @EventHandler
+    public void trackSlotChange(PlayerInventorySlotChangeEvent event) {
+        hotMiniguns.observe(event.getPlayer(), event.getSlot(), items.warmMinigun(event.getNewItemStack()));
+    }
+
+    @EventHandler
+    public void join(PlayerJoinEvent event) {
+        indexWarmSlots(event.getPlayer());
+    }
+
+    private void indexWarmSlots(Player player) {
+        for (int slot = 0; slot < ReloadAmmo.SLOT_COUNT; slot++) {
+            hotMiniguns.observe(player, slot, items.warmMinigun(player.getInventory().getItem(slot)));
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -682,6 +780,7 @@ final class GlockService implements Listener {
     public void quit(PlayerQuitEvent event) {
         invalidate(event.getPlayer());
         players.remove(event.getPlayer().getUniqueId());
+        hotMiniguns.forget(event.getPlayer());
     }
 
     @EventHandler(ignoreCancelled = true)

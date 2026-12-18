@@ -329,7 +329,7 @@ public final class GunPackCatalog {
                 }
                 try {
                     if (resource.kind.equals("index/guns")) {
-                        guns.put(resource.id, gun(json));
+                        guns.put(resource.id, gun(resource.id, json));
                     } else if (resource.kind.equals("index/ammo")) {
                         ammo.put(resource.id, integer(json, "stack_size", 1, Integer.MAX_VALUE));
                     }
@@ -348,12 +348,13 @@ public final class GunPackCatalog {
                 boolean kar98 = Kar98Action.GUN_ID.equals(id);
                 boolean manualTube = GunType.M870_ID.equals(id) || GunType.usesPreciseTubeReload(id);
                 boolean manualMagazine = GunType.usesManualMagazine(id);
+                boolean inventoryFed = GunType.inventoryFed(id);
                 var charged = ChargedTrigger.profile(id);
                 var modes = GunType.packModes(id);
                 int baseCapacityLimit = Math.max(GunType.MAX_PACK_CAPACITY, GunType.openBoltMagazineCapacity(id));
                 if (WorkbenchCrafting.forPackResult("gun", id) != null
                         || !definition.bolt.equals(kar98 || manualTube || manualMagazine ? "manual_action"
-                                : charged != null || GunType.usesOpenBoltMagazine(id) ? "open_bolt" : "closed_bolt")
+                                : charged != null || GunType.usesOpenBoltMagazine(id) || inventoryFed ? "open_bolt" : "closed_bolt")
                         || !definition.modes.equals(modes)
                         || definition.capacity > baseCapacityLimit
                         || definition.rpm < 1 || definition.rpm > 1200) {
@@ -365,6 +366,13 @@ public final class GunPackCatalog {
                 }
                 if (type != null && (!documents.containsKey(new Resource("index/ammo", type.packId))
                         || Integer.valueOf(type.stackSize).equals(ammo.get(type.packId)))) {
+                    if (inventoryFed) {
+                        var profile = minigun(definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
+                        }
+                        return;
+                    }
                     if (kar98) {
                         var timing = kar98Timing(definition, type);
                         if (timing != null) {
@@ -708,6 +716,33 @@ public final class GunPackCatalog {
             }
         }
 
+        private GunType minigun(Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(GunType.MINIGUN_ID);
+                var reload = object(gun, "reload");
+                require(definition.capacity == 0 && "tacz:308".equals(ammo.packId) && ammo.stackSize == 48
+                        && "inventory".equals(string(reload, "type"))
+                        && (!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite")))
+                        && !gun.has("script") && !gun.has("script_param") && !gun.has("charging"),
+                        "unsupported Minigun inventory feed");
+                var heat = object(gun, "heat");
+                require(integer(heat, "max", 500, 500) == 500 && integer(heat, "per_shot", 2, 2) == 2
+                        && integer(heat, "cooling_multiplier", 15, 15) == 15
+                        && new JsonPrimitive(3.25).equals(heat.get("inventory_cooling_per_tick"))
+                        && integer(heat, "cooling_delay", 5, 5) == 5
+                        && integer(heat, "over_heat_time", 2500, 2500) == 2500,
+                        "unsupported Minigun heat");
+                var burst = object(gun, "burst_data");
+                require(new JsonPrimitive(true).equals(burst.get("continuous_shoot")), "unsupported Minigun trigger");
+                return GunType.minigun(ammo, definition.rpm, toTicks(gun, "draw_time"),
+                        new GunType.BurstProfile(integer(burst, "count", 6, 6), integer(burst, "bpm", 1200, 1200),
+                                toTicks(burst, "min_interval"), true));
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack " + GunType.MINIGUN_ID + " ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
         private GunType singleRoundMagazine(String id, Gun definition, AmmoType ammo) {
             try {
                 var gun = gunData(id);
@@ -1031,7 +1066,7 @@ public final class GunPackCatalog {
             return Set.copyOf(found);
         }
 
-        private Gun gun(JsonObject index) {
+        private Gun gun(String id, JsonObject index) {
             var json = documents.get(new Resource("data/guns", id(index, "data")));
             require(json != null, "missing, invalid or duplicate gun data");
             var modes = new ArrayList<FireMode>();
@@ -1042,7 +1077,9 @@ public final class GunPackCatalog {
                 modes.add(FireMode.valueOf(mode.getAsString().toUpperCase(Locale.ROOT)));
             }
             require(!modes.isEmpty() && EnumSet.copyOf(modes).size() == modes.size(), "missing or duplicate fire modes");
-            return new Gun(id(json, "ammo"), integer(json, "ammo_amount", 1, Integer.MAX_VALUE),
+            int capacity = GunType.inventoryFed(id) && !json.has("ammo_amount") ? 0
+                    : integer(json, "ammo_amount", 1, Integer.MAX_VALUE);
+            return new Gun(id(json, "ammo"), capacity,
                     string(json, "bolt"), modes, json.has("rpm") ? integer(json, "rpm", 1, Integer.MAX_VALUE) : 400);
         }
 

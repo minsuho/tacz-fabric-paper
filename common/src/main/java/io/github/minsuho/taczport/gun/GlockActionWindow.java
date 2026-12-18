@@ -20,6 +20,7 @@ public final class GlockActionWindow {
     private boolean aiming;
     private long aimChangedAt;
     private long aimedMillis;
+    private long lastInventoryFireRequest;
 
     public GlockActionWindow(long equippedAt) {
         this(equippedAt, GunType.GLOCK_17);
@@ -27,6 +28,7 @@ public final class GlockActionWindow {
 
     public GlockActionWindow(long equippedAt, GunType gunType) {
         this.equippedAt = equippedAt;
+        this.lastInventoryFireRequest = equippedAt;
         this.gunType = gunType;
         this.kar98 = gunType.manualAction() ? new Kar98Action(gunType.kar98, gunType.cycle) : null;
     }
@@ -67,18 +69,31 @@ public final class GlockActionWindow {
     }
 
     public boolean tryShot(long tick, GlockState gun, boolean repeat) {
+        return tryShot(tick, gun, repeat, false);
+    }
+
+    public boolean tryShot(long tick, GlockState gun, boolean repeat, boolean hasInventoryAmmo) {
         var burst = gunType.burst;
         boolean burstMode = gun.fireMode() == FireMode.BURST;
         boolean repeats = gun.fireMode() == FireMode.AUTO || (burstMode && burst != null && burst.continuous());
-        if (!ready(tick) || (repeat && (!repeats || gun.total() == 0))
+        boolean inventoryFed = gun.heat() != null;
+        boolean hasAmmo = inventoryFed ? hasInventoryAmmo : gun.total() > 0;
+        if (!ready(tick) || (inventoryFed && gun.heat().locked()) || (repeat && (!repeats || !hasAmmo))
                 || (kar98 != null && !gun.chambered() && gun.magazine() > 0)) {
             return false;
+        }
+        if (inventoryFed) {
+            if (!hasAmmo) {
+                shot(tick);
+                return true;
+            }
+            lastInventoryFireRequest = tick;
         }
         if (gun.total() == 0 && GunType.isDoubleBarrel(gunType.packId)) {
             return true;
         }
         if (burstMode && burst != null) {
-            burstRemaining = Math.min(gun.total(), burst.count()) - gun.immediateShots();
+            burstRemaining = inventoryFed ? burst.count() - 1 : Math.min(gun.total(), burst.count()) - gun.immediateShots();
             burstStarted = tick;
             burstShotIndex = 1;
             nextShot = (tick + burst.cooldownTicks()) * TICK_UNITS;
@@ -99,7 +114,7 @@ public final class GlockActionWindow {
         if (burstRemaining == 0) {
             return false;
         }
-        if (!drawnAndNotReloading(tick) || gun.fireMode() != FireMode.BURST || gun.total() == 0) {
+        if (!drawnAndNotReloading(tick) || (gun.heat() == null && (gun.fireMode() != FireMode.BURST || gun.total() == 0))) {
             cancelBurst();
             return false;
         }
@@ -109,6 +124,10 @@ public final class GlockActionWindow {
         burstRemaining--;
         burstShotIndex++;
         return true;
+    }
+
+    public GlockState coolHeld(long tick, GlockState gun) {
+        return gun.withHeat(gun.heat().coolHeld(tick - lastInventoryFireRequest));
     }
 
     public void cancelBurst() {

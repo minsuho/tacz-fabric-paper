@@ -7,6 +7,7 @@ import io.github.minsuho.taczport.gun.ChargedTrigger;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.MinigunHeat;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -66,6 +67,7 @@ public final class GlockClient {
     private long triggerEquipment;
     private int triggerSlot;
     private int nextTriggerTick;
+    private MinigunHeat hudHeat;
     private final ChargedTrigger chargedTrigger = new ChargedTrigger();
 
     void register() {
@@ -166,7 +168,7 @@ public final class GlockClient {
                 if (repeatsWhileHeld() && !own.reloading()) {
                     triggerEquipment = own.equipment();
                     triggerSlot = player.getInventory().getSelectedSlot();
-                    nextTriggerTick = ticks + 2;
+                    nextTriggerTick = ticks + (GunType.inventoryFed(ownPackGun) ? 1 : 2);
                 }
             }
             return true;
@@ -204,6 +206,8 @@ public final class GlockClient {
         controlsActive = session != null && own != null && own.equipped() && hasModel(client)
                 && ClientPlayNetworking.canSend(PortPayloads.GlockActionPayload.TYPE);
         aiming = controlsActive && own.aiming() && client.gui.screen() == null;
+        hudHeat = controlsActive && GunType.inventoryFed(ownPackGun)
+                ? MinigunHeat.decode(GlockSingleplayerItems.minigunHeatValue(client.player.getMainHandItem())) : null;
         boolean reloadPressed = false;
         while (reload.consumeClick()) {
             reloadPressed = true;
@@ -249,7 +253,7 @@ public final class GlockClient {
             if (profile != null) {
                 tickCharge(client, profile);
             } else if (triggerEquipment == own.equipment() && repeatsWhileHeld() && ticks - nextTriggerTick >= 0
-                    && (own.magazine() > 0 || own.chambered())) {
+                    && (GunType.inventoryFed(ownPackGun) ? own.reserve() > 0 : own.magazine() > 0 || own.chambered())) {
                 // An AUTO request can authorize at most one shot.
                 send(Action.AUTO_FIRE);
             }
@@ -487,6 +491,9 @@ public final class GlockClient {
     }
 
     static String roundsLabel(String id, Snapshot snapshot, String limit) {
+        if (GunType.inventoryFed(id)) {
+            return snapshot.reserve() + "발";
+        }
         if (GunType.RHINO_357_ID.equals(id)) {
             return snapshot.magazine() + "/" + GunType.RHINO_357_CAPACITY;
         }
@@ -520,7 +527,10 @@ public final class GlockClient {
             }
             String rounds = roundsLabel(ownPackGun, own, limit);
             String label = name + "  " + rounds
-                    + "  |  예비 " + own.reserve() + "  |  " + status;
+                    + (GunType.inventoryFed(ownPackGun) ? "" : "  |  예비 " + own.reserve()) + "  |  " + status;
+            if (hudHeat != null) {
+                label += hudHeat.locked() ? "  |  과열" : "  |  발열 " + (hudHeat.amount() * 100 / MinigunHeat.MAX) + "%";
+            }
             if (fireMode != null) {
                 label += "  |  " + Component.translatable(switch (fireMode) {
                     case AUTO -> "message.taczport.mode_auto";

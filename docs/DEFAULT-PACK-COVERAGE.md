@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes M320 and RPG7 from the work based on public main `dc86b07`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes Minigun from the work based on public main `5f9551d`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 69 guns and 25 ammo types.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 70 gun and 25 ammo definitions. The workbenches list all 70 gun IDs and 25 ammo IDs.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 64 pack-driven gun IDs. Recent additions through M320 and RPG7 use server-side checks for this count. The workbench includes those 64 IDs and the five original built-in guns. One indexed gun is outside the menu. Twenty-one official ammo types have verified crafting and persistence, and all twenty-one were used in sampled reloads. Taurus 500 adds crafted `tacz:500mag`. Springfield 1873 uses crafted `tacz:45_70`, and LoneTrail uses `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, ammo settlement and restoring have been verified in both environments for 65 pack-driven gun IDs. Recent additions through Minigun use server-side checks for this count. The 70 workbench entries comprise those 65 pack-driven IDs and the five built-in guns. Listing an ID does not certify every feature. Twenty-one official ammo types have verified crafting and persistence, and all twenty-one were used in sampled reloads. Taurus 500 adds crafted `tacz:500mag`. Springfield 1873 uses crafted `tacz:45_70`, and LoneTrail uses `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -822,11 +822,21 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified 
 
 The Fabric checks exercised local models, slot icons, ADS transforms, basic clips, HUD and missing model, clip and pack fallback. The official 26.4 mcuse target was unavailable. Physical controls, live first-person frames and fixed Forge gameplay remain unverified. The port settles the shot and presents the basic firing effect. Dedicated projectiles, hit damage, explosions and unloading remain open.
 
+### Minigun
+
+Only `tacz:minigun` uses the fixed pack's inventory feed path. The recipe consumes 40 diamonds, 80 gold ingots, 10 netherite ingots, 320 iron ingots and 10 blaze rods. The gun has no magazine or separate chamber. Every approved round takes one compatible `tacz:308` from inventory. The common .308 recipe still gives 60 per craft, with 48 per stack. The port's current ammo boxes do not provide .308.
+
+The fixed pack starts in AUTO and selects continuous BURST in groups of up to six. Releasing the input stops new groups while the approved group can finish. Switching mode preserves that approved group, while changing the equipped slot or leaving the session cancels it. Heat rises by two units per spent round and locks new requests at 500. Held cooling begins 2.5 seconds after the last accepted request when locked and unlocks at zero. An item in another inventory slot cools by 3.25 units per tick. Item data stores heat, lock and mode. Inventory retains the reserve. Pending shots are session state.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified all five ingredients, split iron and gold stacks, a missing iron ingot, stale and duplicate requests and a result slot freed by crafting. Both rejected the .308 craft with no output space. The firing matrix verified direct debit, release, three held BURST groups, switching, heat lock, both forms of cooling, resumption, exhaustion and a normal exit during a pending group. Paper restored the same item in BURST with 59 .308. The integrated server completed one more approved round during shutdown and restored 58. Both preserved the separate 40mm and neither resumed pending shots after reconnect. Removing the pack preserved the item and reserve. Restoring it enabled cooling without resuming queued shots. The previous Fabric client connected during the restore check. The identical Java 21 Paper plugin passed six Minigun PDC round trips and rejected magazine, chamber or out-of-range heat values. The follow-up tracks warm inventory slots from inventory changes on both platforms. Two warm items, a move to the offhand and transfer to a second player each retained the 3.25-per-tick stowed cooling rule. Unowned or cold items incur no per-tick cooling scan.
+
+The local model, icon, ADS, basic clips and inventory HUD were checked by automation. Server approval runs on the port's 20-tick loop. Heat-dependent sub-tick cadence, spread changes, animated barrel spin, the original heat track and live first-person or physical-input testing remain open. The official Fabric 26.4 mcuse target was unavailable.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
-- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The Minigun remains outside the menu and needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and the Minigun's heat-dependent sub-tick cadence, spread and animated heat and spin tracks. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
+- Workbench. All fixed-pack gun IDs are listed. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -872,7 +882,7 @@ The Fabric checks exercised local models, slot icons, ADS transforms, basic clip
 | `tacz:m95` | Craft, refit, equip, aim, load, cycle and restore on both | `tacz:gun/m95` | `tacz:50bmg` · Base 5 and sniper extensions 6/8/10 · SEMI · Factory `tacz:scope_contender` · Four magazine branches and shared reload clips |
 | `tacz:m9a4` | Game verified on both | `tacz:gun/m9a4` | — |
 | `tacz:mcx_spear_lt` | Base and level 1–3 magazines, AUTO/SEMI and crafted .300 BLK | `tacz:gun/mcx_spear_lt` | Capacity 30/40/50/60 · Local Phantom S1 · Four first-person magazine branches and separate extended reload clips checked |
-| `tacz:minigun` | Index only | `tacz:gun/minigun` | No magazine field. Needs upstream heat and feed rules. · Open bolt · Modes needed for new item: auto / burst |
+| `tacz:minigun` | Craft, equip, inventory feed, heat, mode and restore on both | `tacz:gun/minigun` | `tacz:308` loose inventory stacks · AUTO and continuous six-round BURST · Basic display checked by automation · Heat/spin animation pending |
 | `tacz:mk14` | Craft, equip, load, use both modes and restore on both | `tacz:gun/mk14` | SEMI → AUTO · Crafted `tacz:308` used · AUTO timing checked · Other mode-dependent effects unverified |
 | `tacz:mk18` | Craft, equip, reload, use both modes and restore on both | `tacz:gun/mk18` | `tacz:556x45` · AUTO → SEMI · Base magazine 30 plus separate chamber · `xmag_reload_logic` level 0 · Stores the crafted Militech B5 stock · B5 crafting, fitting, removal and replacement verified · Standard extended limits 40/50/60 · Tier-specific first-person models and shared extended reload clips verified · Other refits remain open |
 | `tacz:mrad` | Craft, equip, load, cycle and restore on both via server test commands | `tacz:gun/mrad` | `tacz:338` · Base 10 · SEMI and manual cycle · No factory attachment or extended magazine · Base render data checked, frames pending |
