@@ -44,7 +44,9 @@ public enum WorkbenchCrafting {
     SIGHT_552(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "552", 1, List.of()),
     SIGHT_T2(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "T2", 1, List.of()),
     SIGHT_1P87(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "1P87", 1, List.of()),
-    SIGHT_COYOTE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Coyote", 1, List.of());
+    SIGHT_COYOTE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Coyote", 1, List.of()),
+    SIGHT_OKP7(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "OKP-7", 1, List.of()),
+    SIGHT_SRS_02(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "SRS-02", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -127,6 +129,12 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.SIGHT_COYOTE_ID.equals(id)) {
             return SIGHT_COYOTE;
         }
+        if (kind.equals("attachment") && GunPackCatalog.SIGHT_OKP7_ID.equals(id)) {
+            return SIGHT_OKP7;
+        }
+        if (kind.equals("attachment") && GunPackCatalog.SIGHT_SRS_02_ID.equals(id)) {
+            return SIGHT_SRS_02;
+        }
         for (var entry : values()) {
             if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
                 return entry;
@@ -169,6 +177,8 @@ public enum WorkbenchCrafting {
             case SIGHT_T2 -> GunPackCatalog.SIGHT_T2_ID;
             case SIGHT_1P87 -> GunPackCatalog.SIGHT_1P87_ID;
             case SIGHT_COYOTE -> GunPackCatalog.SIGHT_COYOTE_ID;
+            case SIGHT_OKP7 -> GunPackCatalog.SIGHT_OKP7_ID;
+            case SIGHT_SRS_02 -> GunPackCatalog.SIGHT_SRS_02_ID;
             default -> null;
         };
     }
@@ -194,7 +204,8 @@ public enum WorkbenchCrafting {
                     LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3,
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
-                    KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE, MILITECH_B5 -> EXP3;
+                    KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
+                    SIGHT_OKP7, SIGHT_SRS_02, MILITECH_B5 -> EXP3;
         };
     }
 

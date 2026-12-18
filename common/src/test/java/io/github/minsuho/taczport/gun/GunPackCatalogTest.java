@@ -1859,6 +1859,58 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void okpAndSrsEachRequireTheirExactRecipeAndDirectTag() throws IOException {
+        put("sample", "data/tacz/index/ammo/50bmg.json", "{\"stack_size\":30}");
+        put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
+        put("sample", "data/tacz/data/guns/m107_data.json", """
+                {"ammo":"tacz:50bmg","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        String allow = "data/tacz/tacz_tags/attachments/allow_attachments/m107.json";
+        String direct = "[\"tacz:sight_exp3\",\"tacz:sight_okp7\",\"tacz:sight_srs_02\"]";
+        put("sample", allow, direct);
+        String recipe = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:%s"},"materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":%d},{"item":{"tag":"forge:dusts/redstone"},"count":%d},
+                 {"item":{"tag":"forge:glass"},"count":2}]}
+                """;
+        for (String name : List.of("sight_okp7", "sight_srs_02")) {
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"scope\",\"data\":\"tacz:" + name + "_data\"}");
+            put("sample", "data/tacz/data/attachments/" + name + "_data.json", "{}");
+        }
+        put("sample", "data/tacz/recipes/attachments/sight_okp7.json", recipe.formatted("sight_okp7", 4, 4));
+        put("sample", "data/tacz/recipes/attachments/sight_srs_02.json", recipe.formatted("sight_srs_02", 6, 2));
+        var both = GunPackCatalog.load(packs, message -> fail(message));
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 4),
+                new WorkbenchCrafting.Requirement(Material.REDSTONE, 4), new WorkbenchCrafting.Requirement(Material.GLASS, 2)),
+                both.recipe(WorkbenchCrafting.SIGHT_OKP7).materials());
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 6),
+                new WorkbenchCrafting.Requirement(Material.REDSTONE, 2), new WorkbenchCrafting.Requirement(Material.GLASS, 2)),
+                both.recipe(WorkbenchCrafting.SIGHT_SRS_02).materials());
+
+        for (var pair : List.of(List.of(WorkbenchCrafting.SIGHT_OKP7, WorkbenchCrafting.SIGHT_SRS_02),
+                List.of(WorkbenchCrafting.SIGHT_SRS_02, WorkbenchCrafting.SIGHT_OKP7))) {
+            var excluded = pair.getFirst();
+            var kept = pair.getLast();
+            put("sample", allow, direct.replace(excluded.packScopeId(), "#tacz:adapter/test"));
+            put("sample", "data/tacz/tacz_tags/attachments/adapter/test.json", "[\"" + excluded.packScopeId() + "\"]");
+            var adapterOnly = GunPackCatalog.load(packs, message -> fail(message));
+            assertFalse(adapterOnly.hasPackRecipe(excluded));
+            assertFalse(adapterOnly.allowsScope(adapterOnly.externalGun(GunPackCatalog.M107_ID), excluded.packScopeId()));
+            assertTrue(adapterOnly.hasPackRecipe(kept));
+        }
+        put("sample", allow, direct);
+        put("sample", "data/tacz/recipes/attachments/sight_okp7.json", recipe.formatted("sight_okp7", 6, 2));
+        var warnings = new ArrayList<String>();
+        var copiedRecipe = GunPackCatalog.load(packs, warnings::add);
+        assertFalse(copiedRecipe.hasPackRecipe(WorkbenchCrafting.SIGHT_OKP7));
+        assertTrue(copiedRecipe.hasPackRecipe(WorkbenchCrafting.SIGHT_SRS_02));
+        assertTrue(warnings.stream().anyMatch(message -> message.contains("OKP-7 recipe differs")));
+    }
+
+    @Test
     void extendedMagazineRecipesRequireTheirOwnCompatibleDefinitions() throws IOException {
         put("sample", "data/tacz/index/guns/scar_mk20.json", "{\"data\":\"tacz:scar_data\"}");
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");

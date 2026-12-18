@@ -62,7 +62,10 @@ public final class GunPackCatalog {
     public static final String SIGHT_T2_ID = "tacz:sight_t2";
     public static final String SIGHT_1P87_ID = "tacz:sight_1p87";
     public static final String SIGHT_COYOTE_ID = "tacz:sight_coyote";
-    private static final Set<String> PACK_RED_DOTS = Set.of(SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID);
+    public static final String SIGHT_OKP7_ID = "tacz:sight_okp7";
+    public static final String SIGHT_SRS_02_ID = "tacz:sight_srs_02";
+    private static final Set<String> PACK_RED_DOTS = Set.of(
+            SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -1226,17 +1229,26 @@ public final class GunPackCatalog {
                                 new Requirement(Material.GLASS, 4))), "552 recipe differs from the official ingredients");
             }
             if (entry == WorkbenchCrafting.SIGHT_T2) {
-                require(materials.size() == 3 && materials.containsAll(List.of(new Requirement(Material.IRON, 6),
-                                new Requirement(Material.REDSTONE, 1), new Requirement(Material.GLASS, 1))),
-                        "T2 recipe differs from the official ingredients");
+                requireSightIngredients(entry, materials, 6, 1, 1);
             }
             if (entry == WorkbenchCrafting.SIGHT_1P87 || entry == WorkbenchCrafting.SIGHT_COYOTE) {
-                require(materials.size() == 3 && materials.containsAll(List.of(new Requirement(Material.IRON, 8),
-                                new Requirement(Material.REDSTONE, 4), new Requirement(Material.GLASS, 2))),
-                        entry.resultName + " recipe differs from the official ingredients");
+                requireSightIngredients(entry, materials, 8, 4, 2);
+            }
+            if (entry == WorkbenchCrafting.SIGHT_OKP7) {
+                requireSightIngredients(entry, materials, 4, 4, 2);
+            }
+            if (entry == WorkbenchCrafting.SIGHT_SRS_02) {
+                requireSightIngredients(entry, materials, 6, 2, 2);
             }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);
         }
+    }
+
+    private static void requireSightIngredients(WorkbenchCrafting entry, List<Requirement> materials,
+                                                int iron, int redstone, int glass) {
+        require(materials.size() == 3 && materials.containsAll(List.of(new Requirement(Material.IRON, iron),
+                        new Requirement(Material.REDSTONE, redstone), new Requirement(Material.GLASS, glass))),
+                entry.resultName + " recipe differs from the official ingredients");
     }
 
     private static Material material(JsonObject value, WorkbenchCrafting entry) {
