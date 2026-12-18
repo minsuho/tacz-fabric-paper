@@ -22,7 +22,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                       GunPackModel.Locator sightView, List<GunPackModel.Part> body,
                       List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle, Aperture aperture,
                       GunPackModel.Part depthWindow, boolean hideScopeMount, float idleHeight, float windowDepthScale,
-                      float reticleDepthScale, boolean renewAdsHeight, boolean psoAdsHorizontal,
+                      float reticleDepthScale, boolean renewAdsHeight, boolean psoAdsHorizontal, boolean p90BuiltIn,
                       String handAimHost, float handAimAddend,
                       Uh1Display uh1, SightApertureClip sightClip, ZoomView alternateView) {
     static final String AUG_DEFAULT_SCOPE = "tacz:scope_aug_default";
@@ -251,7 +251,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                     magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
                     hideScopeMount, idleHeight, aug ? 1.04f : 1f,
                     aug || ta31 || c79 || mk4ert || pso || vintage || scout ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 ? .125f : 1f,
-                    vintage || P90_DEFAULT_SIGHT.equals(id), pso, handAimHost,
+                    vintage || P90_DEFAULT_SIGHT.equals(id), pso, P90_DEFAULT_SIGHT.equals(id), handAimHost,
                     handAimHost == null ? 0f : readHandAimAddend(root, index),
                     uh1 ? Uh1Display.read(display, bones) : null, sightClip, alternateView);
             var decoded = new DecodedOptic(model, keepImage ? image : null);

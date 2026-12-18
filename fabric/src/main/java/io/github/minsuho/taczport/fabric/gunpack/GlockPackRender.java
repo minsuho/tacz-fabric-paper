@@ -1102,7 +1102,7 @@ public final class GlockPackRender {
         poses.pushPose();
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
             if (loaded != null) {
-                applyFirstPersonKick(poses, shotKick(view, now) * Mth.lerp(frame.aim, 1f, .56f));
+                applyFirstPersonKick(poses, firstPersonKickStrength(view, frame, now));
             }
             placeFirstPerson(frame, poses);
         }
@@ -1145,6 +1145,16 @@ public final class GlockPackRender {
                 flash.submitted = true;
             }
         }
+    }
+
+    private static float firstPersonKickStrength(View view, Pose frame, long now) {
+        float strength = shotKick(view, now) * Mth.lerp(frame.aim, 1f, .56f);
+        if (GunType.P90_ID.equals(view.packId) && frame.optic != null && frame.optic.model().p90BuiltIn()
+                && frame.clip == frame.model.clips().get(SHOOT)) {
+            // Keep the authored shot track at full aim. Forge fades its extra translational sway with ADS.
+            return strength * (1f - frame.aim);
+        }
+        return strength;
     }
 
     private static void applyFirstPersonKick(PoseStack poses, float strength) {
