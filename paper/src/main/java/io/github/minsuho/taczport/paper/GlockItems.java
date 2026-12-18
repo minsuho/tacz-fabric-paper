@@ -401,7 +401,9 @@ final class GlockItems {
 
     ItemStack installedPackScope(ItemStack held, GunType gun, GunPackCatalog catalog) {
         String id = packScope(held);
-        if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)) {
+        if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)
+                || (gun == GunType.M4A1 && (!catalog.allowsScope(gun, id)
+                        || held.getPersistentDataContainer().has(OPTIC) || hasSavedOptic(held)))) {
             return null;
         }
         if (!held.getPersistentDataContainer().has(PACK_SCOPE_ITEM)) {
@@ -444,6 +446,10 @@ final class GlockItems {
             return false;
         }
         var held = inventory.getItemInMainHand();
+        if (gun == GunType.M4A1 && (held.getPersistentDataContainer().has(OPTIC)
+                || hasSavedOptic(held) || packScope(held) != null)) {
+            return false;
+        }
         var previous = installedPackScope(held, gun, catalog);
         if (packScope(held) != null && previous == null) {
             return false;
@@ -488,7 +494,7 @@ final class GlockItems {
     }
 
     ItemStack withStoredOptic(ItemStack held, GlockState gun, ItemStack source) {
-        if (gun.optic() || !isOptic(source) || hasSavedOptic(held)) {
+        if (gun.optic() || !isOptic(source) || hasSavedOptic(held) || packScope(held) != null) {
             return null;
         }
         byte[] payload = source.serializeAsBytes();

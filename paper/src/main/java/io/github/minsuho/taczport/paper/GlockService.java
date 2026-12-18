@@ -837,15 +837,20 @@ final class GlockService implements Listener {
                     : id + " 장비를 사용할 수 없습니다. 서버 건팩 정의가 없거나 저장된 규칙과 다릅니다.");
             return;
         }
+        String packScope = gun.gunType() == GunType.M4A1 ? items.packScope(target.getInventory().getItemInMainHand()) : null;
         sender.sendMessage(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
                 + " chamber=" + gun.chambered() + " reserve=" + items.reserve(target.getInventory(), gun.gunType().ammoType)
-                + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : "none"));
+                + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : packScope == null ? "none" : packScope));
     }
 
     void setOptic(CommandSender sender, Player target, boolean installed) {
         GlockState gun = items.read(target.getInventory().getItemInMainHand());
         if (gun == null || gun.gunType() != GunType.M4A1) {
             sender.sendMessage("주 손에 M4A1이 있어야 합니다.");
+            return;
+        }
+        if (items.packScope(target.getInventory().getItemInMainHand()) != null) {
+            sender.sendMessage("조준경을 먼저 해제하세요.");
             return;
         }
         if (gun.optic() != installed) {

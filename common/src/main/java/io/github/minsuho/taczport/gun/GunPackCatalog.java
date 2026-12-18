@@ -488,6 +488,10 @@ public final class GunPackCatalog {
             if (sight552 != null && new JsonPrimitive("scope").equals(sight552.get("type"))
                     && hasAttachmentData(sight552)) {
                 scopes.add(SIGHT_552_ID);
+                String m4a1 = GunType.M4A1.packId;
+                if (hasScopeSlot(m4a1) && allowedScopes(m4a1, Set.of(SIGHT_552_ID)).contains(SIGHT_552_ID)) {
+                    scopeSlots.put(m4a1, Set.of(SIGHT_552_ID));
+                }
                 for (String host : SIGHT_552_HOSTS) {
                     var allowed = scopeSlots.get(host);
                     if (allowed != null && allowed.contains(GunType.M4A1_OPTIC_ID)

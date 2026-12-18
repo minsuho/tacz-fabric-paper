@@ -77,16 +77,19 @@ public final class FabricRefitMenu extends HopperMenu {
         }
         getSlot(RefitSession.STOCK_SLOT).set(stock);
         boolean packGun = gun.gunType().external();
-        ItemStack optic = packGun ? GlockSingleplayerItems.installedPackScope(player, held, gun.gunType(), catalog)
+        String scope = GlockSingleplayerItems.packScope(held);
+        boolean packOptic = packGun || (m4a1 && scope != null);
+        ItemStack optic = packOptic ? GlockSingleplayerItems.installedPackScope(player, held, gun.gunType(), catalog)
                 : gun.optic() ? GlockSingleplayerItems.installedOptic(player, held) : ItemStack.EMPTY;
         if (!optic.isEmpty()) {
-            addHint(optic, packGun ? "클릭하여 조준경 해제" : "클릭하여 EXP3 해제");
+            addHint(optic, packOptic ? "클릭하여 조준경 해제" : "클릭하여 EXP3 해제");
         } else {
             String label = RefitSession.NO_OPTIC;
-            if (packGun) {
-                label = GlockSingleplayerItems.packScope(held) == null ? RefitSession.PACK_SCOPE_HINT : RefitSession.PACK_SCOPE_UNAVAILABLE;
+            if (packOptic) {
+                label = scope == null ? RefitSession.PACK_SCOPE_HINT : RefitSession.PACK_SCOPE_UNAVAILABLE;
             } else if (m4a1) {
-                label = gun.optic() ? "저장된 EXP3를 읽을 수 없습니다." : RefitSession.EMPTY_SLOT;
+                label = gun.optic() ? "저장된 EXP3를 읽을 수 없습니다."
+                        : catalog.hasScopeSlot(gun.gunType()) ? RefitSession.PACK_SCOPE_HINT : RefitSession.EMPTY_SLOT;
             }
             optic = tile(Items.STAINED_GLASS_PANE.lightGray(), Component.literal(label));
         }
@@ -172,7 +175,8 @@ public final class FabricRefitMenu extends HopperMenu {
             if (slot == RefitSession.STOCK_SLOT) {
                 error = GlockSingleplayerItems.changeStock(player, gun.gunType(), stock);
             } else {
-                error = packGun ? GlockSingleplayerItems.removePackScope(player, gun.gunType(), catalog)
+                error = (packGun || (gun.gunType() == GunType.M4A1 && scope != null))
+                        ? GlockSingleplayerItems.removePackScope(player, gun.gunType(), catalog)
                         : GlockSingleplayerItems.removeOptic(player, gun);
             }
             if (error != null) {
@@ -185,8 +189,8 @@ public final class FabricRefitMenu extends HopperMenu {
                 return;
             }
             int sourceSlot = source.getContainerSlot();
-            boolean exchanged = packGun ? GlockSingleplayerItems.installPackScope(player, gun.gunType(), catalog, sourceSlot)
-                    : (gun.gunType() == GunType.M4A1 && GlockSingleplayerItems.installOptic(player, gun, sourceSlot));
+            boolean exchanged = (packGun || gun.gunType() == GunType.M4A1) && GlockSingleplayerItems.installPackScope(player, gun.gunType(), catalog, sourceSlot);
+            exchanged = exchanged || (gun.gunType() == GunType.M4A1 && GlockSingleplayerItems.installOptic(player, gun, sourceSlot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && GlockSingleplayerItems.installStock(player, gun.gunType(), stock, sourceSlot));
             if (!exchanged) {

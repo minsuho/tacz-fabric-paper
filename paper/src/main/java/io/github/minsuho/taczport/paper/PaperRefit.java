@@ -81,16 +81,19 @@ final class PaperRefit implements Listener {
         }
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
         boolean packGun = gun.gunType().external();
-        ItemStack optic = packGun ? items.installedPackScope(held, gun.gunType(), catalog)
+        String scope = items.packScope(held);
+        boolean packOptic = packGun || (m4a1 && scope != null);
+        ItemStack optic = packOptic ? items.installedPackScope(held, gun.gunType(), catalog)
                 : gun.optic() ? items.installedOptic(held) : null;
         if (optic != null) {
-            addHint(optic, packGun ? "클릭하여 조준경 해제" : "클릭하여 EXP3 해제");
+            addHint(optic, packOptic ? "클릭하여 조준경 해제" : "클릭하여 EXP3 해제");
         } else {
             String label = RefitSession.NO_OPTIC;
-            if (packGun) {
-                label = items.packScope(held) == null ? RefitSession.PACK_SCOPE_HINT : RefitSession.PACK_SCOPE_UNAVAILABLE;
+            if (packOptic) {
+                label = scope == null ? RefitSession.PACK_SCOPE_HINT : RefitSession.PACK_SCOPE_UNAVAILABLE;
             } else if (m4a1) {
-                label = gun.optic() ? "저장된 EXP3를 읽을 수 없습니다." : RefitSession.EMPTY_SLOT;
+                label = gun.optic() ? "저장된 EXP3를 읽을 수 없습니다."
+                        : catalog.hasScopeSlot(gun.gunType()) ? RefitSession.PACK_SCOPE_HINT : RefitSession.EMPTY_SLOT;
             }
             optic = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE, Component.text(label));
         }
@@ -174,7 +177,8 @@ final class PaperRefit implements Listener {
             if (clicked == RefitSession.STOCK_SLOT) {
                 error = items.changeStock(inventory, gun.gunType(), stock);
             } else {
-                error = packGun ? items.removePackScope(inventory, gun.gunType(), catalog) : items.removeOptic(inventory, gun);
+                error = (packGun || (gun.gunType() == GunType.M4A1 && scope != null))
+                        ? items.removePackScope(inventory, gun.gunType(), catalog) : items.removeOptic(inventory, gun);
             }
             if (error != null) {
                 player.sendActionBar(Component.text(error));
@@ -185,8 +189,8 @@ final class PaperRefit implements Listener {
             if (clicked < view.getTopInventory().getSize() || slot < 0 || slot >= 36) {
                 return;
             }
-            boolean exchanged = packGun ? items.installPackScope(inventory, gun.gunType(), catalog, slot)
-                    : (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
+            boolean exchanged = (packGun || gun.gunType() == GunType.M4A1) && items.installPackScope(inventory, gun.gunType(), catalog, slot);
+            exchanged = exchanged || (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && items.installStock(inventory, gun.gunType(), stock, slot));
             if (!exchanged) {

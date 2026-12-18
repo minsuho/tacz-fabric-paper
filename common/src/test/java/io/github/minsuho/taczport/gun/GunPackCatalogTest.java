@@ -1733,6 +1733,17 @@ class GunPackCatalogTest {
         assertTrue(catalog.allowsScope(gun, GunPackCatalog.SIGHT_552_ID));
         assertTrue(catalog.allowsScope(gun, GunType.M4A1_OPTIC_ID));
         assertFalse(catalog.allowsScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
+        put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
+        put("sample", "data/tacz/data/guns/m4a1_data.json", "{\"ammo\":\"tacz:556x45\",\"ammo_amount\":30,\"bolt\":\"closed_bolt\",\"fire_mode\":[\"auto\",\"semi\"],\"allow_attachment_types\":[\"scope\"]}");
+        String m4Tag = "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json";
+        assertFalse(GunPackCatalog.load(packs, message -> fail(message)).allowsScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
+        put("sample", m4Tag, "[\"tacz:sight_exp3\",\"#tacz:adapter/example\"]");
+        assertFalse(GunPackCatalog.load(packs, message -> fail(message)).allowsScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
+        put("sample", m4Tag, "[\"tacz:sight_exp3\",\"tacz:sight_552\"]");
+        var withM4 = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(withM4.allowsScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
+        assertFalse(withM4.allowsScope(GunType.M4A1, GunType.M4A1_OPTIC_ID));
+        assertFalse(withM4.factoryScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
         assertFalse(catalog.factoryScope(gun, GunPackCatalog.SIGHT_552_ID));
         assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.SIGHT_552));
         assertEquals(new WorkbenchCrafting.Recipe(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 12),

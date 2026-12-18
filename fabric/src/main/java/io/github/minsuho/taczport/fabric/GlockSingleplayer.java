@@ -825,10 +825,11 @@ public final class GlockSingleplayer {
             source.sendFailure(Component.translatable("message.taczport.glock_not_held"));
             return 0;
         }
+        String packScope = gun.gunType() == GunType.M4A1 ? GlockSingleplayerItems.packScope(player.getMainHandItem()) : null;
         source.sendSuccess(() -> Component.literal(gun.gunType().name + " id=" + gun.id() + " magazine=" + gun.magazine()
                 + " chamber=" + gun.chambered()
                 + " reserve=" + GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType)
-                        + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : "none")),
+                        + " mode=" + gun.fireMode() + " optic=" + (gun.optic() ? GunType.M4A1_OPTIC_ID : packScope == null ? "none" : packScope)),
                 false);
         return 1;
     }
@@ -840,6 +841,10 @@ public final class GlockSingleplayer {
         GlockState gun = GlockSingleplayerItems.read(player.getMainHandItem());
         if (gun == null || gun.gunType() != GunType.M4A1) {
             source.sendFailure(Component.literal("주 손에 M4A1이 있어야 합니다."));
+            return 0;
+        }
+        if (GlockSingleplayerItems.packScope(player.getMainHandItem()) != null) {
+            source.sendFailure(Component.literal("조준경을 먼저 해제하세요."));
             return 0;
         }
         if (gun.optic() != installed) {

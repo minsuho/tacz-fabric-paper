@@ -270,7 +270,7 @@ final class GlockSingleplayerItems {
         var inventory = player.getInventory();
         var source = inventory.getItem(sourceSlot);
         var held = player.getMainHandItem();
-        if (gun.optic() || !isOptic(source) || hasSavedOptic(held)) {
+        if (gun.optic() || !isOptic(source) || hasSavedOptic(held) || packScope(held) != null) {
             return false;
         }
         var saved = ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), source)
@@ -452,7 +452,9 @@ final class GlockSingleplayerItems {
     static ItemStack installedPackScope(ServerPlayer player, ItemStack held, GunType gun, GunPackCatalog catalog) {
         var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         String id = packScope(data);
-        if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)) {
+        if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)
+                || (gun == GunType.M4A1 && (!catalog.allowsScope(gun, id) || data.contains(OPTIC)
+                        || data.contains(OPTIC_ITEM)))) {
             return ItemStack.EMPTY;
         }
         var saved = data.get(PACK_SCOPE_ITEM);
@@ -498,6 +500,12 @@ final class GlockSingleplayerItems {
             return false;
         }
         var held = player.getMainHandItem();
+        if (gun == GunType.M4A1) {
+            var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            if (data.contains(OPTIC) || data.contains(OPTIC_ITEM) || packScope(data) != null) {
+                return false;
+            }
+        }
         var previous = installedPackScope(player, held, gun, catalog);
         if (packScope(held) != null && previous.isEmpty()) {
             return false;
