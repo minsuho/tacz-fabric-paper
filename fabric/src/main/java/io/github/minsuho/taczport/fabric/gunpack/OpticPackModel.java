@@ -27,7 +27,6 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     static final String AUG_DEFAULT_SCOPE = "tacz:scope_aug_default";
     static final String P90_DEFAULT_SIGHT = "tacz:sight_p90";
     static final String SVD_DEFAULT_SCOPE = "tacz:scope_pso_1";
-    private static final float RETICLE_WINDOW_FRACTION = .82f;
     private static final float RENEW_ADS_HEIGHT_END = .85f;
 
     static OpticPackModel read(Path root, GunPackModel gun, String id) throws IOException {
@@ -36,6 +35,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
 
     static boolean usesOcularAtlas(String id) {
         return GunPackCatalog.usesStandardSightReticle(id) || clipsIlluminatedScope(id) || clipsHeritageScope(id)
+                || AUG_DEFAULT_SCOPE.equals(id) || GunPackCatalog.KAR98_SCOPE_ID.equals(id)
                 || GunPackCatalog.ACOG_TA31_ID.equals(id) || GunPackCatalog.C79_ID.equals(id)
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id);
     }
@@ -135,7 +135,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         if ((apm4s || ta31) && bones.get(GunPackModel.boneIndex(bones, "lens")).quads().isEmpty()) {
             throw new IllegalArgumentException("Missing objective lens for " + id);
         }
-        Vector3f eye = aug || ta31 ? GunPackModel.bindTransform(bones, view)
+        Vector3f eye = ta31 ? GunPackModel.bindTransform(bones, view)
                 .transformPosition(new Vector3f(bones.get(view).pivot())) : null;
         int centerMark = contender ? GunPackModel.boneIndex(bones, "bone4")
                 : apm4s ? GunPackModel.boneIndex(bones, "sight_illuminated")
@@ -181,7 +181,9 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                     part = new GunPackModel.Part(part.quads().stream().filter(OpticPackModel::isVintageReticleLine)
                             .toList(), part.transform());
                 } else if (aug && i == reticleRoot) {
-                    part = clippedDivision(part, depthWindow, eye);
+                    // The remaining division faces belong to the lens surround.
+                    part = new GunPackModel.Part(part.quads().stream().filter(OpticPackModel::isVintageReticleLine)
+                            .toList(), part.transform());
                 } else if (ta31) {
                     part = ta31Division(part, depthWindow, eye);
                 } else if (retro && i == reticleRoot) {
@@ -234,7 +236,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 sightClip = contender ? SightApertureClip.onOcular(depthWindow, reticle, width, height)
                         : scout ? new SightApertureClip(scoutClipPlane(depthWindow), reticle, width, height)
                         : usesOcularAtlas(id) ? magnifiedClip(geometry, reticle, width, height, image,
-                                ta31 || qmk152, apm4s || clipsHeritageScope(id), uh1, clipsHeritageScope(id)) : null;
+                                ta31 || qmk152, apm4s || mauser || clipsHeritageScope(id), uh1,
+                                mauser || clipsHeritageScope(id), aug) : null;
             }
             String handAimHost = switch (id) {
                 case GunPackCatalog.RETRO_2X_ID -> GunType.M16A1_ID;
@@ -309,12 +312,16 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
 
     private static SightApertureClip magnifiedClip(JsonArray geometry, List<GunPackModel.Part> reticle,
                                                     int width, int height, NativeImage atlas, boolean keepMarkAheadOfWindow,
-                                                    boolean offsetTexturedFront, boolean texturedFront, boolean projectOntoOcular) {
+                                                    boolean offsetTexturedFront, boolean texturedFront,
+                                                    boolean projectOntoOcular, boolean aug) {
         // Prepare the expanded stencil while keeping the submitted depth mask as authored.
         inflateOcular(geometry, "ocular");
         var bones = GunPackModel.bones(geometry, Set.of());
         int ocular = GunPackModel.boneIndex(bones, "ocular");
         var mask = new GunPackModel.Part(bones.get(ocular).quads(), GunPackModel.bindTransform(bones, ocular));
+        if (aug) {
+            return SightApertureClip.augOcular(mask, reticle, width, height, atlas);
+        }
         if (offsetTexturedFront) {
             return SightApertureClip.offsetTexturedFront(mask, reticle, width, height, atlas, projectOntoOcular);
         }
@@ -405,53 +412,6 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         float width = Math.max(Math.abs(quad.c().x - quad.a().x), Math.abs(quad.d().x - quad.b().x));
         float height = Math.max(Math.abs(quad.c().y - quad.a().y), Math.abs(quad.d().y - quad.b().y));
         return Math.min(width, height) <= .2f;
-    }
-
-    private static GunPackModel.Part clippedDivision(GunPackModel.Part division, GunPackModel.Part ocular, Vector3f eye) {
-        // Forge stencils the division plane to the ocular. Keep the authored sight lines and
-        // trim their long arms to the clear window projected onto that plane.
-        var lines = new ArrayList<GunPackModel.Quad>();
-        for (var quad : division.quads()) {
-            float width = Math.max(Math.abs(quad.c().x - quad.a().x), Math.abs(quad.d().x - quad.b().x));
-            float height = Math.max(Math.abs(quad.c().y - quad.a().y), Math.abs(quad.d().y - quad.b().y));
-            if (Math.min(width, height) > .2f) {
-                continue; // The division also contains peripheral plates drawn only under the original stencil.
-            }
-            boolean horizontal = width > height;
-            Vector3f a = clipSightLine(quad.a(), horizontal, division.transform(), ocular, eye);
-            Vector3f b = clipSightLine(quad.b(), horizontal, division.transform(), ocular, eye);
-            Vector3f c = clipSightLine(quad.c(), horizontal, division.transform(), ocular, eye);
-            Vector3f d = clipSightLine(quad.d(), horizontal, division.transform(), ocular, eye);
-            lines.add(new GunPackModel.Quad(a, b, c, d, quad.normal(), quad.u(), quad.v(), quad.u2(), quad.v2()));
-        }
-        return new GunPackModel.Part(List.copyOf(lines), division.transform());
-    }
-
-    private static Vector3f clipSightLine(Vector3f vertex, boolean horizontal, Matrix4f division,
-                                       GunPackModel.Part ocular, Vector3f eye) {
-        Vector3f point = division.transformPosition(new Vector3f(vertex));
-        float min = Float.POSITIVE_INFINITY;
-        float max = Float.NEGATIVE_INFINITY;
-        for (var quad : ocular.quads()) {
-            for (var corner : List.of(quad.a(), quad.b(), quad.c(), quad.d())) {
-                Vector3f edge = ocular.transform().transformPosition(new Vector3f(corner));
-                if (Math.abs(edge.z - eye.z) < .001f) {
-                    throw new IllegalArgumentException("Scope window intersects its view locator");
-                }
-                float scale = (point.z - eye.z) / (edge.z - eye.z);
-                float axis = horizontal ? eye.x : eye.y;
-                float offset = horizontal ? edge.x - eye.x : edge.y - eye.y;
-                float projected = axis + offset * scale * RETICLE_WINDOW_FRACTION;
-                min = Math.min(min, projected);
-                max = Math.max(max, projected);
-            }
-        }
-        if (horizontal) {
-            point.x = Math.clamp(point.x, min, max);
-        } else {
-            point.y = Math.clamp(point.y, min, max);
-        }
-        return new Matrix4f(division).invert().transformPosition(point);
     }
 
     record Aperture(Vector3f center, Vector3f x, Vector3f y, GunPackModel.Part surround) {}

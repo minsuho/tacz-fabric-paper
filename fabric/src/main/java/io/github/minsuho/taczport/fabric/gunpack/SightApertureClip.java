@@ -57,6 +57,12 @@ final class SightApertureClip {
         return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true, true, projectOntoOcular);
     }
 
+    static SightApertureClip augOcular(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
+                                      int width, int height, NativeImage atlas) {
+        // The fixed 1 x 1.5 tile spans 16 x 24 texels at the 1024px pack limit.
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true, true, true, 16 * 24);
+    }
+
     private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
                               NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow,
                               boolean texturedFront, boolean offsetTexturedFront) {
@@ -66,6 +72,14 @@ final class SightApertureClip {
     private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
                               NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow,
                               boolean texturedFront, boolean offsetTexturedFront, boolean projectOntoOcular) {
+        this(ocular, reticle, width, height, atlas, onOcular, keepMarkAheadOfWindow, texturedFront,
+                offsetTexturedFront, projectOntoOcular, OffsetWindow.SIGHT_MAX_TEXELS);
+    }
+
+    private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
+                              NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow,
+                              boolean texturedFront, boolean offsetTexturedFront, boolean projectOntoOcular,
+                              int offsetTexelLimit) {
         clipNearPlane = onOcular || atlas != null;
         this.keepMarkAheadOfWindow = keepMarkAheadOfWindow;
         this.projectOntoOcular = projectOntoOcular;
@@ -100,7 +114,7 @@ final class SightApertureClip {
                 planes.add(new PlaneWindow(Window.fromQuad(corners), z));
             } else if (offsetTexturedFront) {
                 // APM4s has slightly different authored inflate values on overlapping faces.
-                for (var window : OffsetWindow.read(corners, z, face, atlas, width, height, OffsetWindow.SIGHT_MAX_TEXELS).solid) {
+                for (var window : OffsetWindow.read(corners, z, face, atlas, width, height, offsetTexelLimit).solid) {
                     textured.add(new PlaneWindow(window, z));
                 }
             } else if (Math.abs(z - planeZ) > 1e-5f) {

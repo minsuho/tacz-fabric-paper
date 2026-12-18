@@ -1212,7 +1212,7 @@ public final class GlockPackRender {
                     // Keep the authored ring ahead of the window when the optic requires it.
                     poses.last().pose().scaleLocal(sight.windowDepthScale());
                 }
-                boolean texturedOcular = sightClip != null && sightClip.usesOcularDepth();
+                boolean texturedOcular = depthWindow != null && sightClip != null && sightClip.usesOcularDepth();
                 var depthType = texturedOcular ? OCULAR_DEPTH.apply(frame.optic.textureId()) : SCOPE_APERTURE_DEPTH;
                 collector.order(-1).submitCustomGeometry(poses, depthType,
                         (pose, vertices) -> {
@@ -1229,6 +1229,7 @@ public final class GlockPackRender {
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.optic.textureId()),
                     (pose, vertices) -> attachmentMesh(body, sight.width(), sight.height(), pose, vertices, light, overlay, mirrored));
             if (throughSight) {
+                float reticleScale = aperture != null ? .26f : sight.reticleDepthScale();
                 if (uh1 != null) {
                     sight.uh1().ammo().submit(poses, collector, uh1.ammo(), mirrored);
                     sight.uh1().range().submit(poses, collector, uh1.range(), mirrored);
@@ -1238,11 +1239,11 @@ public final class GlockPackRender {
                             (pose, vertices) -> attachmentMesh(List.of(aperture.surround()), sight.width(), sight.height(),
                                     pose, vertices, 0xF000F0, overlay, mirrored));
                     // Project the sight lines at their existing size, ahead of the depth mask.
-                    poses.last().pose().scaleLocal(.26f);
-                } else if (sight.reticleDepthScale() != 1f) {
+                }
+                if (reticleScale != 1f) {
                     // Move the dot ahead of its ocular depth mask along the same perspective rays.
                     // Scaling the complete eye-relative pose preserves projected position and size.
-                    poses.last().pose().scaleLocal(sight.reticleDepthScale());
+                    poses.last().pose().scaleLocal(reticleScale);
                 }
                 // Capture the hand pass's view direction at submission, before queued geometry renders.
                 var viewMatrix = sightClip != null && sightClip.clipsNearPlane() ? RenderSystem.getModelViewStack() : null;
@@ -1253,7 +1254,7 @@ public final class GlockPackRender {
                         sightClip == null
                                 ? (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(),
                                         pose, vertices, 0xF000F0, overlay, mirrored)
-                                : (pose, vertices) -> sightClip.render(pose, vertices, overlay, mirrored, sight.reticleDepthScale(),
+                                : (pose, vertices) -> sightClip.render(pose, vertices, overlay, mirrored, reticleScale,
                                         cameraZx, cameraZy, cameraZz));
             }
             poses.popPose();
