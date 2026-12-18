@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes Minigun from the work based on public main `5f9551d`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1`. All 25 ammo IDs were verified on public main `f602799`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 70 gun and 25 ammo definitions. The workbenches list all 70 gun IDs and 25 ammo IDs.
 
-Crafting, equipping, ammo settlement and restoring have been verified in both environments for 65 pack-driven gun IDs. Recent additions through Minigun use server-side checks for this count. The 70 workbench entries comprise those 65 pack-driven IDs and the five built-in guns. Listing an ID does not certify every feature. Twenty-one official ammo types have verified crafting and persistence, and all twenty-one were used in sampled reloads. Taurus 500 adds crafted `tacz:500mag`. Springfield 1873 uses crafted `tacz:45_70`, and LoneTrail uses `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, ammo settlement and restoring have been verified in both environments for 65 pack-driven gun IDs. Recent additions through Minigun use server-side checks for this count. The 70 workbench entries comprise those 65 pack-driven IDs and the five built-in guns. Listing an ID does not certify every feature. All 25 official ammo IDs passed crafting, save and reopen, and pack-removal recovery in both environments. The 70 official gun definitions reference 23 of those ammo IDs, each verified with a representative reload. No default-pack gun uses `tacz:68x51fury` or `tacz:762x25`, so neither has an applicable reload sample.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -844,7 +844,7 @@ The local model, icon, ADS, basic clips and inventory HUD were checked by automa
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, and the Minigun's heat-dependent sub-tick cadence, spread and animated heat and spin tracks. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. All fixed-pack gun IDs are listed. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. All fixed-pack gun IDs are listed. The original `tacz:misc/blood_strike_1` recipe uses a custom result to produce a Minecraft painting.
 
 ## Guns
 
@@ -923,30 +923,38 @@ The local model, icon, ADS, basic clips and inventory HUD were checked by automa
 
 ## Ammunition
 
-| Full ID | Status | Official recipe ID | Boundary or dependency |
-| --- | --- | --- | --- |
-| `tacz:12g` | Craft, store in iron box, load and restore on both · 18 per craft | `tacz:ammo/12g` | Stack limit 36 · Iron box holds 108 · The server pack must supply the matching definition · Plain iron nuggets satisfy `forge:nuggets/iron` |
-| `tacz:22wmr` | Craft, restore and reload on both · 100 per craft | `tacz:ammo/22wmr` | 64+36 stacks · Taurus 943 reload and magazine return |
-| `tacz:300blk` | Workbench entry · 45 per craft | `tacz:ammo/300blk` | MCX Spear LT · stack limit 50 |
-| `tacz:308` | Craft, load and restore on both · 60 per craft | `tacz:ammo/308` | 48+12 into empty destination slots · Used in SCAR Mk20 and Mk14 |
-| `tacz:30_06` | Craft, store and load on both · 32 per craft | `tacz:ammo/30_06` | Used by HCAR, M700 and LoneTrail · Stack limit 36 |
-| `tacz:338` | Craft, store and load on both · 18 per craft | `tacz:ammo/338` | Used by AI AWP · Stack limit 30 |
-| `tacz:357mag` | Crafted, loaded and restored on both · 48 per craft | `tacz:ammo/357mag` | Loose game ammo for the Rhino 357 · Stack limit 48 |
-| `tacz:40mm` | Crafted, loaded and restored on both · 6 per craft | `tacz:ammo/40mm` | M320 · Stack limit 6 |
-| `tacz:45_70` | Craft, store and load on both · 36 per craft | `tacz:ammo/45_70` | Used by Springfield 1873 · Stack limit 48 |
-| `tacz:45acp` | Game verified on both · 30 per craft | `tacz:ammo/45acp` | — |
-| `tacz:46x30` | Craft, load and restore on both · 48 per craft | `tacz:ammo/46x30` | MP7A1 ammo · stack limit 60 |
-| `tacz:500mag` | Craft, store and load on both · 32 per craft | `tacz:ammo/500mag` | Used by Taurus 500 · Stack limit 42 |
-| `tacz:50ae` | Game verified on both · 36 per craft | `tacz:ammo/50ae` | — |
-| `tacz:50bmg` | Craft and restore on both · 24 per craft | `tacz:ammo/50bmg` | Crafted ammo loaded into the M107 in both environments |
-| `tacz:545x39` | Craft, load and restore on both · 45 per craft | `tacz:ammo/545x39` | Shared by AK-12 and AK-74M · Stack limit 60 |
-| `tacz:556x45` | Craft, load and restore on both · 45 per craft | `tacz:ammo/556x45` | Used in M16A1 and G36K · Stack limit 60 |
-| `tacz:57x28` | Crafted and used to reload P90 in both environments · 48 per craft | `tacz:ammo/57x28` | Stack limit 60 |
-| `tacz:58x42` | Craft, load and restore on both · 40 per craft | `tacz:ammo/58x42` | Used in QBZ-95 and QBZ-191 · Stack limit 60 |
-| `tacz:68x51fury` | Workbench entry · 40 per craft | `tacz:ammo/68x51fury` | No matching gun in the current workbench list |
-| `tacz:762x25` | Workbench entry · 45 per craft | `tacz:ammo/762x25` | No matching gun in the current workbench list |
-| `tacz:762x39` | Craft, load and restore on both · 35 per craft | `tacz:ammo/762x39` | Shared by AK-47 and RPK · Stack limit 60 |
-| `tacz:762x54` | Craft, load and restore on both · 60 per craft | `tacz:ammo/762x54` | Crafted ammo loaded into the SVD |
-| `tacz:792x57` | Craft, load and restore on both · 48 per craft | `tacz:ammo/792x57` | 36+12 into empty destination slots · Used in Kar98 |
-| `tacz:9mm` | Game verified on both · 50 per craft | `tacz:ammo/9mm` | Shared reserve for Glock 17 and MP5A5 · stack limit 60 |
-| `tacz:rpg_rocket` | Crafted, loaded and restored on both · 3 per craft | `tacz:ammo/rpg_rocket` | RPG7 · Stack limit 6 |
+The 25 official recipes were exercised in Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival. Each ammo ID passed output-count, stack-limit, partial-stack merge, missing-ingredient and token-replay checks. With full inventories, 24 recipes preserved the inventory without crafting. The .50 BMG recipe placed its output in the slot freed by consuming a copper-ingot stack.
+
+The representative reloads in the table are from this pass. Each used one crafted round and preserved the other ammo stack, including its stored data. All remaining original reserve stacks matched by slot, count and serialized hash at save, reopen with the local display pack removed, reopen with the server-authority pack also removed, and reopen after both packs were restored. The identical Java 21 plugin passed item PDC, amount and stack-limit round trips for all 25 IDs on Paper 1.21.4.
+
+Earlier samples separately exercised empty and tactical reloads of crafted `tacz:300blk` in the MCX Spear LT and used crafted `tacz:50bmg` in the M107, HM50B and M95. The earlier P90 tactical reload used 34 of the 48 crafted `tacz:57x28` rounds. The individual gun sections record the 12g iron ammo box and equipment-specific visual or gameplay checks.
+
+This pass used the Paper console and the Fabric integrated server. It did not include rendered gameplay frames, physical controls or a live upstream Forge comparison.
+
+| Full ID | Official recipe | Craft count / stack limit | Empty inventory stacks | Referencing guns / sampled gun ID |
+| --- | --- | ---: | --- | --- |
+| `tacz:12g` | `tacz:ammo/12g` | 18 / 36 | 18 | 7 / `tacz:aa12` |
+| `tacz:22wmr` | `tacz:ammo/22wmr` | 100 / 64 | 64 + 36 | 1 / `tacz:taurus943` |
+| `tacz:300blk` | `tacz:ammo/300blk` | 45 / 50 | 45 | 1 / `tacz:mcx_spear_lt` |
+| `tacz:308` | `tacz:ammo/308` | 60 / 48 | 48 + 12 | 7 / `tacz:scar_mk20` |
+| `tacz:30_06` | `tacz:ammo/30_06` | 32 / 36 | 32 | 3 / `tacz:lonetrail` |
+| `tacz:338` | `tacz:ammo/338` | 18 / 30 | 18 | 2 / `tacz:ai_awp` |
+| `tacz:357mag` | `tacz:ammo/357mag` | 48 / 48 | 48 | 2 / `tacz:deagle_golden` |
+| `tacz:40mm` | `tacz:ammo/40mm` | 6 / 6 | 6 | 1 / `tacz:m320` |
+| `tacz:45_70` | `tacz:ammo/45_70` | 36 / 48 | 36 | 1 / `tacz:springfield1873` |
+| `tacz:45acp` | `tacz:ammo/45acp` | 30 / 60 | 30 | 6 / `tacz:p320` |
+| `tacz:46x30` | `tacz:ammo/46x30` | 48 / 60 | 48 | 1 / `tacz:hk_mp7a1` |
+| `tacz:500mag` | `tacz:ammo/500mag` | 32 / 42 | 32 | 1 / `tacz:taurus500` |
+| `tacz:50ae` | `tacz:ammo/50ae` | 36 / 48 | 36 | 2 / `tacz:deagle` |
+| `tacz:50bmg` | `tacz:ammo/50bmg` | 24 / 30 | 24 | 3 / `tacz:m107` |
+| `tacz:545x39` | `tacz:ammo/545x39` | 45 / 60 | 45 | 3 / `tacz:ak12` |
+| `tacz:556x45` | `tacz:ammo/556x45` | 45 / 60 | 45 | 11 / `tacz:urgi` |
+| `tacz:57x28` | `tacz:ammo/57x28` | 48 / 60 | 48 | 1 / `tacz:p90` |
+| `tacz:58x42` | `tacz:ammo/58x42` | 40 / 60 | 40 | 2 / `tacz:qbz_191` |
+| `tacz:68x51fury` | `tacz:ammo/68x51fury` | 40 / 60 | 40 | 0 / N/A |
+| `tacz:762x25` | `tacz:ammo/762x25` | 45 / 60 | 45 | 0 / N/A |
+| `tacz:762x39` | `tacz:ammo/762x39` | 35 / 60 | 35 | 4 / `tacz:ak47` |
+| `tacz:762x54` | `tacz:ammo/762x54` | 60 / 60 | 60 | 2 / `tacz:svd` |
+| `tacz:792x57` | `tacz:ammo/792x57` | 48 / 36 | 36 + 12 | 1 / `tacz:kar98` |
+| `tacz:9mm` | `tacz:ammo/9mm` | 50 / 60 | 50 | 7 / `tacz:glock_17` |
+| `tacz:rpg_rocket` | `tacz:ammo/rpg_rocket` | 3 / 6 | 3 | 1 / `tacz:rpg7` |
