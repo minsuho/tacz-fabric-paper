@@ -85,7 +85,11 @@ public final class GunPackCatalog {
     private static final Set<String> PISTOL_SIGHT_HOSTS = Set.of(GunType.CZ75_ID, GunType.HK_MK23_ID, "tacz:m9a4",
             GunType.P320_ID, GunType.TEC_9_ID, "tacz:timeless50");
     private static final Set<String> MK4ERT_HOSTS = Set.of(GunType.FN_FAL_ID, GunType.HK_G3_ID, M107_ID, GunType.MK14_ID,
-            GunType.RPK_ID, GunType.SCAR_H_ID, "tacz:scar_mk20", "tacz:sks_tactical", "tacz:svd");
+            GunType.RPK_ID, GunType.SCAR_H_ID, "tacz:scar_mk20", "tacz:sks_tactical", "tacz:svd",
+            GunType.AI_AWP_ID, GunType.FN_EVOLYS_ID, GunType.HM50B_ID, GunType.LONETRAIL_ID, GunType.M16A4_ID,
+            GunType.M700_ID, GunType.M95_ID, GunType.MRAD_ID, GunType.SPR15HB_ID);
+    private static final Set<String> FACTORY_CONTENDER_HOSTS = Set.of(M107_ID, GunType.AI_AWP_ID, GunType.M700_ID,
+            GunType.HM50B_ID, GunType.M95_ID, GunType.LONETRAIL_ID);
     private static final Set<String> MAGNIFIED_SCOPE_EXCLUDED_HOSTS = Set.of(GunType.GOLDEN_DEAGLE_ID, M1014Reload.GUN_ID,
             GunType.RHINO_357_ID, GunType.SPAS_12_ID);
     private static final Set<String> PACK_RED_DOTS = Set.of(
@@ -230,8 +234,7 @@ public final class GunPackCatalog {
     }
 
     private static boolean factoryContender(String id) {
-        return M107_ID.equals(id) || GunType.AI_AWP_ID.equals(id) || GunType.M700_ID.equals(id)
-                || GunType.HM50B_ID.equals(id) || GunType.M95_ID.equals(id) || GunType.LONETRAIL_ID.equals(id);
+        return FACTORY_CONTENDER_HOSTS.contains(id);
     }
 
     Product product(WorkbenchCrafting entry) {
@@ -533,6 +536,12 @@ public final class GunPackCatalog {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
+            var contender = documents.get(new Resource(ATTACHMENT_INDEX, CONTENDER_ID));
+            if (scopes.contains(CONTENDER_ID) && hasAttachmentData(contender)) {
+                for (String host : FACTORY_CONTENDER_HOSTS) {
+                    addDirectScope(scopeSlots, externalGuns.keySet(), host, CONTENDER_ID);
+                }
+            }
             var redDotRecipes = new HashSet<String>();
             for (String id : PACK_RED_DOTS) {
                 addPackRedDot(id, scopes, scopeSlots, externalGuns.keySet());
@@ -540,7 +549,6 @@ public final class GunPackCatalog {
                     redDotRecipes.add(id);
                 }
             }
-            var contender = documents.get(new Resource(ATTACHMENT_INDEX, CONTENDER_ID));
             boolean contenderRecipe = contender != null && hasAttachmentData(contender)
                     && scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(CONTENDER_ID));
             boolean mk18Stock = externalGuns.containsKey(GunType.MK18_ID) && validMk18Stock();
@@ -1146,7 +1154,15 @@ public final class GunPackCatalog {
                 return;
             }
             String m4a1 = GunType.M4A1.packId;
-            boolean limitedLongScope = MK4ERT_ID.equals(id) || SCOUT_ID.equals(id);
+            if (MK4ERT_ID.equals(id) || SCOUT_ID.equals(id)) {
+                for (String host : MK4ERT_HOSTS) {
+                    addDirectScope(scopeSlots, externalGuns, host, id);
+                }
+                if (SCOUT_ID.equals(id)) {
+                    addDirectScope(scopeSlots, externalGuns, GunType.P90_ID, id);
+                }
+                return;
+            }
             String dedicatedHost = switch (id) {
                 case RETRO_2X_ID -> GunType.M16A1_ID;
                 case M1866_SCOPE_ID -> GunType.M1866_ID;
@@ -1161,10 +1177,10 @@ public final class GunPackCatalog {
                 }
                 return;
             }
-            if (!limitedLongScope && hasScopeSlot(m4a1) && allowedScopes(m4a1, sight).contains(id)) {
+            if (hasScopeSlot(m4a1) && allowedScopes(m4a1, sight).contains(id)) {
                 addScope(scopeSlots, m4a1, id);
             }
-            for (String host : limitedLongScope ? MK4ERT_HOSTS : PACK_RED_DOT_HOSTS) {
+            for (String host : PACK_RED_DOT_HOSTS) {
                 if ((ACOG_TA31_ID.equals(id) || C79_ID.equals(id) || QMK152_ID.equals(id))
                         && MAGNIFIED_SCOPE_EXCLUDED_HOSTS.contains(host)) {
                     continue;
@@ -1176,6 +1192,12 @@ public final class GunPackCatalog {
             }
         }
 
+        private void addDirectScope(Map<String, Set<String>> scopeSlots, Set<String> externalGuns, String host, String id) {
+            if (externalGuns.contains(host) && hasScopeSlot(host) && allowedScopes(host, Set.of(id), true).contains(id)) {
+                addScope(scopeSlots, host, id);
+            }
+        }
+
         private static void addScope(Map<String, Set<String>> scopeSlots, String host, String id) {
             var allowed = new HashSet<>(scopeSlots.getOrDefault(host, Set.of()));
             allowed.add(id);
@@ -1183,19 +1205,22 @@ public final class GunPackCatalog {
         }
 
         private Set<String> allowedScopes(String gunId, Set<String> scopes) {
+            return allowedScopes(gunId, scopes, scopes.stream().anyMatch(GunPackCatalog::isPackRedDot));
+        }
+
+        private Set<String> allowedScopes(String gunId, Set<String> scopes, boolean directOnly) {
             int colon = gunId.indexOf(':');
             String root = gunId.substring(0, colon + 1) + "allow_attachments/" + gunId.substring(colon + 1);
             var found = new HashSet<String>();
             var visited = new HashSet<String>();
             var pending = new ArrayDeque<>(attachmentTags.getOrDefault(root, Set.of()));
-            boolean directRedDot = scopes.stream().anyMatch(GunPackCatalog::isPackRedDot);
             while (!pending.isEmpty() && !found.equals(scopes)) {
                 String member = pending.removeFirst();
                 if (member.startsWith("#")) {
                     String tag = member.substring(1);
                     String path = tag.substring(tag.indexOf(':') + 1);
                     if (visited.add(tag) && !path.startsWith("allow_attachments/")
-                            && !(directRedDot && path.startsWith("adapter/"))) {
+                            && !(directOnly && path.startsWith("adapter/"))) {
                         pending.addAll(attachmentTags.getOrDefault(tag, Set.of()));
                     }
                 } else if (scopes.contains(member)

@@ -58,6 +58,50 @@ class ManualMagazineTest {
     }
 
     @Test
+    void factoryContenderAndLongScopesUseDirectTagsWithoutOpeningOtherScopes() throws IOException {
+        put("index/ammo/338", "{\"stack_size\":30}");
+        fixture("ai_awp", "338", 171, "2.05", "3.25", "0.9");
+        put("index/ammo/30_06", "{\"stack_size\":36}");
+        fixture("m700", "30_06", 180, "1.75", "3.45", "0.75");
+        put("index/attachments/scope_contender", "{\"type\":\"scope\",\"data\":\"tacz:scope_contender_data\"}");
+        put("index/attachments/scope_standard_8x", "{\"type\":\"scope\",\"data\":\"tacz:scope_scout_data\"}");
+        put("index/attachments/scope_mk4ert", "{\"type\":\"scope\",\"data\":\"tacz:scope_mk4ert_data\"}");
+        put("index/attachments/sight_exp3", "{\"type\":\"scope\"}");
+        put("data/attachments/scope_contender_data", "{}");
+        put("data/attachments/scope_scout_data", "{}");
+        put("data/attachments/scope_mk4ert_data", "{}");
+        put("tacz_tags/attachments/allow_attachments/ai_awp", """
+                ["#tacz:scope","#tacz:adapter/long_scope","tacz:sight_exp3"]
+                """);
+        put("tacz_tags/attachments/allow_attachments/m700", """
+                ["#tacz:adapter/long_scope"]
+                """);
+        put("tacz_tags/attachments/scope", """
+                ["tacz:scope_contender","tacz:scope_standard_8x","tacz:scope_mk4ert"]
+                """);
+        put("tacz_tags/attachments/adapter/long_scope", """
+                ["tacz:scope_contender","tacz:scope_standard_8x","tacz:scope_mk4ert"]
+                """);
+
+        var catalog = GunPackCatalog.load(pack, ignored -> {});
+        var awp = catalog.externalGun(GunType.AI_AWP_ID);
+        var m700 = catalog.externalGun(GunType.M700_ID);
+        for (String id : new String[] {GunPackCatalog.CONTENDER_ID, GunPackCatalog.SCOUT_ID, GunPackCatalog.MK4ERT_ID}) {
+            assertTrue(catalog.allowsScope(awp, id));
+            assertFalse(catalog.allowsScope(m700, id));
+        }
+        assertTrue(catalog.factoryScope(awp, GunPackCatalog.CONTENDER_ID));
+        assertFalse(catalog.allowsScope(awp, GunType.M4A1_OPTIC_ID));
+
+        Files.delete(pack.resolve("sample/data/tacz/data/attachments/scope_scout_data.json"));
+        var missingScout = GunPackCatalog.load(pack, ignored -> {});
+        awp = missingScout.externalGun(GunType.AI_AWP_ID);
+        assertFalse(missingScout.allowsScope(awp, GunPackCatalog.SCOUT_ID));
+        assertTrue(missingScout.allowsScope(awp, GunPackCatalog.CONTENDER_ID));
+        assertTrue(missingScout.allowsScope(awp, GunPackCatalog.MK4ERT_ID));
+    }
+
+    @Test
     void fiftyBmgManualGunsUseTheirOwnCapacityAndDoNotInheritRefitSupport() throws IOException {
         put("index/attachments/scope_contender", "{\"type\":\"scope\"}");
         put("index/ammo/50bmg", "{\"stack_size\":30}");

@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **510 direct pairs covering 42 part IDs**. Fifty-nine guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **534 direct pairs covering 42 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and fourteen guns accept it in total. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -112,7 +112,7 @@ Fabric reads the local optic, with 3.25× zoom, 50° model FOV and an idle heigh
 
 ### MK4ERT crafting and 8× sight display
 
-MK4ERT makes one from sixteen iron ingots, eight amethyst shards, eight glowstone dust and eight redstone dust. Both survival environments verified crafting, exchange, exact recovery and restoration on nine of the 18 official direct hosts already covered for QMK152: FN FAL, HK G3, M107, Mk14, RPK, SCAR-H, SCAR Mk20, SKS Tactical and SVD. The other 13 QMK152 hosts, including M4A1, rejected it. The M107's factory Contender and the M4A1's stored EXP3 retained their existing recovery and persistence rules.
+MK4ERT makes one from sixteen iron ingots, eight amethyst shards, eight glowstone dust and eight redstone dust. Both survival environments verified crafting, exchange, exact recovery and restoration on all 18 official direct hosts. AI AWP, FN EVOLYS, HM50B, LoneTrail, M16A4, M700, M95, MRAD and SPR-15 HB join the original nine. P90 and M4A1 rejected MK4ERT. The M107's factory Contender and the M4A1's stored EXP3 retained their existing recovery and persistence rules.
 
 Fabric reads the local icon and first scope view. It uses 8× zoom, 25° model FOV and an idle height offset of 0.5 that fades to zero at full ADS. Automated checks covered projection, ocular depth and near-plane clipping in both hands, with separate missing-index, model, texture and icon checks. Upstream lens composition and stencil masking are unsupported. Live first-person frames and physical input remain unverified.
 
@@ -170,11 +170,11 @@ Fabric uses the official local model and ocular at 1.5× zoom and 35° model FOV
 
 ### Scout
 
-The item index `tacz:scope_standard_8x` resolves to `scope_scout_data` and `scope_scout_display`. Its recipe yields one from eighteen iron ingots and eight each of amethyst shards, glowstone dust and redstone dust. Both survival environments verified crafting, exchange, recovery and restoration on the nine MK4ERT hosts that also belong to the nineteen official Scout direct hosts.
+The item index `tacz:scope_standard_8x` resolves to `scope_scout_data` and `scope_scout_display`. Its recipe yields one from eighteen iron ingots and eight each of amethyst shards, glowstone dust and redstone dust. Both survival environments verified crafting, exchange, recovery and restoration on all nineteen direct hosts. P90 accepts Scout and restores its built-in sight when the physical slot is empty. MRAD starts with an empty slot.
 
-Fabric uses 4.5× and 10× with 40° and 25° model FOV. Both view-2 entries fall back to the sole `scope_view` locator, with an idle height adjustment of 1. Pressing `V` while aiming switches magnification. Forge stores the selection in the installed attachment's `ZoomNumber`. The port stores the selected index on the physical Scout item and defaults older items to 4.5?. Current clients and servers use an optional request bound to the current session, equipped item, hotbar slot and attachment revision. Clients connected to older servers keep the previous local selection behavior.
+Fabric uses 4.5× and 10× with 40° and 25° model FOV. Both view-2 entries fall back to the sole `scope_view` locator, with an idle height adjustment of 1. Pressing `V` while aiming switches magnification. Forge stores the selection in the installed attachment's `ZoomNumber`. The port stores the selected index on the physical Scout item and defaults older items to 4.5×. Current clients and servers use an optional request bound to the current session, equipped item, hotbar slot and attachment revision. Clients connected to older servers keep the previous local selection behavior.
 
-Paper 26.4 and Fabric 26.4 survival fixtures moved two separate Scouts set to 4.5? and 10? between FN FAL and HK G3, exchanged one with an MK4ERT, and checked rejection of stale and duplicate requests. Part names, descriptions and tags, gun state and reserve ammo stayed intact. Paper 1.21.4 on Java 21 round-tripped the stored 10? part on all nine existing hosts.
+Paper 26.4 and Fabric 26.4 survival fixtures moved Scouts set to 4.5× and 10× between AI AWP and M700, then checked the levels after restarting and restoring a missing pack. Names, descriptions and tags, gun state, magazine parts and reserve ammo survived the exchanges. Paper 1.21.4 on Java 21 round-tripped the stored 10× part on all nineteen hosts.
 
 CPU projection checked the local sight markings and ocular with both hands and magnifications. Upstream lens compositing and live GPU output remain outside this verification.
 
@@ -263,17 +263,17 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:scope_amg_10` | `scope` | `tacz:attachments/scope_amg_10` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_aug_default` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
 | `tacz:scope_c79` | `scope` | `tacz:attachments/scope_c79` | 44 / 22 | 1 crafted and restored on both | 3.75× zoom, 36° model FOV, idle height 1.25→0. Automated reticle and ocular checks |
-| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · factory on 6 | 24 / 9 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · factory on 6 | 24 / 14 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | Dedicated path unverified |
-| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 9 | 1 crafted and restored on both | 8× zoom, 25° model FOV, idle height 0.5→0. Automated ocular depth and near-plane checks |
+| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 18 | 1 crafted and restored on both | 8× zoom, 25° model FOV, idle height 0.5→0. Automated ocular depth and near-plane checks |
 | `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | Dedicated path unverified |
 | `tacz:scope_pso_1` | `scope` | virtual or built-in | 1 / 0 | SVD default display only | 8.25× zoom and 13° model FOV. Automated projection and depth checks |
 | `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 22 | 1 crafted and restored on both | 3.25× zoom, 50° model FOV, idle height 0.5→0. Animated projection and ocular depth checked automatically |
 | `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 1 | M16A1 exchange, recovery and restoration on both | 3.25× zoom and 45° model FOV. Automated projection and depth checks |
-| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 9 | One crafted; nine hosts exchanged, recovered and restored on both | 4.5× and 10×, 40° and 25° model FOV, local zoom selection and automated reticle checks |
+| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 19 | Verified exchange, recovery and restoration on all 19 hosts in both environments | 4.5× and 10×, 40° and 25° model FOV, per-item zoom storage and automated reticle checks |
 | `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 0 | — | Dedicated path unverified |
 | `tacz:scope_xm157` | `scope` | `tacz:attachments/scope_xm157` | 44 / 0 | — | Dedicated path unverified |

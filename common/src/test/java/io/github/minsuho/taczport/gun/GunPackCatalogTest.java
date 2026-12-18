@@ -215,7 +215,7 @@ class GunPackCatalogTest {
         assertFalse(adapter.hasPackRecipe(scout));
         assertFalse(adapter.allowsScope(adapter.externalGun(GunPackCatalog.M107_ID), scout.packScopeId()));
 
-        put("sample", hostTag, "[\"tacz:scope_standard_8x\",\"tacz:scope_mk4ert\",\"tacz:sight_exp3\"]");
+        put("sample", hostTag, "[\"tacz:scope_standard_8x\",\"tacz:scope_mk4ert\"]");
         var catalog = GunPackCatalog.load(packs, message -> fail(message));
         var m107 = catalog.externalGun(GunPackCatalog.M107_ID);
         assertTrue(catalog.allowsScope(m107, scout.packScopeId()));
@@ -841,11 +841,25 @@ class GunPackCatalogTest {
         put("sample", "data/tacz/index/guns/p90.json", "{\"data\":\"tacz:p90\"}");
         var definition = """
                 {"ammo":"tacz:57x28","ammo_amount":50,"bolt":"closed_bolt","fire_mode":["auto","burst"],
-                 "rpm":850,"draw_time":0.75,"reload":{"type":"magazine","feed":{"empty":2.45,"tactical":2.01},
+                 "allow_attachment_types":["scope"],"rpm":850,"draw_time":0.75,"reload":{"type":"magazine","feed":{"empty":2.45,"tactical":2.01},
                  "cooldown":{"empty":3.04,"tactical":2.71}},
                  "burst_data":{"continuous_shoot":true,"count":5,"bpm":1200,"min_interval":0.6}}
                 """;
         put("sample", "data/tacz/data/guns/p90.json", definition);
+        put("sample", "data/tacz/index/attachments/scope_standard_8x.json",
+                """
+                {"type":"scope","data":"tacz:scope_scout_data"}
+                """);
+        put("sample", "data/tacz/index/attachments/scope_mk4ert.json",
+                """
+                {"type":"scope","data":"tacz:scope_mk4ert_data"}
+                """);
+        put("sample", "data/tacz/data/attachments/scope_scout_data.json", "{}");
+        put("sample", "data/tacz/data/attachments/scope_mk4ert_data.json", "{}");
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/p90.json",
+                """
+                ["tacz:scope_standard_8x","tacz:scope_mk4ert"]
+                """);
         put("sample", "data/tacz/recipes/gun/p90.json", """
                 {"type":"tacz:gun_smith_table_crafting","materials":[
                  {"item":{"tag":"forge:ingots/gold"},"count":8},{"item":{"tag":"forge:ingots/iron"},"count":72},
@@ -856,6 +870,8 @@ class GunPackCatalogTest {
         var recipe = catalog.externalRecipes().getFirst();
         var p90 = recipe.gun();
         assertSame(p90, catalog.externalGun(GunType.P90_ID));
+        assertTrue(catalog.allowsScope(p90, GunPackCatalog.SCOUT_ID));
+        assertFalse(catalog.allowsScope(p90, GunPackCatalog.MK4ERT_ID));
         assertEquals("tacz:57x28", p90.ammoType.packId);
         assertEquals(60, p90.ammoType.stackSize);
         assertEquals(List.of(8, 72, 3, 2), recipe.recipe().materials().stream().map(WorkbenchCrafting.Requirement::count).toList());

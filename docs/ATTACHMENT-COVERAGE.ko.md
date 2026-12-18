@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·510개** 직접 장착 조합을 대조했다. 59종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·534개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 총 14종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
 
 ## 레시피가 없는 24종
 
@@ -112,7 +112,7 @@ Fabric은 로컬 모델과 아이콘을 읽어 3.25배 확대, 모델 FOV 50°, 
 
 ### MK4ERT 제작과 8배 조준 표시
 
-MK4ERT는 철괴 16개·자수정 조각 8개·발광석 가루 8개·레드스톤 8개로 한 개를 제작한다. 공식 직접 허용 18종과 기존 QMK152 실측 22종의 교집합인 FN FAL, HK G3, M107, Mk14, RPK, SCAR-H, SCAR Mk20, SKS Tactical, SVD에서 두 생존 환경의 제작·교체·회수·저장 복원을 확인했다. M4A1을 포함한 다른 QMK152 장비 13종은 장착을 거절했다. M107의 제작 동봉 Contender와 M4A1의 EXP3는 기존 회수·저장 규칙을 유지한다.
+MK4ERT는 철괴 16개·자수정 조각 8개·발광석 가루 8개·레드스톤 8개로 한 개를 제작한다. 공식 직접 허용 18종 전체에서 제작·교체·회수·저장 복원을 양쪽 생존에서 확인했다. 기존 9종에 AI AWP·FN EVOLYS·HM50B·LoneTrail·M16A4·M700·M95·MRAD·SPR-15 HB를 추가했다. P90과 M4A1은 MK4ERT 장착을 거절했다. M107의 제작 동봉 Contender와 M4A1의 EXP3는 기존 회수·저장 규칙을 유지한다.
 
 Fabric은 로컬 아이콘과 모델의 첫 조준 관절을 읽어 8배 확대, 모델 FOV 25°, 비조준 높이 0.5에서 완전 조준 시 0을 적용한다. 원본 접안부와 발광 조준선의 양손 투영·깊이·근평면을 자동검사했다. 색인·모델·텍스처·아이콘의 개별 누락도 확인했다. 원작의 렌즈 합성과 스텐실 가림은 미지원이다. 실제 1인칭 화면과 물리 입력은 미검증이다.
 
@@ -170,11 +170,11 @@ Fabric은 공식 로컬 모델과 접안부, 1.5배·모델 FOV 35°를 사용�
 
 ### Scout
 
-공식 색인 `tacz:scope_standard_8x`가 참조하는 `scope_scout_data`와 `scope_scout_display`를 사용한다. 철괴 18개와 자수정 조각·발광석 가루·레드스톤 가루 각 8개를 사용해 한 개를 제작한다. 직접 허용 19종 중 MK4ERT 검증 장비와 겹치는 9종에서 양쪽 생존으로 제작·교체·회수·복원을 확인했다.
+공식 색인 `tacz:scope_standard_8x`가 참조하는 `scope_scout_data`와 `scope_scout_display`를 사용한다. 철괴 18개와 자수정 조각·발광석 가루·레드스톤 가루 각 8개를 사용해 한 개를 제작한다. 공식 직접 허용 19종 전체에서 제작·교체·회수·복원을 양쪽 생존으로 확인했다. P90은 Scout을 회수하면 빈 실물 슬롯에서 공식 내장 조준 표시로 돌아간다. MRAD는 처음부터 실물 슬롯이 비어 있다.
 
 로컬 팩의 두 배율 4.5배·10배와 모델 FOV 40°·25°를 적용한다. 두 선택의 view 2에는 별도 위치가 없어 단일 `scope_view`를 쓰고 비조준 높이 보정 1을 적용한다. 조준 중 `V`로 배율을 전환한다. 원작 Forge는 장착 부품의 `ZoomNumber`에 선택을 저장한다. 포팅판도 실물 Scout에 배율을 저장하며 이전 저장품의 기본값은 4.5배다. 지원 클라이언트와 서버의 선택 요청은 현재 접속·장비·핫바 슬롯·장착 부품의 갱신 표식에 묶인다. 이전 서버에 접속하면 종전처럼 클라이언트 표시에서만 전환한다.
 
-Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 두 실물 Scout를 FN FAL과 HK G3 사이에 옮기고 MK4ERT와 교체했다. 중복 및 이전 요청 거절과 부품 이름·설명·태그·장비 상태·예비탄 보존을 확인했다. Java 21 Paper 1.21.4에서는 기존 9종 모두에서 10배로 저장된 실물 부품을 PDC로 왕복했다.
+Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout 두 개를 AI AWP와 M700 사이에 옮기고 재시작 및 팩 복구 뒤에도 배율을 확인했다. 중복 및 이전 요청은 거절됐고 부품 이름·설명·태그, 장비 상태·확장 탄창·예비탄이 보존됐다. Java 21 Paper 1.21.4에서는 19종 모두에서 10배로 저장한 실물 부품의 PDC 왕복을 확인했다.
 
 공식 로컬 조준선과 접안부를 양손·두 배율의 CPU 투영으로 확인했다. 원작 렌즈 후처리와 실제 GPU 화면은 검증 범위 밖이다.
 
@@ -263,17 +263,17 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 두 실
 | `tacz:scope_amg_10` | `scope` | `tacz:attachments/scope_amg_10` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_aug_default` | `scope` | 가상·내장 | 1 / 0 | — | 내장 조준 표시·확대 |
 | `tacz:scope_c79` | `scope` | `tacz:attachments/scope_c79` | 44 / 22 | 양쪽에서 1개 제작·복원 | 3.75배·모델 FOV 36°, 높이 1.25→0. 조준선·접안부 자동검사 |
-| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · 6종 동봉 | 24 / 9 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · 6종 동봉 | 24 / 14 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | 전용 경로 미확인 |
-| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 9 | 양쪽에서 1개 제작·복원 | 8배·모델 FOV 25°, 높이 0.5→0. 양손 투영·접안부·근평면 자동검사 |
+| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 18 | 양쪽에서 1개 제작·복원 | 8배·모델 FOV 25°, 높이 0.5→0. 양손 투영·접안부·근평면 자동검사 |
 | `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_pso_1` | `scope` | 가상·내장 | 1 / 0 | SVD의 기본 표시 · 실물 없음 | 8.25배·모델 FOV 13°, 양손 투영·깊이 자동검사 |
 | `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 22 | 양쪽에서 1개 제작·복원 | 3.25배·모델 FOV 50°, 높이 0.5→0. 움직임 투영·접안부 깊이 자동검사 |
 | `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 1 | M16A1에서 양쪽 교체·회수·복원 | 3.25배·모델 FOV 45°, 양손 투영·깊이 자동검사 |
-| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 9 | 한 개 제작, 양쪽 생존에서 9종 교체·회수·복원 | 4.5배·10배 / 모델 FOV 40°·25°, 클라이언트 전환 및 접안부 자동검사 |
+| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 19 | 양쪽 생존에서 19종 교체·회수·복원 | 4.5배·10배 / 모델 FOV 40°·25°, 부품별 배율 저장과 접안부 자동검사 |
 | `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_xm157` | `scope` | `tacz:attachments/scope_xm157` | 44 / 0 | — | 전용 경로 미확인 |
