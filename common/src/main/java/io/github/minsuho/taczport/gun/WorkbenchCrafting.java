@@ -59,7 +59,9 @@ public enum WorkbenchCrafting {
     SIGHT_RMR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "RMR Mini Red Dot", 1, List.of()),
     SIGHT_SRO(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "SRO Mini Red Dot", 1, List.of()),
     SIGHT_ACRO_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "ACRO P-1 Pistol Sight", 1, List.of()),
-    SIGHT_DELTAPOINT_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "DeltaPoint Pistol Sight", 1, List.of());
+    SIGHT_DELTAPOINT_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "DeltaPoint Pistol Sight", 1, List.of()),
+    SIGHT_FASTFIRE_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "FastFire Pistol Sight", 1, List.of()),
+    SIGHT_PK06_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "PK-06 Pistol Sight", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -235,6 +237,8 @@ public enum WorkbenchCrafting {
             case SIGHT_SRO -> GunPackCatalog.SIGHT_SRO_ID;
             case SIGHT_ACRO_PISTOL -> GunPackCatalog.SIGHT_ACRO_PISTOL_ID;
             case SIGHT_DELTAPOINT_PISTOL -> GunPackCatalog.SIGHT_DELTAPOINT_PISTOL_ID;
+            case SIGHT_FASTFIRE_PISTOL -> GunPackCatalog.SIGHT_FASTFIRE_PISTOL_ID;
+            case SIGHT_PK06_PISTOL -> GunPackCatalog.SIGHT_PK06_PISTOL_ID;
             default -> null;
         };
     }
@@ -262,7 +266,8 @@ public enum WorkbenchCrafting {
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT, RETRO_2X,
-                    M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL, MILITECH_B5 -> EXP3;
+                    M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
+                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, MILITECH_B5 -> EXP3;
         };
     }
 

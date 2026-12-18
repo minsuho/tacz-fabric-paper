@@ -77,6 +77,8 @@ public final class GunPackCatalog {
     public static final String SIGHT_SRO_ID = "tacz:sight_sro_dot";
     public static final String SIGHT_ACRO_PISTOL_ID = "tacz:sight_acro_pistol";
     public static final String SIGHT_DELTAPOINT_PISTOL_ID = "tacz:sight_deltapoint_pistol";
+    public static final String SIGHT_FASTFIRE_PISTOL_ID = "tacz:sight_fastfire_pistol";
+    public static final String SIGHT_PK06_PISTOL_ID = "tacz:sight_pk06_pistol";
     private static final Set<String> PISTOL_SIGHT_HOSTS = Set.of(GunType.CZ75_ID, GunType.HK_MK23_ID, "tacz:m9a4",
             GunType.P320_ID, GunType.TEC_9_ID, "tacz:timeless50");
     private static final Set<String> MK4ERT_HOSTS = Set.of(GunType.FN_FAL_ID, GunType.HK_G3_ID, M107_ID, GunType.MK14_ID,
@@ -86,7 +88,8 @@ public final class GunPackCatalog {
     private static final Set<String> PACK_RED_DOTS = Set.of(
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
             SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, RETRO_2X_ID,
-            M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID);
+            M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
+            SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -205,7 +208,8 @@ public final class GunPackCatalog {
 
     public static boolean isPistolSight(String id) {
         return SIGHT_RMR_ID.equals(id) || SIGHT_SRO_ID.equals(id)
-                || SIGHT_ACRO_PISTOL_ID.equals(id) || SIGHT_DELTAPOINT_PISTOL_ID.equals(id);
+                || SIGHT_ACRO_PISTOL_ID.equals(id) || SIGHT_DELTAPOINT_PISTOL_ID.equals(id)
+                || SIGHT_FASTFIRE_PISTOL_ID.equals(id) || SIGHT_PK06_PISTOL_ID.equals(id);
     }
 
     public boolean hasScopeSlot(GunType gun) {

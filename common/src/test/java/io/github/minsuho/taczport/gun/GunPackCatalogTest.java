@@ -34,9 +34,10 @@ class GunPackCatalogTest {
         var builtIn = List.of(GunType.GLOCK_17, GunType.B93R);
         var otherHosts = List.of("glock_17", "b93r", "other", "m4a1");
         var parts = List.of(WorkbenchCrafting.SIGHT_RMR, WorkbenchCrafting.SIGHT_SRO,
-                WorkbenchCrafting.SIGHT_ACRO_PISTOL, WorkbenchCrafting.SIGHT_DELTAPOINT_PISTOL);
+                WorkbenchCrafting.SIGHT_ACRO_PISTOL, WorkbenchCrafting.SIGHT_DELTAPOINT_PISTOL,
+                WorkbenchCrafting.SIGHT_FASTFIRE_PISTOL, WorkbenchCrafting.SIGHT_PK06_PISTOL);
         assertEquals(List.of("tacz:sight_rmr_dot", "tacz:sight_sro_dot", "tacz:sight_acro_pistol",
-                "tacz:sight_deltapoint_pistol"), parts.stream().map(WorkbenchCrafting::packScopeId).toList());
+                "tacz:sight_deltapoint_pistol", "tacz:sight_fastfire_pistol", "tacz:sight_pk06_pistol"), parts.stream().map(WorkbenchCrafting::packScopeId).toList());
         for (String host : java.util.stream.Stream.concat(accepted.stream(), otherHosts.stream()).toList()) {
             String id = "tacz:" + host;
             put("sample", "data/tacz/index/guns/" + host + ".json", "{\"data\":\"" + id + "\"}");
@@ -75,7 +76,8 @@ class GunPackCatalogTest {
         }
         String tag = "data/tacz/tacz_tags/attachments/pistol_sight.json";
         put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\","
-                + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\"]");
+                + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\","
+                + "\"tacz:sight_fastfire_pistol\",\"tacz:sight_pk06_pistol\"]");
         for (var part : parts) {
             String name = part.packScopeId().substring("tacz:".length());
             put("sample", "data/tacz/index/attachments/" + name + ".json",
@@ -133,8 +135,9 @@ class GunPackCatalogTest {
         }
 
         put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\","
-                + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\"]");
-        Files.delete(packs.resolve("sample/data/tacz/data/attachments/sight_deltapoint_pistol.json"));
+                + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\","
+                + "\"tacz:sight_fastfire_pistol\",\"tacz:sight_pk06_pistol\"]");
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/sight_pk06_pistol.json"));
         Files.delete(packs.resolve("sample/data/tacz/index/guns/b93r.json"));
         var missing = GunPackCatalog.load(packs, message -> fail(message));
         assertTrue(missing.allowsScope(GunType.GLOCK_17, parts.getFirst().packScopeId()));
@@ -152,9 +155,11 @@ class GunPackCatalogTest {
                  "allow_attachment_types":["scope"],"reload":{"type":"magazine","feed":{"empty":1.75,"tactical":1},
                                                                 "cooldown":{"empty":2.15,"tactical":1.45}}}
                 """);
-        var rifleIds = List.of("tacz:sight_acro_rifle", "tacz:sight_deltapoint_rifle");
+        var rifleIds = List.of("tacz:sight_acro_rifle", "tacz:sight_deltapoint_rifle",
+                "tacz:sight_fastfire_rifle", "tacz:sight_pk06_rifle");
         put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/glock_17.json",
-                "[\"tacz:sight_acro_rifle\",\"tacz:sight_deltapoint_rifle\"]");
+                "[\"tacz:sight_acro_rifle\",\"tacz:sight_deltapoint_rifle\","
+                        + "\"tacz:sight_fastfire_rifle\",\"tacz:sight_pk06_rifle\"]");
         for (String id : rifleIds) {
             String path = id.substring("tacz:".length());
             put("sample", "data/tacz/index/attachments/" + path + ".json",

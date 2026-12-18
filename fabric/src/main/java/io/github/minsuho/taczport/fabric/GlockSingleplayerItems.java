@@ -252,6 +252,8 @@ final class GlockSingleplayerItems {
             case GunPackCatalog.SIGHT_SRO_ID -> WorkbenchCrafting.SIGHT_SRO.resultName;
             case GunPackCatalog.SIGHT_ACRO_PISTOL_ID -> WorkbenchCrafting.SIGHT_ACRO_PISTOL.resultName;
             case GunPackCatalog.SIGHT_DELTAPOINT_PISTOL_ID -> WorkbenchCrafting.SIGHT_DELTAPOINT_PISTOL.resultName;
+            case GunPackCatalog.SIGHT_FASTFIRE_PISTOL_ID -> WorkbenchCrafting.SIGHT_FASTFIRE_PISTOL.resultName;
+            case GunPackCatalog.SIGHT_PK06_PISTOL_ID -> WorkbenchCrafting.SIGHT_PK06_PISTOL.resultName;
             default -> "EXP3 HCOG";
         }));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
