@@ -1155,7 +1155,14 @@ public final class GlockPackRender {
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
             var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);
             if (loaded != null) {
-                applyFirstPersonKick(poses, firstPersonKickStrength(view, frame, now));
+                float strength = firstPersonKickStrength(view, frame, now);
+                if (GunType.AUG_ID.equals(view.packId) && frame.optic != null && frame.optic.model().augBuiltIn()
+                        && frame.clip == frame.model.clips().get(SHOOT)) {
+                    // The AUG's shot clip supplies pitch. Forge's extra sway does not add another pitch.
+                    applyFirstPersonKick(poses, strength, false);
+                } else {
+                    applyFirstPersonKick(poses, strength);
+                }
             }
             if (walk != null) {
                 poses.mulPose(walk);
@@ -1214,13 +1221,20 @@ public final class GlockPackRender {
     }
 
     private static void applyFirstPersonKick(PoseStack poses, float strength) {
+        applyFirstPersonKick(poses, strength, true);
+    }
+
+    private static void applyFirstPersonKick(PoseStack poses, float strength, boolean pitch) {
         if (strength == 0f) {
             return;
         }
         // Recoil pivots near the grip in camera space. Both arms and all gun bones inherit it.
-        poses.translate(0, .01f * strength, -.70f + .042f * strength);
-        poses.rotateDegrees(Axis.XP, 4.6f * strength);
-        poses.translate(0, 0, .70f);
+        float pivot = pitch ? .70f : 0f;
+        poses.translate(0, .01f * strength, -pivot + .042f * strength);
+        if (pitch) {
+            poses.rotateDegrees(Axis.XP, 4.6f * strength);
+            poses.translate(0, 0, pivot);
+        }
     }
 
     private static void submitArm(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
