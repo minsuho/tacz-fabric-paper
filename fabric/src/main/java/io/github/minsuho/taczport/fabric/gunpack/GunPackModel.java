@@ -35,7 +35,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
                     Set<Integer> oemStockBones, MagazineRig magazineRig, MuzzleDisplay packMuzzle,
-                    String displayScope, Set<Integer> scopeMountBones, String displayMuzzle) {
+                    String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -235,6 +235,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         var idle = locator(bones, boneIndex(bones, "idle_view"));
         int iron = external ? findBone(bones, "iron_view") : boneIndex(bones, "iron_view");
         String displayScope = displayScope(packId, definition);
+        boolean scopeRequiredForMount = GunType.M16A1_ID.equals(packId) || "tacz:svd".equals(packId);
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, idle,
@@ -244,7 +245,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                         ? branch(bones, "oem_stock_tactical") : Set.of(),
                 magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
-                displayScope, OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope) ? branch(bones, "mount") : Set.of(),
+                displayScope, scopeRequiredForMount || OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope)
+                        ? branch(bones, "mount") : Set.of(), scopeRequiredForMount,
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
                         ? MCX_DEFAULT_MUZZLE : null);
     }
@@ -287,6 +289,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     private static String displayScope(String gunId, JsonObject definition) {
+        if ("tacz:svd".equals(gunId)) {
+            return hasOemDefault(definition, "scope", OpticPackModel.SVD_DEFAULT_SCOPE)
+                    ? OpticPackModel.SVD_DEFAULT_SCOPE : null;
+        }
         String expected = switch (gunId) {
             case GunType.AUG_ID -> OpticPackModel.AUG_DEFAULT_SCOPE;
             case GunType.P90_ID -> OpticPackModel.P90_DEFAULT_SIGHT;

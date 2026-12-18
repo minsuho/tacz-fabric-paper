@@ -1047,9 +1047,9 @@ public final class GlockPackRender {
                 poses.pushPose();
                 if (aperture != null) {
                     poses.last().pose().scaleLocal(.28f);
-                } else if (sight.hideScopeMount()) {
-                    // Keep the authored AUG ring ahead of the window so its inner edge stays intact.
-                    poses.last().pose().scaleLocal(1.04f);
+                } else if (sight.windowDepthScale() != 1f) {
+                    // Keep the authored ring ahead of the window when the optic requires it.
+                    poses.last().pose().scaleLocal(sight.windowDepthScale());
                 }
                 collector.order(-1).submitCustomGeometry(poses, SCOPE_APERTURE_DEPTH,
                         (pose, vertices) -> {
@@ -1074,9 +1074,6 @@ public final class GlockPackRender {
                                     pose, vertices, 0xF000F0, overlay, mirrored));
                     // Project the sight lines at their existing size, ahead of the depth mask.
                     poses.last().pose().scaleLocal(.26f);
-                } else if (sight.hideScopeMount()) {
-                    // The AUG's division plane sits much farther from the eye than its ocular geometry.
-                    poses.last().pose().scaleLocal(.025f);
                 } else if (sight.reticleDepthScale() != 1f) {
                     // Move the dot ahead of its ocular depth mask along the same perspective rays.
                     // Scaling the complete eye-relative pose preserves projected position and size.
@@ -1183,6 +1180,7 @@ public final class GlockPackRender {
                              int light, int overlay, boolean mirrored, boolean firstPerson) {
         var bones = frame.model.bones();
         var rig = frame.model.magazineRig();
+        boolean hideMount = frame.optic == null ? frame.model.scopeRequiredForMount() : frame.optic.model().hideScopeMount();
         int tier = firstPerson ? frame.magazineTier : 0;
         Matrix4f extraAnchor = rig != null && firstPerson && rig.additional() >= 0 && rig.magazine() >= 0
                 && frame.clip.bones().containsKey("additional_magazine") ? transforms[rig.additional()] : null;
@@ -1206,8 +1204,7 @@ public final class GlockPackRender {
                     || (rig.rounds()[i] == 1 && !frame.clip.bones().containsKey("bullet")))) {
                 continue;
             }
-            if ((frame.optic != null && (bone.ironSight()
-                    || (frame.optic.model().hideScopeMount() && frame.model.scopeMountBones().contains(i))))
+            if ((frame.optic != null && bone.ironSight()) || (hideMount && frame.model.scopeMountBones().contains(i))
                     || ((frame.stock != null || frame.emptyStock) && frame.model.oemStockBones().contains(i))
                     || (frame.oemMuzzle != null && frame.oemMuzzle.model().replacedBones().contains(i))) {
                 continue;

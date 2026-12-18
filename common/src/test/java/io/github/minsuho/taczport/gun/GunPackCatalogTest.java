@@ -2037,6 +2037,41 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void treatsRetroAsAnM16a1PartAndKeepsPsoOutOfPhysicalRefit() throws IOException {
+        put("sample", "data/tacz/index/guns/m16a1.json", "{\"data\":\"tacz:m16a1_data\"}");
+        put("sample", "data/tacz/data/guns/m16a1_data.json", """
+                {"ammo":"tacz:556x45","ammo_amount":20,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                 "rpm":700,"draw_time":0.43,"allow_attachment_types":["scope"],
+                 "reload":{"type":"magazine","feed":{"empty":2.17,"tactical":1.33},
+                 "cooldown":{"empty":2.65,"tactical":1.85}}}
+                """);
+        put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        put("sample", "data/tacz/index/attachments/scope_retro_2x.json", "{\"type\":\"scope\",\"data\":\"tacz:retro\"}");
+        put("sample", "data/tacz/data/attachments/retro.json", "{}");
+        put("sample", "data/tacz/index/attachments/scope_pso_1.json", "{\"type\":\"scope\",\"builtin_attachment\":true}");
+        String allow = "data/tacz/tacz_tags/attachments/allow_attachments/m16a1.json";
+        put("sample", allow, "[\"tacz:sight_exp3\",\"tacz:scope_retro_2x\",\"tacz:scope_pso_1\"]");
+        put("sample", "data/tacz/recipes/attachments/scope_retro_2x.json", """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:scope_retro_2x"},
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":8},
+                 {"item":{"tag":"forge:gems/amethyst"},"count":1}]}
+                """);
+        var entry = WorkbenchCrafting.RETRO_2X;
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var gun = catalog.externalGun(GunType.M16A1_ID);
+        assertTrue(catalog.hasPackRecipe(entry));
+        assertTrue(catalog.allowsScope(gun, entry.packScopeId()));
+        assertFalse(catalog.allowsScope(GunType.M4A1, entry.packScopeId()));
+        assertFalse(catalog.allowsScope(gun, "tacz:scope_pso_1"));
+        assertFalse(GunPackCatalog.supportedScope("tacz:scope_pso_1"));
+        put("sample", allow, "[\"tacz:sight_exp3\",\"#tacz:adapter/rail_mid\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/rail_mid.json", "[\"tacz:scope_retro_2x\"]");
+        var adapterOnly = GunPackCatalog.load(packs, message -> {});
+        assertFalse(adapterOnly.allowsScope(adapterOnly.externalGun(GunType.M16A1_ID), entry.packScopeId()));
+        assertFalse(adapterOnly.hasPackRecipe(entry));
+    }
+
+    @Test
     void validatesMk4ertGlowstoneRecipeWithoutOpeningM4a1() throws IOException {
         put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
         put("sample", "data/tacz/data/guns/m4a1_data.json", """

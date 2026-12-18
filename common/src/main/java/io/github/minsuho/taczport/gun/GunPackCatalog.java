@@ -70,13 +70,14 @@ public final class GunPackCatalog {
     public static final String C79_ID = "tacz:scope_c79";
     public static final String QMK152_ID = "tacz:scope_qmk152";
     public static final String MK4ERT_ID = "tacz:scope_mk4ert";
+    public static final String RETRO_2X_ID = "tacz:scope_retro_2x";
     private static final Set<String> MK4ERT_HOSTS = Set.of(GunType.FN_FAL_ID, GunType.HK_G3_ID, M107_ID, GunType.MK14_ID,
             GunType.RPK_ID, GunType.SCAR_H_ID, "tacz:scar_mk20", "tacz:sks_tactical", "tacz:svd");
     private static final Set<String> MAGNIFIED_SCOPE_EXCLUDED_HOSTS = Set.of(GunType.GOLDEN_DEAGLE_ID, M1014Reload.GUN_ID,
             GunType.RHINO_357_ID, GunType.SPAS_12_ID);
     private static final Set<String> PACK_RED_DOTS = Set.of(
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
-            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID);
+            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, RETRO_2X_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -1097,10 +1098,11 @@ public final class GunPackCatalog {
             String m4a1 = GunType.M4A1.packId;
             Set<String> sight = Set.of(id);
             boolean mk4ert = MK4ERT_ID.equals(id);
-            if (!mk4ert && hasScopeSlot(m4a1) && allowedScopes(m4a1, sight).contains(id)) {
+            boolean retro = RETRO_2X_ID.equals(id);
+            if (!mk4ert && !retro && hasScopeSlot(m4a1) && allowedScopes(m4a1, sight).contains(id)) {
                 addScope(scopeSlots, m4a1, id);
             }
-            for (String host : mk4ert ? MK4ERT_HOSTS : PACK_RED_DOT_HOSTS) {
+            for (String host : mk4ert ? MK4ERT_HOSTS : retro ? Set.of(GunType.M16A1_ID) : PACK_RED_DOT_HOSTS) {
                 if ((ACOG_TA31_ID.equals(id) || C79_ID.equals(id) || QMK152_ID.equals(id))
                         && MAGNIFIED_SCOPE_EXCLUDED_HOSTS.contains(host)) {
                     continue;
@@ -1273,6 +1275,10 @@ public final class GunPackCatalog {
                 require(materials.size() == 4 && materials.containsAll(List.of(new Requirement(Material.IRON, 16),
                                 new Requirement(Material.AMETHYST, 8), new Requirement(Material.GLOWSTONE_DUST, 8),
                                 new Requirement(Material.REDSTONE, 8))), "MK4ERT recipe differs from the official ingredients");
+            }
+            if (entry == WorkbenchCrafting.RETRO_2X) {
+                require(materials.size() == 2 && materials.containsAll(List.of(new Requirement(Material.IRON, 8),
+                                new Requirement(Material.AMETHYST, 1))), "Retro 2X recipe differs from the official ingredients");
             }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);
         }

@@ -52,7 +52,8 @@ public enum WorkbenchCrafting {
     ACOG_TA31(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "ACOG TA31", 1, List.of()),
     C79(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "C79", 1, List.of()),
     QMK152(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "QMK152", 1, List.of()),
-    MK4ERT(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "MK4ERT", 1, List.of());
+    MK4ERT(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "MK4ERT", 1, List.of()),
+    RETRO_2X(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Retro 2X", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -159,6 +160,9 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.MK4ERT_ID.equals(id)) {
             return MK4ERT;
         }
+        if (kind.equals("attachment") && GunPackCatalog.RETRO_2X_ID.equals(id)) {
+            return RETRO_2X;
+        }
         for (var entry : values()) {
             if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
                 return entry;
@@ -209,6 +213,7 @@ public enum WorkbenchCrafting {
             case C79 -> GunPackCatalog.C79_ID;
             case QMK152 -> GunPackCatalog.QMK152_ID;
             case MK4ERT -> GunPackCatalog.MK4ERT_ID;
+            case RETRO_2X -> GunPackCatalog.RETRO_2X_ID;
             default -> null;
         };
     }
@@ -235,7 +240,7 @@ public enum WorkbenchCrafting {
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
-                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT, MILITECH_B5 -> EXP3;
+                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT, RETRO_2X, MILITECH_B5 -> EXP3;
         };
     }
 

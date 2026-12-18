@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT 단독 제작을 포함해 포팅판 부착물 제작대에는 **30종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·Retro 단독 제작을 포함해 포팅판 부착물 제작대에는 **31종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **30종·439개** 직접 장착 조합을 대조했다. 장착 가능한 장비는 52종이며 개조 메뉴는 54종에서 열린다. 그중 2종은 제공되는 부품 조합이 없다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **31종·440개** 직접 장착 조합을 대조했다. 장착 가능한 장비는 52종이며 개조 메뉴는 54종에서 열린다. 그중 2종은 제공되는 부품 조합이 없다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
 
 ## 레시피가 없는 24종
 
@@ -116,6 +116,14 @@ MK4ERT는 철괴 16개·자수정 조각 8개·발광석 가루 8개·레드스�
 
 Fabric은 로컬 아이콘과 모델의 첫 조준 관절을 읽어 8배 확대, 모델 FOV 25°, 비조준 높이 0.5에서 완전 조준 시 0을 적용한다. 원본 접안부와 발광 조준선의 양손 투영·깊이·근평면을 자동검사했다. 색인·모델·텍스처·아이콘의 개별 누락도 확인했다. 원작의 렌즈 합성과 스텐실 가림은 미지원이다. 실제 1인칭 화면과 물리 입력은 미검증이다.
 
+### M16A1 Retro와 SVD 내장 PSO-1
+
+Retro 2X는 철괴 8개와 자수정 조각 1개로 한 개를 제작해 M16A1에만 직접 장착한다. Paper 26.4 비운영자 생존과 Fabric 싱글 생존에서 QMK152와 교체·회수하고 실물 원본과 저장 상태를 복원했다. 조준에는 고정 팩의 3.25배, 모델 FOV 45°, 비조준 높이 0.5를 쓴다.
+
+PSO-1은 SVD의 가상 기본 선택이다. Forge는 제작 시 가상 선택을 기록하고 실물로 교체할 때 그 가상 부품을 인벤토리에 돌려주지 않는다. 이 포팅에서는 SVD의 실물 슬롯이 비면 설치된 로컬 팩의 기본 PSO-1을 다시 표시한다. 제작·지급·실물 저장 대상에서 제외하며, 두 생존 환경에서 MK4ERT·QMK152·Contender가 원본 그대로 회수되는지 확인했다. 호환표의 port_builtin_optic은 실물 직접 장착 및 제작 동봉과 별개의 표시 항목이다.
+
+PSO-1의 8.25배, 모델 FOV 13°, 비조준 높이 1을 적용한다. 팩이 지정한 두 번째 시점은 원작과 같이 유일한 scope_view로 돌아간다. 두 조준기를 표시할 때 총기의 기본 마운트 가지를 숨긴다. 양손 투영·접안부 깊이와 근평면을 자동검사했다. 원작의 별도 렌즈 합성·스텐실과 조준선 배경층은 미지원이며 실제 1인칭 화면과 물리 입력은 미검증이다.
+
 ## 다음 구현 순서
 
 1. **기존 거래를 재사용할 조준경과 탄창 조합**. Contender를 단독 제작 대상으로 검증했다. 552는 건팩 장비와 M4A1의 개조·표시 경로에서 검증했다. 다음 공식 조준경에도 같은 거래·저장 검사를 적용한다. 탄창은 이미 제작 가능한 네 계열 내에서 호스트별 용량·장전시간·저장 복원이 확인되는 조합부터 추가한다.
@@ -207,10 +215,10 @@ Fabric은 로컬 아이콘과 모델의 첫 조준 관절을 읽어 8배 확대,
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 9 | 양쪽에서 1개 제작·복원 | 8배·모델 FOV 25°, 높이 0.5→0. 양손 투영·접안부·근평면 자동검사 |
 | `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | 전용 경로 미확인 |
-| `tacz:scope_pso_1` | `scope` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_pso_1` | `scope` | 가상·내장 | 1 / 0 | SVD의 기본 표시 · 실물 없음 | 8.25배·모델 FOV 13°, 양손 투영·깊이 자동검사 |
 | `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 22 | 양쪽에서 1개 제작·복원 | 3.25배·모델 FOV 50°, 높이 0.5→0. 움직임 투영·접안부 깊이 자동검사 |
 | `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | 전용 경로 미확인 |
-| `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 1 | M16A1에서 양쪽 교체·회수·복원 | 3.25배·모델 FOV 45°, 양손 투영·깊이 자동검사 |
 | `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 0 | — | 전용 경로 미확인 |
