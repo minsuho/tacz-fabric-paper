@@ -93,7 +93,7 @@ public final class GunPackIcons {
                     id = idFromMarker(preview.getString(2), WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER);
                 }
             }
-            if (GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
+            if (GunPackCatalog.KAR98_SCOPE_ID.equals(id) || GunPackCatalog.SIGHT_552_ID.equals(id)) {
                 return PackDisplayAssets.scopeIcon(id);
             }
             if (GunPackCatalog.supportedScope(id)) {

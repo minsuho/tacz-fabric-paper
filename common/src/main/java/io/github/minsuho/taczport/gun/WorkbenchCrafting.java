@@ -40,7 +40,8 @@ public enum WorkbenchCrafting {
     SHOTGUN_EXTENDED_MAG_1(EXP3, ExtendedMagazine.Part.SHOTGUN_LEVEL_1),
     SHOTGUN_EXTENDED_MAG_2(EXP3, ExtendedMagazine.Part.SHOTGUN_LEVEL_2),
     SHOTGUN_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.SHOTGUN_LEVEL_3),
-    CONTENDER_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Contender", 1, List.of());
+    CONTENDER_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Contender", 1, List.of()),
+    SIGHT_552(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "552", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -111,6 +112,9 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.CONTENDER_ID.equals(id)) {
             return CONTENDER_SCOPE;
         }
+        if (kind.equals("attachment") && GunPackCatalog.SIGHT_552_ID.equals(id)) {
+            return SIGHT_552;
+        }
         for (var entry : values()) {
             if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
                 return entry;
@@ -149,6 +153,7 @@ public enum WorkbenchCrafting {
         return switch (this) {
             case KAR98_SCOPE -> GunPackCatalog.KAR98_SCOPE_ID;
             case CONTENDER_SCOPE -> GunPackCatalog.CONTENDER_ID;
+            case SIGHT_552 -> GunPackCatalog.SIGHT_552_ID;
             default -> null;
         };
     }
@@ -174,7 +179,7 @@ public enum WorkbenchCrafting {
                     LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3,
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
-                    KAR98_SCOPE, CONTENDER_SCOPE, MILITECH_B5 -> EXP3;
+                    KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, MILITECH_B5 -> EXP3;
         };
     }
 

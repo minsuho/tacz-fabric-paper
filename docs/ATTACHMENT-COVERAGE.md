@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **18** attachments, including standalone Contender. All 18 passed crafting, refit and restoration on both survival servers across the two passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **19** attachments, including standalone Contender and 552. All 19 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -10,19 +10,19 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 | Official slot type | Official indexes | Official recipes | Port crafting verified on both |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 3 |
+| `scope` | 47 | 36 | 4 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 18 |
+| Total | 128 | 104 | 19 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **156 direct pairs covering 18 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **181 direct pairs covering 19 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -44,9 +44,17 @@ The official attachment recipe was added on public main baseline `8b443d5`. Both
 
 Automated checks verified the preview ID, local icon, model alignment and the 4.25× definition for all nine hosts. The no-pack case used the display fallback and missing or incompatible model resources were rejected. The earlier upstream lens-composition limit remains. This pass did not verify rendered gameplay or physical input.
 
+### Standalone 552 crafting and exchange
+
+The official `tacz:sight_552` recipe produces one from 12 iron ingots, five gold ingots, six redstone dust and four glass blocks. Twenty-six of the 49 direct official hosts already accept EXP3. The port enables the 25 pack-optic hosts verified on both survival servers. The M4A1 keeps its dedicated EXP3 storage and presentation. Factory payloads and adapter rules keep their existing scope.
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival covered installation, exchange with EXP3, recovery, material and space shortages, incompatible parts and stale or duplicate requests. Part names, lore and tags, equipment IDs, modes and ammunition survived pack removal and restoration. Checks covered six factory Contender hosts, existing EXP3 and 98k items, the existing-format server craft request with the prior Fabric build connected, and the identical Java 21 JAR on Paper 1.21.4.
+
+Automated Fabric checks verified the local icon, alignment and 1.5× zoom with 35° model FOV for all 25 hosts. Contender, EXP3, 98k and built-in AUG and P90 optics retained their resource paths and fallback behavior. Upstream weight, aim-time and spread modifiers, gameplay frames and physical input remain outside this verification.
+
 ## Implementation order
 
-1. **Optics and magazines that can reuse existing trades.** Standalone Contender passed verification. Next, select additional optics compatible with the current render path. Extend the four already craftable magazine families to additional hosts after confirming each host’s capacity, reload timing and save behavior.
+1. **Optics and magazines that can reuse existing trades.** Standalone Contender passed verification. The 552 passed the shared pack-optic path. Verify the M4A1’s separate EXP3 persistence and render path before expanding its optic support. Extend the four already craftable magazine families to additional hosts after confirming each host’s capacity, reload timing and save behavior.
 2. **Stocks and virtual choices.** Keep physical item exchange distinct from virtual appearance toggles. Validate allowed combinations and model changes while preserving factory payloads, integrated covers and folded states. Confirm acquisition paths before exposing variants or hidden IDs.
 3. **New slots and gameplay effects.** Verify slot state, server effect composition and local rendering for muzzle, grip, laser, bipod, ammo modifiers and adapters. Stage effects that interact with inventory or world rules behind their own checks.
 
@@ -147,7 +155,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 0 | — | Dedicated path unverified |
-| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 25 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 0 | — | Dedicated path unverified |
 | `tacz:sight_acro_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 0 | — | Dedicated path unverified |

@@ -233,6 +233,7 @@ final class GlockSingleplayerItems {
         item.set(DataComponents.CUSTOM_NAME, Component.literal(switch (id) {
             case GunPackCatalog.CONTENDER_ID -> "Contender";
             case GunPackCatalog.KAR98_SCOPE_ID -> WorkbenchCrafting.KAR98_SCOPE.resultName;
+            case GunPackCatalog.SIGHT_552_ID -> WorkbenchCrafting.SIGHT_552.resultName;
             default -> "EXP3 HCOG";
         }));
         item.set(DataComponents.MAX_STACK_SIZE, 1);

@@ -1704,6 +1704,50 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void sight552RequiresAVerifiedDirectHostAndTheOfficialRecipe() throws IOException {
+        String tag = "data/tacz/tacz_tags/attachments/allow_attachments/m107.json";
+        String recipe = "data/tacz/recipes/attachments/sight_552.json";
+        String definition = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:sight_552"},"materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":12},{"item":{"tag":"forge:ingots/gold"},"count":5},
+                 {"item":{"tag":"forge:dusts/redstone"},"count":6},{"item":{"tag":"forge:glass"},"count":4}]}
+                """;
+        put("sample", "data/tacz/index/ammo/50bmg.json", "{\"stack_size\":30}");
+        put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
+        put("sample", "data/tacz/data/guns/m107_data.json", """
+                {"ammo":"tacz:50bmg","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        put("sample", "data/tacz/index/attachments/sight_552.json", "{\"type\":\"scope\",\"data\":\"tacz:sight_552_data\"}");
+        put("sample", tag, "[\"tacz:sight_exp3\",\"#tacz:adapter/example\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/example.json", "[\"tacz:sight_552\"]");
+        put("sample", recipe, definition);
+        assertFalse(GunPackCatalog.load(packs, message -> fail(message)).hasPackRecipe(WorkbenchCrafting.SIGHT_552));
+        put("sample", "data/tacz/data/attachments/sight_552_data.json", "{}");
+        assertFalse(GunPackCatalog.load(packs, message -> fail(message)).hasPackRecipe(WorkbenchCrafting.SIGHT_552));
+        put("sample", tag, "[\"tacz:sight_exp3\",\"tacz:sight_552\"]");
+
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var gun = catalog.externalGun(GunPackCatalog.M107_ID);
+        assertTrue(catalog.allowsScope(gun, GunPackCatalog.SIGHT_552_ID));
+        assertTrue(catalog.allowsScope(gun, GunType.M4A1_OPTIC_ID));
+        assertFalse(catalog.allowsScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
+        assertFalse(catalog.factoryScope(gun, GunPackCatalog.SIGHT_552_ID));
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.SIGHT_552));
+        assertEquals(new WorkbenchCrafting.Recipe(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 12),
+                new WorkbenchCrafting.Requirement(Material.GOLD, 5), new WorkbenchCrafting.Requirement(Material.REDSTONE, 6),
+                new WorkbenchCrafting.Requirement(Material.GLASS, 4)), 1, 1), catalog.recipe(WorkbenchCrafting.SIGHT_552));
+
+        put("sample", recipe, definition.replace("\"count\":4", "\"count\":3"));
+        var warnings = new ArrayList<String>();
+        var mismatch = GunPackCatalog.load(packs, warnings::add);
+        assertFalse(mismatch.hasPackRecipe(WorkbenchCrafting.SIGHT_552));
+        assertTrue(mismatch.allowsScope(mismatch.externalGun(GunPackCatalog.M107_ID), GunPackCatalog.SIGHT_552_ID));
+        assertTrue(warnings.stream().anyMatch(message -> message.contains("552 recipe differs")));
+    }
+
+    @Test
     void extendedMagazineRecipesRequireTheirOwnCompatibleDefinitions() throws IOException {
         put("sample", "data/tacz/index/guns/scar_mk20.json", "{\"data\":\"tacz:scar_data\"}");
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");

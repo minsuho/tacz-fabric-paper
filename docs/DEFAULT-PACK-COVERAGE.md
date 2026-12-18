@@ -840,7 +840,7 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified 
 
 The local model, icon, ADS, basic clips and inventory HUD were checked by automation. Server approval runs on the port's 20-tick loop. Heat-dependent sub-tick cadence, spread changes, animated barrel spin, the original heat track and live first-person or physical-input testing remain open. The official Fabric 26.4 mcuse target was unavailable.
 
-The pinned pack indexes 128 attachments with 104 official recipe results. All 18 current port workbench attachments passed crafting, refit and restoration on both survival servers across the two passes. The standalone Contender was verified on its nine existing refit hosts, with the existing six factory payloads preserved. [Attachment IDs and compatibility coverage](ATTACHMENT-COVERAGE.md)
+The pinned pack indexes 128 attachments with 104 official recipe results. All 19 current port workbench attachments passed crafting, refit and restoration on both survival servers. The 552 uses the shared scope path on the 25 measured hosts out of 49 official direct combinations. The standalone Contender was verified on its nine existing refit hosts, with the existing six factory payloads preserved. [Attachment IDs and compatibility coverage](ATTACHMENT-COVERAGE.md)
 
 ## Remaining blockers
 
