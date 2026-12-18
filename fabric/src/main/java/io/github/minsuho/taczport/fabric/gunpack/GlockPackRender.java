@@ -977,7 +977,8 @@ public final class GlockPackRender {
     }
 
     private static boolean usesOpticAim(String id) {
-        return GunType.M16A1_ID.equals(id) || GunType.M1866_ID.equals(id) || GunType.SPRINGFIELD1873_ID.equals(id);
+        return GunType.M16A1_ID.equals(id) || GunType.M1866_ID.equals(id) || GunType.SPRINGFIELD1873_ID.equals(id)
+                || Kar98Action.GUN_ID.equals(id);
     }
 
     private static float firstPersonAim(View view, LoadedOptic sight, long now) {

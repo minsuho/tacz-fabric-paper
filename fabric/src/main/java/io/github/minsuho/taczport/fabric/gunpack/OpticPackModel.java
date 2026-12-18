@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.Kar98Action;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -243,13 +244,14 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 case GunPackCatalog.RETRO_2X_ID -> GunType.M16A1_ID;
                 case GunPackCatalog.M1866_SCOPE_ID -> GunType.M1866_ID;
                 case GunPackCatalog.SPRINGFIELD_SCOPE_ID -> GunType.SPRINGFIELD1873_ID;
+                case GunPackCatalog.KAR98_SCOPE_ID -> Kar98Action.GUN_ID;
                 default -> null;
             };
             var model = new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                     magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
                     hideScopeMount, idleHeight, aug ? 1.04f : 1f,
                     aug || ta31 || c79 || mk4ert || pso || vintage || scout ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 ? .125f : 1f,
-                    vintage, pso, handAimHost,
+                    vintage || P90_DEFAULT_SIGHT.equals(id), pso, handAimHost,
                     handAimHost == null ? 0f : readHandAimAddend(root, index),
                     uh1 ? Uh1Display.read(display, bones) : null, sightClip, alternateView);
             var decoded = new DecodedOptic(model, keepImage ? image : null);
@@ -265,7 +267,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     }
 
     private static float readHandAimAddend(Path root, JsonObject index) {
-        // The three installed scopes use the fixed pack's legacy additive ADS field.
+        // These installed scopes use the fixed pack's legacy additive ADS field.
         try {
             var data = GunPackModel.json(GunPackModel.resource(root, "data", index.get("data").getAsString(),
                     "data/attachments/", ".json"));
