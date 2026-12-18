@@ -59,6 +59,7 @@ public final class GunPackCatalog {
     public static final String CONTENDER_ID = "tacz:scope_contender";
     public static final String KAR98_SCOPE_ID = "tacz:scope_98k";
     public static final String SIGHT_552_ID = "tacz:sight_552";
+    public static final String SIGHT_T1_ID = "tacz:sight_t1";
     public static final String SIGHT_T2_ID = "tacz:sight_t2";
     public static final String SIGHT_1P87_ID = "tacz:sight_1p87";
     public static final String SIGHT_COYOTE_ID = "tacz:sight_coyote";
@@ -90,7 +91,7 @@ public final class GunPackCatalog {
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
             SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, RETRO_2X_ID,
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
-            SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID);
+            SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -1133,6 +1134,16 @@ public final class GunPackCatalog {
                 }
                 return;
             }
+            if (SIGHT_T1_ID.equals(id)) {
+                String deagle = GunType.DEAGLE.packId;
+                for (String host : List.of(deagle, GunType.GOLDEN_DEAGLE_ID, GunType.TAURUS_500_ID)) {
+                    if ((deagle.equals(host) || externalGuns.contains(host)) && hasScopeSlot(host)
+                            && allowedScopes(host, sight).contains(id)) {
+                        addScope(scopeSlots, host, id);
+                    }
+                }
+                return;
+            }
             String m4a1 = GunType.M4A1.packId;
             boolean mk4ert = MK4ERT_ID.equals(id);
             String dedicatedHost = switch (id) {
@@ -1296,6 +1307,9 @@ public final class GunPackCatalog {
                 require(materials.size() == 4 && materials.containsAll(List.of(new Requirement(Material.IRON, 12),
                                 new Requirement(Material.GOLD, 5), new Requirement(Material.REDSTONE, 6),
                                 new Requirement(Material.GLASS, 4))), "552 recipe differs from the official ingredients");
+            }
+            if (entry == WorkbenchCrafting.SIGHT_T1) {
+                requireSightIngredients(entry, materials, 4, 1, 1);
             }
             if (entry == WorkbenchCrafting.SIGHT_T2) {
                 requireSightIngredients(entry, materials, 6, 1, 1);

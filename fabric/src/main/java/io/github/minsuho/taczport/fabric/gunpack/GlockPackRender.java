@@ -404,6 +404,10 @@ public final class GlockPackRender {
                         return PackDisplayAssets.scope(GunType.B93R.packId, scopeId, loaded.model());
                     }
                 }
+                if (gunId == null && GunPackCatalog.SIGHT_T1_ID.equals(scopeId)
+                        && GunModels.matches(gun, GunType.DEAGLE)) {
+                    return PackDisplayAssets.scope(GunType.DEAGLE.packId, scopeId, loaded.model());
+                }
                 if (GunPackCatalog.supportedScope(scopeId)) {
                     if (gunId != null) {
                         return PackDisplayAssets.scope(gunId, scopeId, loaded.model());

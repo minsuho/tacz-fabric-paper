@@ -224,6 +224,7 @@ final class GlockItems {
             case GunPackCatalog.CONTENDER_ID -> "Contender";
             case GunPackCatalog.KAR98_SCOPE_ID -> WorkbenchCrafting.KAR98_SCOPE.resultName;
             case GunPackCatalog.SIGHT_552_ID -> WorkbenchCrafting.SIGHT_552.resultName;
+            case GunPackCatalog.SIGHT_T1_ID -> WorkbenchCrafting.SIGHT_T1.resultName;
             case GunPackCatalog.SIGHT_T2_ID -> WorkbenchCrafting.SIGHT_T2.resultName;
             case GunPackCatalog.SIGHT_1P87_ID -> WorkbenchCrafting.SIGHT_1P87.resultName;
             case GunPackCatalog.SIGHT_COYOTE_ID -> WorkbenchCrafting.SIGHT_COYOTE.resultName;
@@ -423,7 +424,7 @@ final class GlockItems {
     ItemStack installedPackScope(ItemStack held, GunType gun, GunPackCatalog catalog) {
         String id = packScope(held);
         if (!catalog.knowsScope(id) || !catalog.hasScopeSlot(gun)
-                || (GunPackCatalog.builtInPistolSightHost(gun) && !catalog.allowsScope(gun, id))
+                || ((GunPackCatalog.builtInPistolSightHost(gun) || gun == GunType.DEAGLE) && !catalog.allowsScope(gun, id))
                 || (gun == GunType.M4A1 && (!catalog.allowsScope(gun, id)
                         || held.getPersistentDataContainer().has(OPTIC) || hasSavedOptic(held)))) {
             return null;

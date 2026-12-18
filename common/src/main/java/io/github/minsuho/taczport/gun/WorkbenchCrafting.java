@@ -62,7 +62,8 @@ public enum WorkbenchCrafting {
     SIGHT_DELTAPOINT_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "DeltaPoint Pistol Sight", 1, List.of()),
     SIGHT_FASTFIRE_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "FastFire Pistol Sight", 1, List.of()),
     SIGHT_PK06_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "PK-06 Pistol Sight", 1, List.of()),
-    SIGHT_INFITAC_FMP13(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "InfiTac FMP13", 1, List.of());
+    SIGHT_INFITAC_FMP13(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "InfiTac FMP13", 1, List.of()),
+    SIGHT_T1(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "T1 Red Dot", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -135,6 +136,9 @@ public enum WorkbenchCrafting {
         }
         if (kind.equals("attachment") && GunPackCatalog.SIGHT_552_ID.equals(id)) {
             return SIGHT_552;
+        }
+        if (kind.equals("attachment") && GunPackCatalog.SIGHT_T1_ID.equals(id)) {
+            return SIGHT_T1;
         }
         if (kind.equals("attachment") && GunPackCatalog.SIGHT_T2_ID.equals(id)) {
             return SIGHT_T2;
@@ -220,6 +224,7 @@ public enum WorkbenchCrafting {
             case KAR98_SCOPE -> GunPackCatalog.KAR98_SCOPE_ID;
             case CONTENDER_SCOPE -> GunPackCatalog.CONTENDER_ID;
             case SIGHT_552 -> GunPackCatalog.SIGHT_552_ID;
+            case SIGHT_T1 -> GunPackCatalog.SIGHT_T1_ID;
             case SIGHT_T2 -> GunPackCatalog.SIGHT_T2_ID;
             case SIGHT_1P87 -> GunPackCatalog.SIGHT_1P87_ID;
             case SIGHT_COYOTE -> GunPackCatalog.SIGHT_COYOTE_ID;
@@ -269,7 +274,7 @@ public enum WorkbenchCrafting {
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
-                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, MILITECH_B5 -> EXP3;
+                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5 -> EXP3;
         };
     }
 

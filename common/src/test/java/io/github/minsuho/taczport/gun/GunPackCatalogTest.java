@@ -155,6 +155,22 @@ class GunPackCatalogTest {
         put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\","
                 + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\","
                 + "\"tacz:sight_fastfire_pistol\",\"tacz:sight_pk06_pistol\",\"tacz:sight_infitac_fmp13\"]");
+        String pk06Data = "data/tacz/data/attachments/sight_pk06_pistol.json";
+        Files.delete(packs.resolve("sample").resolve(pk06Data));
+        var missingPk06 = GunPackCatalog.load(packs, message -> fail(message));
+        var pk06 = WorkbenchCrafting.SIGHT_PK06_PISTOL;
+        assertFalse(missingPk06.hasPackRecipe(pk06));
+        for (var gun : builtIn) {
+            assertFalse(missingPk06.allowsScope(gun, pk06.packScopeId()));
+            assertTrue(missingPk06.allowsScope(gun, WorkbenchCrafting.SIGHT_INFITAC_FMP13.packScopeId()));
+        }
+        for (String host : accepted) {
+            var gun = missingPk06.externalGun("tacz:" + host);
+            assertFalse(missingPk06.allowsScope(gun, pk06.packScopeId()));
+            assertTrue(missingPk06.allowsScope(gun, WorkbenchCrafting.SIGHT_FASTFIRE_PISTOL.packScopeId()));
+        }
+        put("sample", pk06Data, "{}");
+
         Files.delete(packs.resolve("sample/data/tacz/index/attachments/sight_infitac_fmp13.json"));
         Files.delete(packs.resolve("sample/data/tacz/index/guns/b93r.json"));
         var missing = GunPackCatalog.load(packs, message -> fail(message));
@@ -165,6 +181,57 @@ class GunPackCatalogTest {
         assertFalse(missing.hasScopeSlot(GunType.B93R));
     }
 
+
+    @Test
+    void t1RequiresItsOwnDirectTagAndRecipe() throws IOException {
+        put("sample", "data/tacz/index/ammo/9mm.json", "{\"stack_size\":60}");
+        for (GunType gun : List.of(GunType.DEAGLE, GunType.GLOCK_17, GunType.M4A1)) {
+            String path = gun.packId.substring("tacz:".length());
+            put("sample", "data/tacz/index/guns/" + path + ".json", "{\"data\":\"" + gun.packId + "\"}");
+            put("sample", "data/tacz/data/guns/" + path + ".json", """
+                    {"ammo":"tacz:9mm","rpm":120,"draw_time":0.46,"ammo_amount":17,
+                     "bolt":"closed_bolt","fire_mode":["semi"],"allow_attachment_types":["scope"],
+                     "reload":{"type":"magazine","feed":{"empty":1.75,"tactical":1},
+                                                   "cooldown":{"empty":2.15,"tactical":1.45}}}
+                    """);
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + path + ".json",
+                    "[\"#tacz:deagle_sight\",\"tacz:sight_t2\"]");
+        }
+        put("sample", "data/tacz/tacz_tags/attachments/deagle_sight.json", "[\"tacz:sight_t1\"]");
+        var t1 = WorkbenchCrafting.SIGHT_T1;
+        var t2 = WorkbenchCrafting.SIGHT_T2;
+        for (var part : List.of(t1, t2)) {
+            String id = part.packScopeId();
+            String path = id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + path + ".json",
+                    "{\"type\":\"scope\",\"data\":\"" + id + "\"}");
+            put("sample", "data/tacz/data/attachments/" + path + ".json", "{}");
+            put("sample", "data/tacz/recipes/attachments/" + path + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d},
+                                  {"item":{"tag":"forge:dusts/redstone"},"count":1},
+                                  {"item":{"tag":"forge:glass"},"count":1}]}
+                    """.formatted(id, part == t1 ? 4 : 6));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(catalog.allowsScope(GunType.DEAGLE, t1.packScopeId()));
+        assertFalse(catalog.allowsScope(GunType.DEAGLE, t2.packScopeId()));
+        assertFalse(catalog.allowsScope(GunType.GLOCK_17, t1.packScopeId()));
+        assertFalse(catalog.allowsScope(GunType.M4A1, t1.packScopeId()));
+        assertTrue(catalog.allowsScope(GunType.M4A1, t2.packScopeId()));
+        assertSame(t1, WorkbenchCrafting.forPackResult("attachment", t1.packScopeId()));
+        assertSame(t2, WorkbenchCrafting.forPackResult("attachment", t2.packScopeId()));
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 4),
+                new WorkbenchCrafting.Requirement(Material.REDSTONE, 1),
+                new WorkbenchCrafting.Requirement(Material.GLASS, 1)), catalog.recipe(t1).materials());
+
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/sight_t1.json"));
+        var missing = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(missing.allowsScope(GunType.DEAGLE, t1.packScopeId()));
+        assertFalse(missing.hasPackRecipe(t1));
+        assertTrue(missing.allowsScope(GunType.M4A1, t2.packScopeId()));
+        assertTrue(missing.hasPackRecipe(t2));
+    }
 
     @Test
     void raisedPistolOpticsCannotBeCraftedOrAttachedAsStandaloneItems() throws IOException {
