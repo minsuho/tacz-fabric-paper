@@ -484,6 +484,9 @@ public final class GlockPackRender {
                         && GunModels.matches(gun, GunType.DEAGLE)) {
                     return PackDisplayAssets.scope(GunType.DEAGLE.packId, scopeId, loaded.model());
                 }
+                if (gunId == null && GunPackCatalog.isMediumScope(scopeId) && GunModels.matches(gun, GunType.HK416D)) {
+                    return PackDisplayAssets.scope(GunType.HK416D.packId, scopeId, loaded.model());
+                }
                 if (GunPackCatalog.supportedScope(scopeId)) {
                     if (gunId != null) {
                         return PackDisplayAssets.scope(gunId, scopeId, loaded.model());

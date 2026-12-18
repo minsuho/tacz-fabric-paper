@@ -2336,6 +2336,47 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void mediumScopesRequireEachGunsDirectTagAndScopeSlot() throws IOException {
+        String tags = "data/tacz/tacz_tags/attachments/";
+        var scopes = List.of(GunPackCatalog.ACOG_TA31_ID, GunPackCatalog.C79_ID, GunPackCatalog.QMK152_ID);
+        for (String scope : scopes) {
+            String name = scope.substring(5);
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"scope\",\"data\":\"tacz:" + name + "_data\"}");
+            put("sample", "data/tacz/data/attachments/" + name + "_data.json", "{}");
+        }
+        for (String gun : List.of("hk416d", "deagle")) {
+            put("sample", "data/tacz/index/guns/" + gun + ".json", "{\"data\":\"tacz:" + gun + "_data\"}");
+            put("sample", "data/tacz/data/guns/" + gun + "_data.json", """
+                    {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
+                     "fire_mode":["auto","semi"],"allow_attachment_types":["scope"]}
+                    """);
+            put("sample", tags + "allow_attachments/" + gun + ".json", "[\"#tacz:medium\"]");
+        }
+        String direct = "[\"" + String.join("\",\"", scopes) + "\"]";
+        put("sample", tags + "medium.json", direct);
+        var catalog = GunPackCatalog.load(packs, message -> {});
+        for (String id : scopes) {
+            assertTrue(catalog.allowsScope(GunType.HK416D, id));
+            assertFalse(catalog.allowsScope(GunType.DEAGLE, id));
+        }
+
+        put("sample", tags + "adapter/medium.json", direct);
+        put("sample", tags + "allow_attachments/hk416d.json",
+                "[\"#tacz:adapter/medium\",\"tacz:scope_c79\"]");
+        var mixed = GunPackCatalog.load(packs, message -> {});
+        assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.ACOG_TA31_ID));
+        assertTrue(mixed.allowsScope(GunType.HK416D, GunPackCatalog.C79_ID));
+        assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.QMK152_ID));
+
+        put("sample", "data/tacz/data/guns/hk416d_data.json", """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
+                 "fire_mode":["auto","semi"],"allow_attachment_types":["stock"]}
+                """);
+        assertFalse(GunPackCatalog.load(packs, message -> {}).allowsScope(GunType.HK416D, GunPackCatalog.C79_ID));
+    }
+
+    @Test
     void treatsRetroAsAnM16a1PartAndKeepsPsoOutOfPhysicalRefit() throws IOException {
         put("sample", "data/tacz/index/guns/m16a1.json", "{\"data\":\"tacz:m16a1_data\"}");
         put("sample", "data/tacz/data/guns/m16a1_data.json", """
