@@ -65,8 +65,10 @@ public final class GunPackCatalog {
     public static final String SIGHT_OKP7_ID = "tacz:sight_okp7";
     public static final String SIGHT_SRS_02_ID = "tacz:sight_srs_02";
     public static final String SIGHT_APM4S_ID = "tacz:sight_apm4s";
+    public static final String SIGHT_UH1_ID = "tacz:sight_uh1";
     private static final Set<String> PACK_RED_DOTS = Set.of(
-            SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID, SIGHT_APM4S_ID);
+            SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
+            SIGHT_APM4S_ID, SIGHT_UH1_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -1208,8 +1210,9 @@ public final class GunPackCatalog {
             var materialsJson = json.get("materials");
             require(materialsJson != null && materialsJson.isJsonArray(), "missing ingredients");
             var ingredients = materialsJson.getAsJsonArray();
-            // The fifth ingredient uses the existing result tooltip, independent of attachments.
-            require(!ingredients.isEmpty() && ingredients.size() <= WorkbenchCrafting.RESULT_SLOT + 1,
+            // Ingredients beyond the preview slots are listed on the result tooltip.
+            int ingredientLimit = entry == WorkbenchCrafting.SIGHT_UH1 ? 6 : WorkbenchCrafting.RESULT_SLOT + 1;
+            require(!ingredients.isEmpty() && ingredients.size() <= ingredientLimit,
                     "unsupported number of ingredients");
             for (JsonElement element : ingredients) {
                 var ingredient = element.getAsJsonObject();
@@ -1241,6 +1244,12 @@ public final class GunPackCatalog {
             if (entry == WorkbenchCrafting.SIGHT_SRS_02 || entry == WorkbenchCrafting.SIGHT_APM4S) {
                 requireSightIngredients(entry, materials, 6, 2, 2);
             }
+            if (entry == WorkbenchCrafting.SIGHT_UH1) {
+                require(materials.size() == 6 && materials.containsAll(List.of(new Requirement(Material.IRON, 15),
+                                new Requirement(Material.GOLD, 6), new Requirement(Material.REDSTONE, 8),
+                                new Requirement(Material.GLASS, 4), new Requirement(Material.OBSERVER, 2),
+                                new Requirement(Material.ENDER_EYE, 1))), "UH-1 recipe differs from the official ingredients");
+            }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);
         }
     }
@@ -1258,6 +1267,9 @@ public final class GunPackCatalog {
         }
         if (value.has("item")) {
             Material material = Material.of(id(value, "item"));
+            if (material == Material.OBSERVER || material == Material.ENDER_EYE) {
+                return entry == WorkbenchCrafting.SIGHT_UH1 ? material : null;
+            }
             return material == Material.GLASS ? null : material;
         }
         if (!value.has("tag")) {

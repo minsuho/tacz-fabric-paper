@@ -16,7 +16,8 @@ import java.util.Set;
 record OpticPackModel(Path texture, int width, int height, float zoom, float modelFov, int mount,
                       GunPackModel.Locator sightView, List<GunPackModel.Part> body,
                       List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle, Aperture aperture,
-                      GunPackModel.Part depthWindow, boolean hideScopeMount, float idleHeight, boolean apm4s) {
+                      GunPackModel.Part depthWindow, boolean hideScopeMount, float idleHeight, boolean apm4s,
+                      Uh1Display uh1) {
     static final String AUG_DEFAULT_SCOPE = "tacz:scope_aug_default";
     static final String P90_DEFAULT_SIGHT = "tacz:sight_p90";
     private static final float AUG_RETICLE_WINDOW_FRACTION = .82f;
@@ -34,7 +35,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean mauser = GunPackCatalog.KAR98_SCOPE_ID.equals(id);
         boolean aug = AUG_DEFAULT_SCOPE.equals(id);
         boolean apm4s = GunPackCatalog.SIGHT_APM4S_ID.equals(id);
-        boolean magnified = contender || mauser || aug || apm4s;
+        boolean uh1 = GunPackCatalog.SIGHT_UH1_ID.equals(id);
+        boolean magnified = contender || mauser || aug || apm4s || uh1;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
                 || (!magnified && !display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
@@ -59,7 +61,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         float idleHeight = apm4s && display.has("idle_scope_height_adjust")
                 ? GunPackModel.number(display.get("idle_scope_height_adjust")) : 0f;
         int mount = GunPackModel.boneIndex(gun.bones(), "scope_pos");
-        boolean hasDepthWindow = aug || apm4s;
+        boolean hasDepthWindow = aug || apm4s || uh1;
         List<GunPackModel.Bone> bones = GunPackModel.bones(geo.getAsJsonArray("bones"),
                 hasDepthWindow ? Set.of() : Set.of("ocular"));
         int view = GunPackModel.boneIndex(bones, "scope_view");
@@ -81,7 +83,9 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         Vector3f eye = aug ? GunPackModel.bindTransform(bones, view)
                 .transformPosition(new Vector3f(bones.get(view).pivot())) : null;
         int centerMark = contender ? GunPackModel.boneIndex(bones, "bone4")
-                : apm4s ? GunPackModel.boneIndex(bones, "sight_illuminated") : -1;
+                : apm4s ? GunPackModel.boneIndex(bones, "sight_illuminated")
+                : uh1 ? GunPackModel.boneIndex(bones, "division_illuminated") : -1;
+        int indicators = uh1 ? GunPackModel.boneIndex(bones, "hud_illuminated") : -1;
         var body = new ArrayList<GunPackModel.Part>();
         var aimBody = new ArrayList<GunPackModel.Part>();
         var reticle = new ArrayList<GunPackModel.Part>();
@@ -107,7 +111,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 if (i == ring) {
                     aimBody.add(part);
                 }
-            } else if (centerMark < 0 || i == centerMark) {
+            } else if (centerMark < 0 || i == centerMark || i == indicators) {
                 // These scopes use the other division pieces only under the original stencil.
                 if (aug && i == reticleRoot) {
                     part = augDivision(part, depthWindow, eye);
@@ -146,7 +150,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
         var exterior = List.copyOf(body);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
-                magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow, aug, idleHeight, apm4s);
+                magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow, aug, idleHeight,
+                apm4s, uh1 ? Uh1Display.read(display, bones) : null);
     }
 
     Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim) {

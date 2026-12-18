@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **25** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02 and APM4s. All 25 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **26** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s and UH-1. All 26 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -10,19 +10,19 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 | Official slot type | Official indexes | Official recipes | Port crafting verified on both |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 10 |
+| `scope` | 47 | 36 | 11 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 25 |
+| Total | 128 | 104 | 26 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **338 direct pairs covering 25 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **364 direct pairs covering 26 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -83,6 +83,12 @@ Fabric automation checked separate icons, missing-resource behavior, 1.5× zoom 
 The APM4s recipe produces one sight from six iron ingots, two redstone dust and two glass blocks, the same quantities as the SRS-02 recipe. Both survival environments verified distinct previews, tokens and item IDs, exchange, recovery and restoration on the 26 measured hosts. This includes the M4A1's detach-first workflow and legacy EXP3 storage. When the APM4s authority index was missing, the installed item was preserved and SRS-02 crafting and refit still worked.
 
 The fixed pack declares the APM4s as a magnified scope with 2× zoom, 38° model FOV and a 0.5-model-unit idle height adjustment. The original first-person positioning code fades that offset with ADS height progress. These 26 hosts use linear height progress in the fixed pack. Fabric checks confirmed the offset at idle, half aim and full aim, the mounted objective lens, eyepiece ring and illuminated center reticle. From 0.85 aim progress, the authored ocular geometry masks the hand model. The APM4s center reticle is submitted closer along the same viewing rays, preserving its projected position and size. Automated checks used the 26.4 hand projection and submitted geometry for both hands. The original stencil, separate lens compositing and refit camera transitions remain outside this rendering path. Live gameplay frames and physical input remain unverified.
+
+### UH-1 crafting and in-sight readouts
+
+One UH-1 uses 15 iron ingots, six gold ingots, eight redstone dust, four glass blocks, two observers and one eye of ender. The result tooltip lists the last two ingredients. The 26 APM4s hosts, out of 49 upstream direct hosts, passed crafting, replacement, recovery and restoration in both survival environments. M4A1 preserves its detach-first rule and legacy EXP3 storage.
+
+Fabric loads the local icon and ocular geometry with 1.75? zoom and 35? model FOV. It draws the illuminated reticle and the two text_show anchors. Ammo is the server's magazine count plus any chambered round. At 0.9 aim progress the rangefinder samples every two client ticks, up to 256 blocks. It displays the nearest block or tracked entity on the loaded ray as a three-digit distance, with --- m for a miss. Impact prediction is disabled. Automated checks covered both hands' submitted reticle and text positions, depth, a block hit and the unloaded boundary. Forge stencil and lens composition, its corrected entity hitboxes, live frames and physical input remain unverified.
 
 ## Implementation order
 
@@ -207,7 +213,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 0 | — | Dedicated path unverified |
 | `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
-| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 26 | 1 crafted and restored on both | 1.75? zoom, 35? model FOV, ammo and range. Automated display checks |
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |

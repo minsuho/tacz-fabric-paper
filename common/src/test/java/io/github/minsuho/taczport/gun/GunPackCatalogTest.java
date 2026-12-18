@@ -1955,6 +1955,43 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void verifiesBothOverflowIngredientsOfTheUh1Recipe() throws IOException {
+        put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
+        put("sample", "data/tacz/data/guns/m4a1_data.json", """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json", "[\"tacz:sight_uh1\"]");
+        put("sample", "data/tacz/index/attachments/sight_uh1.json", "{\"type\":\"scope\",\"data\":\"tacz:sight_uh1_data\"}");
+        put("sample", "data/tacz/data/attachments/sight_uh1_data.json", "{}");
+        String path = "data/tacz/recipes/attachments/sight_uh1.json";
+        String recipe = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:sight_uh1"},"materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":15},{"item":{"tag":"forge:ingots/gold"},"count":6},
+                 {"item":{"tag":"forge:dusts/redstone"},"count":8},{"item":{"tag":"forge:glass"},"count":4},
+                 {"item":{"item":"minecraft:observer"},"count":2},{"item":{"item":"minecraft:ender_eye"},"count":1}]}
+                """;
+        put("sample", path, recipe);
+        var entry = WorkbenchCrafting.SIGHT_UH1;
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(catalog.allowsScope(GunType.M4A1, entry.packScopeId()));
+        var definition = catalog.recipe(entry);
+        assertEquals(List.of(WorkbenchCrafting.Material.OBSERVER, WorkbenchCrafting.Material.ENDER_EYE),
+                definition.extraMaterials().stream().map(WorkbenchCrafting.Requirement::material).toList());
+        var stock = new ArrayList<>(definition.materials().stream()
+                .map(material -> new WorkbenchCrafting.Stack(material.material(), material.count(), false)).toList());
+        assertEquals(WorkbenchCrafting.Status.READY, definition.plan(stock).status());
+        for (int slot = WorkbenchCrafting.RESULT_SLOT; slot < stock.size(); slot++) {
+            var ingredient = stock.get(slot);
+            stock.set(slot, new WorkbenchCrafting.Stack(ingredient.material(), ingredient.count() - 1, false));
+            assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, definition.plan(stock).status());
+            stock.set(slot, ingredient);
+        }
+        put("sample", path, recipe.replace("minecraft:ender_eye", "minecraft:ender_pearl"));
+        assertFalse(GunPackCatalog.load(packs, message -> {}).hasPackRecipe(entry));
+    }
+
+    @Test
     void extendedMagazineRecipesRequireTheirOwnCompatibleDefinitions() throws IOException {
         put("sample", "data/tacz/index/guns/scar_mk20.json", "{\"data\":\"tacz:scar_data\"}");
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");

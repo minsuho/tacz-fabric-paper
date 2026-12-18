@@ -78,6 +78,7 @@ public final class GlockPackRender {
     private static final float MODEL_UNIT = 1f / 16f;
     private static final float ARM_LENGTH = 12f;
     private static final float RETICLE_AIM_PROGRESS = .85f;
+    private static final Uh1Readout UH1_READOUT = new Uh1Readout();
     private static final RenderType SCOPE_APERTURE_DEPTH = RenderType.create("scope_aperture_depth",
             RenderSetup.nonOitBuilder(RenderPipeline.builder()
                     .withLocation(Identifier.fromNamespaceAndPath("taczport", "pipeline/scope_aperture_depth"))
@@ -476,7 +477,7 @@ public final class GlockPackRender {
         poses.scale(MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
         poses.mulPose(observer.gun());
         emitObserverSmoke(observer, poses);
-        submitGun(frame, observer.bones(), poses, collector, light, OverlayTexture.NO_OVERLAY, frame.leftHanded, false);
+        submitGun(frame, observer.bones(), poses, collector, light, OverlayTexture.NO_OVERLAY, frame.leftHanded, false, null);
         submitPackObserverFlashes(observer, poses, collector, entityId, stack);
         poses.popPose();
     }
@@ -557,6 +558,7 @@ public final class GlockPackRender {
         VIEWS.clear();
         OBSERVER_FLASHES.clear();
         AUG_FLASHES.clear();
+        UH1_READOUT.clear();
         GunPackShellRender.clear();
     }
 
@@ -564,10 +566,29 @@ public final class GlockPackRender {
         long now = System.nanoTime();
         VIEWS.values().removeIf(view -> now - view.received > MAX_SNAPSHOT_AGE);
         var client = Minecraft.getInstance();
+        tickUh1(client, now);
         if (GunPackShellRender.hasActivePackShell()
                 && (!client.options.getCameraType().isFirstPerson() || firstPersonView(client.player) == null)) {
             GunPackShellRender.clear();
         }
+    }
+
+    private static void tickUh1(Minecraft client, long now) {
+        var player = client.player;
+        var view = firstPersonView(player);
+        if (view != null && view.snapshot.aiming() && client.level != null && client.gui.screen() == null
+                && client.getCameraEntity() == player && client.options.getCameraType().isFirstPerson()
+                && !player.isSpectator() && !player.isFallFlying() && !player.isSwimming() && !player.isSleeping()
+                && player.getOffhandItem().isEmpty()) {
+            var sight = opticFor(player.getMainHandItem(), view.model());
+            if (sight != null && sight.model().uh1() != null) {
+                var snapshot = view.snapshot;
+                UH1_READOUT.tick(client, player, snapshot.equipment(), snapshot.magazine() + (snapshot.chambered() ? 1 : 0),
+                        aimProgress(view, now), sight.model().uh1());
+                return;
+            }
+        }
+        UH1_READOUT.clear();
     }
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
@@ -883,7 +904,9 @@ public final class GlockPackRender {
             applyFirstPersonKick(poses, shotKick(view, now) * Mth.lerp(frame.aim, 1f, .56f));
         }
         placeFirstPerson(frame, poses);
-        submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded, true);
+        var uh1 = view != null && frame.optic != null && frame.optic.model().uh1() != null
+                && UH1_READOUT.matches(player.level(), view.snapshot.equipment()) ? UH1_READOUT : null;
+        submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded, true, uh1);
         if (loaded != null) {
             submitAugFlashes(view, frame.model, transforms, poses, collector, now);
             String shellId = frame.gunType == null ? view.packId : frame.gunType.packId;
@@ -999,7 +1022,7 @@ public final class GlockPackRender {
     }
 
     private static void submitGun(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
-                                  int light, int overlay, boolean mirrored, boolean firstPerson) {
+                                  int light, int overlay, boolean mirrored, boolean firstPerson, Uh1Readout uh1) {
         collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.texture),
                 (pose, vertices) -> mesh(frame, transforms, pose, vertices, light, overlay, mirrored, firstPerson));
         if (frame.stock != null) {
@@ -1041,6 +1064,10 @@ public final class GlockPackRender {
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.optic.textureId()),
                     (pose, vertices) -> attachmentMesh(body, sight.width(), sight.height(), pose, vertices, light, overlay, mirrored));
             if (throughSight) {
+                if (uh1 != null) {
+                    sight.uh1().ammo().submit(poses, collector, uh1.ammo(), mirrored);
+                    sight.uh1().range().submit(poses, collector, uh1.range(), mirrored);
+                }
                 if (aperture != null) {
                     collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
                             (pose, vertices) -> attachmentMesh(List.of(aperture.surround()), sight.width(), sight.height(),
@@ -1050,7 +1077,7 @@ public final class GlockPackRender {
                 } else if (sight.hideScopeMount()) {
                     // The AUG's division plane sits much farther from the eye than its ocular geometry.
                     poses.last().pose().scaleLocal(.025f);
-                } else if (sight.apm4s()) {
+                } else if (sight.apm4s() || sight.uh1() != null) {
                     // Move the dot ahead of its ocular depth mask along the same perspective rays.
                     // Scaling the complete eye-relative pose preserves projected position and size.
                     poses.last().pose().scaleLocal(.125f);

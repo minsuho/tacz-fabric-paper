@@ -840,7 +840,7 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified 
 
 The local model, icon, ADS, basic clips and inventory HUD were checked by automation. Server approval runs on the port's 20-tick loop. Heat-dependent sub-tick cadence, spread changes, animated barrel spin, the original heat track and live first-person or physical-input testing remain open. The official Fabric 26.4 mcuse target was unavailable.
 
-The pinned pack indexes 128 attachments with 104 official recipe results. All 25 current port workbench attachments passed crafting, refit and restoration on both survival servers. The 552, T2, 1P87, Coyote, OKP-7, SRS-02 and APM4s each passed refit and restoration on 26 of 49 official direct hosts, including the built-in M4A1. The standalone Contender was verified on its nine existing refit hosts, with the existing six factory payloads preserved. [Attachment IDs and compatibility coverage](ATTACHMENT-COVERAGE.md)
+The pinned pack indexes 128 attachments with 104 official recipe results. All 26 current port workbench attachments passed crafting, refit and restoration on both survival servers. The 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s and UH-1 each passed refit and restoration on 26 of 49 official direct hosts, including the built-in M4A1. The standalone Contender was verified on its nine existing refit hosts, with the existing six factory payloads preserved. [Attachment IDs and compatibility coverage](ATTACHMENT-COVERAGE.md)
 
 ## Remaining blockers
 
@@ -886,7 +886,7 @@ The pinned pack indexes 128 attachments with 104 official recipe results. All 25
 | `tacz:m1911` | Game verified on both | `tacz:gun/m1911` | — |
 | `tacz:m249` | Craft, equip, load, fire and restore on both | `tacz:gun/m249` | Base 75 / extended 100/150/200 · No chamber count · Fixed AUTO · `tacz:556x45` · Model, ADS and clip automation |
 | `tacz:m320` | Craft, equip, load, fire and restore on both | `tacz:gun/m320` | One round · SEMI · `tacz:40mm` · Empty reload 36/60 ticks · Travel, impact and non-destructive blast |
-| `tacz:m4a1` | Built-in workbench entry and verified EXP3/552/T2/1P87/Coyote/OKP-7/SRS-02/APM4s refit | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
+| `tacz:m4a1` | Built-in workbench entry and verified EXP3/552/T2/1P87/Coyote/OKP-7/SRS-02/APM4s/UH-1 refit | `tacz:gun/m4a1` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:m700` | Craft, equip, aim, load, cycle and restore on both | `tacz:gun/m700` | Base manual action · Factory `tacz:scope_contender` · Crafted `tacz:30_06` · Sniper extensions 6/8/10 · Four first-person magazine branches and shared reload clips |
 | `tacz:m870` | Crafted, equipped, fired, cycled, loaded and restored on both | `tacz:gun/m870` | Five loaded plus separate chamber · Individual 12g feed · Base script branch · First-person 12g ejection on cycle and empty reload entry · 9 pellets per shell |
 | `tacz:m95` | Craft, refit, equip, aim, load, cycle and restore on both | `tacz:gun/m95` | `tacz:50bmg` · Base 5 and sniper extensions 6/8/10 · SEMI · Factory `tacz:scope_contender` · Four magazine branches and shared reload clips |

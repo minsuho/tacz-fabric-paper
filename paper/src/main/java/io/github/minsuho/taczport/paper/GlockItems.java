@@ -230,6 +230,7 @@ final class GlockItems {
             case GunPackCatalog.SIGHT_OKP7_ID -> WorkbenchCrafting.SIGHT_OKP7.resultName;
             case GunPackCatalog.SIGHT_SRS_02_ID -> WorkbenchCrafting.SIGHT_SRS_02.resultName;
             case GunPackCatalog.SIGHT_APM4S_ID -> WorkbenchCrafting.SIGHT_APM4S.resultName;
+            case GunPackCatalog.SIGHT_UH1_ID -> WorkbenchCrafting.SIGHT_UH1.resultName;
             default -> "EXP3 HCOG";
         }));
         meta.setMaxStackSize(1);
