@@ -232,7 +232,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 sightClip = contender ? SightApertureClip.onOcular(depthWindow, reticle, width, height)
                         : scout ? new SightApertureClip(scoutClipPlane(depthWindow), reticle, width, height)
                         : usesOcularAtlas(id) ? magnifiedClip(geometry, reticle, width, height, image,
-                                ta31 || qmk152, apm4s || clipsHeritageScope(id), uh1) : null;
+                                ta31 || qmk152, apm4s || clipsHeritageScope(id), uh1, clipsHeritageScope(id)) : null;
             }
             var model = new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                     magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
@@ -284,14 +284,14 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
 
     private static SightApertureClip magnifiedClip(JsonArray geometry, List<GunPackModel.Part> reticle,
                                                     int width, int height, NativeImage atlas, boolean keepMarkAheadOfWindow,
-                                                    boolean offsetTexturedFront, boolean texturedFront) {
+                                                    boolean offsetTexturedFront, boolean texturedFront, boolean projectOntoOcular) {
         // Prepare the expanded stencil while keeping the submitted depth mask as authored.
         inflateOcular(geometry, "ocular");
         var bones = GunPackModel.bones(geometry, Set.of());
         int ocular = GunPackModel.boneIndex(bones, "ocular");
         var mask = new GunPackModel.Part(bones.get(ocular).quads(), GunPackModel.bindTransform(bones, ocular));
         if (offsetTexturedFront) {
-            return SightApertureClip.offsetTexturedFront(mask, reticle, width, height, atlas);
+            return SightApertureClip.offsetTexturedFront(mask, reticle, width, height, atlas, projectOntoOcular);
         }
         return texturedFront ? SightApertureClip.texturedFront(mask, reticle, width, height, atlas)
                 : SightApertureClip.magnified(mask, reticle, width, height, atlas, keepMarkAheadOfWindow);

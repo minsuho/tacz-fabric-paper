@@ -28,6 +28,7 @@ final class SightApertureClip {
     private final List<PlaneWindow> texturedPlanes;
     private final boolean clipNearPlane;
     private final boolean keepMarkAheadOfWindow;
+    private final boolean projectOntoOcular;
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
         this(ocular, reticle, width, height, null);
@@ -52,15 +53,22 @@ final class SightApertureClip {
     }
 
     static SightApertureClip offsetTexturedFront(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
-                                                int width, int height, NativeImage atlas) {
-        return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true, true);
+                                                int width, int height, NativeImage atlas, boolean projectOntoOcular) {
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true, true, projectOntoOcular);
     }
 
     private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
                               NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow,
                               boolean texturedFront, boolean offsetTexturedFront) {
+        this(ocular, reticle, width, height, atlas, onOcular, keepMarkAheadOfWindow, texturedFront, offsetTexturedFront, false);
+    }
+
+    private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
+                              NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow,
+                              boolean texturedFront, boolean offsetTexturedFront, boolean projectOntoOcular) {
         clipNearPlane = onOcular || atlas != null;
         this.keepMarkAheadOfWindow = keepMarkAheadOfWindow;
+        this.projectOntoOcular = projectOntoOcular;
         var area = new Area();
         var planes = new ArrayList<PlaneWindow>();
         var textured = new ArrayList<PlaneWindow>();
@@ -120,6 +128,10 @@ final class SightApertureClip {
         ocularPlanes = List.copyOf(planes);
         if (textured.size() > 32) {
             throw new IllegalArgumentException("Excessive textured ocular geometry");
+        }
+        if (projectOntoOcular) {
+            // Match the depth test on the nearest opaque ocular face when the faces overlap.
+            textured.sort(Comparator.comparingDouble(PlaneWindow::z).reversed());
         }
         texturedPlanes = List.copyOf(textured);
         secondary = offset;
@@ -249,7 +261,7 @@ final class SightApertureClip {
                 scratch.textured = new TexturedScratch();
             }
             for (var mark : marks) {
-                renderTexturedPlanes(mark, eye, near, scratch, pose, out, overlay, mirrored);
+                renderTexturedPlanes(mark, eye, near, eyeRelativeScale, scratch, pose, out, overlay, mirrored);
             }
             return;
         }
@@ -283,9 +295,16 @@ final class SightApertureClip {
         }
     }
 
-    private void renderTexturedPlanes(Mark mark, Vector3f eye, float near, Scratch scratch, PoseStack.Pose pose,
+    private void renderTexturedPlanes(Mark mark, Vector3f eye, float near, float eyeRelativeScale, Scratch scratch, PoseStack.Pose pose,
                                        VertexConsumer out, int overlay, boolean mirrored) {
         var clips = scratch.textured;
+        if (projectOntoOcular) {
+            // Moving the mark in depth must not reveal parts clipped by its old hand near plane.
+            var cameraZ = scratch.cameraZ;
+            scratch.plane[0] = cameraZ.dot(eye) - cameraZ.dot(mark.windowOrigin) - near / eyeRelativeScale;
+            scratch.plane[1] = -cameraZ.dot(mark.windowAb);
+            scratch.plane[2] = -cameraZ.dot(mark.windowAd);
+        }
         int used = 0;
         for (var face : texturedPlanes) {
             float height = eye.z - face.z;
@@ -305,7 +324,17 @@ final class SightApertureClip {
                 src = dst;
                 dst = swap;
             }
+            if (projectOntoOcular && count >= 3) {
+                count = clipPolygon(src, dst, count, scratch.plane[0], scratch.plane[1], scratch.plane[2]);
+                src = dst;
+            }
             if (count >= 3) {
+                if (projectOntoOcular) {
+                    // The ring precedes the ocular stencil in Forge. Let it also occlude these marks
+                    // at the ocular plane. Leave marks already behind that plane at their old depth.
+                    float ocularDepth = (height - .000005f) / eyeRelativeScale;
+                    scratch.markDepth = ocularDepth > eye.z - mark.windowOrigin.z ? ocularDepth : 0f;
+                }
                 // Subtract already drawn stencil regions so translucent marks never blend twice.
                 emitUncovered(mark, src, count, used, 0, scratch, pose, out, overlay, mirrored);
                 used++;
@@ -462,7 +491,7 @@ final class SightApertureClip {
 
     private static void emitClipped(Mark mark, float[] src, int count, Scratch scratch,
                                     PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored) {
-        if (mark.original != null && count == 4 && src[0] == 0f && src[1] == 0f
+        if (scratch.markDepth == 0f && mark.original != null && count == 4 && src[0] == 0f && src[1] == 0f
                 && src[2] == (mirrored ? 0f : 1f) && src[3] == (mirrored ? 1f : 0f)
                 && src[4] == 1f && src[5] == 1f && src[6] == src[3] && src[7] == src[2]) {
             // Preserve the original vertex positions and interpolation when nothing was clipped.
