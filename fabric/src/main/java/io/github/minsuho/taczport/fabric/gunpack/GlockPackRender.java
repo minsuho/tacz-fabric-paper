@@ -83,6 +83,7 @@ public final class GlockPackRender {
     private static final float ARM_LENGTH = 12f;
     private static final float RETICLE_AIM_PROGRESS = .85f;
     private static final Uh1Readout UH1_READOUT = new Uh1Readout();
+    private static final OpticAim OPTIC_AIM = new OpticAim();
     private static final RenderType SCOPE_APERTURE_DEPTH = RenderType.create("scope_aperture_depth",
             RenderSetup.nonOitBuilder(RenderPipeline.builder()
                     .withLocation(Identifier.fromNamespaceAndPath("taczport", "pipeline/scope_aperture_depth"))
@@ -462,7 +463,7 @@ public final class GlockPackRender {
             return original;
         }
         LoadedOptic sight = opticFor(player.getMainHandItem(), loaded);
-        return Mth.lerp(aimProgress(view, System.nanoTime()), loaded.model().modelFov(),
+        return Mth.lerp(firstPersonAim(view, sight, System.nanoTime()), loaded.model().modelFov(),
                 sight == null ? loaded.model().aimModelFov() : sight.model().modelFov(alternateScoutView(player, view)));
     }
 
@@ -507,8 +508,11 @@ public final class GlockPackRender {
 
     public static boolean showsOpticReticle(LocalPlayer player) {
         View view = firstPersonView(player);
-        return view != null && !player.isSpectator() && opticFor(player.getMainHandItem(), view.model()) != null
-                && aimProgress(view, System.nanoTime()) >= RETICLE_AIM_PROGRESS;
+        if (view == null || player.isSpectator()) {
+            return false;
+        }
+        LoadedOptic sight = opticFor(player.getMainHandItem(), view.model());
+        return sight != null && firstPersonAim(view, sight, System.nanoTime()) >= RETICLE_AIM_PROGRESS;
     }
 
     private static View firstPersonView(LocalPlayer player) {
@@ -655,6 +659,7 @@ public final class GlockPackRender {
         OBSERVER_FLASHES.clear();
         AUG_FLASHES.clear();
         UH1_READOUT.clear();
+        OPTIC_AIM.clear();
         GunPackShellRender.clear();
     }
 
@@ -662,6 +667,12 @@ public final class GlockPackRender {
         long now = System.nanoTime();
         VIEWS.values().removeIf(view -> now - view.received > MAX_SNAPSHOT_AGE);
         var client = Minecraft.getInstance();
+        if (OPTIC_AIM.host != null) {
+            var view = firstPersonView(client.player);
+            if (view == null || !OPTIC_AIM.matches(view) || view.model() == null) {
+                OPTIC_AIM.clear();
+            }
+        }
         tickUh1(client, now);
         if (GunPackShellRender.hasActivePackShell()
                 && (!client.options.getCameraType().isFirstPerson() || firstPersonView(client.player) == null)) {
@@ -717,8 +728,17 @@ public final class GlockPackRender {
         }
         int tubeCapacity = GunType.M1866_ID.equals(id) && "reload_loop".equals(clip)
                 ? ExtendedMagazine.m1866Capacity(MagazineRig.equippedTier(id, player.getMainHandItem())) : 0;
-        accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
+        Loaded loaded = PackDisplayAssets.model(id);
+        accept(null, id, loaded, snapshot, true, cue, showMuzzle, now,
                 slot, clip, burstMode, tubeCapacity);
+        if (usesOpticAim(id)) {
+            var view = firstPersonView(player);
+            if (view != null && loaded != null) {
+                firstPersonAim(view, opticFor(player.getMainHandItem(), loaded), now);
+            } else {
+                OPTIC_AIM.clear();
+            }
+        }
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
@@ -899,8 +919,10 @@ public final class GlockPackRender {
         var state = GunModels.m4a1Stock(stack);
         LoadedAttachment stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
                 : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : mk18StockFor(view.packId, stack, active);
-        return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aimProgress(view, now), leftHanded, muzzle,
-                opticFor(stack, loaded), stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash,
+        LoadedOptic sight = opticFor(stack, loaded);
+        float aim = firstPerson ? firstPersonAim(view, sight, now) : aimProgress(view, now);
+        return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aim, leftHanded, muzzle,
+                sight, stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash,
                 PackDisplayAssets.muzzle(active));
     }
 
@@ -941,13 +963,31 @@ public final class GlockPackRender {
     }
 
     private static float aimProgress(View view, long now) {
-        float target = view.snapshot.aiming() ? 1f : 0f;
-        float remaining = Math.abs(target - view.aim.from);
+        return aimProgress(view.aim, view.snapshot.aiming(), view.aimSeconds, now);
+    }
+
+    private static float aimProgress(Aim aim, boolean aiming, float seconds, long now) {
+        float target = aiming ? 1f : 0f;
+        float remaining = Math.abs(target - aim.from);
         if (remaining == 0f) {
             return target;
         }
-        float t = Math.clamp(elapsed(now, view.aim.started) / (view.aimSeconds * remaining), 0f, 1f);
-        return Mth.lerp(t * t * (3 - 2 * t), view.aim.from, target);
+        float t = Math.clamp(elapsed(now, aim.started) / (seconds * remaining), 0f, 1f);
+        return Mth.lerp(t * t * (3 - 2 * t), aim.from, target);
+    }
+
+    private static boolean usesOpticAim(String id) {
+        return GunType.M16A1_ID.equals(id) || GunType.M1866_ID.equals(id) || GunType.SPRINGFIELD1873_ID.equals(id);
+    }
+
+    private static float firstPersonAim(View view, LoadedOptic sight, long now) {
+        if (!usesOpticAim(view.packId)) {
+            return aimProgress(view, now);
+        }
+        // Forge does not put the SVD's displayed PSO-1 in the installed-attachment ADS cache.
+        float addend = sight != null && view.packId.equals(sight.model().handAimHost())
+                ? sight.model().handAimAddend() : 0f;
+        return OPTIC_AIM.sample(view, addend, now);
     }
 
     public static float handBobWeight(LocalPlayer player, ItemStack renderedStack) {
@@ -956,7 +996,8 @@ public final class GlockPackRender {
             return 1f;
         }
         long now = System.nanoTime();
-        float aim = aimProgress(view, now);
+        float aim = usesOpticAim(view.packId)
+                ? firstPersonAim(view, opticFor(player.getMainHandItem(), view.model()), now) : aimProgress(view, now);
         return Mth.lerp(aim, .72f, .28f) * (1f - .55f * shotKick(view, now));
     }
 
@@ -1444,6 +1485,45 @@ public final class GlockPackRender {
     }
 
     private record Aim(float from, long started) {
+    }
+
+    // The installed optic changes only the first-person animation clock. The world and observers still use View.aim.
+    private static final class OpticAim {
+        private String host;
+        private int slot;
+        private long equipment;
+        private Aim transition;
+        private boolean aiming;
+        private float seconds;
+
+        boolean matches(View view) {
+            return view.slot == slot && view.snapshot.equipment() == equipment && host.equals(view.packId);
+        }
+
+        void clear() {
+            host = null;
+            transition = null;
+        }
+
+        float sample(View view, float addend, long now) {
+            float duration = view.aimSeconds + addend;
+            if (duration <= 0f) {
+                duration = view.aimSeconds;
+            }
+            boolean target = view.snapshot.aiming();
+            if (host == null || !matches(view)) {
+                host = view.packId;
+                slot = view.slot;
+                equipment = view.snapshot.equipment();
+                transition = view.aim;
+            } else if (aiming != target || seconds != duration) {
+                // Rebase at the current hand pose when the server acknowledges a reversal or the optic changes.
+                transition = new Aim(aimProgress(transition, aiming, seconds, now), now);
+            }
+            aiming = target;
+            seconds = duration;
+            return aimProgress(transition, aiming, seconds, now);
+        }
     }
 
     record LoadedOptic(OpticPackModel model, Identifier textureId, TextureResources texture) {
