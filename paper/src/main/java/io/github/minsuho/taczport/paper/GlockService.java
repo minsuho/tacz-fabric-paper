@@ -6,6 +6,7 @@ import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.HotMinigunSlots;
 import io.github.minsuho.taczport.gun.LauncherBallistics;
+import io.github.minsuho.taczport.gun.ShotgunPellets;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
 import io.github.minsuho.taczport.gun.GunType;
@@ -419,10 +420,13 @@ final class GlockService implements Listener {
         }
 
         var launcher = LauncherBallistics.forGun(gun.gunType().packId);
-        if (launcher == null) {
-            traceShot(player, gun.gunType());
-        } else {
+        var pellets = ShotgunPellets.forGun(gun.gunType());
+        if (launcher != null) {
             launcherShots.launch(player, launcher);
+        } else if (pellets != null) {
+            ShotgunHits.fire(player, pellets, gun.fireMode(), state.window.aiming());
+        } else {
+            traceShot(player, gun.gunType());
         }
         player.swingMainHand();
         publish(player, state, next, Effect.SHOT, AudioCue.START, packMuzzle);

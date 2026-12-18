@@ -14,6 +14,7 @@ import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.HotMinigunSlots;
 import io.github.minsuho.taczport.gun.LauncherBallistics;
+import io.github.minsuho.taczport.gun.ShotgunPellets;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
@@ -555,8 +556,11 @@ public final class GlockSingleplayer {
         Vec3 eye = player.getEyePosition();
         Vec3 direction = player.getLookAngle();
         var launcher = LauncherBallistics.forGun(gun.gunType().packId);
+        var pellets = ShotgunPellets.forGun(gun.gunType());
         if (launcher != null) {
             launcherShots.launch(player, launcher);
+        } else if (pellets != null) {
+            ShotgunHits.fire(player, pellets, gun.fireMode(), equipped.window().aiming(), eye, direction);
         } else {
             Vec3 limit = eye.add(direction.scale(32));
             var blockHit = level.clip(new ClipContext(eye, limit, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
