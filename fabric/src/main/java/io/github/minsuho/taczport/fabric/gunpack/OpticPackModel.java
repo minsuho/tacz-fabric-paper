@@ -358,15 +358,15 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     record ZoomView(float zoom, float modelFov) {}
 
     Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim) {
+        // The fixed P90 and PSO-1 renew paths ease out the horizontal movement.
+        float remaining = 1f - aim;
+        float horizontalProgress = psoAdsHorizontal || p90BuiltIn ? 1f - remaining * remaining * remaining : aim;
         if (renewAdsHeight) {
             // The fixed pack's renew ADS path finishes the vertical translation at 0.85.
             float t = Math.min(1f, aim / RENEW_ADS_HEIGHT_END);
             float heightProgress = t * t * (3f - 2f * t);
-            return idle.firstPersonTransform(sightView, aim, false, aim, heightProgress);
+            return idle.firstPersonTransform(sightView, aim, false, horizontalProgress, heightProgress);
         }
-        // PSO-1's single view uses the renew path's ease-out cubic horizontal positioning.
-        float remaining = 1f - aim;
-        float horizontalProgress = psoAdsHorizontal ? 1f - remaining * remaining * remaining : aim;
         var transform = idle.firstPersonTransform(sightView, aim, false, horizontalProgress, aim);
         return transform.m31(transform.m31() + idleHeight * (1f - aim));
     }
