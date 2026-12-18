@@ -993,9 +993,9 @@ public final class GlockPackRender {
 
     private static void placeFirstPerson(Pose frame, PoseStack poses) {
         var idle = frame.model.idleView();
-        var sightView = frame.optic == null ? frame.model.ironView() : frame.optic.model().sightView();
         poses.scale(frame.leftHanded ? MODEL_UNIT : -MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
-        poses.mulPose(idle.firstPersonTransform(sightView, frame.aim, frame.optic == null));
+        poses.mulPose(frame.optic == null ? idle.firstPersonTransform(frame.model.ironView(), frame.aim, true)
+                : frame.optic.model().firstPersonTransform(idle, frame.aim));
     }
 
     private static void submitGun(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
@@ -1022,8 +1022,12 @@ public final class GlockPackRender {
                 // The world color has already been drawn. Only foreground hand geometry behind the lens
                 // should fail the depth test, using the same projection and animated mount as the reticle.
                 poses.pushPose();
-                // Keep the authored AUG ring ahead of the window so its inner edge stays intact.
-                poses.last().pose().scaleLocal(depthWindow == null ? .28f : 1.04f);
+                if (aperture != null) {
+                    poses.last().pose().scaleLocal(.28f);
+                } else if (sight.hideScopeMount()) {
+                    // Keep the authored AUG ring ahead of the window so its inner edge stays intact.
+                    poses.last().pose().scaleLocal(1.04f);
+                }
                 collector.order(-1).submitCustomGeometry(poses, SCOPE_APERTURE_DEPTH,
                         (pose, vertices) -> {
                             if (depthWindow == null) {
@@ -1043,9 +1047,13 @@ public final class GlockPackRender {
                                     pose, vertices, 0xF000F0, overlay, mirrored));
                     // Project the sight lines at their existing size, ahead of the depth mask.
                     poses.last().pose().scaleLocal(.26f);
-                } else if (depthWindow != null) {
+                } else if (sight.hideScopeMount()) {
                     // The AUG's division plane sits much farther from the eye than its ocular geometry.
                     poses.last().pose().scaleLocal(.025f);
+                } else if (sight.apm4s()) {
+                    // Move the dot ahead of its ocular depth mask along the same perspective rays.
+                    // Scaling the complete eye-relative pose preserves projected position and size.
+                    poses.last().pose().scaleLocal(.125f);
                 }
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
                         (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(), pose, vertices, 0xF000F0, overlay, mirrored));
@@ -1172,7 +1180,7 @@ public final class GlockPackRender {
                 continue;
             }
             if ((frame.optic != null && (bone.ironSight()
-                    || (frame.optic.model().depthWindow() != null && frame.model.scopeMountBones().contains(i))))
+                    || (frame.optic.model().hideScopeMount() && frame.model.scopeMountBones().contains(i))))
                     || ((frame.stock != null || frame.emptyStock) && frame.model.oemStockBones().contains(i))
                     || (frame.oemMuzzle != null && frame.oemMuzzle.model().replacedBones().contains(i))) {
                 continue;

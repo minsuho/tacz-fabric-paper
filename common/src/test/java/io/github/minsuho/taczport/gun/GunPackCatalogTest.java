@@ -1911,6 +1911,50 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void apm4sAndSrsKeepIndependentIdentitiesWithIdenticalIngredients() throws IOException {
+        put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
+        put("sample", "data/tacz/data/guns/m4a1_data.json", """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        String allow = "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json";
+        String direct = "[\"tacz:sight_apm4s\",\"tacz:sight_srs_02\"]";
+        put("sample", allow, direct);
+        String recipe = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:%s"},"materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":6},{"item":{"tag":"forge:dusts/redstone"},"count":2},
+                 {"item":{"tag":"forge:glass"},"count":2}]}
+                """;
+        for (String name : List.of("sight_apm4s", "sight_srs_02")) {
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"scope\",\"data\":\"tacz:" + name + "_data\"}");
+            put("sample", "data/tacz/data/attachments/" + name + "_data.json", "{}");
+            put("sample", "data/tacz/recipes/attachments/" + name + ".json", recipe.formatted(name));
+        }
+
+        var apm = WorkbenchCrafting.SIGHT_APM4S;
+        var srs = WorkbenchCrafting.SIGHT_SRS_02;
+        var both = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(both.hasPackRecipe(apm));
+        assertTrue(both.hasPackRecipe(srs));
+        assertEquals(both.recipe(apm), both.recipe(srs));
+        assertNotEquals(both.product(apm).id(), both.product(srs).id());
+        put("sample", allow, direct.replace(apm.packScopeId(), "#tacz:adapter/test"));
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/test.json", "[\"" + apm.packScopeId() + "\"]");
+        var adapterOnly = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(adapterOnly.hasPackRecipe(apm));
+        assertFalse(adapterOnly.allowsScope(GunType.M4A1, apm.packScopeId()));
+        assertTrue(adapterOnly.hasPackRecipe(srs));
+
+        put("sample", allow, direct);
+        put("sample", "data/tacz/index/attachments/sight_srs_02.json", "{\"type\":\"stock\"}");
+        var wrongType = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(wrongType.hasPackRecipe(srs));
+        assertTrue(wrongType.hasPackRecipe(apm));
+        assertTrue(wrongType.allowsScope(GunType.M4A1, apm.packScopeId()));
+    }
+
+    @Test
     void extendedMagazineRecipesRequireTheirOwnCompatibleDefinitions() throws IOException {
         put("sample", "data/tacz/index/guns/scar_mk20.json", "{\"data\":\"tacz:scar_data\"}");
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");

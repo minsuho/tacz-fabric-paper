@@ -64,8 +64,9 @@ public final class GunPackCatalog {
     public static final String SIGHT_COYOTE_ID = "tacz:sight_coyote";
     public static final String SIGHT_OKP7_ID = "tacz:sight_okp7";
     public static final String SIGHT_SRS_02_ID = "tacz:sight_srs_02";
+    public static final String SIGHT_APM4S_ID = "tacz:sight_apm4s";
     private static final Set<String> PACK_RED_DOTS = Set.of(
-            SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID);
+            SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID, SIGHT_APM4S_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -1237,7 +1238,7 @@ public final class GunPackCatalog {
             if (entry == WorkbenchCrafting.SIGHT_OKP7) {
                 requireSightIngredients(entry, materials, 4, 4, 2);
             }
-            if (entry == WorkbenchCrafting.SIGHT_SRS_02) {
+            if (entry == WorkbenchCrafting.SIGHT_SRS_02 || entry == WorkbenchCrafting.SIGHT_APM4S) {
                 requireSightIngredients(entry, materials, 6, 2, 2);
             }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);
