@@ -33,26 +33,31 @@ final class SightApertureClip {
     }
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height, NativeImage secondaryAtlas) {
-        this(ocular, reticle, width, height, secondaryAtlas, false, false);
+        this(ocular, reticle, width, height, secondaryAtlas, false, false, false);
     }
 
     static SightApertureClip onOcular(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
-        return new SightApertureClip(ocular, reticle, width, height, null, true, false);
+        return new SightApertureClip(ocular, reticle, width, height, null, true, false, false);
     }
 
     static SightApertureClip magnified(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
                                        int width, int height, NativeImage atlas, boolean keepMarkAheadOfWindow) {
-        return new SightApertureClip(ocular, reticle, width, height, atlas, false, keepMarkAheadOfWindow);
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, keepMarkAheadOfWindow, false);
+    }
+
+    static SightApertureClip texturedSight(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
+                                           int width, int height, NativeImage atlas) {
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, false, true);
     }
 
     private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
-                              NativeImage secondaryAtlas, boolean onOcular, boolean keepMarkAheadOfWindow) {
-        clipNearPlane = onOcular || secondaryAtlas != null;
+                              NativeImage atlas, boolean onOcular, boolean keepMarkAheadOfWindow, boolean texturedFront) {
+        clipNearPlane = onOcular || atlas != null;
         this.keepMarkAheadOfWindow = keepMarkAheadOfWindow;
         var area = new Area();
         var planes = new ArrayList<PlaneWindow>();
         var faces = ocular.quads();
-        if (faces.isEmpty() || faces.size() > (secondaryAtlas == null ? 16 : 17)) {
+        if (faces.isEmpty() || faces.size() > (atlas == null ? 16 : 17)) {
             throw new IllegalArgumentException("Invalid pistol sight ocular faces");
         }
         // Forge's first-person ocular stencil culls back faces. ACRO and DeltaPoint have
@@ -78,10 +83,15 @@ final class SightApertureClip {
             if (onOcular) {
                 planes.add(new PlaneWindow(Window.fromQuad(corners), z));
             } else if (Math.abs(z - planeZ) > 1e-5f) {
-                if (secondaryAtlas == null || offset != null) {
+                if (atlas == null || texturedFront || offset != null) {
                     throw new IllegalArgumentException("Unexpected secondary sight ocular face");
                 }
-                offset = OffsetWindow.read(corners, z, face, secondaryAtlas, width, height);
+                offset = OffsetWindow.read(corners, z, face, atlas, width, height, OffsetWindow.MAX_TEXELS);
+            } else if (texturedFront) {
+                // Apply the stencil's alpha test at load time and union overlapping faces.
+                for (var window : OffsetWindow.read(corners, z, face, atlas, width, height, OffsetWindow.SIGHT_MAX_TEXELS).solid) {
+                    addWindow(area, window);
+                }
             } else {
                 var path = new Path2D.Double();
                 path.moveTo(corners.getFirst().x, corners.getFirst().y);
@@ -106,13 +116,25 @@ final class SightApertureClip {
                 var ab = part.transform().transformPosition(new Vector3f(quad.b())).sub(a);
                 var ad = part.transform().transformPosition(new Vector3f(quad.d())).sub(a);
                 var normal = part.transform().transformDirection(new Vector3f(quad.normal()));
+                var original = texturedFront ? new OriginalMark(List.of(new GunPackModel.Part(List.of(quad),
+                        part.transform())), width, height) : null;
                 prepared.add(new Mark(a, ab, ad, normal,
                         toWindow.transform(new Vector3f(a)), toWindow.transform(new Vector3f(ab)),
                         toWindow.transform(new Vector3f(ad)), quad.u() / width, quad.v2() / height,
-                        quad.u2() / width, quad.v() / height));
+                        quad.u2() / width, quad.v() / height, original));
             }
         }
         marks = List.copyOf(prepared);
+    }
+
+    private static void addWindow(Area area, Window window) {
+        var path = new Path2D.Double();
+        path.moveTo(window.x[0], window.y[0]);
+        for (int i = 1; i < 4; i++) {
+            path.lineTo(window.x[i], window.y[i]);
+        }
+        path.closePath();
+        area.add(new Area(path));
     }
 
     private static List<Window> tessellate(Area area) {
@@ -270,6 +292,15 @@ final class SightApertureClip {
             dst = swap;
         }
         if (subtract == null) {
+            if (mark.original != null && count == 4 && src[0] == 0f && src[1] == 0f
+                    && src[2] == (mirrored ? 0f : 1f) && src[3] == (mirrored ? 1f : 0f)
+                    && src[4] == 1f && src[5] == 1f && src[6] == src[3] && src[7] == src[2]) {
+                // Preserve the original vertex positions and interpolation when nothing was clipped.
+                var original = mark.original;
+                GlockPackRender.attachmentMesh(original.parts, original.width, original.height, pose, out,
+                        0xF000F0, overlay, mirrored);
+                return;
+            }
             emit(mark, src, count, scratch, pose, out, overlay);
             return;
         }
@@ -400,9 +431,11 @@ final class SightApertureClip {
     private record OffsetWindow(Window bounds, List<Window> solid, List<Window> holes, float z) {
         // The pinned MK4ERT tile covers 10 by 10 texels at the 1024px pack limit.
         static final int MAX_TEXELS = 100;
+        // The legacy EXP3 uses a 16 by 16 swatch at its 4096px atlas limit.
+        static final int SIGHT_MAX_TEXELS = 256;
 
         static OffsetWindow read(List<Vector3f> corners, float z, GunPackModel.Quad quad,
-                                 NativeImage atlas, int width, int height) {
+                                 NativeImage atlas, int width, int height, int maxTexels) {
             float u0 = quad.u() * atlas.getWidth() / width;
             float u1 = quad.u2() * atlas.getWidth() / width;
             float v0 = quad.v() * atlas.getHeight() / height;
@@ -410,7 +443,7 @@ final class SightApertureClip {
             int x0 = (int) Math.floor(Math.min(u0, u1)), x1 = (int) Math.ceil(Math.max(u0, u1));
             int y0 = (int) Math.floor(Math.min(v0, v1)), y1 = (int) Math.ceil(Math.max(v0, v1));
             if (x0 < 0 || y0 < 0 || x1 > atlas.getWidth() || y1 > atlas.getHeight() || x0 >= x1 || y0 >= y1
-                    || (long) (x1 - x0) * (y1 - y0) > MAX_TEXELS) {
+                    || (long) (x1 - x0) * (y1 - y0) > maxTexels) {
                 throw new IllegalArgumentException("Unexpected secondary sight ocular UV");
             }
             var solid = new ArrayList<Window>();
@@ -481,8 +514,12 @@ final class SightApertureClip {
         }
     }
 
+    private record OriginalMark(List<GunPackModel.Part> parts, int width, int height) {
+    }
+
     private record Mark(Vector3f origin, Vector3f ab, Vector3f ad, Vector3f normal,
-                        Vector3f windowOrigin, Vector3f windowAb, Vector3f windowAd, float u0, float v0, float u1, float v1) {
+                        Vector3f windowOrigin, Vector3f windowAb, Vector3f windowAd, float u0, float v0, float u1, float v1,
+                        OriginalMark original) {
         void emit(float[] coordinates, int i, Scratch scratch, PoseStack.Pose pose, VertexConsumer out, int overlay) {
             float s = coordinates[i * 2];
             float t = coordinates[i * 2 + 1];

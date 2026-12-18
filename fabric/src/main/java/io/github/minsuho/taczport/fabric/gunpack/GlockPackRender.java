@@ -299,8 +299,11 @@ public final class GlockPackRender {
     private static void loadOptic(Minecraft client, Path directory, GunPackModel rifle) {
         TextureResources texture = null;
         try {
-            OpticPackModel loaded = OpticPackModel.read(directory, rifle);
-            texture = attachmentTexture(loaded.texture(), loaded.width(), loaded.height(), "TaCZ external EXP3 albedo");
+            var decoded = OpticPackModel.readLegacyExp3(directory, rifle);
+            try (var image = decoded.image()) {
+                texture = TextureResources.from2dImage(() -> "TaCZ external EXP3 albedo", image);
+            }
+            var loaded = decoded.model();
             Identifier textureId = Identifier.parse("taczport:external_exp3_albedo");
             client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
             optic = new LoadedOptic(loaded, textureId, texture);

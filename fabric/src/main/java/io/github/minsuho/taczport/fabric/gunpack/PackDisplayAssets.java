@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -340,7 +341,11 @@ final class PackDisplayAssets {
     }
 
     static NativeImage readImage(Path texture, int width, int height, int limit) throws IOException {
-        try (var stream = new BufferedInputStream(Files.newInputStream(texture))) {
+        return readImage(texture, width, height, limit, new OpenOption[0]);
+    }
+
+    static NativeImage readImage(Path texture, int width, int height, int limit, OpenOption... options) throws IOException {
+        try (var stream = new BufferedInputStream(Files.newInputStream(texture, options))) {
             int scale = GlockPackRender.checkPng(stream, width, height, true);
             if (width * scale > limit || height * scale > limit) {
                 throw new IOException("TaCZ pack texture exceeds " + limit + "px");
