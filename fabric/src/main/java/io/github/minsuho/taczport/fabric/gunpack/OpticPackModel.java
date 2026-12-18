@@ -37,7 +37,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean apm4s = GunPackCatalog.SIGHT_APM4S_ID.equals(id);
         boolean uh1 = GunPackCatalog.SIGHT_UH1_ID.equals(id);
         boolean ta31 = GunPackCatalog.ACOG_TA31_ID.equals(id);
-        boolean magnified = contender || mauser || aug || apm4s || uh1 || ta31;
+        boolean c79 = GunPackCatalog.C79_ID.equals(id);
+        boolean magnified = contender || mauser || aug || apm4s || uh1 || ta31 || c79;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
                 || (!magnified && !display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
@@ -59,10 +60,10 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             throw new IllegalArgumentException("Invalid optic display settings");
         }
 
-        float idleHeight = (apm4s || ta31) && display.has("idle_scope_height_adjust")
+        float idleHeight = (apm4s || ta31 || c79) && display.has("idle_scope_height_adjust")
                 ? GunPackModel.number(display.get("idle_scope_height_adjust")) : 0f;
         int mount = GunPackModel.boneIndex(gun.bones(), "scope_pos");
-        boolean hasDepthWindow = aug || apm4s || uh1 || ta31;
+        boolean hasDepthWindow = aug || apm4s || uh1 || ta31 || c79;
         List<GunPackModel.Bone> bones = GunPackModel.bones(geo.getAsJsonArray("bones"),
                 hasDepthWindow ? Set.of() : Set.of("ocular"));
         int view = GunPackModel.boneIndex(bones, "scope_view");
@@ -85,6 +86,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 .transformPosition(new Vector3f(bones.get(view).pivot())) : null;
         int centerMark = contender ? GunPackModel.boneIndex(bones, "bone4")
                 : apm4s ? GunPackModel.boneIndex(bones, "sight_illuminated")
+                : c79 ? GunPackModel.boneIndex(bones, "group_illuminated")
                 : uh1 || ta31 ? GunPackModel.boneIndex(bones, "division_illuminated") : -1;
         int indicators = uh1 ? GunPackModel.boneIndex(bones, "hud_illuminated") : -1;
         var body = new ArrayList<GunPackModel.Part>();
@@ -154,7 +156,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var exterior = List.copyOf(body);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                 magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow, aug, idleHeight,
-                ta31 ? .025f : apm4s || uh1 ? .125f : 1f, uh1 ? Uh1Display.read(display, bones) : null);
+                ta31 || c79 ? .025f : apm4s || uh1 ? .125f : 1f, uh1 ? Uh1Display.read(display, bones) : null);
     }
 
     Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim) {

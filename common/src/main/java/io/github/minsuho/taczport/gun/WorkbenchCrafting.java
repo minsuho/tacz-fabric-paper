@@ -49,7 +49,8 @@ public enum WorkbenchCrafting {
     SIGHT_SRS_02(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "SRS-02", 1, List.of()),
     SIGHT_APM4S(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "APM4s", 1, List.of()),
     SIGHT_UH1(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "UH-1", 1, List.of()),
-    ACOG_TA31(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "ACOG TA31", 1, List.of());
+    ACOG_TA31(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "ACOG TA31", 1, List.of()),
+    C79(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "C79", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -147,6 +148,9 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.ACOG_TA31_ID.equals(id)) {
             return ACOG_TA31;
         }
+        if (kind.equals("attachment") && GunPackCatalog.C79_ID.equals(id)) {
+            return C79;
+        }
         for (var entry : values()) {
             if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
                 return entry;
@@ -194,6 +198,7 @@ public enum WorkbenchCrafting {
             case SIGHT_APM4S -> GunPackCatalog.SIGHT_APM4S_ID;
             case SIGHT_UH1 -> GunPackCatalog.SIGHT_UH1_ID;
             case ACOG_TA31 -> GunPackCatalog.ACOG_TA31_ID;
+            case C79 -> GunPackCatalog.C79_ID;
             default -> null;
         };
     }
@@ -220,7 +225,7 @@ public enum WorkbenchCrafting {
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
-                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, MILITECH_B5 -> EXP3;
+                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, MILITECH_B5 -> EXP3;
         };
     }
 
