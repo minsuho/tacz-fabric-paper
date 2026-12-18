@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·Retro·M1866·Springfield 전용 조준경·RMR·SRO 단독 제작을 포함해 포팅판 부착물 제작대에는 **35종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint 단독 제작을 포함해 포팅판 부착물 제작대에는 **37종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -10,19 +10,19 @@
 
 | 공식 슬롯 분류 | 공식 색인 | 공식 제작 | 포팅판 제작·양쪽 확인 |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 13 |
+| `scope` | 47 | 36 | 22 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| 합계 | 128 | 104 | 28 |
+| 합계 | 128 | 104 | 37 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **35종·458개** 직접 장착 조합을 대조했다. 57종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **37종·474개** 직접 장착 조합을 대조했다. 57종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
 
 ## 레시피가 없는 24종
 
@@ -142,6 +142,14 @@ Fabric은 로컬 팩의 별도 아이콘과 모델, scope_pos/scope_view, 1.25�
 
 조준기·장비 12조합, 양손, 두 깊이 범위에서 같은 보행·반동 표본을 재생한 결과, 수정 후 렌즈 밖에 표시된 픽셀은 없었다. 깊이 범위별로 수정 전 완전 조준은 192개 중 160개에 6,984픽셀, 조준 진행도 0.85에서는 192개 중 180개에 6,435픽셀이 렌즈 밖에 있었다. CPU 비교에서 테두리 가림은 같았다. 경계를 천천히 지나는 시험에서도 12조합과 양손 모두 조준점의 안쪽 조각을 남겼다. 깊이 범위마다 원래 조준점 외곽에서 0.00006픽셀 이내인 표본 중심 8개는 CPU 래스터 경계 반올림에 따라 포함 여부가 갈렸다. 내장 장비 4조합도 양손과 두 깊이 범위에서 1.25배·모델 FOV 45°, 정지·보행·반동·부분 겹침을 자동검사했다. 깊이 범위별로 반동의 렌즈 밖 2,356픽셀(완전 조준)과 2,258픽셀(조준 진행도 0.85)이 각각 0으로 줄었고 렌즈 안 누락과 테두리 깊이 변화는 없었다. 실제 게임 프레임·GPU 출력·물리 입력은 미검증이다. 다른 조준기의 렌더 경로는 기존과 같다.
 
+### 권총형 ACRO·DeltaPoint
+
+두 품목은 철괴 4개와 레드스톤 가루 1개로 각각 한 개를 만든다. ACRO·DeltaPoint·RMR·SRO는 선택 토큰과 미리보기, 지급·저장에 서로 다른 전체 ID를 사용한다. 신규 두 조준기 모두 공식 직접 장착 8종을 지원한다. 양쪽 생존에서 각각 새 16조합의 장착·교환·회수·복원과 원본 부품 정보를 확인했다. 기존 RMR·SRO와 M4A1 EXP3도 회귀 검사했다.
+
+Fabric은 로컬 아이콘과 `scope_view`, 1.25배·모델 FOV 45°를 사용한다. ACRO는 앞뒤로 떨어진 접안면 중 앞면을, DeltaPoint는 기울어진 접안면을 기준으로 자른다. 원래 조준점 투영과 테두리 깊이 검사를 사용한다. 양손·부분 겹침·보행·반동은 CPU 투영으로 확인했다. 실제 GPU 화면과 물리 입력은 미검증이다.
+
+원작 변형 선택은 장착 부품 ID에 사용할 수 있는 변형인지 확인한 뒤 부품에 `Variant`를 기록하여 다시 장착한다. 고정 팩의 소총형 ACRO 2배와 DeltaPoint 1.5배는 별도 ID와 표시 정의가 있으며 단독 제작법은 없다. DeltaPoint의 소총형 변형용 표시·데이터도 있으나 대응하는 변형 색인은 이 고정 팩에서 확인되지 않았다. 소총형 부품과 변형 선택은 현재 지원 범위 밖이다.
+
 ## 다음 구현 순서
 
 1. **기존 거래를 재사용할 조준경과 탄창 조합**. Contender를 단독 제작 대상으로 검증했다. 552는 건팩 장비와 M4A1의 개조·표시 경로에서 검증했다. 다음 공식 조준경에도 같은 거래·저장 검사를 적용한다. 탄창은 이미 제작 가능한 네 계열 내에서 호스트별 용량·장전시간·저장 복원이 확인되는 조합부터 추가한다.
@@ -246,11 +254,11 @@ Fabric은 로컬 팩의 별도 아이콘과 모델, scope_pos/scope_view, 1.25�
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
-| `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_acro_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 26 | 양쪽에서 1개 제작·복원 | 2배 조준·모델 FOV 38°. 원작 렌즈 합성 미검증 |
 | `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
-| `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_deltapoint_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 0 | — | 전용 경로 미확인 |

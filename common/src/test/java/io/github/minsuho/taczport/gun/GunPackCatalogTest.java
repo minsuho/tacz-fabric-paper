@@ -33,9 +33,10 @@ class GunPackCatalogTest {
         var accepted = List.of("cz75", "hk_mk23", "m9a4", "p320", "tec_9", "timeless50");
         var builtIn = List.of(GunType.GLOCK_17, GunType.B93R);
         var otherHosts = List.of("glock_17", "b93r", "other", "m4a1");
-        var parts = List.of(WorkbenchCrafting.SIGHT_RMR, WorkbenchCrafting.SIGHT_SRO);
-        assertEquals("tacz:sight_rmr_dot", parts.getFirst().packScopeId());
-        assertEquals("tacz:sight_sro_dot", parts.getLast().packScopeId());
+        var parts = List.of(WorkbenchCrafting.SIGHT_RMR, WorkbenchCrafting.SIGHT_SRO,
+                WorkbenchCrafting.SIGHT_ACRO_PISTOL, WorkbenchCrafting.SIGHT_DELTAPOINT_PISTOL);
+        assertEquals(List.of("tacz:sight_rmr_dot", "tacz:sight_sro_dot", "tacz:sight_acro_pistol",
+                "tacz:sight_deltapoint_pistol"), parts.stream().map(WorkbenchCrafting::packScopeId).toList());
         for (String host : java.util.stream.Stream.concat(accepted.stream(), otherHosts.stream()).toList()) {
             String id = "tacz:" + host;
             put("sample", "data/tacz/index/guns/" + host + ".json", "{\"data\":\"" + id + "\"}");
@@ -73,7 +74,8 @@ class GunPackCatalogTest {
                     "[\"#tacz:pistol_sight\"]");
         }
         String tag = "data/tacz/tacz_tags/attachments/pistol_sight.json";
-        put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\"]");
+        put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\","
+                + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\"]");
         for (var part : parts) {
             String name = part.packScopeId().substring("tacz:".length());
             put("sample", "data/tacz/index/attachments/" + name + ".json",
@@ -103,17 +105,21 @@ class GunPackCatalogTest {
             }
             assertFalse(catalog.allowsScope(GunType.M4A1, part.packScopeId()));
         }
-        assertEquals(catalog.recipe(parts.getFirst()).materials(), catalog.recipe(parts.getLast()).materials());
         var menu = new WorkbenchSelection(WorkbenchCrafting.EXP3, gun -> true, catalog, true);
         while (menu.recipe() != parts.getFirst()) {
             menu.accept(UUID.fromString(menu.markers().get(1).substring(CraftClick.MARKER.length())));
         }
-        assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + parts.getFirst().packScopeId(), menu.markers().get(2));
-        UUID oldToken = UUID.fromString(menu.markers().getFirst().substring(CraftClick.MARKER.length()));
-        menu.accept(UUID.fromString(menu.markers().get(1).substring(CraftClick.MARKER.length())));
-        assertEquals(parts.getLast(), menu.product().builtIn());
-        assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + parts.getLast().packScopeId(), menu.markers().get(2));
-        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldToken));
+        UUID oldToken = null;
+        for (var part : parts) {
+            assertSame(part, menu.product().builtIn());
+            assertEquals(catalog.recipe(parts.getFirst()).materials(), menu.product().recipe().materials());
+            assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + part.packScopeId(), menu.markers().get(2));
+            if (oldToken != null) {
+                assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldToken));
+            }
+            oldToken = UUID.fromString(menu.markers().getFirst().substring(CraftClick.MARKER.length()));
+            menu.accept(UUID.fromString(menu.markers().get(1).substring(CraftClick.MARKER.length())));
+        }
 
         put("sample", tag, "[\"tacz:sight_rmr_dot\",\"#tacz:adapter/rail_mid\"]");
         put("sample", "data/tacz/tacz_tags/attachments/adapter/rail_mid.json", "[\"tacz:sight_sro_dot\"]");
@@ -126,8 +132,9 @@ class GunPackCatalogTest {
             assertFalse(adapter.allowsScope(gun, parts.getLast().packScopeId()));
         }
 
-        put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\"]");
-        Files.delete(packs.resolve("sample/data/tacz/data/attachments/sight_sro_dot.json"));
+        put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\","
+                + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\"]");
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/sight_deltapoint_pistol.json"));
         Files.delete(packs.resolve("sample/data/tacz/index/guns/b93r.json"));
         var missing = GunPackCatalog.load(packs, message -> fail(message));
         assertTrue(missing.allowsScope(GunType.GLOCK_17, parts.getFirst().packScopeId()));
@@ -135,6 +142,32 @@ class GunPackCatalogTest {
         assertFalse(missing.hasScopeSlot(GunType.B93R));
     }
 
+
+    @Test
+    void raisedPistolOpticsCannotBeCraftedOrAttachedAsStandaloneItems() throws IOException {
+        put("sample", "data/tacz/index/guns/glock_17.json", "{\"data\":\"tacz:glock_17\"}");
+        put("sample", "data/tacz/index/ammo/9mm.json", "{\"stack_size\":60}");
+        put("sample", "data/tacz/data/guns/glock_17.json", """
+                {"ammo":"tacz:9mm","rpm":50,"draw_time":0.46,"ammo_amount":17,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"],"reload":{"type":"magazine","feed":{"empty":1.75,"tactical":1},
+                                                                "cooldown":{"empty":2.15,"tactical":1.45}}}
+                """);
+        var rifleIds = List.of("tacz:sight_acro_rifle", "tacz:sight_deltapoint_rifle");
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/glock_17.json",
+                "[\"tacz:sight_acro_rifle\",\"tacz:sight_deltapoint_rifle\"]");
+        for (String id : rifleIds) {
+            String path = id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + path + ".json",
+                    "{\"type\":\"scope\",\"data\":\"" + id + "\"}");
+            put("sample", "data/tacz/data/attachments/" + path + ".json", "{}");
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        for (String id : rifleIds) {
+            assertNull(WorkbenchCrafting.forPackResult("attachment", id));
+            assertFalse(catalog.knowsScope(id));
+            assertFalse(catalog.allowsScope(GunType.GLOCK_17, id));
+        }
+    }
 
     @Test
     void hcarAndSprUseTheirOwnBaseReloadAndRepeatTheirOfficialBurstSizes() throws IOException {

@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.awt.geom.Area;
@@ -13,10 +14,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
 
-/** Clips the two pistol sights' reticle faces to their authored planar ocular mesh. */
+/** Clips pistol sight reticles to the front-facing surface of their authored ocular mesh. */
 final class SightApertureClip {
     private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
 
+    private final Quaternionf toWindow;
     private final float planeZ;
     private final List<Window> windows;
     private final List<Mark> marks;
@@ -27,12 +29,22 @@ final class SightApertureClip {
         if (faces.isEmpty() || faces.size() > 16) {
             throw new IllegalArgumentException("Invalid pistol sight ocular faces");
         }
-        planeZ = ocular.transform().transformPosition(new Vector3f(faces.getFirst().a())).z;
-        for (var face : faces) {
+        // Forge's first-person ocular stencil culls back faces. ACRO and DeltaPoint have
+        // a second, opposite-facing surface. The front surface can also be pitched.
+        var front = faces.stream().filter(face -> ocular.transform().transformDirection(new Vector3f(face.normal())).z > 0f)
+                .toList();
+        if (front.isEmpty()) {
+            throw new IllegalArgumentException("Missing front-facing pistol sight ocular");
+        }
+        var firstFace = front.getFirst();
+        var windowNormal = ocular.transform().transformDirection(new Vector3f(firstFace.normal())).normalize();
+        toWindow = new Quaternionf().rotationTo(windowNormal, new Vector3f(0f, 0f, 1f));
+        planeZ = toWindow.transform(ocular.transform().transformPosition(new Vector3f(firstFace.a()))).z;
+        for (var face : front) {
             var path = new Path2D.Double();
             boolean first = true;
             for (var corner : List.of(face.a(), face.b(), face.c(), face.d())) {
-                var point = ocular.transform().transformPosition(new Vector3f(corner));
+                var point = toWindow.transform(ocular.transform().transformPosition(new Vector3f(corner)));
                 if (Math.abs(point.z - planeZ) > 1e-5f) {
                     throw new IllegalArgumentException("Pistol sight ocular is not planar");
                 }
@@ -58,7 +70,9 @@ final class SightApertureClip {
                 var ab = part.transform().transformPosition(new Vector3f(quad.b())).sub(a);
                 var ad = part.transform().transformPosition(new Vector3f(quad.d())).sub(a);
                 var normal = part.transform().transformDirection(new Vector3f(quad.normal()));
-                prepared.add(new Mark(a, ab, ad, normal, quad.u() / width, quad.v2() / height,
+                prepared.add(new Mark(a, ab, ad, normal,
+                        toWindow.transform(new Vector3f(a)), toWindow.transform(new Vector3f(ab)),
+                        toWindow.transform(new Vector3f(ad)), quad.u() / width, quad.v2() / height,
                         quad.u2() / width, quad.v() / height));
             }
         }
@@ -114,7 +128,7 @@ final class SightApertureClip {
     void render(PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored) {
         var scratch = SCRATCH.get();
         // The hand pass's model-view is a camera rotation; the eye is still the origin.
-        var eye = pose.pose().invertAffine(scratch.inversePose).getTranslation(scratch.eye);
+        var eye = toWindow.transform(pose.pose().invertAffine(scratch.inversePose).getTranslation(scratch.eye));
         float height = eye.z - planeZ;
         if (!(height > 0f)) {
             return;
@@ -146,10 +160,10 @@ final class SightApertureClip {
             float nx = -dy * height;
             float ny = dx * height;
             float nz = dy * (eye.x - window.x[edge]) - dx * (eye.y - window.y[edge]);
-            var a = mark.origin;
+            var a = mark.windowOrigin;
             float origin = nx * (a.x - eye.x) + ny * (a.y - eye.y) + nz * (a.z - eye.z);
-            float ds = nx * mark.ab.x + ny * mark.ab.y + nz * mark.ab.z;
-            float dt = nx * mark.ad.x + ny * mark.ad.y + nz * mark.ad.z;
+            float ds = nx * mark.windowAb.x + ny * mark.windowAb.y + nz * mark.windowAb.z;
+            float dt = nx * mark.windowAd.x + ny * mark.windowAd.y + nz * mark.windowAd.z;
             int written = 0;
             int prev = (count - 1) * 2;
             float from = origin + ds * src[prev] + dt * src[prev + 1];
@@ -206,7 +220,7 @@ final class SightApertureClip {
     }
 
     private record Mark(Vector3f origin, Vector3f ab, Vector3f ad, Vector3f normal,
-                        float u0, float v0, float u1, float v1) {
+                        Vector3f windowOrigin, Vector3f windowAb, Vector3f windowAd, float u0, float v0, float u1, float v1) {
         void emit(float[] coordinates, int i, Vector3f point, PoseStack.Pose pose, VertexConsumer out, int overlay) {
             float s = coordinates[i * 2];
             float t = coordinates[i * 2 + 1];

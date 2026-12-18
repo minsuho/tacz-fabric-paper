@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **35** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, Retro and the M1866 and Springfield scopes, RMR and SRO. All 35 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **37** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, Retro and the M1866 and Springfield scopes, RMR, SRO and the ACRO and DeltaPoint pistol sights. All 37 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -10,19 +10,19 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 | Official slot type | Official indexes | Official recipes | Port crafting verified on both |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 13 |
+| `scope` | 47 | 36 | 22 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 28 |
+| Total | 128 | 104 | 37 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **458 direct pairs covering 35 part IDs**. Fifty-seven guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **474 direct pairs covering 37 part IDs**. Fifty-seven guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -142,6 +142,14 @@ Replaying the port's 26.4 walking transform over eight walk phases left every do
 
 Across all 12 sight/host pairs, both hands and two clip-depth conventions, the repeated walking/recoil samples had zero visible pixels outside the lens after clipping. Per depth convention, the original full-aim samples showed 6,984 outside pixels across 160 of 192 specimens. At 0.85 aim progress they showed 6,435 across 180 of 192. The CPU comparison found no change to modeled housing occlusion. The slow edge sweep preserved partially visible reticles in all 12 pairs and both hands. Eight sample centers per depth convention differed within 0.00006 pixels of an original reticle edge, where CPU raster edge rounding can change coverage. The four built-in pairs also passed automated 1.25× zoom, 45° model FOV, still, walking, recoil and partial-overlap checks with both hands and both clip-depth conventions. Per depth convention the recoil samples lost all 2,356 out-of-lens pixels at full aim and all 2,258 at 0.85 aim. In-lens coverage and modeled body occlusion were preserved. Live game frames, GPU behavior and physical input remain unverified. Other optics retain their existing render paths.
 
+### ACRO and DeltaPoint pistol sights
+
+The pinned pack makes one of each from four iron ingots and one redstone dust. ACRO, DeltaPoint, RMR and SRO keep distinct selection tokens, preview IDs, outputs and saved parts. Both new sights fit the same eight direct pistol hosts. Each survival environment verified 16 new host/sight pairs, exchanging the original metadata and restoring the stored items. Existing RMR/SRO and M4A1 EXP3 paths passed regression checks.
+
+Fabric uses the local icons, `scope_view`, 1.25× zoom and the 45° model FOV. The aperture clipping follows the front face of the ACRO's spaced ocular surfaces and the DeltaPoint's pitched surface. It preserves the original reticle projection and body depth test. Handedness, partial overlap, walking and recoil were checked by CPU projection. Live GPU output and physical input remain unverified.
+
+Forge's variant selection validates the variant against the installed attachment ID and writes `Variant` to the attachment stack before reinstalling it. The fixed pack has separate raised attachment IDs (ACRO 2× and DeltaPoint 1.5×) without standalone recipes. A DeltaPoint raised display/data pair also exists, with no matching variant index in the fixed pack. Raised entries and variant selection remain outside the port's supported refit range.
+
 ## Implementation order
 
 1. **Optics and magazines that can reuse existing trades.** Standalone Contender passed verification. The 552 passed the shared pack-optic path and the M4A1’s dedicated refit and display path. Verify the next official optic against the same trade and persistence checks. Extend the four already craftable magazine families to additional hosts after confirming each host’s capacity, reload timing and save behavior.
@@ -246,11 +254,11 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
-| `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_acro_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 26 | 1 crafted and restored on both | 2× aim, 38° model FOV. Upstream lens composition unverified |
 | `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
-| `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_deltapoint_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 0 | — | Dedicated path unverified |

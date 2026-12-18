@@ -840,7 +840,7 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 
 로컬 모델·아이콘·조준·기본 클립·인벤토리 HUD는 자동검사했다. 서버 승인은 포팅판의 20틱 경로를 사용한다. 발열에 따른 틱 미만 발사 간격과 산포, 원작 총열 회전과 과열 애니메이션은 미지원이다. 공식 Fabric 26.4 mcuse 타깃이 없어 실제 1인칭 화면·물리 입력·고정 Forge 실게임은 미검증이다.
 
-공식 부착물 128종 중 104종에 공식 레시피가 있으며 현행 제작대 35종의 제작·개조·복원을 양쪽에서 확인했다. 552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1은 각각 공식 직접 허용 49종 중 내장 M4A1을 포함한 26종에서 개조와 복원을 확인했다. ACOG TA31·C79·QMK152는 각각 공식 직접 허용 44종 중 UH-1을 검증한 22종에서 제작·교체·복원했다. MK4ERT는 공식 직접 허용 18종 중 QMK152를 검증한 9종에서 제작·교체·복원했다. Retro 2X는 M16A1의 실물 제작·개조 부품이며 SVD의 PSO-1은 실물 슬롯이 비었을 때의 기본 표시로 연결했다. M1866·Springfield 1873 전용 조준경은 각 장비에 한정해 연결했다. RMR·SRO는 기존 건팩 개조 장비 6종에서 각각 검증했다. 새 Contender 단독 제작품은 기존 직접 호환 장비 9종에서 검증했으며 제작 동봉 장비 6종의 기존 규칙을 유지한다. [부착물 전체 ID와 조합별 범위](ATTACHMENT-COVERAGE.ko.md)
+공식 부착물 128종 중 104종에 공식 레시피가 있으며 현행 제작대의 부착물 37종을 양쪽 생존 환경에서 제작·개조·복원했다. 552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1은 각각 공식 직접 허용 49종 중 내장 M4A1을 포함한 26종에서 개조와 복원을 확인했다. ACOG TA31·C79·QMK152는 각각 공식 직접 허용 44종 중 UH-1을 검증한 22종에서 제작·교체·복원했다. MK4ERT는 공식 직접 허용 18종 중 QMK152를 검증한 9종에서 제작·교체·복원했다. Retro 2X는 M16A1의 실물 제작·개조 부품이며 SVD의 PSO-1은 실물 슬롯이 비었을 때의 기본 표시로 연결했다. M1866·Springfield 1873 전용 조준경은 각 장비에 한정해 연결했다. RMR·SRO와 권총형 ACRO·DeltaPoint는 건팩 장비 6종과 내장 Glock 17·B93R에서 각각 검증했다. 새 Contender 단독 제작품은 기존 직접 호환 장비 9종에서 검증했으며 제작 동봉 장비 6종의 기존 규칙을 유지한다. [부착물 전체 ID와 조합별 범위](ATTACHMENT-COVERAGE.ko.md)
 
 ## 다음 차단 항목
 
@@ -858,7 +858,7 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 | `tacz:ak47` | 양 환경에서 제작·장착·빈/잔탄 장전·AUTO/SEMI·저장 복원 | `tacz:gun/ak47` | `tacz:762x39` · 기본 30개, 확장 34·37·40개 · 확장 단계는 같은 로컬 모델과 공용 장전 클립 · OEM 표시는 후속 |
 | `tacz:ak74m` | 양 환경 제작·장착·장전·두 모드·복원 | `tacz:gun/ak74m` | AUTO → SEMI · 제작한 `tacz:545x39` · `tacz:xmag_reload_logic` 레벨 0–3 · 1인칭 탄창 모델·장전 확인 · OEM 개머리판 미검증 |
 | `tacz:aug` | 양 환경에서 제작·장착·AUTO/SEMI 전환·발사·장전·저장 복원 | `tacz:gun/aug` | `tacz:556x45` · AUTO로 시작 · 제작 결과에 부착물 없음 · 내장 조준경 표시 확인 · 확장 탄창과 다른 부착 효과는 후속 |
-| `tacz:b93r` | 기존 제작 품목 및 RMR·SRO 개조 검증 | `tacz:gun/b93r` | 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:b93r` | 기존 제작 품목 및 RMR·SRO·권총형 ACRO·DeltaPoint 개조 검증 | `tacz:gun/b93r` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:cz75` | 양 환경 제작·장착·장전·복원 | `tacz:gun/cz75` | 고정 AUTO · 9mm · 기본 16 · 확장 탄창 1~3단계 |
 | `tacz:db_long` | 양 환경 제작·장착·장전·단발·복원 | `tacz:gun/db_long` | 오픈 볼트 · 2발 · 약실 0 · 12g 낱탄 및 철 탄약함 · SEMI · 장탄당 산탄 12개 |
 | `tacz:db_short` | 양 환경 제작·장착·장전·모드 전환·복원 | `tacz:gun/db_short` | 오픈 볼트 · 2발 · 약실 0 · BURST→SEMI · 잔탄 2·1·0 동시 정산 · 장탄당 산탄 16개 |
@@ -867,7 +867,7 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 | `tacz:fn_evolys` | 양 환경 제작·장착·장전·발사·복원 | `tacz:gun/fn_evolys` | 기본 75 / 확장 100/125/150 · 약실 0 · 고정 AUTO · `tacz:308` · 모델·조준·클립 자동검사 |
 | `tacz:fn_fal` | 기본 탄창, SEMI/AUTO 및 제작 .308 | `tacz:gun/fn_fal` | `tacz:308` · 기본 20·확장 25/30/35 · 로컬 1인칭 탄창 및 장전 |
 | `tacz:g36k` | 양 환경에서 제작·장착·빈/잔탄 장전·AUTO/SEMI·저장 복원 | `tacz:gun/g36k` | `tacz:556x45` · 기본 30개, 확장 50·75·100개 · 단계별 1인칭 모델과 장전 클립 · 특수 부착은 후속 |
-| `tacz:glock_17` | 기존 제작 품목 및 RMR·SRO 개조 검증 | `tacz:gun/glock_17` | 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:glock_17` | 기존 제작 품목 및 RMR·SRO·권총형 ACRO·DeltaPoint 개조 검증 | `tacz:gun/glock_17` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:hcar` | 양 환경 제작·장착·장전·복원 | `tacz:gun/hcar` | .30-06 · 기본 20 · AUTO → BURST · 1발 반복 · 일반 확장 30/40/50 |
 | `tacz:hk416d` | 기존 제작 품목 | `tacz:gun/hk416d` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | 기본 탄창, SEMI/AUTO 및 제작 .308 | `tacz:gun/hk_g3` | `tacz:308` · 기본 20·확장 30/35/40 · 로컬 1인칭 탄창 및 장전 |
