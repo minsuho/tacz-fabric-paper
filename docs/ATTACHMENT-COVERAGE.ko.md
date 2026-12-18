@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2 단독 제작을 포함해 포팅판 부착물 제작대에는 **20종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote 단독 제작을 포함해 포팅판 부착물 제작대에는 **22종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -10,19 +10,19 @@
 
 | 공식 슬롯 분류 | 공식 색인 | 공식 제작 | 포팅판 제작·양쪽 확인 |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 5 |
+| `scope` | 47 | 36 | 7 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| 합계 | 128 | 104 | 20 |
+| 합계 | 128 | 104 | 22 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **20종·208개** 직접 장착 조합을 대조했다. 장착 가능한 장비는 52종이며 개조 메뉴는 54종에서 열린다. 그중 2종은 제공되는 부품 조합이 없다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **22종·260개** 직접 장착 조합을 대조했다. 장착 가능한 장비는 52종이며 개조 메뉴는 54종에서 열린다. 그중 2종은 제공되는 부품 조합이 없다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
 
 ## 레시피가 없는 24종
 
@@ -61,6 +61,14 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 재료·공간
 두 생존 환경에서 T2를 제작하고 건팩 장비 25종에 장착해 552와 교체한 뒤 원래 부품을 회수했다. M4A1은 EXP3 저장과 먼저 해제한 뒤 장착하는 규칙을 유지한다. T2와 552는 각자의 전체 ID와 실제 부품 원본을 저장한다. 재료나 빈칸이 부족하거나 비호환 부품·이전 또는 중복 요청이 들어오면 장비 ID·모드·탄약·개머리판 및 부품 메타데이터를 보존한다. 재시작과 팩 누락·복구에서도 장착 상태를 복원했다. 이전 Fabric이 접속했을 때 기존 형식의 제작·개조 요청을 서버에서 처리했다. 동일 Java 21 Paper JAR의 1.21.4 PDC도 확인했다.
 
 Fabric 자동검사로 26종의 로컬 T2 아이콘과 모델 기준점, 1.5배 확대와 모델 FOV 35, 리소스 누락 및 이전 조준기를 대조했다. 게임 실화면과 물리 입력은 미검증이다.
+
+### 1P87과 Coyote의 제작과 교체
+
+각각 철괴 8개, 레드스톤 4개, 유리 2개로 조준기 1개를 만든다. 각 전체 ID와 레시피, 미리보기, 요청 토큰, 로컬 표시를 따로 대조한다. 각각 공식 직접 허용 49종 중 기존 T2와 같은 실측 26종을 지원한다.
+
+Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 52개 장비·조준기 조합의 제작 결과·교환·회수·복원을 확인했다. 재료 구성이 같아도 직전 품목의 토큰으로 현재 품목을 제작할 수 없다. M4A1은 먼저 장착품을 해제하며, 기존 EXP3·552·T2의 식별과 저장을 보존한다. 판정 팩에서 1P87 정의만 빠졌을 때 장착품을 보존하고 Coyote의 제작·회수·재장착을 확인했다. 자동검사는 두 조준기의 직접 태그를 각각 제외한 경우와 잘못된 Coyote 레시피를 대조했다.
+
+Fabric 표시 자동검사에서 개별 아이콘과 모델, 1.5배 확대·모델 FOV 40, 리소스 누락 처리를 확인했다. 동일 Java 21 Paper JAR의 1.21.4 PDC와 이전 Fabric 접속 상태의 기존 형식 제작·개조 요청도 확인했다. 게임 실화면과 물리 입력은 미검증이다.
 
 ## 다음 구현 순서
 
@@ -164,12 +172,12 @@ Fabric 자동검사로 26종의 로컬 T2 아이콘과 모델 기준점, 1.5배 
 | `tacz:shotgun_extended_mag_1` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_1` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_acro_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 0 | — | 전용 경로 미확인 |
-| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_deltapoint_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |

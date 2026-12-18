@@ -60,6 +60,9 @@ public final class GunPackCatalog {
     public static final String KAR98_SCOPE_ID = "tacz:scope_98k";
     public static final String SIGHT_552_ID = "tacz:sight_552";
     public static final String SIGHT_T2_ID = "tacz:sight_t2";
+    public static final String SIGHT_1P87_ID = "tacz:sight_1p87";
+    public static final String SIGHT_COYOTE_ID = "tacz:sight_coyote";
+    private static final Set<String> PACK_RED_DOTS = Set.of(SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -148,7 +151,7 @@ public final class GunPackCatalog {
     }
 
     public static boolean isPackRedDot(String id) {
-        return SIGHT_552_ID.equals(id) || SIGHT_T2_ID.equals(id);
+        return id != null && PACK_RED_DOTS.contains(id);
     }
 
     public boolean knowsScope(String id) {
@@ -489,13 +492,16 @@ public final class GunPackCatalog {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
-            addPackRedDot(SIGHT_552_ID, scopes, scopeSlots);
-            addPackRedDot(SIGHT_T2_ID, scopes, scopeSlots);
+            var redDotRecipes = new HashSet<String>();
+            for (String id : PACK_RED_DOTS) {
+                addPackRedDot(id, scopes, scopeSlots);
+                if (scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(id))) {
+                    redDotRecipes.add(id);
+                }
+            }
             var contender = documents.get(new Resource(ATTACHMENT_INDEX, CONTENDER_ID));
             boolean contenderRecipe = contender != null && hasAttachmentData(contender)
                     && scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(CONTENDER_ID));
-            boolean sight552Recipe = scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(SIGHT_552_ID));
-            boolean sightT2Recipe = scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(SIGHT_T2_ID));
             boolean mk18Stock = externalGuns.containsKey(GunType.MK18_ID) && validMk18Stock();
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
@@ -516,8 +522,7 @@ public final class GunPackCatalog {
                     boolean scopeRecipe = (KAR98_SCOPE_ID.equals(id)
                             && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id))
                             || (CONTENDER_ID.equals(id) && contenderRecipe)
-                            || (SIGHT_552_ID.equals(id) && sight552Recipe)
-                            || (SIGHT_T2_ID.equals(id) && sightT2Recipe);
+                            || redDotRecipes.contains(id);
                     boolean stockRecipe = mk18Stock && GunType.MK18_STOCK_ID.equals(id);
                     if (!kind.equals("gun") && !kind.equals("ammo")
                             && !(kind.equals("attachment") && (scopeRecipe || stockRecipe
@@ -1225,6 +1230,11 @@ public final class GunPackCatalog {
                                 new Requirement(Material.REDSTONE, 1), new Requirement(Material.GLASS, 1))),
                         "T2 recipe differs from the official ingredients");
             }
+            if (entry == WorkbenchCrafting.SIGHT_1P87 || entry == WorkbenchCrafting.SIGHT_COYOTE) {
+                require(materials.size() == 3 && materials.containsAll(List.of(new Requirement(Material.IRON, 8),
+                                new Requirement(Material.REDSTONE, 4), new Requirement(Material.GLASS, 2))),
+                        entry.resultName + " recipe differs from the official ingredients");
+            }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);
         }
     }
@@ -1240,7 +1250,7 @@ public final class GunPackCatalog {
         if (!value.has("tag")) {
             return null;
         }
-        boolean redDotRecipe = entry == WorkbenchCrafting.SIGHT_552 || entry == WorkbenchCrafting.SIGHT_T2;
+        boolean redDotRecipe = entry != null && isPackRedDot(entry.packScopeId());
         return switch (id(value, "tag")) {
             case "forge:dusts/redstone" -> redDotRecipe ? Material.REDSTONE : null;
             case "forge:glass" -> redDotRecipe ? Material.GLASS : null;

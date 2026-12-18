@@ -1802,6 +1802,63 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void identicalRedDotIngredientsDoNotShareRecipesOrAllowTags() throws IOException {
+        put("sample", "data/tacz/index/ammo/50bmg.json", "{\"stack_size\":30}");
+        put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
+        put("sample", "data/tacz/data/guns/m107_data.json", """
+                {"ammo":"tacz:50bmg","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        String allow = "data/tacz/tacz_tags/attachments/allow_attachments/m107.json";
+        String adapter = "data/tacz/tacz_tags/attachments/adapter/test.json";
+        String direct = "[\"tacz:sight_exp3\",\"tacz:sight_1p87\",\"tacz:sight_coyote\"]";
+        put("sample", allow, direct);
+        String recipe = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:%s"},"materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":8},{"item":{"tag":"forge:dusts/redstone"},"count":4},
+                 {"item":{"tag":"forge:glass"},"count":2}]}
+                """;
+        for (String name : List.of("sight_1p87", "sight_coyote")) {
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"scope\",\"data\":\"tacz:" + name + "_data\"}");
+            put("sample", "data/tacz/data/attachments/" + name + "_data.json", "{}");
+            put("sample", "data/tacz/recipes/attachments/" + name + ".json", recipe.formatted(name));
+        }
+
+        var both = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(both.hasPackRecipe(WorkbenchCrafting.SIGHT_1P87));
+        assertTrue(both.hasPackRecipe(WorkbenchCrafting.SIGHT_COYOTE));
+        assertEquals(both.recipe(WorkbenchCrafting.SIGHT_1P87), both.recipe(WorkbenchCrafting.SIGHT_COYOTE));
+        assertNotEquals(both.product(WorkbenchCrafting.SIGHT_1P87).id(), both.product(WorkbenchCrafting.SIGHT_COYOTE).id());
+        for (var pair : List.of(List.of(WorkbenchCrafting.SIGHT_1P87, WorkbenchCrafting.SIGHT_COYOTE),
+                List.of(WorkbenchCrafting.SIGHT_COYOTE, WorkbenchCrafting.SIGHT_1P87))) {
+            var excluded = pair.getFirst();
+            var kept = pair.getLast();
+            put("sample", adapter, "[\"" + excluded.packScopeId() + "\"]");
+            put("sample", allow, direct.replace(excluded.packScopeId(), "#tacz:adapter/test"));
+            var adapterOnly = GunPackCatalog.load(packs, message -> fail(message));
+            assertFalse(adapterOnly.hasPackRecipe(excluded));
+            assertFalse(adapterOnly.allowsScope(adapterOnly.externalGun(GunPackCatalog.M107_ID), excluded.packScopeId()));
+            assertTrue(adapterOnly.hasPackRecipe(kept));
+            assertTrue(adapterOnly.allowsScope(adapterOnly.externalGun(GunPackCatalog.M107_ID), kept.packScopeId()));
+        }
+
+        put("sample", allow, direct);
+        put("sample", "data/tacz/index/attachments/sight_1p87.json", "{\"type\":\"stock\"}");
+        var wrongType = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(wrongType.hasPackRecipe(WorkbenchCrafting.SIGHT_1P87));
+        assertTrue(wrongType.hasPackRecipe(WorkbenchCrafting.SIGHT_COYOTE));
+        put("sample", "data/tacz/index/attachments/sight_1p87.json",
+                "{\"type\":\"scope\",\"data\":\"tacz:sight_1p87_data\"}");
+        put("sample", "data/tacz/recipes/attachments/sight_coyote.json", recipe.formatted("sight_coyote").replace("\"count\":8", "\"count\":9"));
+        var wrongRecipe = GunPackCatalog.load(packs, ignored -> {});
+        assertTrue(wrongRecipe.hasPackRecipe(WorkbenchCrafting.SIGHT_1P87));
+        assertFalse(wrongRecipe.hasPackRecipe(WorkbenchCrafting.SIGHT_COYOTE));
+        assertTrue(wrongRecipe.allowsScope(wrongRecipe.externalGun(GunPackCatalog.M107_ID), GunPackCatalog.SIGHT_COYOTE_ID));
+    }
+
+    @Test
     void extendedMagazineRecipesRequireTheirOwnCompatibleDefinitions() throws IOException {
         put("sample", "data/tacz/index/guns/scar_mk20.json", "{\"data\":\"tacz:scar_data\"}");
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
