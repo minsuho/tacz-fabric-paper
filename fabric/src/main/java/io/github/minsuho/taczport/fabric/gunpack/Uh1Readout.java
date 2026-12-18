@@ -89,7 +89,7 @@ final class Uh1Readout {
         // Original TaCZ uses expanded entity boxes and chooses the closest eligible hit before the block.
         for (var target : level.getEntities(player, new AABB(start, end).inflate(.25, 8, .25),
                 entity -> entity.isPickable() && !entity.isSpectator() && entity.isAlive()
-                        && !entity.isPassengerOfSameVehicle(player))) {
+                        && !entity.isPassengerOfSameVehicle(player) && level.hasChunkAt(entity.blockPosition()))) {
             var hit = target.getBoundingBox().inflate(.25, 8, .25).clip(start, end).orElse(null);
             if (hit != null) {
                 nearest = Math.min(nearest, start.distanceToSqr(hit));

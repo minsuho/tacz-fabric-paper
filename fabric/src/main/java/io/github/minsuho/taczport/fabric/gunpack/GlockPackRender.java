@@ -1077,10 +1077,10 @@ public final class GlockPackRender {
                 } else if (sight.hideScopeMount()) {
                     // The AUG's division plane sits much farther from the eye than its ocular geometry.
                     poses.last().pose().scaleLocal(.025f);
-                } else if (sight.apm4s() || sight.uh1() != null) {
+                } else if (sight.reticleDepthScale() != 1f) {
                     // Move the dot ahead of its ocular depth mask along the same perspective rays.
                     // Scaling the complete eye-relative pose preserves projected position and size.
-                    poses.last().pose().scaleLocal(.125f);
+                    poses.last().pose().scaleLocal(sight.reticleDepthScale());
                 }
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
                         (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(), pose, vertices, 0xF000F0, overlay, mirrored));
