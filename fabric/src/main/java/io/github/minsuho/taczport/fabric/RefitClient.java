@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
+import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -33,6 +34,7 @@ public final class RefitClient {
                 && menu.getCarried().isEmpty()) {
             try {
                 var token = UUID.fromString(marker.substring(RefitClick.MARKER.length()));
+                GlockPackRender.clearScoutZoom();
                 ClientPlayNetworking.send(new PortPayloads.RefitClickPayload(new RefitClick(token, slot)));
             } catch (IllegalArgumentException ignored) {
                 // A malformed display marker cannot authorize an exchange.

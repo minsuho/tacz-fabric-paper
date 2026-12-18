@@ -11,5 +11,6 @@
   "message.taczport.pistol_given": "Received %s and reserve ammo.",
   "message.taczport.glock_no_space": "Two free inventory slots are needed for the pistol and reserve ammo.",
   "message.taczport.glock_not_held": "Hold a supported pistol in your main hand.",
-  "message.taczport.glock_invalid": "This Glock 17 uses an incompatible item data format."
+  "message.taczport.glock_invalid": "This Glock 17 uses an incompatible item data format.",
+  "key.taczport.scope_zoom": "Switch Scout scope zoom"
 }

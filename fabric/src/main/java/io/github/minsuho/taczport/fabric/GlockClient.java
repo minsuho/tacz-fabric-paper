@@ -57,6 +57,7 @@ public final class GlockClient {
     private KeyMapping reload;
     private KeyMapping selectMode;
     private KeyMapping refit;
+    private KeyMapping scopeZoom;
     private UUID session;
     private Snapshot own;
     private long sequence;
@@ -149,6 +150,8 @@ public final class GlockClient {
                 InputConstants.KEY_G, KeyMapping.Category.MISC));
         refit = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.refit",
                 InputConstants.KEY_Z, KeyMapping.Category.MISC));
+        scopeZoom = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.scope_zoom",
+                InputConstants.KEY_V, KeyMapping.Category.MISC));
         ClientPreAttackCallback.EVENT.register((client, player, presses) -> {
             if (!controlsActive || !hasModel(client)) {
                 return false;
@@ -220,6 +223,11 @@ public final class GlockClient {
         while (refit.consumeClick()) {
             refitPressed = true;
         }
+        boolean zoomPressed = false;
+        while (scopeZoom.consumeClick()) {
+            zoomPressed = true;
+        }
+        GlockPackRender.tickScoutZoom(client, zoomPressed && controlsActive);
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;

@@ -348,6 +348,38 @@ public final class GlockPackRender {
         throw new IOException("TaCZ texture dimensions do not match its geometry");
     }
 
+    private static final ScoutZoom SCOUT_ZOOM = new ScoutZoom();
+
+    public static void tickScoutZoom(Minecraft client, boolean pressed) {
+        if (!pressed && !SCOUT_ZOOM.alternate()) {
+            return;
+        }
+        var player = client.player;
+        var view = firstPersonView(player);
+        if (view == null || !player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
+                CustomModelData.EMPTY).strings().contains(GunPackCatalog.SCOUT_ID)) {
+            SCOUT_ZOOM.clear();
+            return;
+        }
+        SCOUT_ZOOM.track(view.snapshot.equipment(), player.getInventory().getSelectedSlot());
+        if (pressed && view.snapshot.aiming() && client.gui.screen() == null && client.isWindowActive()
+                && client.options.getCameraType().isFirstPerson() && client.getCameraEntity() == player
+                && !player.isSpectator()) {
+            var scope = opticFor(player.getMainHandItem(), view.model());
+            if (scope != null && scope.model().alternateView() != null) {
+                SCOUT_ZOOM.toggle();
+            }
+        }
+    }
+
+    public static void clearScoutZoom() {
+        SCOUT_ZOOM.clear();
+    }
+
+    private static boolean alternateScoutView(LocalPlayer player, View view) {
+        return SCOUT_ZOOM.alternate(view.snapshot.equipment(), player.getInventory().getSelectedSlot());
+    }
+
     public static float worldFov(LocalPlayer player, float original, boolean fallbackAim) {
         View view = firstPersonView(player);
         var loaded = view == null ? null : view.model();
@@ -356,7 +388,7 @@ public final class GlockPackRender {
         }
         LoadedOptic sight = opticFor(player.getMainHandItem(), loaded);
         float zoom = Mth.lerp(aimProgress(view, System.nanoTime()), 1f,
-                sight == null ? loaded.model().ironZoom() : sight.model().zoom());
+                sight == null ? loaded.model().ironZoom() : sight.model().zoom(alternateScoutView(player, view)));
         return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
     }
 
@@ -384,7 +416,7 @@ public final class GlockPackRender {
         }
         LoadedOptic sight = opticFor(player.getMainHandItem(), loaded);
         return Mth.lerp(aimProgress(view, System.nanoTime()), loaded.model().modelFov(),
-                sight == null ? loaded.model().aimModelFov() : sight.model().modelFov());
+                sight == null ? loaded.model().aimModelFov() : sight.model().modelFov(alternateScoutView(player, view)));
     }
 
     private static LoadedOptic opticFor(ItemStack gun, Loaded loaded) {
@@ -567,6 +599,7 @@ public final class GlockPackRender {
     }
 
     public static void clear() {
+        clearScoutZoom();
         VIEWS.clear();
         OBSERVER_FLASHES.clear();
         AUG_FLASHES.clear();

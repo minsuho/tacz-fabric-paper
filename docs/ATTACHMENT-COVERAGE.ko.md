@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **41종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **42종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -10,19 +10,19 @@
 
 | 공식 슬롯 분류 | 공식 색인 | 공식 제작 | 포팅판 제작·양쪽 확인 |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 26 |
+| `scope` | 47 | 36 | 27 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| 합계 | 128 | 104 | 41 |
+| 합계 | 128 | 104 | 42 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **41종·501개** 직접 장착 조합을 대조했다. 59종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·510개** 직접 장착 조합을 대조했다. 59종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
 
 ## 레시피가 없는 24종
 
@@ -168,6 +168,14 @@ Fabric은 로컬 아이콘과 외형, 1.25배·모델 FOV 45° 및 접안부와 
 
 Fabric은 공식 로컬 모델과 접안부, 1.5배·모델 FOV 35°를 사용한다. 양손의 조준점과 접안부를 CPU 투영으로 비교했다. 실제 GPU 화면은 미검증이다. PK-06 데이터 파일과 FMP13 색인의 개별 누락은 공용 회귀 검사에서 따로 대조했다.
 
+### Scout
+
+공식 색인 `tacz:scope_standard_8x`가 참조하는 `scope_scout_data`와 `scope_scout_display`를 사용한다. 철괴 18개와 자수정 조각·발광석 가루·레드스톤 가루 각 8개를 사용해 한 개를 제작한다. 직접 허용 19종 중 MK4ERT 검증 장비와 겹치는 9종에서 양쪽 생존으로 제작·교체·회수·복원을 확인했다.
+
+로컬 팩의 두 배율 4.5배·10배와 모델 FOV 40°·25°를 적용한다. 두 선택의 view 2에는 별도 위치가 없어 단일 `scope_view`를 쓰고 비조준 높이 보정 1을 적용한다. 조준 중 `V`로 전환한 배율은 같은 장비와 슬롯에서 조준을 풀고 다시 조준할 때 유지된다. 슬롯·장비 변경, 개조 요청 및 재접속 때 기본 배율로 돌아간다. 원작 Forge는 선택을 장착 부품의 `ZoomNumber`에 저장한다. 포팅판은 이 선택을 클라이언트 표시 상태로 유지한다.
+
+공식 로컬 조준선과 접안부를 양손·두 배율의 CPU 투영으로 확인했다. 원작 렌즈 후처리와 실제 GPU 화면은 검증 범위 밖이다.
+
 ## 다음 구현 순서
 
 1. **기존 거래를 재사용할 조준경과 탄창 조합**. Contender를 단독 제작 대상으로 검증했다. 552는 건팩 장비와 M4A1의 개조·표시 경로에서 검증했다. 다음 공식 조준경에도 같은 거래·저장 검사를 적용한다. 탄창은 이미 제작 가능한 네 계열 내에서 호스트별 용량·장전시간·저장 복원이 확인되는 조합부터 추가한다.
@@ -263,7 +271,7 @@ Fabric은 공식 로컬 모델과 접안부, 1.5배·모델 FOV 35°를 사용�
 | `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 22 | 양쪽에서 1개 제작·복원 | 3.25배·모델 FOV 50°, 높이 0.5→0. 움직임 투영·접안부 깊이 자동검사 |
 | `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 1 | M16A1에서 양쪽 교체·회수·복원 | 3.25배·모델 FOV 45°, 양손 투영·깊이 자동검사 |
-| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 9 | 한 개 제작, 양쪽 생존에서 9종 교체·회수·복원 | 4.5배·10배 / 모델 FOV 40°·25°, 클라이언트 전환 및 접안부 자동검사 |
 | `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_xm157` | `scope` | `tacz:attachments/scope_xm157` | 44 / 0 | — | 전용 경로 미확인 |

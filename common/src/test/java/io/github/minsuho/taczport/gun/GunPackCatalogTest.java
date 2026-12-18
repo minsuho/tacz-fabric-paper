@@ -183,6 +183,56 @@ class GunPackCatalogTest {
 
 
     @Test
+    void scoutUsesItsReferencedDataAndKeepsItsRecipeDistinctFromMk4ert() throws IOException {
+        String hostTag = "data/tacz/tacz_tags/attachments/allow_attachments/m107.json";
+        put("sample", "data/tacz/index/ammo/50bmg.json", "{\"stack_size\":30}");
+        put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
+        put("sample", "data/tacz/data/guns/m107_data.json", """
+                {"ammo":"tacz:50bmg","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],
+                 "allow_attachment_types":["scope"]}
+                """);
+        put("sample", "data/tacz/index/attachments/sight_exp3.json", "{\"type\":\"scope\"}");
+        var scout = WorkbenchCrafting.SCOUT;
+        var mk4ert = WorkbenchCrafting.MK4ERT;
+        for (var part : List.of(scout, mk4ert)) {
+            String id = part.packScopeId();
+            String name = id.substring("tacz:".length());
+            String data = part == scout ? "scope_scout_data" : "scope_mk4ert_data";
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"scope\",\"data\":\"tacz:" + data + "\"}");
+            put("sample", "data/tacz/data/attachments/" + data + ".json", "{}");
+            put("sample", "data/tacz/recipes/attachments/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d},
+                                  {"item":{"tag":"forge:gems/amethyst"},"count":8},
+                                  {"item":{"tag":"forge:dusts/glowstone"},"count":8},
+                                  {"item":{"tag":"forge:dusts/redstone"},"count":8}]}
+                    """.formatted(id, part == scout ? 18 : 16));
+        }
+        put("sample", hostTag, "[\"#tacz:adapter/scope\" , \"tacz:scope_mk4ert\",\"tacz:sight_exp3\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/scope.json", "[\"tacz:scope_standard_8x\"]");
+        var adapter = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(adapter.hasPackRecipe(scout));
+        assertFalse(adapter.allowsScope(adapter.externalGun(GunPackCatalog.M107_ID), scout.packScopeId()));
+
+        put("sample", hostTag, "[\"tacz:scope_standard_8x\",\"tacz:scope_mk4ert\",\"tacz:sight_exp3\"]");
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var m107 = catalog.externalGun(GunPackCatalog.M107_ID);
+        assertTrue(catalog.allowsScope(m107, scout.packScopeId()));
+        assertTrue(catalog.allowsScope(m107, mk4ert.packScopeId()));
+        assertFalse(catalog.allowsScope(GunType.M4A1, scout.packScopeId()));
+        assertSame(scout, WorkbenchCrafting.forPackResult("attachment", scout.packScopeId()));
+        assertEquals(new WorkbenchCrafting.Requirement(Material.IRON, 18), catalog.recipe(scout).materials().getFirst());
+        assertEquals(new WorkbenchCrafting.Requirement(Material.IRON, 16), catalog.recipe(mk4ert).materials().getFirst());
+
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/scope_scout_data.json"));
+        put("sample", "data/tacz/data/attachments/scope_standard_8x_data.json", "{}");
+        var missing = GunPackCatalog.load(packs, message -> fail(message));
+        assertFalse(missing.hasPackRecipe(scout));
+        assertTrue(missing.hasPackRecipe(mk4ert));
+    }
+
+    @Test
     void t1RequiresItsOwnDirectTagAndRecipe() throws IOException {
         put("sample", "data/tacz/index/ammo/9mm.json", "{\"stack_size\":60}");
         for (GunType gun : List.of(GunType.DEAGLE, GunType.GLOCK_17, GunType.M4A1)) {

@@ -840,7 +840,7 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 
 로컬 모델·아이콘·조준·기본 클립·인벤토리 HUD는 자동검사했다. 서버 승인은 포팅판의 20틱 경로를 사용한다. 발열에 따른 틱 미만 발사 간격과 산포, 원작 총열 회전과 과열 애니메이션은 미지원이다. 공식 Fabric 26.4 mcuse 타깃이 없어 실제 1인칭 화면·물리 입력·고정 Forge 실게임은 미검증이다.
 
-공식 부착물 128종 중 104종에 공식 레시피가 있으며 현행 제작대의 부착물 41종을 양쪽 생존 환경에서 제작·개조·복원했다. 552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1은 각각 공식 직접 허용 49종 중 내장 M4A1을 포함한 26종에서 개조와 복원을 확인했다. ACOG TA31·C79·QMK152는 각각 공식 직접 허용 44종 중 UH-1을 검증한 22종에서 제작·교체·복원했다. MK4ERT는 공식 직접 허용 18종 중 QMK152를 검증한 9종에서 제작·교체·복원했다. Retro 2X는 M16A1의 실물 제작·개조 부품이며 SVD의 PSO-1은 실물 슬롯이 비었을 때의 기본 표시로 연결했다. M1866·Springfield 1873 전용 조준경은 각 장비에 한정해 연결했다. RMR·SRO와 권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13은 건팩 장비 6종과 내장 Glock 17·B93R에서 각각 검증했다. T1은 일반·골든 데저트 이글과 Taurus 500의 직접 장착·회수·복원을 두 환경에서 확인했다. 새 Contender 단독 제작품은 기존 직접 호환 장비 9종에서 검증했으며 제작 동봉 장비 6종의 기존 규칙을 유지한다. [부착물 전체 ID와 조합별 범위](ATTACHMENT-COVERAGE.ko.md)
+공식 부착물 128종 중 104종에 공식 레시피가 있으며 현행 제작대의 부착물 42종을 양쪽 생존 환경에서 제작·개조·복원했다. 552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1은 각각 공식 직접 허용 49종 중 내장 M4A1을 포함한 26종에서 개조와 복원을 확인했다. ACOG TA31·C79·QMK152는 각각 공식 직접 허용 44종 중 UH-1을 검증한 22종에서 제작·교체·복원했다. MK4ERT는 공식 직접 허용 18종 중 QMK152를 검증한 9종에서 제작·교체·복원했다. Scout은 공식 직접 허용 19종 중 기존 MK4ERT 검증 9종에서 제작·교체·복원을 확인했다. Retro 2X는 M16A1의 실물 제작·개조 부품이며 SVD의 PSO-1은 실물 슬롯이 비었을 때의 기본 표시로 연결했다. M1866·Springfield 1873 전용 조준경은 각 장비에 한정해 연결했다. RMR·SRO와 권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13은 건팩 장비 6종과 내장 Glock 17·B93R에서 각각 검증했다. T1은 일반·골든 데저트 이글과 Taurus 500의 직접 장착·회수·복원을 두 환경에서 확인했다. 새 Contender 단독 제작품은 기존 직접 호환 장비 9종에서 검증했으며 제작 동봉 장비 6종의 기존 규칙을 유지한다. [부착물 전체 ID와 조합별 범위](ATTACHMENT-COVERAGE.ko.md)
 
 ## 다음 차단 항목
 
@@ -865,12 +865,12 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 | `tacz:deagle` | 기존 제작 품목 · T1 장착·회수·복원 | `tacz:gun/deagle` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:deagle_golden` | 양 환경 제작·장착·조준·장전·단발·복원 · T1 장착·회수·복원 | `tacz:gun/deagle_golden` | `tacz:357mag` · 기본 9 · SEMI · 경량 확장 12/15/17 · `xmag_reload_logic` 레벨 0–3 · 1인칭 탄창과 장전 표시 확인 |
 | `tacz:fn_evolys` | 양 환경 제작·장착·장전·발사·복원 | `tacz:gun/fn_evolys` | 기본 75 / 확장 100/125/150 · 약실 0 · 고정 AUTO · `tacz:308` · 모델·조준·클립 자동검사 |
-| `tacz:fn_fal` | 기본 탄창, SEMI/AUTO 및 제작 .308 | `tacz:gun/fn_fal` | `tacz:308` · 기본 20·확장 25/30/35 · 로컬 1인칭 탄창 및 장전 |
+| `tacz:fn_fal` | 기본 탄창, SEMI/AUTO 및 제작 .308 · Scout 개조 검증 | `tacz:gun/fn_fal` | `tacz:308` · 기본 20·확장 25/30/35 · 로컬 1인칭 탄창 및 장전 |
 | `tacz:g36k` | 양 환경에서 제작·장착·빈/잔탄 장전·AUTO/SEMI·저장 복원 | `tacz:gun/g36k` | `tacz:556x45` · 기본 30개, 확장 50·75·100개 · 단계별 1인칭 모델과 장전 클립 · 특수 부착은 후속 |
 | `tacz:glock_17` | 기존 제작 품목 및 RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13 개조 검증 | `tacz:gun/glock_17` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:hcar` | 양 환경 제작·장착·장전·복원 | `tacz:gun/hcar` | .30-06 · 기본 20 · AUTO → BURST · 1발 반복 · 일반 확장 30/40/50 |
 | `tacz:hk416d` | 기존 제작 품목 | `tacz:gun/hk416d` | 원작 스크립트 `tacz:xmag_reload_logic` |
-| `tacz:hk_g3` | 기본 탄창, SEMI/AUTO 및 제작 .308 | `tacz:gun/hk_g3` | `tacz:308` · 기본 20·확장 30/35/40 · 로컬 1인칭 탄창 및 장전 |
+| `tacz:hk_g3` | 기본 탄창, SEMI/AUTO 및 제작 .308 · Scout 개조 검증 | `tacz:gun/hk_g3` | `tacz:308` · 기본 20·확장 30/35/40 · 로컬 1인칭 탄창 및 장전 |
 | `tacz:hk_mk23` | 양 환경 제작·장착·장전·두 모드 단발·복원 | `tacz:gun/hk_mk23` | 폐쇄 노리쇠 · 12/16/20/24발과 별도 약실 · 제작한 .45 ACP · SEMI→BURST · 장전 32표본 · 단계·모드별 표시 자동검사 |
 | `tacz:hk_mp5a5` | 기본 제작·장착·장전·모드 전환과 경량 탄창 | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30/40/50/60개 · AUTO/BURST/SEMI · 입력당 점사 한 묶음 · 가상 개머리판 |
 | `tacz:hk_mp7a1` | 기본 제작·장착·장전·모드 전환과 경량 탄창 | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20/30/40/60개 · AUTO/SEMI · 가상 개머리판 |
@@ -878,7 +878,7 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 | `tacz:kar98` | 양 환경 제작·장전·단발·순환·개조·복원 | `tacz:gun/kar98` | 장탄 4개와 약실 별도 · 기본 가늠쇠에서 빈 클립 장전 · `tacz:scope_98k`에서 개별 삽입 및 전용 1인칭 클립 · 탄약 빼기·검사·탄피·나머지 Lua는 후속 |
 | `tacz:lonetrail` | 양 환경 제작·장착·장전·단발·복원 | `tacz:gun/lonetrail` | 고정 SEMI · 내부 1발 · `tacz:30_06` · 기본 `tacz:scope_contender` |
 | `tacz:m1014` | 양 환경 제작·장착·단발·단일 삽입 장전·복원 | `tacz:gun/m1014` | 제작한 `tacz:12g` 낱탄과 철 함 · 1인칭 단일 삽입 클립 · 발사 시 1인칭 12g 탄피 구현 · 장탄당 산탄 8개 |
-| `tacz:m107` | 양 환경 제작·장착·장전·저장 | `tacz:gun/m107` | 제작 기본 Contender 회수·재장착 및 EXP3 교체 · 원작 렌즈 합성·확장 탄창 미검증 |
+| `tacz:m107` | 양 환경 제작·장착·장전·저장 · Scout 개조 검증 | `tacz:gun/m107` | 제작 기본 Contender 회수·재장착 및 EXP3 교체 · 원작 렌즈 합성·확장 탄창 미검증 |
 | `tacz:m16a1` | 양 환경 제작·장착·장전·두 모드·복원 | `tacz:gun/m16a1` | AUTO → SEMI · 제작한 `tacz:556x45` 사용 · OEM 손잡이와 다른 부착물은 미검증 |
 | `tacz:m16a4` | 기본 장비와 확장 탄창 | `tacz:gun/m16a4` | `tacz:556x45` · 기본 30 · 확장 33/39/45 · BURST → SEMI · 1인칭 모델 가지 네 단계·공용 장전 클립 |
 | `tacz:m1866` | 양 환경 제작·장착·장전·AUTO·순환·경량 탄창 교체·복원 | `tacz:gun/m1866` | .45 ACP · 내부 5/7/9/11발과 별도 약실 · 조준 진행도 0.5 경계 · 빈 장전 종료 때 약실 이동 · 로컬 모델과 공용 클립 자동검사 |
@@ -893,7 +893,7 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 | `tacz:m9a4` | 양 환경 실게임 | `tacz:gun/m9a4` | — |
 | `tacz:mcx_spear_lt` | 기본·1~3단계 탄창, AUTO/SEMI 및 제작 .300 BLK | `tacz:gun/mcx_spear_lt` | 30/40/50/60 · 로컬 Phantom S1 · 1인칭 외형 4종과 단계별 확장 장전 클립 확인 |
 | `tacz:minigun` | 양 환경 제작·장착·직접 급탄·발열·모드·복원 | `tacz:gun/minigun` | 인벤토리의 `tacz:308` 낱탄 · AUTO 및 유지 6발 BURST · 기본 표시 자동검사 · 회전·발열 애니메이션 후속 |
-| `tacz:mk14` | 양 환경 제작·장착·장전·두 모드·복원 | `tacz:gun/mk14` | SEMI → AUTO · 제작한 `tacz:308` 사용 · AUTO 간격 확인 · 모드별 기타 효과 미검증 |
+| `tacz:mk14` | 양 환경 제작·장착·장전·두 모드·복원 · Scout 개조 검증 | `tacz:gun/mk14` | SEMI → AUTO · 제작한 `tacz:308` 사용 · AUTO 간격 확인 · 모드별 기타 효과 미검증 |
 | `tacz:mk18` | 두 환경 제작·장착·장전·모드·복원 | `tacz:gun/mk18` | `tacz:556x45` · AUTO → SEMI · 장탄 30과 별도 약실 · `xmag_reload_logic` 기본 단계 · 제작품에 Militech B5 저장 · B5 제작·장착·회수·교체와 일반 확장 40/50/60 확인 · 단계별 1인칭 외형과 확장 공용 장전 클립 확인 · 기타 개조 미검증 |
 | `tacz:mrad` | 서버 시험 명령으로 두 환경의 제작·장착·장전·순환·복원 확인 | `tacz:gun/mrad` | `tacz:338` · 기본 10 · SEMI와 수동 순환 · 기본 부품과 확장 탄창 없음 · 기본 렌더 자동검사 완료, 실화면 미검증 |
 | `tacz:p320` | 양 환경 제작·장착·조준·장전·단발·복원 | `tacz:gun/p320` | `tacz:45acp` · 기본 12 · SEMI · 경량 확장 14/16/18 · 전 단계 일반 장전 시점 동일 · 1인칭 탄창과 장전 표시 확인 |
@@ -904,15 +904,15 @@ Paper 26.4 비운영자 및 Fabric 26.4 싱글 생존에서 다섯 재료와 철
 | `tacz:qr_24` | 양 환경 제작·장착·장전·세 모드·복원 | `tacz:gun/qr_24` | AUTO → BURST → SEMI · 5.45×39 · 기본 32 · 4발 반복 점사 · 확장 탄창 1~3단계 |
 | `tacz:rhino357` | 양 환경 제작·장착·단발·장전·복원 | `tacz:gun/rhino357` | 오픈 볼트 게임 상태 · 장탄 최대 6개 · 별도 약실 탄수 없음 · 충전 애니메이션과 물리 입력은 미검증 |
 | `tacz:rpg7` | 양 환경 제작·장착·장전·단발·복원 | `tacz:gun/rpg7` | 1발 · SEMI · `tacz:rpg_rocket` · 빈 장전 53/64틱 · 투사체 이동·충돌·보호 규칙에 따른 블록 파괴 |
-| `tacz:rpk` | 양 환경 제작·장착·장전·AUTO/SEMI·복원 | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75개 · 가상 heavy OEM 개머리판 · 전용 탄창 표시와 탄약 꺼내기는 후속 |
-| `tacz:scar_h` | 기본 장비·확장 탄창 | `tacz:gun/scar_h` | `tacz:308` · 기본 20 · SEMI/AUTO · 확장 25/30/40 · 단계별 1인칭 탄창과 장전 클립 |
+| `tacz:rpk` | 양 환경 제작·장착·장전·AUTO/SEMI·복원 · Scout 개조 검증 | `tacz:gun/rpk` | `tacz:762x39` · 40/50/60/75개 · 가상 heavy OEM 개머리판 · 전용 탄창 표시와 탄약 꺼내기는 후속 |
+| `tacz:scar_h` | 기본 장비·확장 탄창 · Scout 개조 검증 | `tacz:gun/scar_h` | `tacz:308` · 기본 20 · SEMI/AUTO · 확장 25/30/40 · 단계별 1인칭 탄창과 장전 클립 |
 | `tacz:scar_l` | 기본 장비·확장 탄창 | `tacz:gun/scar_l` | `tacz:556x45` · 기본 30 · AUTO/BURST/SEMI · 유지 점사 · 확장 40/55/70 · 단계별 1인칭 탄창과 장전 클립 |
-| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` · EXP3 호환·회수 확인 · SCAR Mk20 1~3단계 확장 탄창의 제작·교환·장전·복원 확인 · 1인칭의 개별 탄창 모델과 빈/잔탄 장전 8종 확인 · 관전자 단계별 장전은 후속 |
-| `tacz:sks_tactical` | 양 환경 실게임 | `tacz:gun/sks_tactical` | 원작 스크립트 `tacz:xmag_reload_logic` |
+| `tacz:scar_mk20` | 양 환경 제작·장전·단발·복원 · Scout 개조 검증 | `tacz:gun/scar_mk20` | 공식 제작 `tacz:308` 사용 · 원작 스크립트 `tacz:xmag_reload_logic` · EXP3 호환·회수 확인 · SCAR Mk20 1~3단계 확장 탄창의 제작·교환·장전·복원 확인 · 1인칭의 개별 탄창 모델과 빈/잔탄 장전 8종 확인 · 관전자 단계별 장전은 후속 |
+| `tacz:sks_tactical` | 양 환경 실게임 · Scout 개조 검증 | `tacz:gun/sks_tactical` | 원작 스크립트 `tacz:xmag_reload_logic` |
 | `tacz:spas_12` | 양 환경 제작·장착·장전·두 모드·순환·복원 | `tacz:gun/spas_12` | 12g · 내부 5/6/7/8발과 별도 약실 · SEMI 별도 순환 · BURST 한 발과 즉시 약실 이동 · 확장 세 가지 외형과 모드별 공용 클립 자동검사 · 장탄당 산탄 8개 |
 | `tacz:spr15hb` | 양 환경 제작·장착·장전·복원 | `tacz:gun/spr15hb` | 5.56 · 기본 15 · SEMI → BURST · 2발 반복 · 일반 확장 20/25/30 |
 | `tacz:springfield1873` | 양 환경 제작·장착·장전·단발·복원 | `tacz:gun/springfield1873` | 고정 SEMI · 내부 1발 · `tacz:45_70` · `minecraft:logs` 혼합 차감 검증 |
-| `tacz:svd` | 양 환경 제작·장착·장전·단발·복원 · 1개 | `tacz:gun/svd` | 다섯 재료 중 청금석은 결과 툴팁에 표시 · `tacz:762x54` 사용 |
+| `tacz:svd` | 양 환경 제작·장착·장전·단발·복원 · 1개 · Scout 개조 검증 | `tacz:gun/svd` | 다섯 재료 중 청금석은 결과 툴팁에 표시 · `tacz:762x54` 사용 |
 | `tacz:taurus500` | 양 환경 제작·장착·장전·단발·복원 · T1 장착·회수·복원 | `tacz:gun/taurus500` | 오픈 볼트 5발·고정 SEMI · `tacz:500mag` · 충전 5틱과 대기 10틱 자동검사 |
 | `tacz:taurus943` | 양 환경 제작·장착·장전·단발·복원 | `tacz:gun/taurus943` | 고정 SEMI · 8발·약실 0 · 제작한 22wmr · 잔탄 반환·개별 삽입 · 모델·조준·클립 자동검사 |
 | `tacz:tec_9` | 두 환경 서버 명령으로 제작·장착·장전·AUTO·복원 확인 | `tacz:gun/tec_9` | `tacz:9mm` · 오픈 볼트 20/30/40/50 · 경량 단계별 스크립트 시점과 클립 |
