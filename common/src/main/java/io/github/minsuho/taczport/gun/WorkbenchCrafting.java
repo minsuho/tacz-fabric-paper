@@ -61,7 +61,8 @@ public enum WorkbenchCrafting {
     SIGHT_ACRO_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "ACRO P-1 Pistol Sight", 1, List.of()),
     SIGHT_DELTAPOINT_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "DeltaPoint Pistol Sight", 1, List.of()),
     SIGHT_FASTFIRE_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "FastFire Pistol Sight", 1, List.of()),
-    SIGHT_PK06_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "PK-06 Pistol Sight", 1, List.of());
+    SIGHT_PK06_PISTOL(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "PK-06 Pistol Sight", 1, List.of()),
+    SIGHT_INFITAC_FMP13(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "InfiTac FMP13", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -239,6 +240,7 @@ public enum WorkbenchCrafting {
             case SIGHT_DELTAPOINT_PISTOL -> GunPackCatalog.SIGHT_DELTAPOINT_PISTOL_ID;
             case SIGHT_FASTFIRE_PISTOL -> GunPackCatalog.SIGHT_FASTFIRE_PISTOL_ID;
             case SIGHT_PK06_PISTOL -> GunPackCatalog.SIGHT_PK06_PISTOL_ID;
+            case SIGHT_INFITAC_FMP13 -> GunPackCatalog.SIGHT_INFITAC_FMP13_ID;
             default -> null;
         };
     }
@@ -267,7 +269,7 @@ public enum WorkbenchCrafting {
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
-                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, MILITECH_B5 -> EXP3;
+                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, MILITECH_B5 -> EXP3;
         };
     }
 
@@ -307,7 +309,8 @@ public enum WorkbenchCrafting {
         AMETHYST("minecraft:amethyst_shard"),
         OBSERVER("minecraft:observer"),
         ENDER_EYE("minecraft:ender_eye"),
-        GLOWSTONE_DUST("minecraft:glowstone_dust");
+        GLOWSTONE_DUST("minecraft:glowstone_dust"),
+        SHROOMLIGHT("minecraft:shroomlight");
 
         private final String item;
 
@@ -331,6 +334,7 @@ public enum WorkbenchCrafting {
                 case "minecraft:netherite_ingot" -> NETHERITE;
                 case "minecraft:redstone" -> REDSTONE;
                 case "minecraft:glowstone_dust" -> GLOWSTONE_DUST;
+                case "minecraft:shroomlight" -> SHROOMLIGHT;
                 case "minecraft:copper_ingot" -> COPPER;
                 case "minecraft:gunpowder" -> GUNPOWDER;
                 case "minecraft:lapis_lazuli" -> LAPIS;

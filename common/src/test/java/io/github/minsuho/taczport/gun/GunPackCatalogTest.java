@@ -35,9 +35,11 @@ class GunPackCatalogTest {
         var otherHosts = List.of("glock_17", "b93r", "other", "m4a1");
         var parts = List.of(WorkbenchCrafting.SIGHT_RMR, WorkbenchCrafting.SIGHT_SRO,
                 WorkbenchCrafting.SIGHT_ACRO_PISTOL, WorkbenchCrafting.SIGHT_DELTAPOINT_PISTOL,
-                WorkbenchCrafting.SIGHT_FASTFIRE_PISTOL, WorkbenchCrafting.SIGHT_PK06_PISTOL);
+                WorkbenchCrafting.SIGHT_FASTFIRE_PISTOL, WorkbenchCrafting.SIGHT_PK06_PISTOL,
+                WorkbenchCrafting.SIGHT_INFITAC_FMP13);
         assertEquals(List.of("tacz:sight_rmr_dot", "tacz:sight_sro_dot", "tacz:sight_acro_pistol",
-                "tacz:sight_deltapoint_pistol", "tacz:sight_fastfire_pistol", "tacz:sight_pk06_pistol"), parts.stream().map(WorkbenchCrafting::packScopeId).toList());
+                "tacz:sight_deltapoint_pistol", "tacz:sight_fastfire_pistol", "tacz:sight_pk06_pistol",
+                "tacz:sight_infitac_fmp13"), parts.stream().map(WorkbenchCrafting::packScopeId).toList());
         for (String host : java.util.stream.Stream.concat(accepted.stream(), otherHosts.stream()).toList()) {
             String id = "tacz:" + host;
             put("sample", "data/tacz/index/guns/" + host + ".json", "{\"data\":\"" + id + "\"}");
@@ -77,17 +79,26 @@ class GunPackCatalogTest {
         String tag = "data/tacz/tacz_tags/attachments/pistol_sight.json";
         put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\","
                 + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\","
-                + "\"tacz:sight_fastfire_pistol\",\"tacz:sight_pk06_pistol\"]");
+                + "\"tacz:sight_fastfire_pistol\",\"tacz:sight_pk06_pistol\",\"tacz:sight_infitac_fmp13\"]");
         for (var part : parts) {
             String name = part.packScopeId().substring("tacz:".length());
             put("sample", "data/tacz/index/attachments/" + name + ".json",
                     "{\"type\":\"scope\",\"data\":\"" + part.packScopeId() + "\"}");
             put("sample", "data/tacz/data/attachments/" + name + ".json", "{}");
+            String ingredients = part == WorkbenchCrafting.SIGHT_INFITAC_FMP13 ? """
+                    [{"item":{"tag":"forge:ingots/iron"},"count":6},
+                     {"item":{"tag":"forge:gems/amethyst"},"count":2},
+                     {"item":{"tag":"forge:dusts/redstone"},"count":8},
+                     {"item":{"tag":"forge:dusts/glowstone"},"count":6},
+                     {"item":{"item":"minecraft:shroomlight"},"count":4}]
+                    """ : """
+                    [{"item":{"tag":"forge:ingots/iron"},"count":4},
+                     {"item":{"tag":"forge:dusts/redstone"},"count":1}]
+                    """;
             put("sample", "data/tacz/recipes/attachments/" + name + ".json", """
                 {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},
-                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":4},
-                              {"item":{"tag":"forge:dusts/redstone"},"count":1}]}
-                """.formatted(part.packScopeId()));
+                 "materials":%s}
+                """.formatted(part.packScopeId(), ingredients));
         }
         var catalog = GunPackCatalog.load(packs, message -> fail(message));
         for (var part : parts) {
@@ -114,7 +125,14 @@ class GunPackCatalogTest {
         UUID oldToken = null;
         for (var part : parts) {
             assertSame(part, menu.product().builtIn());
-            assertEquals(catalog.recipe(parts.getFirst()).materials(), menu.product().recipe().materials());
+            var expected = part == WorkbenchCrafting.SIGHT_INFITAC_FMP13
+                    ? List.of(new WorkbenchCrafting.Requirement(Material.IRON, 6),
+                            new WorkbenchCrafting.Requirement(Material.AMETHYST, 2),
+                            new WorkbenchCrafting.Requirement(Material.REDSTONE, 8),
+                            new WorkbenchCrafting.Requirement(Material.GLOWSTONE_DUST, 6),
+                            new WorkbenchCrafting.Requirement(Material.SHROOMLIGHT, 4))
+                    : catalog.recipe(parts.getFirst()).materials();
+            assertEquals(expected, menu.product().recipe().materials());
             assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + part.packScopeId(), menu.markers().get(2));
             if (oldToken != null) {
                 assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldToken));
@@ -136,12 +154,14 @@ class GunPackCatalogTest {
 
         put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\","
                 + "\"tacz:sight_acro_pistol\",\"tacz:sight_deltapoint_pistol\","
-                + "\"tacz:sight_fastfire_pistol\",\"tacz:sight_pk06_pistol\"]");
-        Files.delete(packs.resolve("sample/data/tacz/data/attachments/sight_pk06_pistol.json"));
+                + "\"tacz:sight_fastfire_pistol\",\"tacz:sight_pk06_pistol\",\"tacz:sight_infitac_fmp13\"]");
+        Files.delete(packs.resolve("sample/data/tacz/index/attachments/sight_infitac_fmp13.json"));
         Files.delete(packs.resolve("sample/data/tacz/index/guns/b93r.json"));
         var missing = GunPackCatalog.load(packs, message -> fail(message));
         assertTrue(missing.allowsScope(GunType.GLOCK_17, parts.getFirst().packScopeId()));
         assertFalse(missing.allowsScope(GunType.GLOCK_17, parts.getLast().packScopeId()));
+        assertFalse(missing.hasPackRecipe(WorkbenchCrafting.SIGHT_INFITAC_FMP13));
+        assertTrue(missing.hasPackRecipe(WorkbenchCrafting.SIGHT_PK06_PISTOL));
         assertFalse(missing.hasScopeSlot(GunType.B93R));
     }
 

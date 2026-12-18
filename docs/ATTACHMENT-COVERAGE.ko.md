@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 단독 제작을 포함해 포팅판 부착물 제작대에는 **39종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13 단독 제작을 포함해 포팅판 부착물 제작대에는 **40종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -10,19 +10,19 @@
 
 | 공식 슬롯 분류 | 공식 색인 | 공식 제작 | 포팅판 제작·양쪽 확인 |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 24 |
+| `scope` | 47 | 36 | 25 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| 합계 | 128 | 104 | 39 |
+| 합계 | 128 | 104 | 40 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **39종·490개** 직접 장착 조합을 대조했다. 57종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **40종·498개** 직접 장착 조합을 대조했다. 57종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 장비 6종의 제작 동봉과 장비 9종의 직접 장착은 기존 범위를 유지하며 M107만 두 집합에 속한다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
 
 ## 레시피가 없는 24종
 
@@ -156,6 +156,12 @@ Fabric은 로컬 아이콘과 `scope_view`, 1.25배·모델 FOV 45°를 사용�
 
 Fabric은 공식 로컬 아이콘과 조준 위치를 사용한다. FastFire는 1.25배, PK-06은 1.5배이며 모델 FOV는 두 품목 모두 45°다. 양손과 두 깊이 범위에서 정지·보행·반동·경계 부분 겹침을 CPU 투영으로 확인했다. 기존 권총형 접안부 클리핑으로 렌즈 안 조준점과 정상 테두리를 보존했다. 실제 GPU 화면은 미검증이다.
 
+### InfiTac FMP13
+
+공식 레시피는 철괴 6개·자수정 조각 2개·레드스톤 가루 8개·발광석 가루 6개·버섯불 4개로 한 개를 지급한다. 공식 권총형 조준기 직접 호환 8종에서 Paper와 Fabric 싱글 생존 각각 제작·장착·기존 조준기와 교체·회수·저장 복원을 확인했다.
+
+Fabric은 로컬 아이콘과 외형, 1.25배·모델 FOV 45° 및 접안부와 발광 조준점을 사용한다. 양손과 두 깊이 범위의 CPU 투영 19,904표본에서 렌즈 밖 표식은 없었다. TEC-9의 경계에서 약 0.0011픽셀 이내인 표본 네 건은 각각 한 픽셀이 잘렸다. 고정 팩은 scope=true, sight=false, THERMAL_IRONBOW를 지정한다. 포팅판의 기본 표시에서는 조준경 안의 월드 색상을 그대로 쓰며, 원작의 장면 깊이 기반 열화상 및 렌즈 후처리와 실제 GPU 화면은 이 검증의 범위 밖이다.
+
 ## 다음 구현 순서
 
 1. **기존 거래를 재사용할 조준경과 탄창 조합**. Contender를 단독 제작 대상으로 검증했다. 552는 건팩 장비와 M4A1의 개조·표시 경로에서 검증했다. 다음 공식 조준경에도 같은 거래·저장 검사를 적용한다. 탄창은 이미 제작 가능한 네 계열 내에서 호스트별 용량·장전시간·저장 복원이 확인되는 조합부터 추가한다.
@@ -269,7 +275,7 @@ Fabric은 공식 로컬 아이콘과 조준 위치를 사용한다. FastFire는 
 | `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_fastfire_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
-| `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 8 | 한 개 제작, 양쪽 생존에서 직접 호환 8종 교환·회수·복원 | 1.25배·모델 FOV 45°, 접안부·발광점 자동검사, 열화상·렌즈 후처리 미지원 |
 | `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_p90` | `scope` | 가상·내장 | 1 / 0 | — | 내장 조준 표시·확대 |
 | `tacz:sight_pk06_pistol` | `scope` | `tacz:attachments/sight_pk06_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.5배·모델 FOV 45°, 양손 투영·가림 자동검사 |

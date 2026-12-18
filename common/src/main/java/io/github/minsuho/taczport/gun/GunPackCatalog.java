@@ -79,6 +79,7 @@ public final class GunPackCatalog {
     public static final String SIGHT_DELTAPOINT_PISTOL_ID = "tacz:sight_deltapoint_pistol";
     public static final String SIGHT_FASTFIRE_PISTOL_ID = "tacz:sight_fastfire_pistol";
     public static final String SIGHT_PK06_PISTOL_ID = "tacz:sight_pk06_pistol";
+    public static final String SIGHT_INFITAC_FMP13_ID = "tacz:sight_infitac_fmp13";
     private static final Set<String> PISTOL_SIGHT_HOSTS = Set.of(GunType.CZ75_ID, GunType.HK_MK23_ID, "tacz:m9a4",
             GunType.P320_ID, GunType.TEC_9_ID, "tacz:timeless50");
     private static final Set<String> MK4ERT_HOSTS = Set.of(GunType.FN_FAL_ID, GunType.HK_G3_ID, M107_ID, GunType.MK14_ID,
@@ -89,7 +90,7 @@ public final class GunPackCatalog {
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
             SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, RETRO_2X_ID,
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
-            SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID);
+            SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -209,7 +210,8 @@ public final class GunPackCatalog {
     public static boolean isPistolSight(String id) {
         return SIGHT_RMR_ID.equals(id) || SIGHT_SRO_ID.equals(id)
                 || SIGHT_ACRO_PISTOL_ID.equals(id) || SIGHT_DELTAPOINT_PISTOL_ID.equals(id)
-                || SIGHT_FASTFIRE_PISTOL_ID.equals(id) || SIGHT_PK06_PISTOL_ID.equals(id);
+                || SIGHT_FASTFIRE_PISTOL_ID.equals(id) || SIGHT_PK06_PISTOL_ID.equals(id)
+                || SIGHT_INFITAC_FMP13_ID.equals(id);
     }
 
     public boolean hasScopeSlot(GunType gun) {
@@ -1333,7 +1335,12 @@ public final class GunPackCatalog {
                                 new Requirement(Material.IRON, 4), new Requirement(Material.GLASS, 4))),
                         entry.resultName + " recipe differs from the official ingredients");
             }
-            if (entry != null && isPistolSight(entry.packScopeId())) {
+            if (entry == WorkbenchCrafting.SIGHT_INFITAC_FMP13) {
+                require(materials.size() == 5 && materials.containsAll(List.of(new Requirement(Material.IRON, 6),
+                                new Requirement(Material.AMETHYST, 2), new Requirement(Material.REDSTONE, 8),
+                                new Requirement(Material.GLOWSTONE_DUST, 6), new Requirement(Material.SHROOMLIGHT, 4))),
+                        "InfiTac FMP13 recipe differs from the official ingredients");
+            } else if (entry != null && isPistolSight(entry.packScopeId())) {
                 require(materials.size() == 2 && materials.containsAll(List.of(new Requirement(Material.IRON, 4),
                                 new Requirement(Material.REDSTONE, 1))),
                         entry.resultName + " recipe differs from the official ingredients");
@@ -1356,6 +1363,10 @@ public final class GunPackCatalog {
                 entry.resultName + " recipe differs from the official ingredients");
     }
 
+    private static boolean supportsGlowstone(WorkbenchCrafting entry) {
+        return entry == WorkbenchCrafting.MK4ERT || entry == WorkbenchCrafting.SIGHT_INFITAC_FMP13;
+    }
+
     private static Material material(JsonObject value, WorkbenchCrafting entry) {
         if (value == null || value.size() != 1) {
             return null;
@@ -1366,7 +1377,10 @@ public final class GunPackCatalog {
                 return entry == WorkbenchCrafting.SIGHT_UH1 ? material : null;
             }
             if (material == Material.GLOWSTONE_DUST) {
-                return entry == WorkbenchCrafting.MK4ERT ? material : null;
+                return supportsGlowstone(entry) ? material : null;
+            }
+            if (material == Material.SHROOMLIGHT) {
+                return entry == WorkbenchCrafting.SIGHT_INFITAC_FMP13 ? material : null;
             }
             return material == Material.GLASS ? null : material;
         }
@@ -1376,7 +1390,7 @@ public final class GunPackCatalog {
         boolean redDotRecipe = entry != null && isPackRedDot(entry.packScopeId());
         return switch (id(value, "tag")) {
             case "forge:dusts/redstone" -> redDotRecipe ? Material.REDSTONE : null;
-            case "forge:dusts/glowstone" -> entry == WorkbenchCrafting.MK4ERT ? Material.GLOWSTONE_DUST : null;
+            case "forge:dusts/glowstone" -> supportsGlowstone(entry) ? Material.GLOWSTONE_DUST : null;
             case "forge:glass" -> redDotRecipe ? Material.GLASS : null;
             case "forge:ingots/iron" -> Material.IRON;
             case "forge:nuggets/iron" -> Material.IRON_NUGGET;

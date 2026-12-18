@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **39** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06. All 39 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **40** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, and the InfiTac FMP13. All 40 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -10,19 +10,19 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 | Official slot type | Official indexes | Official recipes | Port crafting verified on both |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 24 |
+| `scope` | 47 | 36 | 25 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 39 |
+| Total | 128 | 104 | 40 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **490 direct pairs covering 39 part IDs**. Fifty-seven guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **498 direct pairs covering 40 part IDs**. Fifty-seven guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -156,6 +156,12 @@ The official pack makes one of each from four iron ingots and one redstone dust.
 
 Fabric uses the local icons and aim anchors. FastFire uses 1.25? zoom and PK-06 uses 1.5?, both with a 45? model FOV. CPU projection checked both hands and depth ranges with still, walking, recoil and partial aperture overlap inputs. The shared pistol aperture clipping preserves the in-lens reticle and normal rim occlusion. Live GPU output remains unverified.
 
+### InfiTac FMP13
+
+The official recipe yields one part from six iron ingots, two amethyst shards, eight redstone dust, six glowstone dust and four shroomlights. Both Paper and Fabric single-player survival verified crafting, installation, exchange with existing pistol sights, recovery and save restoration on the eight direct hosts.
+
+Fabric uses the local icon and housing, 1.25× zoom, 45° model FOV, the ocular window and the illuminated dot. CPU projection checked both hands and depth conventions with 19,904 samples. No reticle pixels escaped the aperture. Four TEC-9 samples each lost one pixel within 0.0011 pixels of the projected edge. The pinned pack declares scope=true, sight=false and THERMAL_IRONBOW. The port's basic view keeps the existing world color. Upstream scene-depth thermal compositing, lens post-processing and live GPU output remain outside this verification.
+
 ## Implementation order
 
 1. **Optics and magazines that can reuse existing trades.** Standalone Contender passed verification. The 552 passed the shared pack-optic path and the M4A1’s dedicated refit and display path. Verify the next official optic against the same trade and persistence checks. Extend the four already craftable magazine families to additional hosts after confirming each host’s capacity, reload timing and save behavior.
@@ -269,7 +275,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_fastfire_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
-| `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25× zoom, 45° model FOV and automated ocular/reticle checks. Thermal and lens post-processing unsupported |
 | `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_p90` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
 | `tacz:sight_pk06_pistol` | `scope` | `tacz:attachments/sight_pk06_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.5x, 45-degree model FOV, automated ocular clipping and occlusion checks |

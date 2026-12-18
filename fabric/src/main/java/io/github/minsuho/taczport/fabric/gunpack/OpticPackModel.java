@@ -45,11 +45,13 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean retro = GunPackCatalog.RETRO_2X_ID.equals(id);
         boolean pso = SVD_DEFAULT_SCOPE.equals(id);
         boolean vintage = GunPackCatalog.M1866_SCOPE_ID.equals(id) || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id);
+        boolean fmp13 = GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
+        String ocularBone = fmp13 ? "ocular_illuminated" : "ocular";
         boolean clipSight = GunPackCatalog.isPistolSight(id);
-        boolean hasDepthWindow = vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert || retro || pso;
+        boolean hasDepthWindow = vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert || retro || pso || fmp13;
         boolean magnified = contender || mauser || hasDepthWindow;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
-                || (!magnified && !display.get("sight").getAsBoolean())) {
+                || (!magnified && !display.get("sight").getAsBoolean()) || (fmp13 && display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
         }
         if ((aug || pso || P90_DEFAULT_SIGHT.equals(id)) && !index.get("builtin_attachment").getAsBoolean()) {
@@ -79,7 +81,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             // Match the fixed Forge stencil's default ocular expansion in model units.
             for (var node : geometry) {
                 var bone = node.getAsJsonObject();
-                if ("ocular".equals(bone.get("name").getAsString()) && bone.has("cubes")) {
+                if (ocularBone.equals(bone.get("name").getAsString()) && bone.has("cubes")) {
                     for (var element : bone.getAsJsonArray("cubes")) {
                         var cube = element.getAsJsonObject();
                         float inflate = cube.has("inflate") ? GunPackModel.number(cube.get("inflate")) : 0f;
@@ -98,7 +100,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 sight.getNormalizedRotation(new Quaternionf()));
         int reticleRoot = GunPackModel.boneIndex(bones, "division");
         int ring = magnified ? GunPackModel.boneIndex(bones, "ocular_ring") : -1;
-        int ocular = hasDepthWindow || clipSight ? GunPackModel.boneIndex(bones, "ocular") : -1;
+        int ocular = hasDepthWindow || clipSight ? GunPackModel.boneIndex(bones, ocularBone) : -1;
         GunPackModel.Part depthWindow = hasDepthWindow ? new GunPackModel.Part(bones.get(ocular).quads(),
                 GunPackModel.bindTransform(bones, ocular)) : null;
         if (depthWindow != null && depthWindow.quads().isEmpty()) {
@@ -114,6 +116,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 : c79 ? GunPackModel.boneIndex(bones, "group_illuminated")
                 : qmk152 ? GunPackModel.boneIndex(bones, "le_illuminated")
                 : pso ? GunPackModel.boneIndex(bones, "division0")
+                : fmp13 ? GunPackModel.boneIndex(bones, "dot_illuminated")
                 : uh1 || ta31 || mk4ert ? GunPackModel.boneIndex(bones, "division_illuminated") : -1;
         int indicators = uh1 ? GunPackModel.boneIndex(bones, "hud_illuminated") : -1;
         var body = new ArrayList<GunPackModel.Part>();
@@ -138,7 +141,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             }
             if (parent != reticleRoot) {
                 body.add(part);
-                if (i == ring) {
+                if (i == ring || (fmp13 && bone.parent() == ring)) {
                     aimBody.add(part);
                 }
             } else if (centerMark < 0 || i == centerMark || i == indicators) {
@@ -190,7 +193,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                 magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
                 hideScopeMount, idleHeight, aug ? 1.04f : 1f,
-                aug || ta31 || c79 || mk4ert || pso || vintage ? .025f : apm4s || uh1 || qmk152 || retro ? .125f : 1f, uh1 ? Uh1Display.read(display, bones) : null, sightClip);
+                aug || ta31 || c79 || mk4ert || pso || vintage ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 ? .125f : 1f, uh1 ? Uh1Display.read(display, bones) : null, sightClip);
     }
 
     Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim) {
