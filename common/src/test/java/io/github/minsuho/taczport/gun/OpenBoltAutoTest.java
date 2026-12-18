@@ -603,7 +603,62 @@ class OpenBoltAutoTest {
         }
         var snapshot = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 12, 17, true, false, false, GlockProtocol.Effect.NONE);
         assertNotNull(PackGunState.decode(new PackGunState(type.packId, snapshot).encode()));
-        assertNull(PackGunState.decode(beltPayload(type.packId, 13).encode()));
+        assertNull(PackGunState.decode(beltPayload(type.packId, 25).encode()));
+        assertNotNull(PackGunState.decode(beltPayload(type.packId, 24).encode()));
+
+        put("tacz_tags/attachments/allow_attachments/hk_mk23", "[\"#tacz:light_extended_mag\"]");
+        put("tacz_tags/attachments/light_extended_mag",
+                "[\"tacz:light_extended_mag_1\",\"tacz:light_extended_mag_2\",\"tacz:light_extended_mag_3\"]");
+        for (var part : ExtendedMagazine.partsFor(type.packId)) {
+            String name = part.id.substring(5);
+            put("index/attachments/" + name, "{\"type\":\"extended_mag\",\"data\":\"" + part.id + "\"}");
+            put("data/attachments/" + name, "{\"extended_mag_level\":" + part.level + "}");
+        }
+        String extended = fixture.replace("\"draw_time\"", "\"extended_mag_ammo_amount\":[16,20,24],\"draw_time\"")
+                .replace("\"tactical_cooldown\":1.77", """
+                        "tactical_cooldown":1.77,
+                        "empty_pump_xmag_1_feed":2.07,"empty_pump_xmag_1_cooldown":2.5,
+                        "empty_xmag_1_feed":1.8,"empty_xmag_1_cooldown":2.3,
+                        "tactical_xmag_1_feed":1.57,"tactical_xmag_1_cooldown":2.22,
+                        "empty_pump_xmag_2_feed":2.27,"empty_pump_xmag_2_cooldown":2.7,
+                        "empty_xmag_2_feed":2.0,"empty_xmag_2_cooldown":2.53,
+                        "tactical_xmag_2_feed":1.77,"tactical_xmag_2_cooldown":2.43
+                        """);
+        put("data/guns/hk_mk23", extended);
+        var withParts = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var gun = withParts.externalGun(type.packId);
+        assertEquals(type.packRules, gun.packRules);
+        assertNull(withParts.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_1));
+        for (var part : ExtendedMagazine.partsFor(type.packId)) {
+            var extension = withParts.extendedMagazine(gun, part);
+            int capacity = 12 + 4 * part.level;
+            assertNotNull(extension);
+            assertEquals(capacity, extension.capacity());
+            for (var mode : gun.modes) {
+                var loaded = new GlockState(UUID.randomUUID(), 1, true, gun, mode, false, extension);
+                var empty = loaded.fire().fire();
+                var chamberOnly = loaded.fire();
+                assertEquals(0, chamberOnly.magazine());
+                assertTrue(chamberOnly.chambered());
+                assertEquals(0, empty.total());
+                assertThrows(IllegalArgumentException.class,
+                        () -> new GlockState(UUID.randomUUID(), capacity + 1, true, gun, mode, false, extension));
+                boolean first = part.level == 1;
+                int emptyFeed = mode == FireMode.SEMI ? (first ? 42 : 46) : (first ? 36 : 40);
+                int emptyReady = mode == FireMode.SEMI ? (first ? 50 : 54) : (first ? 46 : 51);
+                var window = new GlockActionWindow(0, gun);
+                window.beginReload(100, empty);
+                assertFalse(window.takeFeed(99 + emptyFeed));
+                assertTrue(window.takeFeed(100 + emptyFeed));
+                assertFalse(window.ready(99 + emptyReady));
+                assertTrue(window.ready(100 + emptyReady));
+                window.beginReload(200, chamberOnly);
+                assertFalse(window.takeFeed(first ? 231 : 235));
+                assertTrue(window.takeFeed(first ? 232 : 236));
+                assertFalse(window.ready(first ? 244 : 248));
+                assertTrue(window.ready(first ? 245 : 249));
+            }
+        }
         put("data/guns/hk_mk23", fixture.replace("\"count\":1", "\"count\":2"));
         assertNull(GunPackCatalog.load(pack, warning -> {}).externalGun(type.packId));
     }

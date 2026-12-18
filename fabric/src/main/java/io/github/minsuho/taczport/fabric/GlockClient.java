@@ -493,7 +493,7 @@ public final class GlockClient {
         if (GunType.usesPreciseTubeReload(id) && limit.isEmpty()) {
             limit = "/" + GunType.M870_CAPACITY;
         }
-        if (GunType.HK_MK23_ID.equals(id)) {
+        if (GunType.HK_MK23_ID.equals(id) && limit.isEmpty()) {
             limit = "/" + GunType.HK_MK23_CAPACITY;
         }
         int openBoltCapacity = GunType.openBoltMagazineCapacity(id);

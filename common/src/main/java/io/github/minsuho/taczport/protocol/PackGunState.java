@@ -18,7 +18,7 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
 
     public static boolean supportsReloadCancel(String id) {
         return ExtendedMagazine.usesCapacityMarker(id) || GunType.HCAR_ID.equals(id) || GunType.SPR15HB_ID.equals(id)
-                || GunType.HK_MK23_ID.equals(id) || GunType.usesManualMagazine(id) || GunType.usesOpenBoltMagazine(id);
+                || GunType.usesManualMagazine(id) || GunType.usesOpenBoltMagazine(id);
     }
 
     public byte[] encode() {
@@ -39,7 +39,6 @@ public record PackGunState(String id, GlockProtocol.Snapshot snapshot) {
         int capacity = smallOpenBolt ? GunType.openBoltMagazineCapacity(id)
                 : switch (id) {
                     case GunType.M1897_ID -> GunType.M870_CAPACITY;
-                    case GunType.HK_MK23_ID -> GunType.HK_MK23_CAPACITY;
                     default -> ExtendedMagazine.maxCapacity(id);
                 };
         var snapshot = GlockProtocol.snapshot(Arrays.copyOf(bytes, GlockProtocol.STATE_BYTES), capacity);

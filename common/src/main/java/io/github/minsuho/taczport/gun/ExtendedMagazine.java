@@ -3,7 +3,15 @@ package io.github.minsuho.taczport.gun;
 import java.util.List;
 
 /** A supported fixed-pack magazine profile and its game inventory settlement. */
-public record ExtendedMagazine(String gunId, Part part, int capacity, Timing timing) {
+public record ExtendedMagazine(String gunId, Part part, int capacity, Timing timing, Timing burstTiming) {
+    public ExtendedMagazine(String gunId, Part part, int capacity, Timing timing) {
+        this(gunId, part, capacity, timing, null);
+    }
+
+    Timing timing(FireMode mode) {
+        return mode == FireMode.BURST && burstTiming != null ? burstTiming : timing;
+    }
+
     public static final String GUN_ID = "tacz:scar_mk20";
     public static final int BASE_CAPACITY = 10;
     public static final int LEVEL_COUNT = 3;
@@ -81,6 +89,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID -> GunType.BELT_CAPACITY;
             case GunType.GOLDEN_DEAGLE_ID -> 9;
             case GunType.P320_ID -> 12;
+            case GunType.HK_MK23_ID -> GunType.HK_MK23_CAPACITY;
             case GunType.QR_24_ID -> 32;
             case GunType.UMP45_ID -> 25;
             case GunType.SPR15HB_ID -> 15;
@@ -104,7 +113,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.AA12_ID, GunType.SPAS_12_ID -> SHOTGUN_PARTS;
             case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
-                    GunType.M1866_ID -> LIGHT_PARTS;
+                    GunType.M1866_ID, GunType.HK_MK23_ID -> LIGHT_PARTS;
             case null, default -> STANDARD_PARTS;
         };
     }
@@ -114,6 +123,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.AA12_ID -> GunType.AA12_CAPACITY * (LEVEL_COUNT + 1);
             case GunType.SPAS_12_ID -> GunType.M870_CAPACITY + LEVEL_COUNT;
             case GunType.M1866_ID -> m1866Capacity(LEVEL_COUNT);
+            case GunType.HK_MK23_ID -> mk23Capacity(LEVEL_COUNT);
             case GunType.G36K_ID -> 100;
             case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
             case GunType.M249_ID, GunType.PKM_ID -> 200;
@@ -128,6 +138,10 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return GunType.M870_CAPACITY + 2 * tier;
     }
 
+    public static int mk23Capacity(int tier) {
+        return GunType.HK_MK23_CAPACITY + 4 * tier;
+    }
+
     public boolean supports(GunType gun) {
         if (!gun.packId.equals(gunId) || gun.capacity != baseCapacity(gunId) || !acceptsPartFamily(gunId, part)
                 || capacity <= gun.capacity || capacity > maxCapacity(gunId)) {
@@ -139,6 +153,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.AA12_ID -> capacity == GunType.AA12_CAPACITY * (part.level + 1);
             case GunType.SPAS_12_ID -> timing == null && gun.m1014Reload != null && capacity == gun.capacity + part.level;
             case GunType.M1866_ID -> timing == null && gun.m1014Reload != null && capacity == m1866Capacity(part.level);
+            case GunType.HK_MK23_ID -> timing != null && burstTiming != null && capacity == mk23Capacity(part.level);
             default -> true;
         };
     }

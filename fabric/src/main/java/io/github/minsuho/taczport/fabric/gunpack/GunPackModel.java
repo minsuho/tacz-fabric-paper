@@ -192,9 +192,12 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             addOptionalClip(animations, clips, "bolt");
         }
         if (magazineRig) {
-            int clipTiers = MagazineRig.sharedExtendedReload(packId) ? 1 : ExtendedMagazine.LEVEL_COUNT;
+            int clipTiers = MagazineRig.sharedExtendedReload(packId) ? 1
+                    : GunType.HK_MK23_ID.equals(packId) ? 2 : ExtendedMagazine.LEVEL_COUNT;
+            var baseClips = GunType.HK_MK23_ID.equals(packId)
+                    ? List.of("reload_empty_pump", "reload_empty", "reload_tactical") : List.of("reload_empty", "reload_tactical");
             for (int tier = 1; tier <= clipTiers; tier++) {
-                for (String base : List.of("reload_empty", "reload_tactical")) {
+                for (String base : baseClips) {
                     String name = MagazineRig.reloadClip(packId, base, tier);
                     if (!name.equals(base)) {
                         addOptionalClip(animations, clips, name);

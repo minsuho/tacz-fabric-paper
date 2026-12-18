@@ -667,8 +667,9 @@ public final class GlockPackRender {
                 : (empty ? "static_bolt_caught_pump" : "static_pump");
     }
 
-    static String mk23Shot(boolean burst, int magazine) {
-        return burst ? (magazine == 0 ? "shoot_last" : SHOOT) : "shoot_pump";
+    static String mk23Shot(boolean burst, int magazine, boolean chambered) {
+        // The original local clip sees the pre-shot magazine. This snapshot is already settled.
+        return burst ? (magazine == 0 && !chambered ? "shoot_last" : SHOOT) : "shoot_pump";
     }
 
     public static String mk23Reload(boolean burst, boolean empty) {
@@ -732,7 +733,7 @@ public final class GlockPackRender {
             boolean empty = view.snapshot.magazine() == 0 && !view.snapshot.chambered();
             idle = active.clips().getOrDefault(mk23Idle(view.burstMode, empty), idle);
             if (SHOOT.equals(name)) {
-                String variant = mk23Shot(view.burstMode, view.snapshot.magazine());
+                String variant = mk23Shot(view.burstMode, view.snapshot.magazine(), view.snapshot.chambered());
                 if (active.clips().containsKey(variant)) {
                     name = variant;
                 }
@@ -757,7 +758,8 @@ public final class GlockPackRender {
         var magazine = active.magazineRig();
         int tier = magazine != null && (firstPerson || ExtendedMagazine.GUN_ID.equals(view.packId))
                 ? magazine.displayedTier(MagazineRig.equippedTier(view.packId, stack)) : 0;
-        if (magazine != null && (name.equals("reload_empty") || name.equals("reload_tactical"))) {
+        if (magazine != null && (name.equals("reload_empty") || name.equals("reload_tactical")
+                || GunType.HK_MK23_ID.equals(view.packId) && name.equals("reload_empty_pump"))) {
             String extendedClip = firstPerson ? MagazineRig.localReloadClip(view.packId, name, tier, view.started)
                     : MagazineRig.reloadClip(view.packId, name, tier);
             if (active.clips().containsKey(extendedClip)) {

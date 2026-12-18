@@ -2,7 +2,7 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the HK Mk23 from public main `c106e03`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the HK Mk23 from public main `e3a1683`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
 The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 67 guns and 25 ammo types.
 
@@ -803,7 +803,16 @@ The pinned `tacz:hk_mk23` recipe uses four gold ingots, 36 iron ingots and two l
 
 The pinned `hk_mk23_logic.lua` uses `empty_pump` in SEMI and `empty` in BURST, with one shared tactical branch. At 20 TPS the port feeds and completes at 36/44 ticks, 31/42 ticks, and 22/36 ticks respectively. An empty reload consumes 12 rounds to leave 11 in the magazine and one chambered. A tactical reload preserves the chamber. Forge's `ModernKineticGunItem.shoot`, `LivingEntityBolt`, and ammo settlement API use the ordinary closed-bolt path for this gun. The pump presentation has no manual cycle requirement.
 
-Paper 26.4 non-operator and Fabric 26.4 singleplayer survival checks covered crafting and equipping, all four reload combinations, single and replayed requests, cancellation and slot changes around feed, and session exit and restoration. Both retained the same item and BURST with 12 rounds, one chambered and two in reserve after pack restoration. The previous Fabric client connected to current Paper, where the saved item was preserved. The same Java 21 Paper plugin passed 1.21.4 PDC for both modes and chamber states and rejected a 13-round magazine. Fabric reads the mode-specific empty, idle and shot clips and the shared tactical clip from the local pack. Model, ADS, HUD and clip selection were checked by automation. The official 26.4 mcuse target was unavailable. Live first-person capture, physical input and fixed Forge gameplay remain unverified. The 16/20/24 extensions and additional refits remain open.
+The three light magazines raise capacity to 16, 20 and 24. They use the existing light-magazine recipes and item exchange, preserving a chambered round and returning the full magazine contents. The two modes share tactical timing per tier. The official logic shares tier 2 timing and reload clips with tier 3. Their first-person magazine branches are distinct. Automatic checks read the four model branches, the `additional_magazine` anchor and each mode's selected clip and HUD. The original client chooses the BURST shot clip from the magazine count before settlement. With a post-shot state of 0+1 the port selects `shoot`. At 0+0 it selects `shoot_last`. SEMI uses `shoot_pump`.
+
+| Magazine | SEMI empty feed/ready | BURST empty feed/ready | Shared tactical feed/ready |
+| --- | --- | --- | --- |
+| Base (12) | 36/44 | 31/42 | 22/36 |
+| Light 1 (16) | 42/50 | 36/46 | 32/45 |
+| Light 2 (20) | 46/54 | 40/51 | 36/49 |
+| Light 3 (24) | 46/54 | 40/51 | 36/49 |
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival covered all 32 tier, mode and reload combinations through their server handlers. Tests checked crafting, 1→2→3→1 exchange and removal, the 24-round refund with the chamber retained, part metadata, duplicate and stale requests, inventory limits, shot settlement and cancellation. In both environments, exiting before feed preserved 23+1 and 25 in reserve. Exiting just after feed preserved 24+1 and 24 in reserve. The item ID, BURST mode, serialized part and inventory matched the second save after pack removal and restoration. The previous Fabric client connected to current Paper during the restoration check. The same Java 21 plugin passed Paper 1.21.4 PDC round trips and rejected one round over each tier limit. The older Fabric state decoder still accepts the 12-round base state and rejects expanded counts. The current decoder accepts 24 and rejects 25. The official 26.4 mcuse target was unavailable. First-person footage, physical input and pinned Forge gameplay remain unverified. Additional refits remain open.
 
 ## Remaining blockers
 
@@ -834,7 +843,7 @@ Paper 26.4 non-operator and Fabric 26.4 singleplayer survival checks covered cra
 | `tacz:hcar` | Craft, equip, reload and restore on both | `tacz:gun/hcar` | .30-06 · Base 20 · AUTO → BURST · Repeating one-shot groups · Standard extended 30/40/50 |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |
-| `tacz:hk_mk23` | Craft, equip, reload, fire in both modes and restore on both | `tacz:gun/hk_mk23` | Closed bolt · 12 rounds plus chamber · Crafted .45 ACP · SEMI→BURST · Mode-specific empty clips checked by automation |
+| `tacz:hk_mk23` | Craft, equip, reload, fire in both modes and restore on both | `tacz:gun/hk_mk23` | Closed bolt · 12/16/20/24 plus chamber · Crafted .45 ACP · SEMI→BURST · 32 reload samples · Tier and mode visuals checked by automation |
 | `tacz:hk_mp5a5` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30/40/50/60 · AUTO/BURST/SEMI · one burst group per press · virtual unfolded stock |
 | `tacz:hk_mp7a1` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20/30/40/60 · AUTO/SEMI · virtual unfolded stock |
 | `tacz:hm50b` | Craft, refit, equip, aim, load, cycle and restore on both | `tacz:gun/hm50b` | `tacz:50bmg` · Base 10 and sniper extensions 12/15/18 · SEMI · Factory `tacz:scope_contender` · Four magazine branches and shared reload clips |

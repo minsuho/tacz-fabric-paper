@@ -438,7 +438,7 @@ public final class GunPackCatalog {
                     GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
                     GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
-                    GunType.M1866_ID)) {
+                    GunType.M1866_ID, GunType.HK_MK23_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -775,18 +775,21 @@ public final class GunPackCatalog {
                 require(new JsonPrimitive(false).equals(data.get("continuous_shoot")), "unsupported HK Mk23 hold");
                 var burst = new GunType.BurstProfile(integer(data, "count", 1, 1), integer(data, "bpm", 1, 1200),
                         toTicks(data, "min_interval"), false, true);
-                var time = object(gun, "script_param");
-                int tacticalFeed = toTicks(time, "tactical_feed");
-                int tacticalReady = toTicks(time, "tactical_cooldown");
-                var semiReload = new ExtendedMagazine.Timing(tacticalFeed, tacticalReady,
-                        toTicks(time, "empty_pump_feed"), toTicks(time, "empty_pump_cooldown"));
-                var burstReload = new ExtendedMagazine.Timing(tacticalFeed, tacticalReady,
-                        toTicks(time, "empty_feed"), toTicks(time, "empty_cooldown"));
-                return GunType.mk23(ammo, definition.rpm, toTicks(gun, "draw_time"), semiReload, burstReload, burst);
+                return GunType.mk23(ammo, definition.rpm, toTicks(gun, "draw_time"),
+                        mk23Reload(gun, 0, false), mk23Reload(gun, 0, true), burst);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack " + GunType.HK_MK23_ID + " ignored: " + failure.getMessage());
                 return null;
             }
+        }
+
+        private static ExtendedMagazine.Timing mk23Reload(JsonObject gun, int tier, boolean burst) {
+            var time = object(gun, "script_param");
+            String suffix = tier == 0 ? "" : "_xmag_" + Math.min(tier, 2);
+            String empty = (burst ? "empty" : "empty_pump") + suffix;
+            return new ExtendedMagazine.Timing(toTicks(time, "tactical" + suffix + "_feed"),
+                    toTicks(time, "tactical" + suffix + "_cooldown"),
+                    toTicks(time, empty + "_feed"), toTicks(time, empty + "_cooldown"));
         }
 
         private GunType packSelector(String id, Gun definition, AmmoType ammo) {
@@ -948,6 +951,7 @@ public final class GunPackCatalog {
                     var timing = switch (gun.packId) {
                         // These stages use the gun's existing single-shell schedule.
                         case GunType.SPAS_12_ID, GunType.M1866_ID -> null;
+                        case GunType.HK_MK23_ID -> mk23Reload(definition, part.level, false);
                         case GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
                                 GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID ->
                                 new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady);
@@ -955,7 +959,8 @@ public final class GunPackCatalog {
                                 GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID, GunType.AA12_ID -> selectorReloadTiming(definition);
                         default -> magazineTiming(gun.packId, definition, part.level);
                     };
-                    var profile = new ExtendedMagazine(gun.packId, part, capacity, timing);
+                    var burstTiming = GunType.HK_MK23_ID.equals(gun.packId) ? mk23Reload(definition, part.level, true) : null;
+                    var profile = new ExtendedMagazine(gun.packId, part, capacity, timing, burstTiming);
                     require(profile.supports(gun), "unsupported magazine capacity");
                     profiles.put(part, profile);
                 } catch (IllegalArgumentException | IllegalStateException failure) {

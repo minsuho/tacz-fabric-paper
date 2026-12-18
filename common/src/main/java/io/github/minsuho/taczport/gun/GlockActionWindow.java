@@ -150,7 +150,8 @@ public final class GlockActionWindow {
             return;
         }
         if (gunType.m1014Reload == null) {
-            var timing = gun.extendedMagazine() != null ? gun.extendedMagazine().timing() : gunType.reloadTiming(gun.fireMode());
+            var timing = gun.extendedMagazine() != null ? gun.extendedMagazine().timing(gun.fireMode())
+                    : gunType.reloadTiming(gun.fireMode());
             beginMagazineReload(tick, gun.total() == 0, timing);
             return;
         }
