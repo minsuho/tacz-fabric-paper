@@ -711,23 +711,30 @@ public final class GunPackCatalog {
         private GunType singleRoundMagazine(String id, Gun definition, AmmoType ammo) {
             try {
                 var gun = gunData(id);
-                boolean springfield = GunType.SPRINGFIELD1873_ID.equals(id);
-                require(definition.capacity == 1 && ammo.packId.equals(springfield ? "tacz:45_70" : "tacz:30_06")
-                                && ammo.stackSize == (springfield ? 48 : 36)
+                boolean expectedAmmo = switch (id) {
+                    case GunType.SPRINGFIELD1873_ID -> "tacz:45_70".equals(ammo.packId) && ammo.stackSize == 48;
+                    case GunType.LONETRAIL_ID -> "tacz:30_06".equals(ammo.packId) && ammo.stackSize == 36;
+                    case GunType.M320_ID -> "tacz:40mm".equals(ammo.packId) && ammo.stackSize == 6;
+                    case GunType.RPG7_ID -> "tacz:rpg_rocket".equals(ammo.packId) && ammo.stackSize == 6;
+                    default -> false;
+                };
+                require(definition.capacity == 1 && expectedAmmo
                                 && !gun.has("script") && !gun.has("script_param") && !gun.has("charging"),
                         "unsupported single-round magazine rules");
                 var reload = object(gun, "reload");
                 var feed = object(reload, "feed");
                 var ready = object(reload, "cooldown");
+                boolean tactical = GunType.RPG7_ID.equals(id);
                 require("magazine".equals(string(reload, "type"))
                                 && (!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite")))
-                                && !feed.has("tactical") && !ready.has("tactical"),
+                                && feed.has("tactical") == tactical && ready.has("tactical") == tactical,
                         "unsupported single-round reload");
                 int emptyFeed = toTicks(feed, "empty");
                 int emptyReady = toTicks(ready, "empty");
                 // The shared action rejects a full magazine before it can reach tactical timing.
                 return GunType.packSelector(id, ammo, 1, definition.rpm, 0, toTicks(gun, "draw_time"),
-                        new ExtendedMagazine.Timing(emptyFeed, emptyReady, emptyFeed, emptyReady), null);
+                        new ExtendedMagazine.Timing(tactical ? toTicks(feed, "tactical") : emptyFeed,
+                                tactical ? toTicks(ready, "tactical") : emptyReady, emptyFeed, emptyReady), null);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
                 return null;

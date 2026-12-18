@@ -38,6 +38,8 @@ public final class GunType {
     public static final String DB_SHORT_ID = "tacz:db_short";
     public static final String SPRINGFIELD1873_ID = "tacz:springfield1873";
     public static final String LONETRAIL_ID = "tacz:lonetrail";
+    public static final String M320_ID = "tacz:m320";
+    public static final String RPG7_ID = "tacz:rpg7";
     public static final int DOUBLE_BARREL_CAPACITY = 2;
     public static final String UZI_ID = "tacz:uzi";
     public static final String TEC_9_ID = "tacz:tec_9";
@@ -295,7 +297,11 @@ public final class GunType {
     }
 
     public static boolean isSingleRoundMagazine(String id) {
-        return SPRINGFIELD1873_ID.equals(id) || LONETRAIL_ID.equals(id);
+        return SPRINGFIELD1873_ID.equals(id) || LONETRAIL_ID.equals(id) || isSingleRoundLauncher(id);
+    }
+
+    public static boolean isSingleRoundLauncher(String id) {
+        return M320_ID.equals(id) || RPG7_ID.equals(id);
     }
 
     public static boolean usesOpenBoltMagazine(String id) {
@@ -306,7 +312,7 @@ public final class GunType {
         return switch (id) {
             case TAURUS_500_ID -> TAURUS_500_CAPACITY;
             case TAURUS_943_ID -> TAURUS_943_CAPACITY;
-            case SPRINGFIELD1873_ID, LONETRAIL_ID -> 1;
+            case SPRINGFIELD1873_ID, LONETRAIL_ID, M320_ID, RPG7_ID -> 1;
             case DB_LONG_ID, DB_SHORT_ID -> DOUBLE_BARREL_CAPACITY;
             case AA12_ID -> AA12_CAPACITY;
             case UZI_ID, TEC_9_ID -> OPEN_BOLT_AUTO_CAPACITY;

@@ -347,6 +347,15 @@ final class GlockService implements Listener {
         GlockState next = gun.fire();
         writeHeld(player, next);
 
+        if (!GunType.isSingleRoundLauncher(gun.gunType().packId)) {
+            traceShot(player, gun.gunType());
+        }
+        player.swingMainHand();
+        publish(player, state, next, Effect.SHOT, AudioCue.START, packMuzzle);
+        return next;
+    }
+
+    private void traceShot(Player player, GunType gunType) {
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
         var world = player.getWorld();
@@ -365,13 +374,10 @@ final class GlockService implements Listener {
         if (hit != null) {
             Location point = hit.getHitPosition().toLocation(world);
             world.spawnParticle(Particle.CRIT, point, 6, .12, .12, .12, .08);
-            if (gun.gunType() == GunType.M4A1 && hit.getHitEntity() == null) {
+            if (gunType == GunType.M4A1 && hit.getHitEntity() == null) {
                 sendBlockImpact(hit, point);
             }
         }
-        player.swingMainHand();
-        publish(player, state, next, Effect.SHOT, AudioCue.START, packMuzzle);
-        return next;
     }
 
     private void sendBlockImpact(RayTraceResult hit, Location point) {

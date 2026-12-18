@@ -432,22 +432,24 @@ public final class GlockSingleplayer {
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
         Vec3 direction = player.getLookAngle();
-        Vec3 limit = eye.add(direction.scale(32));
-        var blockHit = level.clip(new ClipContext(eye, limit, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 end = blockHit.getLocation();
-        var entityHit = ProjectileUtil.getEntityHitResult(player, eye, end,
-                player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
-                entity -> entity instanceof LivingEntity && !(entity instanceof Player)
-                        && entity.isAlive() && entity.isPickable(),
-                eye.distanceToSqr(end));
-        if (entityHit != null) {
-            entityHit.getEntity().hurtServer(level, player.damageSources().playerAttack(player), 4f);
-        }
-        if (entityHit != null || blockHit.getType() != HitResult.Type.MISS) {
-            Vec3 impact = entityHit == null ? end : entityHit.getLocation();
-            level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z, 6, .12, .12, .12, .08);
-            if (entityHit == null && gun.gunType() == GunType.M4A1 && !blockHit.isInside()) {
-                sendBlockImpact(level, blockHit);
+        if (!GunType.isSingleRoundLauncher(gun.gunType().packId)) {
+            Vec3 limit = eye.add(direction.scale(32));
+            var blockHit = level.clip(new ClipContext(eye, limit, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            Vec3 end = blockHit.getLocation();
+            var entityHit = ProjectileUtil.getEntityHitResult(player, eye, end,
+                    player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
+                    entity -> entity instanceof LivingEntity && !(entity instanceof Player)
+                            && entity.isAlive() && entity.isPickable(),
+                    eye.distanceToSqr(end));
+            if (entityHit != null) {
+                entityHit.getEntity().hurtServer(level, player.damageSources().playerAttack(player), 4f);
+            }
+            if (entityHit != null || blockHit.getType() != HitResult.Type.MISS) {
+                Vec3 impact = entityHit == null ? end : entityHit.getLocation();
+                level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z, 6, .12, .12, .12, .08);
+                if (entityHit == null && gun.gunType() == GunType.M4A1 && !blockHit.isInside()) {
+                    sendBlockImpact(level, blockHit);
+                }
             }
         }
         Vec3 flash = eye.add(direction.scale(.65)).add(0, -.22, 0);

@@ -449,6 +449,48 @@ class OpenBoltAutoTest {
     }
 
     @Test
+    void singleRoundLaunchersUseTheirOwnAmmoAndEmptyReload() throws IOException {
+        put("index/ammo/40mm", "{\"stack_size\":6}");
+        put("index/ammo/rpg_rocket", "{\"stack_size\":6}");
+        for (String key : List.of("m320", "rpg7", "unsupported_launcher")) {
+            boolean m320 = key.equals("m320");
+            String ammo = m320 ? "40mm" : "rpg_rocket";
+            String feed = m320 ? "\"empty\":1.78" : "\"empty\":2.63,\"tactical\":2.63";
+            String ready = m320 ? "\"empty\":3" : "\"empty\":3.2,\"tactical\":3.2";
+            put("index/guns/" + key, "{\"data\":\"tacz:" + key + "\"}");
+            put("data/guns/" + key, """
+                    {"ammo":"tacz:%s","ammo_amount":1,"bolt":"open_bolt","fire_mode":["semi"],"rpm":150,
+                     "draw_time":1.18,"reload":{"type":"magazine","feed":{%s},"cooldown":{%s}}}
+                    """.formatted(ammo, feed, ready));
+        }
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        assertNull(catalog.externalGun("tacz:unsupported_launcher"));
+        for (String id : List.of(GunType.M320_ID, GunType.RPG7_ID)) {
+            boolean m320 = id.equals(GunType.M320_ID);
+            var gun = catalog.externalGun(id);
+            assertNotNull(gun);
+            assertEquals(m320 ? "tacz:40mm" : "tacz:rpg_rocket", gun.ammoType.packId);
+            assertEquals(List.of(FireMode.SEMI), gun.modes);
+            assertEquals(m320 ? 36 : 53, gun.emptyFeed);
+            assertEquals(m320 ? 60 : 64, gun.emptyReady);
+            assertFalse(catalog.hasMagazineSlot(gun));
+            var loaded = gun.craftItem().load(1);
+            assertFalse(loaded.chambered());
+            assertFalse(loaded.needsReload());
+            assertEquals(0, loaded.fire().total());
+            var action = new GlockActionWindow(0, gun);
+            action.beginReload(100, gun.craftItem());
+            assertFalse(action.takeFeed(99 + gun.emptyFeed));
+            assertTrue(action.takeFeed(100 + gun.emptyFeed));
+            assertFalse(action.takeFeed(101 + gun.emptyFeed));
+            assertNotNull(PackGunState.decode(beltPayload(id, 1).encode()));
+            assertNull(PackGunState.decode(beltPayload(id, 2).encode()));
+            var chambered = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 0, 0, true, false, false, GlockProtocol.Effect.NONE);
+            assertNull(PackGunState.decode(new PackGunState(id, chambered).encode()));
+        }
+    }
+
+    @Test
     void taurus500UsesOnlyItsFixedChargedProfileAndOpenBoltLimit() throws IOException {
         put("index/ammo/500mag", "{\"stack_size\":42}");
         String fixture = """
