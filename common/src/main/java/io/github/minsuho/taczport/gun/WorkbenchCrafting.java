@@ -39,7 +39,8 @@ public enum WorkbenchCrafting {
     SNIPER_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.SNIPER_LEVEL_3),
     SHOTGUN_EXTENDED_MAG_1(EXP3, ExtendedMagazine.Part.SHOTGUN_LEVEL_1),
     SHOTGUN_EXTENDED_MAG_2(EXP3, ExtendedMagazine.Part.SHOTGUN_LEVEL_2),
-    SHOTGUN_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.SHOTGUN_LEVEL_3);
+    SHOTGUN_EXTENDED_MAG_3(EXP3, ExtendedMagazine.Part.SHOTGUN_LEVEL_3),
+    CONTENDER_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Contender", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -107,6 +108,9 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
             return KAR98_SCOPE;
         }
+        if (kind.equals("attachment") && GunPackCatalog.CONTENDER_ID.equals(id)) {
+            return CONTENDER_SCOPE;
+        }
         for (var entry : values()) {
             if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
                 return entry;
@@ -141,8 +145,16 @@ public enum WorkbenchCrafting {
         return defaultRecipe;
     }
 
+    public String packScopeId() {
+        return switch (this) {
+            case KAR98_SCOPE -> GunPackCatalog.KAR98_SCOPE_ID;
+            case CONTENDER_SCOPE -> GunPackCatalog.CONTENDER_ID;
+            default -> null;
+        };
+    }
+
     boolean requiresPackRecipe() {
-        return magazinePart() != null || this == KAR98_SCOPE || this == MILITECH_B5;
+        return magazinePart() != null || packScopeId() != null || this == MILITECH_B5;
     }
 
     WorkbenchCrafting nextRecipe(Predicate<GunType> available) {
@@ -161,7 +173,8 @@ public enum WorkbenchCrafting {
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
                     LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3,
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
-                    SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3, KAR98_SCOPE, MILITECH_B5 -> EXP3;
+                    SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
+                    KAR98_SCOPE, CONTENDER_SCOPE, MILITECH_B5 -> EXP3;
         };
     }
 

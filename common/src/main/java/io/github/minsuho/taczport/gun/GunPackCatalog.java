@@ -475,6 +475,11 @@ public final class GunPackCatalog {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
+            var contender = documents.get(new Resource(ATTACHMENT_INDEX, CONTENDER_ID));
+            boolean contenderRecipe = contender != null
+                    && contender.get("data") instanceof JsonPrimitive data && data.isString()
+                    && documents.get(new Resource("data/attachments", data.getAsString())) != null
+                    && scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(CONTENDER_ID));
             boolean mk18Stock = externalGuns.containsKey(GunType.MK18_ID) && validMk18Stock();
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
@@ -492,8 +497,9 @@ public final class GunPackCatalog {
                     String kind = string(result, "type");
                     String id = id(result, "id");
                     var part = ExtendedMagazine.Part.fromId(id);
-                    boolean scopeRecipe = KAR98_SCOPE_ID.equals(id)
-                            && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id);
+                    boolean scopeRecipe = (KAR98_SCOPE_ID.equals(id)
+                            && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id))
+                            || (CONTENDER_ID.equals(id) && contenderRecipe);
                     boolean stockRecipe = mk18Stock && GunType.MK18_STOCK_ID.equals(id);
                     if (!kind.equals("gun") && !kind.equals("ammo")
                             && !(kind.equals("attachment") && (scopeRecipe || stockRecipe
@@ -1153,6 +1159,11 @@ public final class GunPackCatalog {
                 require(material != null && seen.add(material), "unsupported or repeated ingredient");
                 int countNeeded = ingredient.has("count") ? integer(ingredient, "count", 1, MAX_INGREDIENT_COUNT) : 1;
                 materials.add(new Requirement(material, countNeeded));
+            }
+            if (entry == WorkbenchCrafting.CONTENDER_SCOPE) {
+                require(materials.size() == 2 && materials.contains(new Requirement(Material.IRON, 10))
+                                && materials.contains(new Requirement(Material.AMETHYST, 2)),
+                        "Contender recipe requires ten iron ingots and two amethyst shards");
             }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);
         }

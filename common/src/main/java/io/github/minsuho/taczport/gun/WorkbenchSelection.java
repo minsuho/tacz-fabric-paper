@@ -74,8 +74,9 @@ public final class WorkbenchSelection {
         if (product.builtIn() == WorkbenchCrafting.MILITECH_B5) {
             return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunType.MK18_STOCK_ID);
         }
-        if (product.builtIn() == WorkbenchCrafting.KAR98_SCOPE) {
-            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunPackCatalog.KAR98_SCOPE_ID);
+        var scope = product.builtIn() == null ? null : product.builtIn().packScopeId();
+        if (scope != null) {
+            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + scope);
         }
         var magazine = product.builtIn() == null ? null : product.builtIn().magazinePart();
         if (magazine != null) {

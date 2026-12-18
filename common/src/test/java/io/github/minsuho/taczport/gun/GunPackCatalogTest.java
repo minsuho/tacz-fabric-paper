@@ -1659,6 +1659,51 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void standaloneContenderRequiresTheOfficialRecipeAndUsableScopeData() throws IOException {
+        String index = "data/tacz/index/attachments/scope_contender.json";
+        String recipe = "data/tacz/recipes/attachments/scope_contender.json";
+        String data = "data/tacz/data/attachments/scope_contender_data.json";
+        String definition = """
+                {"type":"tacz:gun_smith_table_crafting","materials":[
+                 {"item":{"tag":"forge:ingots/iron"},"count":10},
+                 {"item":{"tag":"forge:gems/amethyst"},"count":2}],
+                 "result":{"type":"attachment","id":"tacz:scope_contender"}}
+                """;
+        put("sample", "data/example/index/guns/trainer.json", "{\"data\":\"example:trainer\"}");
+        put("sample", "data/example/data/guns/trainer.json", """
+                {"ammo":"tacz:9mm","ammo_amount":6,"bolt":"closed_bolt","fire_mode":["semi"],"allow_attachment_types":["scope"]}
+                """);
+        put("sample", index, "{\"type\":\"scope\",\"data\":\"tacz:scope_contender_data\"}");
+        put("sample", recipe, definition);
+        assertFalse(GunPackCatalog.load(packs, message -> fail(message)).hasPackRecipe(WorkbenchCrafting.CONTENDER_SCOPE));
+        put("sample", data, "{}");
+        assertFalse(GunPackCatalog.load(packs, message -> fail(message)).hasPackRecipe(WorkbenchCrafting.CONTENDER_SCOPE));
+        put("sample", "data/example/tacz_tags/attachments/allow_attachments/trainer.json", "[\"tacz:scope_contender\"]");
+
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var entry = WorkbenchCrafting.CONTENDER_SCOPE;
+        assertTrue(catalog.hasPackRecipe(entry));
+        assertTrue(catalog.allowsScope(catalog.externalGun("example:trainer"), GunPackCatalog.CONTENDER_ID));
+        assertFalse(catalog.factoryScope(catalog.externalGun("example:trainer"), GunPackCatalog.CONTENDER_ID));
+        var selection = new WorkbenchSelection(WorkbenchCrafting.EXP3, ignored -> true, catalog, false);
+        for (int i = 0; i < 3; i++) {
+            UUID token = UUID.fromString(selection.markers().get(1).substring(CraftClick.MARKER.length()));
+            assertEquals(WorkbenchSelection.Action.SELECT, selection.accept(token));
+        }
+        assertSame(entry, selection.recipe());
+        assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + GunPackCatalog.CONTENDER_ID, selection.markers().get(2));
+        assertEquals(new WorkbenchCrafting.Recipe(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 10),
+                new WorkbenchCrafting.Requirement(Material.AMETHYST, 2)), 1, 1), selection.product().recipe());
+
+        put("sample", recipe, definition.replace("\"count\":2", "\"count\":1"));
+        var warnings = new ArrayList<String>();
+        var mismatch = GunPackCatalog.load(packs, warnings::add);
+        assertFalse(mismatch.hasPackRecipe(entry));
+        assertTrue(mismatch.allowsScope(mismatch.externalGun("example:trainer"), GunPackCatalog.CONTENDER_ID));
+        assertTrue(warnings.stream().anyMatch(message -> message.contains("ten iron ingots and two amethyst shards")));
+    }
+
+    @Test
     void extendedMagazineRecipesRequireTheirOwnCompatibleDefinitions() throws IOException {
         put("sample", "data/tacz/index/guns/scar_mk20.json", "{\"data\":\"tacz:scar_data\"}");
         put("sample", "data/tacz/index/ammo/308.json", "{\"stack_size\":48}");
