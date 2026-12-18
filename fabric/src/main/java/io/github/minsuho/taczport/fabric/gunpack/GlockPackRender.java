@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -1150,11 +1151,17 @@ public final class GlockPackRender {
                     poses.last().pose().scaleLocal(sight.reticleDepthScale());
                 }
                 var sightClip = sight.sightClip();
+                // Capture the hand pass's view direction at submission, before queued geometry renders.
+                var viewMatrix = sightClip != null && sightClip.clipsNearPlane() ? RenderSystem.getModelViewStack() : null;
+                float cameraZx = viewMatrix == null ? 0f : viewMatrix.m02();
+                float cameraZy = viewMatrix == null ? 0f : viewMatrix.m12();
+                float cameraZz = viewMatrix == null ? 0f : viewMatrix.m22();
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
                         sightClip == null
                                 ? (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(),
                                         pose, vertices, 0xF000F0, overlay, mirrored)
-                                : (pose, vertices) -> sightClip.render(pose, vertices, overlay, mirrored));
+                                : (pose, vertices) -> sightClip.render(pose, vertices, overlay, mirrored, sight.reticleDepthScale(),
+                                        cameraZx, cameraZy, cameraZz));
             }
             poses.popPose();
         }

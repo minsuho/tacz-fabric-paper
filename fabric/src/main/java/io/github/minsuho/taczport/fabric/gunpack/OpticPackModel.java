@@ -1,6 +1,8 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import org.joml.Matrix4f;
@@ -29,6 +31,14 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     }
 
     static OpticPackModel read(Path root, GunPackModel gun, String id) throws IOException {
+        return read(root, gun, id, false).model;
+    }
+
+    static DecodedOptic readWithImage(Path root, GunPackModel gun, String id) throws IOException {
+        return read(root, gun, id, true);
+    }
+
+    private static DecodedOptic read(Path root, GunPackModel gun, String id, boolean keepImage) throws IOException {
         JsonObject index = GunPackModel.json(GunPackModel.resource(root, "data", id,
                 "index/attachments/", ".json"));
         JsonObject display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
@@ -81,17 +91,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         int mount = GunPackModel.boneIndex(gun.bones(), "scope_pos");
         var geometry = geo.getAsJsonArray("bones");
         if (clipSight) {
-            // Match the fixed Forge stencil's default ocular expansion in model units.
-            for (var node : geometry) {
-                var bone = node.getAsJsonObject();
-                if (ocularBone.equals(bone.get("name").getAsString()) && bone.has("cubes")) {
-                    for (var element : bone.getAsJsonArray("cubes")) {
-                        var cube = element.getAsJsonObject();
-                        float inflate = cube.has("inflate") ? GunPackModel.number(cube.get("inflate")) : 0f;
-                        cube.addProperty("inflate", inflate + .0005f);
-                    }
-                }
-            }
+            inflateOcular(geometry, ocularBone);
         }
         List<GunPackModel.Bone> bones = GunPackModel.bones(geometry,
                 hasDepthWindow || clipSight ? Set.of() : Set.of("ocular"));
@@ -195,13 +195,30 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         }
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
         var exterior = List.copyOf(body);
-        var sightClip = clipSight ? new SightApertureClip(new GunPackModel.Part(bones.get(ocular).quads(),
-                GunPackModel.bindTransform(bones, ocular)), reticle, width, height)
-                : scout ? new SightApertureClip(scoutClipPlane(depthWindow), reticle, width, height) : null;
-        return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
-                magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
-                hideScopeMount, idleHeight, aug ? 1.04f : 1f,
-                aug || ta31 || c79 || mk4ert || pso || vintage || scout ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 ? .125f : 1f, uh1 ? Uh1Display.read(display, bones) : null, sightClip, alternateView);
+        NativeImage image = keepImage || mk4ert ? PackDisplayAssets.readImage(texture, width, height, 1024) : null;
+        try {
+            var sightClip = clipSight ? new SightApertureClip(new GunPackModel.Part(bones.get(ocular).quads(),
+                    GunPackModel.bindTransform(bones, ocular)), reticle, width, height)
+                    : scout ? new SightApertureClip(scoutClipPlane(depthWindow), reticle, width, height)
+                    : mk4ert ? mk4ertClip(geometry, reticle, width, height, image) : null;
+            var model = new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
+                    magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
+                    hideScopeMount, idleHeight, aug ? 1.04f : 1f,
+                    aug || ta31 || c79 || mk4ert || pso || vintage || scout ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 ? .125f : 1f,
+                    uh1 ? Uh1Display.read(display, bones) : null, sightClip, alternateView);
+            var decoded = new DecodedOptic(model, keepImage ? image : null);
+            if (keepImage) {
+                image = null; // The pending texture upload now owns the decoded pixels.
+            }
+            return decoded;
+        } finally {
+            if (image != null) {
+                image.close();
+            }
+        }
+    }
+
+    record DecodedOptic(OpticPackModel model, NativeImage image) {
     }
 
     float zoom(boolean alternate) {
@@ -230,6 +247,30 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
 
     private static boolean scoutSightLine(GunPackModel.Quad quad) {
         return quad.a().distance(quad.b()) <= 2f || quad.a().distance(quad.d()) <= 2f;
+    }
+
+    private static SightApertureClip mk4ertClip(JsonArray geometry, List<GunPackModel.Part> reticle,
+                                               int width, int height, NativeImage atlas) {
+        // Match the expanded two-depth stencil while keeping the submitted depth mask as authored.
+        inflateOcular(geometry, "ocular");
+        var bones = GunPackModel.bones(geometry, Set.of());
+        int ocular = GunPackModel.boneIndex(bones, "ocular");
+        var mask = new GunPackModel.Part(bones.get(ocular).quads(), GunPackModel.bindTransform(bones, ocular));
+        return new SightApertureClip(mask, reticle, width, height, atlas);
+    }
+
+    private static void inflateOcular(JsonArray geometry, String ocularBone) {
+        // The fixed Forge renderer's default ocular expansion, in model units.
+        for (var node : geometry) {
+            var bone = node.getAsJsonObject();
+            if (ocularBone.equals(bone.get("name").getAsString()) && bone.has("cubes")) {
+                for (var element : bone.getAsJsonArray("cubes")) {
+                    var cube = element.getAsJsonObject();
+                    float inflate = cube.has("inflate") ? GunPackModel.number(cube.get("inflate")) : 0f;
+                    cube.addProperty("inflate", inflate + .0005f);
+                }
+            }
+        }
     }
 
     private static GunPackModel.Part scoutClipPlane(GunPackModel.Part window) {

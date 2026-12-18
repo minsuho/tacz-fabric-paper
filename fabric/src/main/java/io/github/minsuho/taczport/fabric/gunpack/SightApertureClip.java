@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
@@ -14,19 +15,24 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
 
-/** Clips pistol sight reticles to the front-facing surface of their authored ocular mesh. */
+/** Clips sight reticles to the front-facing surfaces of their authored ocular mesh. */
 final class SightApertureClip {
     private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
 
     private final Quaternionf toWindow;
     private final float planeZ;
     private final List<Window> windows;
+    private final OffsetWindow secondary;
     private final List<Mark> marks;
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
+        this(ocular, reticle, width, height, null);
+    }
+
+    SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height, NativeImage secondaryAtlas) {
         var area = new Area();
         var faces = ocular.quads();
-        if (faces.isEmpty() || faces.size() > 16) {
+        if (faces.isEmpty() || faces.size() > (secondaryAtlas == null ? 16 : 17)) {
             throw new IllegalArgumentException("Invalid pistol sight ocular faces");
         }
         // Forge's first-person ocular stencil culls back faces. ACRO and DeltaPoint have
@@ -40,24 +46,31 @@ final class SightApertureClip {
         var windowNormal = ocular.transform().transformDirection(new Vector3f(firstFace.normal())).normalize();
         toWindow = new Quaternionf().rotationTo(windowNormal, new Vector3f(0f, 0f, 1f));
         planeZ = toWindow.transform(ocular.transform().transformPosition(new Vector3f(firstFace.a()))).z;
+        OffsetWindow offset = null;
         for (var face : front) {
-            var path = new Path2D.Double();
-            boolean first = true;
-            for (var corner : List.of(face.a(), face.b(), face.c(), face.d())) {
-                var point = toWindow.transform(ocular.transform().transformPosition(new Vector3f(corner)));
-                if (Math.abs(point.z - planeZ) > 1e-5f) {
-                    throw new IllegalArgumentException("Pistol sight ocular is not planar");
-                }
-                if (first) {
-                    path.moveTo(point.x, point.y);
-                    first = false;
-                } else {
-                    path.lineTo(point.x, point.y);
-                }
+            var corners = List.of(face.a(), face.b(), face.c(), face.d()).stream()
+                    .map(corner -> toWindow.transform(ocular.transform().transformPosition(new Vector3f(corner))))
+                    .toList();
+            float z = corners.getFirst().z;
+            if (corners.stream().anyMatch(point -> Math.abs(point.z - z) > 1e-5f)) {
+                throw new IllegalArgumentException("Sight ocular face is not parallel to its front plane");
             }
-            path.closePath();
-            area.add(new Area(path));
+            if (Math.abs(z - planeZ) > 1e-5f) {
+                if (secondaryAtlas == null || offset != null) {
+                    throw new IllegalArgumentException("Unexpected secondary sight ocular face");
+                }
+                offset = OffsetWindow.read(corners, z, face, secondaryAtlas, width, height);
+            } else {
+                var path = new Path2D.Double();
+                path.moveTo(corners.getFirst().x, corners.getFirst().y);
+                for (int i = 1; i < corners.size(); i++) {
+                    path.lineTo(corners.get(i).x, corners.get(i).y);
+                }
+                path.closePath();
+                area.add(new Area(path));
+            }
         }
+        secondary = offset;
         // The SRO has overlapping faces. Split their union once so a shared texel can't blend twice.
         windows = tessellate(area);
         if (windows.isEmpty()) {
@@ -125,23 +138,53 @@ final class SightApertureClip {
         return List.copyOf(windows);
     }
 
-    void render(PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored) {
+    boolean clipsNearPlane() {
+        return secondary != null;
+    }
+
+    void render(PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored, float eyeRelativeScale,
+                float cameraZx, float cameraZy, float cameraZz) {
         var scratch = SCRATCH.get();
         // The hand pass's model-view is a camera rotation; the eye is still the origin.
         var eye = toWindow.transform(pose.pose().invertAffine(scratch.inversePose).getTranslation(scratch.eye));
         float height = eye.z - planeZ;
-        if (!(height > 0f)) {
+        float secondaryHeight = secondary == null ? 0f : eye.z - secondary.z;
+        if (!(height > 0f || secondaryHeight > 0f)) {
             return;
         }
+        // The 26.4 hand projection uses a 0.05-block near plane. The mark pose has already
+        // been scaled toward the eye, while the reference ocular stays at its authored depth.
+        float near = secondary == null ? 0f : .05f * eyeRelativeScale;
+        if (near > 0f) {
+            scratch.cameraZ.set(cameraZx, cameraZy, cameraZz).mulTransposeDirection(pose.pose());
+            toWindow.transform(scratch.cameraZ);
+        }
         for (var mark : marks) {
-            for (var window : windows) {
-                clip(mark, window, eye, height, scratch, pose, out, overlay, mirrored);
+            float[] subtract = null;
+            if (secondaryHeight > 0f) {
+                for (var solid : secondary.solid) {
+                    clip(mark, solid, eye, secondaryHeight, near, scratch, pose, out, overlay, mirrored, null, 0);
+                }
+                if (height > 0f) {
+                    subtract = scratch.secondaryPlanes;
+                    planes(mark, secondary.bounds, eye, secondaryHeight, subtract, 0);
+                    nearPlane(mark, eye, secondaryHeight, near, scratch.cameraZ, subtract, 12);
+                    for (int i = 0; i < secondary.holes.size(); i++) {
+                        planes(mark, secondary.holes.get(i), eye, secondaryHeight, scratch.holePlanes, i * 12);
+                    }
+                }
+            }
+            if (height > 0f) {
+                for (var window : windows) {
+                    clip(mark, window, eye, height, near, scratch, pose, out, overlay, mirrored, subtract,
+                            subtract == null ? 0 : secondary.holes.size());
+                }
             }
         }
     }
 
-    private static void clip(Mark mark, Window window, Vector3f eye, float height, Scratch scratch,
-                             PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored) {
+    private static void clip(Mark mark, Window window, Vector3f eye, float height, float near, Scratch scratch,
+                             PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored, float[] subtract, int holes) {
         // Clip the original quad by its s,t coordinates against planes from the eye
         // through each window edge. This interpolates geometry and UVs together.
         float[] src = scratch.first;
@@ -154,36 +197,8 @@ final class SightApertureClip {
         src[7] = src[2];
         int count = 4;
         for (int edge = 0; edge < 4; edge++) {
-            int next = (edge + 1) % 4;
-            float dx = window.x[next] - window.x[edge];
-            float dy = window.y[next] - window.y[edge];
-            float nx = -dy * height;
-            float ny = dx * height;
-            float nz = dy * (eye.x - window.x[edge]) - dx * (eye.y - window.y[edge]);
-            var a = mark.windowOrigin;
-            float origin = nx * (a.x - eye.x) + ny * (a.y - eye.y) + nz * (a.z - eye.z);
-            float ds = nx * mark.windowAb.x + ny * mark.windowAb.y + nz * mark.windowAb.z;
-            float dt = nx * mark.windowAd.x + ny * mark.windowAd.y + nz * mark.windowAd.z;
-            int written = 0;
-            int prev = (count - 1) * 2;
-            float from = origin + ds * src[prev] + dt * src[prev + 1];
-            for (int i = 0; i < count * 2; i += 2) {
-                float s = src[i];
-                float t = src[i + 1];
-                float to = origin + ds * s + dt * t;
-                if ((from < 0f && to > 0f) || (from > 0f && to < 0f)) {
-                    float ratio = from / (from - to);
-                    dst[written++] = Math.fma(ratio, s - src[prev], src[prev]);
-                    dst[written++] = Math.fma(ratio, t - src[prev + 1], src[prev + 1]);
-                }
-                if (to >= 0f) {
-                    dst[written++] = s;
-                    dst[written++] = t;
-                }
-                prev = i;
-                from = to;
-            }
-            count = written / 2;
+            plane(mark, window, eye, height, edge, scratch.plane, 0);
+            count = clipPolygon(src, dst, count, scratch.plane[0], scratch.plane[1], scratch.plane[2]);
             if (count < 3) {
                 return;
             }
@@ -191,17 +206,118 @@ final class SightApertureClip {
             src = dst;
             dst = swap;
         }
+        if (near > 0f) {
+            nearPlane(mark, eye, height, near, scratch.cameraZ, scratch.plane, 0);
+            count = clipPolygon(src, dst, count, scratch.plane[0], scratch.plane[1], scratch.plane[2]);
+            if (count < 3) {
+                return;
+            }
+            float[] swap = src;
+            src = dst;
+            dst = swap;
+        }
+        if (subtract == null) {
+            emit(mark, src, count, scratch.point, pose, out, overlay);
+            return;
+        }
+        // The transparent texels of the secondary face can still show the main window.
+        for (int hole = 0; hole < holes; hole++) {
+            float[] in = src;
+            float[] clipped = scratch.holeFirst;
+            int size = count;
+            int end = (hole + 1) * 12;
+            for (int edge = end - 12; edge < end && size >= 3; edge += 3) {
+                var plane = scratch.holePlanes;
+                size = clipPolygon(in, clipped, size, plane[edge], plane[edge + 1], plane[edge + 2]);
+                in = clipped;
+                clipped = clipped == scratch.holeFirst ? scratch.holeSecond : scratch.holeFirst;
+            }
+            if (size >= 3) {
+                size = clipPolygon(in, clipped, size, subtract[12], subtract[13], subtract[14]);
+                emit(mark, clipped, size, scratch.point, pose, out, overlay);
+            }
+        }
+        // The offset face already emitted its portion. Split the remaining mark into disjoint pieces
+        // outside that face, using its actual eye-relative depth to preserve the two-plane silhouette.
+        for (int edge = 0; edge < subtract.length && count >= 3; edge += 3) {
+            float origin = subtract[edge], ds = subtract[edge + 1], dt = subtract[edge + 2];
+            int outside = clipPolygon(src, scratch.outside, count, -origin, -ds, -dt);
+            emit(mark, scratch.outside, outside, scratch.point, pose, out, overlay);
+            count = clipPolygon(src, dst, count, origin, ds, dt);
+            float[] swap = src;
+            src = dst;
+            dst = swap;
+        }
+    }
+
+    private static void planes(Mark mark, Window window, Vector3f eye, float height, float[] result, int offset) {
+        for (int edge = 0; edge < 4; edge++) {
+            plane(mark, window, eye, height, edge, result, offset + edge * 3);
+        }
+    }
+
+    private static void nearPlane(Mark mark, Vector3f eye, float height, float near, Vector3f cameraZ,
+                                  float[] result, int offset) {
+        // Extend the ocular's intersection with the camera near plane back through the eye.
+        float nx = -height * cameraZ.x, ny = -height * cameraZ.y, nz = near - height * cameraZ.z;
+        var a = mark.windowOrigin;
+        result[offset] = nx * (a.x - eye.x) + ny * (a.y - eye.y) + nz * (a.z - eye.z);
+        result[offset + 1] = nx * mark.windowAb.x + ny * mark.windowAb.y + nz * mark.windowAb.z;
+        result[offset + 2] = nx * mark.windowAd.x + ny * mark.windowAd.y + nz * mark.windowAd.z;
+    }
+
+    private static void plane(Mark mark, Window window, Vector3f eye, float height, int edge, float[] result, int offset) {
+        int next = (edge + 1) % 4;
+        float dx = window.x[next] - window.x[edge];
+        float dy = window.y[next] - window.y[edge];
+        float nx = -dy * height;
+        float ny = dx * height;
+        float nz = dy * (eye.x - window.x[edge]) - dx * (eye.y - window.y[edge]);
+        var a = mark.windowOrigin;
+        float origin = nx * (a.x - eye.x) + ny * (a.y - eye.y) + nz * (a.z - eye.z);
+        float ds = nx * mark.windowAb.x + ny * mark.windowAb.y + nz * mark.windowAb.z;
+        float dt = nx * mark.windowAd.x + ny * mark.windowAd.y + nz * mark.windowAd.z;
+        result[offset] = origin;
+        result[offset + 1] = ds;
+        result[offset + 2] = dt;
+    }
+
+    private static int clipPolygon(float[] src, float[] dst, int count, float origin, float ds, float dt) {
+        int written = 0;
+        int prev = (count - 1) * 2;
+        float from = origin + ds * src[prev] + dt * src[prev + 1];
+        for (int i = 0; i < count * 2; i += 2) {
+            float s = src[i];
+            float t = src[i + 1];
+            float to = origin + ds * s + dt * t;
+            if ((from < 0f && to > 0f) || (from > 0f && to < 0f)) {
+                float ratio = from / (from - to);
+                dst[written++] = Math.fma(ratio, s - src[prev], src[prev]);
+                dst[written++] = Math.fma(ratio, t - src[prev + 1], src[prev + 1]);
+            }
+            if (to >= 0f) {
+                dst[written++] = s;
+                dst[written++] = t;
+            }
+            prev = i;
+            from = to;
+        }
+        return written / 2;
+    }
+
+    private static void emit(Mark mark, float[] src, int count, Vector3f point, PoseStack.Pose pose,
+                             VertexConsumer out, int overlay) {
         if (count == 4) {
             for (int i = 0; i < 4; i++) {
-                mark.emit(src, i, scratch.point, pose, out, overlay);
+                mark.emit(src, i, point, pose, out, overlay);
             }
         } else {
             // The existing pipeline consumes quads. Pad each triangle with a degenerate half.
             for (int i = 1; i + 1 < count; i++) {
-                mark.emit(src, 0, scratch.point, pose, out, overlay);
-                mark.emit(src, i, scratch.point, pose, out, overlay);
-                mark.emit(src, i + 1, scratch.point, pose, out, overlay);
-                mark.emit(src, i + 1, scratch.point, pose, out, overlay);
+                mark.emit(src, 0, point, pose, out, overlay);
+                mark.emit(src, i, point, pose, out, overlay);
+                mark.emit(src, i + 1, point, pose, out, overlay);
+                mark.emit(src, i + 1, point, pose, out, overlay);
             }
         }
     }
@@ -216,7 +332,88 @@ final class SightApertureClip {
         }
     }
 
+    private record OffsetWindow(Window bounds, List<Window> solid, List<Window> holes, float z) {
+        // The pinned MK4ERT tile covers 10 by 10 texels at the 1024px pack limit.
+        static final int MAX_TEXELS = 100;
+
+        static OffsetWindow read(List<Vector3f> corners, float z, GunPackModel.Quad quad,
+                                 NativeImage atlas, int width, int height) {
+            float u0 = quad.u() * atlas.getWidth() / width;
+            float u1 = quad.u2() * atlas.getWidth() / width;
+            float v0 = quad.v() * atlas.getHeight() / height;
+            float v1 = quad.v2() * atlas.getHeight() / height;
+            int x0 = (int) Math.floor(Math.min(u0, u1)), x1 = (int) Math.ceil(Math.max(u0, u1));
+            int y0 = (int) Math.floor(Math.min(v0, v1)), y1 = (int) Math.ceil(Math.max(v0, v1));
+            if (x0 < 0 || y0 < 0 || x1 > atlas.getWidth() || y1 > atlas.getHeight() || x0 >= x1 || y0 >= y1
+                    || (long) (x1 - x0) * (y1 - y0) > MAX_TEXELS) {
+                throw new IllegalArgumentException("Unexpected secondary sight ocular UV");
+            }
+            var solid = new ArrayList<Window>();
+            var holes = new ArrayList<Window>();
+            // Resolve the small stencil tile once. Group equal rows and contiguous columns.
+            for (int y = y0; y < y1;) {
+                int endY = y + 1;
+                while (endY < y1 && sameRow(atlas, x0, x1, y, endY)) {
+                    endY++;
+                }
+                for (int x = x0; x < x1;) {
+                    boolean opaque = included(atlas, x, y);
+                    int endX = x + 1;
+                    while (endX < x1 && included(atlas, endX, y) == opaque) {
+                        endX++;
+                    }
+                    float t0 = Math.clamp((x - u0) / (u1 - u0), 0f, 1f);
+                    float t1 = Math.clamp((endX - u0) / (u1 - u0), 0f, 1f);
+                    float s0 = Math.clamp((y - v1) / (v0 - v1), 0f, 1f);
+                    float s1 = Math.clamp((endY - v1) / (v0 - v1), 0f, 1f);
+                    (opaque ? solid : holes).add(Window.fromQuad(List.of(
+                            point(corners, s0, t0), point(corners, s1, t0),
+                            point(corners, s1, t1), point(corners, s0, t1))));
+                    x = endX;
+                }
+                y = endY;
+            }
+            return new OffsetWindow(Window.fromQuad(corners), List.copyOf(solid), List.copyOf(holes), z);
+        }
+
+        private static boolean sameRow(NativeImage atlas, int x0, int x1, int a, int b) {
+            for (int x = x0; x < x1; x++) {
+                if (included(atlas, x, a) != included(atlas, x, b)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static boolean included(NativeImage atlas, int x, int y) {
+            return (atlas.getPixel(x, y) >>> 24) >= 26;
+        }
+
+        private static Vector3f point(List<Vector3f> corners, float s, float t) {
+            var a = corners.getFirst();
+            return new Vector3f(a).fma(s, new Vector3f(corners.get(1)).sub(a))
+                    .fma(t, new Vector3f(corners.get(3)).sub(a));
+        }
+    }
+
     private record Window(float[] x, float[] y) {
+        static Window fromQuad(List<Vector3f> corners) {
+            var a = corners.getFirst();
+            var b = corners.get(1);
+            var c = corners.get(2);
+            float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            if (cross == 0f) {
+                throw new IllegalArgumentException("Empty secondary sight ocular face");
+            }
+            var x = new float[4];
+            var y = new float[4];
+            for (int i = 0; i < 4; i++) {
+                var corner = corners.get(cross > 0f ? i : 3 - i);
+                x[i] = corner.x;
+                y[i] = corner.y;
+            }
+            return new Window(x, y);
+        }
     }
 
     private record Mark(Vector3f origin, Vector3f ab, Vector3f ad, Vector3f normal,
@@ -232,10 +429,17 @@ final class SightApertureClip {
 
     private static final class Scratch {
         final Matrix4f inversePose = new Matrix4f();
+        final Vector3f cameraZ = new Vector3f();
         final Vector3f eye = new Vector3f();
         final Vector3f point = new Vector3f();
-        // A quad clipped to four half planes has at most eight vertices.
-        final float[] first = new float[16];
-        final float[] second = new float[16];
+        // Each window can contribute four edges and its near-plane cut.
+        final float[] first = new float[28];
+        final float[] second = new float[28];
+        final float[] outside = new float[28];
+        final float[] holeFirst = new float[28];
+        final float[] holeSecond = new float[28];
+        final float[] holePlanes = new float[OffsetWindow.MAX_TEXELS * 12];
+        final float[] plane = new float[3];
+        final float[] secondaryPlanes = new float[15];
     }
 }
