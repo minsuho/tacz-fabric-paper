@@ -59,8 +59,9 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean fmp13 = GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
         String ocularBone = fmp13 ? "ocular_illuminated" : "ocular";
         boolean clipSight = GunPackCatalog.isPistolSight(id) || GunPackCatalog.SIGHT_T1_ID.equals(id);
-        boolean hasDepthWindow = vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert || retro || pso || fmp13 || scout;
-        boolean magnified = contender || mauser || hasDepthWindow;
+        boolean hasDepthWindow = contender || vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert
+                || retro || pso || fmp13 || scout;
+        boolean magnified = mauser || hasDepthWindow;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
                 || (!magnified && !display.get("sight").getAsBoolean()) || ((fmp13 || scout) && display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
@@ -90,7 +91,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 ? GunPackModel.number(display.get("idle_scope_height_adjust")) : 0f;
         int mount = GunPackModel.boneIndex(gun.bones(), "scope_pos");
         var geometry = geo.getAsJsonArray("bones");
-        if (clipSight) {
+        if (clipSight || contender) {
             inflateOcular(geometry, ocularBone);
         }
         List<GunPackModel.Bone> bones = GunPackModel.bones(geometry,
@@ -199,6 +200,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         try {
             var sightClip = clipSight ? new SightApertureClip(new GunPackModel.Part(bones.get(ocular).quads(),
                     GunPackModel.bindTransform(bones, ocular)), reticle, width, height)
+                    : contender ? SightApertureClip.onOcular(depthWindow, reticle, width, height)
                     : scout ? new SightApertureClip(scoutClipPlane(depthWindow), reticle, width, height)
                     : mk4ert ? mk4ertClip(geometry, reticle, width, height, image) : null;
             var model = new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,

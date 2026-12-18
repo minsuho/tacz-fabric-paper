@@ -44,6 +44,8 @@ The official attachment recipe was added on public main baseline `8b443d5`. Both
 
 Automated checks verified the preview ID, local icon, model alignment and the 4.25× definition for all nine hosts. The no-pack case used the display fallback and missing or incompatible model resources were rejected. The earlier upstream lens-composition limit remains. This pass did not verify rendered gameplay or physical input.
 
+In first person, Contender clips the reticle to the four authored ocular faces and uses the same atlas alpha for the depth pass behind the lens. The rim and nearer gun surfaces keep their depth test. CPU projection across 24 hosts, both hands and depth ranges, aim at 0.85 and 1.0, standing, walking, recoil and partial overlap produced 3,840 samples. After the fix, the samples had no reticle outside the aperture, no gun pixels showing from behind the lens and no lost in-lens marks. One extra boundary point was sampled. The optic retains 4.25× magnification and a 36° model FOV. Forge lens compositing and live GPU output remain unverified.
+
 ### Standalone 552 crafting and exchange
 
 The official `tacz:sight_552` recipe produces one from 12 iron ingots, five gold ingots, six redstone dust and four glass blocks. Twenty-six of the 49 direct official hosts already accept EXP3. The port enables the 25 previously verified pack-optic hosts and the M4A1. The M4A1 keeps its legacy EXP3 slot and stores the complete 552 item under its full ID. Its refit menu requires removing an installed optic before installing another. Factory payloads and adapter rules keep their existing scope.

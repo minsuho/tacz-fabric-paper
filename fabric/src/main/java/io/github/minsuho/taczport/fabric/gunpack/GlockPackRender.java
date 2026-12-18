@@ -79,6 +79,7 @@ public final class GlockPackRender {
     private static final long MAX_SNAPSHOT_AGE = 1_500_000_000;
     private static final long MUZZLE_FLASH_NANOS = 95_000_000;
     private static final float MODEL_UNIT = 1f / 16f;
+    private static final ThreadLocal<Matrix4f> SCOPE_DEPTH_TRANSFORM = ThreadLocal.withInitial(Matrix4f::new);
     private static final float ARM_LENGTH = 12f;
     private static final float RETICLE_AIM_PROGRESS = .85f;
     private static final Uh1Readout UH1_READOUT = new Uh1Readout();
@@ -95,6 +96,23 @@ public final class GlockPackRender {
                     .withDepthStencilState(DepthStencilState.DEFAULT)
                     .withCull(false)
                     .build()).createRenderSetup());
+    private static final RenderPipeline OCULAR_DEPTH_PIPELINE = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath("taczport", "pipeline/ocular_depth"))
+            .withVertexShader("core/position_tex")
+            .withFragmentShader("core/position_tex")
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE))
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .withCull(true)
+            .build();
+    // PackDisplayAssets reuses the texture IDs of its bounded model slots.
+    private static final java.util.function.Function<Identifier, RenderType> OCULAR_DEPTH = net.minecraft.util.Util.memoize(
+            texture -> RenderType.create("ocular_depth",
+                    RenderSetup.nonOitBuilder(OCULAR_DEPTH_PIPELINE).withTexture("Sampler0", texture).createRenderSetup()));
     private static final Identifier MUZZLE_TEXTURE = Identifier.withDefaultNamespace("textures/particle/flame.png");
     private static final Identifier SPARK_TEXTURE = Identifier.withDefaultNamespace("textures/particle/spark_5.png");
     private static final float M4A1_OBSERVER_FLASH_SECONDS = .045f;
@@ -1068,7 +1086,7 @@ public final class GlockPackRender {
     }
 
     private static void drawDepthWindow(GunPackModel.Part window, PoseStack.Pose pose, VertexConsumer vertices) {
-        var matrix = new Matrix4f(pose.pose()).mul(window.transform());
+        var matrix = SCOPE_DEPTH_TRANSFORM.get().set(pose.pose()).mul(window.transform());
         for (var quad : window.quads()) {
             var a = quad.a();
             var b = quad.b();
@@ -1078,6 +1096,29 @@ public final class GlockPackRender {
             vertices.addVertex(matrix, b.x, b.y, b.z).setColor(-1);
             vertices.addVertex(matrix, c.x, c.y, c.z).setColor(-1);
             vertices.addVertex(matrix, d.x, d.y, d.z).setColor(-1);
+        }
+    }
+
+    private static void drawOcularDepth(OpticPackModel sight, GunPackModel.Part window, PoseStack.Pose pose,
+                                       VertexConsumer vertices, boolean mirrored) {
+        var matrix = SCOPE_DEPTH_TRANSFORM.get().set(pose.pose()).mul(window.transform());
+        for (var quad : window.quads()) {
+            float u0 = quad.u() / sight.width(), u1 = quad.u2() / sight.width();
+            float v0 = quad.v() / sight.height(), v1 = quad.v2() / sight.height();
+            var a = quad.a();
+            var b = quad.b();
+            var c = quad.c();
+            var d = quad.d();
+            vertices.addVertex(matrix, a.x, a.y, a.z).setUv(u0, v1);
+            if (mirrored) {
+                vertices.addVertex(matrix, d.x, d.y, d.z).setUv(u1, v1);
+                vertices.addVertex(matrix, c.x, c.y, c.z).setUv(u1, v0);
+                vertices.addVertex(matrix, b.x, b.y, b.z).setUv(u0, v0);
+            } else {
+                vertices.addVertex(matrix, b.x, b.y, b.z).setUv(u0, v0);
+                vertices.addVertex(matrix, c.x, c.y, c.z).setUv(u1, v0);
+                vertices.addVertex(matrix, d.x, d.y, d.z).setUv(u1, v1);
+            }
         }
     }
 
@@ -1112,6 +1153,7 @@ public final class GlockPackRender {
             poses.translate(mount.x, mount.y, mount.z);
             var aperture = throughSight ? sight.aperture() : null;
             var depthWindow = throughSight ? sight.depthWindow() : null;
+            var sightClip = sight.sightClip();
             if (aperture != null || depthWindow != null) {
                 // The world color has already been drawn. Only foreground hand geometry behind the lens
                 // should fail the depth test, using the same projection and animated mount as the reticle.
@@ -1122,10 +1164,14 @@ public final class GlockPackRender {
                     // Keep the authored ring ahead of the window when the optic requires it.
                     poses.last().pose().scaleLocal(sight.windowDepthScale());
                 }
-                collector.order(-1).submitCustomGeometry(poses, SCOPE_APERTURE_DEPTH,
+                boolean texturedOcular = sightClip != null && sightClip.usesOcularDepth();
+                var depthType = texturedOcular ? OCULAR_DEPTH.apply(frame.optic.textureId()) : SCOPE_APERTURE_DEPTH;
+                collector.order(-1).submitCustomGeometry(poses, depthType,
                         (pose, vertices) -> {
                             if (depthWindow == null) {
                                 drawAperture(aperture, pose, vertices);
+                            } else if (texturedOcular) {
+                                drawOcularDepth(sight, depthWindow, pose, vertices, mirrored);
                             } else {
                                 drawDepthWindow(depthWindow, pose, vertices);
                             }
@@ -1150,7 +1196,6 @@ public final class GlockPackRender {
                     // Scaling the complete eye-relative pose preserves projected position and size.
                     poses.last().pose().scaleLocal(sight.reticleDepthScale());
                 }
-                var sightClip = sight.sightClip();
                 // Capture the hand pass's view direction at submission, before queued geometry renders.
                 var viewMatrix = sightClip != null && sightClip.clipsNearPlane() ? RenderSystem.getModelViewStack() : null;
                 float cameraZx = viewMatrix == null ? 0f : viewMatrix.m02();

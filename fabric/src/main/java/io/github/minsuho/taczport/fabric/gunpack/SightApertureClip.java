@@ -24,13 +24,24 @@ final class SightApertureClip {
     private final List<Window> windows;
     private final OffsetWindow secondary;
     private final List<Mark> marks;
+    private final List<PlaneWindow> ocularPlanes;
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
         this(ocular, reticle, width, height, null);
     }
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height, NativeImage secondaryAtlas) {
+        this(ocular, reticle, width, height, secondaryAtlas, false);
+    }
+
+    static SightApertureClip onOcular(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
+        return new SightApertureClip(ocular, reticle, width, height, null, true);
+    }
+
+    private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
+                              NativeImage secondaryAtlas, boolean onOcular) {
         var area = new Area();
+        var planes = new ArrayList<PlaneWindow>();
         var faces = ocular.quads();
         if (faces.isEmpty() || faces.size() > (secondaryAtlas == null ? 16 : 17)) {
             throw new IllegalArgumentException("Invalid pistol sight ocular faces");
@@ -55,7 +66,9 @@ final class SightApertureClip {
             if (corners.stream().anyMatch(point -> Math.abs(point.z - z) > 1e-5f)) {
                 throw new IllegalArgumentException("Sight ocular face is not parallel to its front plane");
             }
-            if (Math.abs(z - planeZ) > 1e-5f) {
+            if (onOcular) {
+                planes.add(new PlaneWindow(Window.fromQuad(corners), z));
+            } else if (Math.abs(z - planeZ) > 1e-5f) {
                 if (secondaryAtlas == null || offset != null) {
                     throw new IllegalArgumentException("Unexpected secondary sight ocular face");
                 }
@@ -70,10 +83,11 @@ final class SightApertureClip {
                 area.add(new Area(path));
             }
         }
+        ocularPlanes = List.copyOf(planes);
         secondary = offset;
         // The SRO has overlapping faces. Split their union once so a shared texel can't blend twice.
         windows = tessellate(area);
-        if (windows.isEmpty()) {
+        if (windows.isEmpty() && ocularPlanes.isEmpty()) {
             throw new IllegalArgumentException("Missing pistol sight ocular area");
         }
         var prepared = new ArrayList<Mark>();
@@ -139,26 +153,46 @@ final class SightApertureClip {
     }
 
     boolean clipsNearPlane() {
-        return secondary != null;
+        return usesOcularDepth() || secondary != null;
+    }
+
+    boolean usesOcularDepth() {
+        return !ocularPlanes.isEmpty();
     }
 
     void render(PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored, float eyeRelativeScale,
                 float cameraZx, float cameraZy, float cameraZz) {
         var scratch = SCRATCH.get();
         // The hand pass's model-view is a camera rotation; the eye is still the origin.
-        var eye = toWindow.transform(pose.pose().invertAffine(scratch.inversePose).getTranslation(scratch.eye));
+        pose.pose().invertAffine(scratch.inversePose).getTranslation(scratch.modelEye);
+        var eye = toWindow.transform(scratch.eye.set(scratch.modelEye));
         float height = eye.z - planeZ;
         float secondaryHeight = secondary == null ? 0f : eye.z - secondary.z;
-        if (!(height > 0f || secondaryHeight > 0f)) {
+        if (ocularPlanes.isEmpty() && !(height > 0f || secondaryHeight > 0f)) {
             return;
         }
         // The 26.4 hand projection uses a 0.05-block near plane. The mark pose has already
         // been scaled toward the eye, while the reference ocular stays at its authored depth.
-        float near = secondary == null ? 0f : .05f * eyeRelativeScale;
+        float near = clipsNearPlane() ? .05f * eyeRelativeScale : 0f;
         if (near > 0f) {
             scratch.cameraZ.set(cameraZx, cameraZy, cameraZz).mulTransposeDirection(pose.pose());
             toWindow.transform(scratch.cameraZ);
         }
+        if (!ocularPlanes.isEmpty()) {
+            // Contender has four slightly offset, opaque faces and an opaque division tile.
+            // Matching each face retains its depth and avoids flattening their projected edges.
+            for (var plane : ocularPlanes) {
+                float distance = eye.z - plane.z;
+                if (distance > .0001f) {
+                    scratch.markDepth = distance - .0001f;
+                    for (var mark : marks) {
+                        clip(mark, plane.window, eye, distance, near, scratch, pose, out, overlay, mirrored, null, 0);
+                    }
+                }
+            }
+            return;
+        }
+        scratch.markDepth = 0f;
         for (var mark : marks) {
             float[] subtract = null;
             if (secondaryHeight > 0f) {
@@ -181,6 +215,9 @@ final class SightApertureClip {
                 }
             }
         }
+    }
+
+    private record PlaneWindow(Window window, float z) {
     }
 
     private static void clip(Mark mark, Window window, Vector3f eye, float height, float near, Scratch scratch,
@@ -217,7 +254,7 @@ final class SightApertureClip {
             dst = swap;
         }
         if (subtract == null) {
-            emit(mark, src, count, scratch.point, pose, out, overlay);
+            emit(mark, src, count, scratch, pose, out, overlay);
             return;
         }
         // The transparent texels of the secondary face can still show the main window.
@@ -234,7 +271,7 @@ final class SightApertureClip {
             }
             if (size >= 3) {
                 size = clipPolygon(in, clipped, size, subtract[12], subtract[13], subtract[14]);
-                emit(mark, clipped, size, scratch.point, pose, out, overlay);
+                emit(mark, clipped, size, scratch, pose, out, overlay);
             }
         }
         // The offset face already emitted its portion. Split the remaining mark into disjoint pieces
@@ -242,7 +279,7 @@ final class SightApertureClip {
         for (int edge = 0; edge < subtract.length && count >= 3; edge += 3) {
             float origin = subtract[edge], ds = subtract[edge + 1], dt = subtract[edge + 2];
             int outside = clipPolygon(src, scratch.outside, count, -origin, -ds, -dt);
-            emit(mark, scratch.outside, outside, scratch.point, pose, out, overlay);
+            emit(mark, scratch.outside, outside, scratch, pose, out, overlay);
             count = clipPolygon(src, dst, count, origin, ds, dt);
             float[] swap = src;
             src = dst;
@@ -305,19 +342,19 @@ final class SightApertureClip {
         return written / 2;
     }
 
-    private static void emit(Mark mark, float[] src, int count, Vector3f point, PoseStack.Pose pose,
+    private static void emit(Mark mark, float[] src, int count, Scratch scratch, PoseStack.Pose pose,
                              VertexConsumer out, int overlay) {
         if (count == 4) {
             for (int i = 0; i < 4; i++) {
-                mark.emit(src, i, point, pose, out, overlay);
+                mark.emit(src, i, scratch, pose, out, overlay);
             }
         } else {
             // The existing pipeline consumes quads. Pad each triangle with a degenerate half.
             for (int i = 1; i + 1 < count; i++) {
-                mark.emit(src, 0, point, pose, out, overlay);
-                mark.emit(src, i, point, pose, out, overlay);
-                mark.emit(src, i + 1, point, pose, out, overlay);
-                mark.emit(src, i + 1, point, pose, out, overlay);
+                mark.emit(src, 0, scratch, pose, out, overlay);
+                mark.emit(src, i, scratch, pose, out, overlay);
+                mark.emit(src, i + 1, scratch, pose, out, overlay);
+                mark.emit(src, i + 1, scratch, pose, out, overlay);
             }
         }
     }
@@ -418,10 +455,15 @@ final class SightApertureClip {
 
     private record Mark(Vector3f origin, Vector3f ab, Vector3f ad, Vector3f normal,
                         Vector3f windowOrigin, Vector3f windowAb, Vector3f windowAd, float u0, float v0, float u1, float v1) {
-        void emit(float[] coordinates, int i, Vector3f point, PoseStack.Pose pose, VertexConsumer out, int overlay) {
+        void emit(float[] coordinates, int i, Scratch scratch, PoseStack.Pose pose, VertexConsumer out, int overlay) {
             float s = coordinates[i * 2];
             float t = coordinates[i * 2 + 1];
-            point.set(origin).fma(s, ab).fma(t, ad);
+            var point = scratch.point.set(origin).fma(s, ab).fma(t, ad);
+            if (scratch.markDepth > 0f) {
+                // Intersect the original sight ray with the lens plane. Keep its screen position and UV.
+                float depth = scratch.eye.z - (windowOrigin.z + s * windowAb.z + t * windowAd.z);
+                point.sub(scratch.modelEye).mul(scratch.markDepth / depth).add(scratch.modelEye);
+            }
             out.addVertex(pose, point).setColor(-1).setUv(Math.fma(t, u1 - u0, u0), Math.fma(s, v1 - v0, v0))
                     .setOverlay(overlay).setLight(0xF000F0).setNormal(pose, normal);
         }
@@ -431,7 +473,9 @@ final class SightApertureClip {
         final Matrix4f inversePose = new Matrix4f();
         final Vector3f cameraZ = new Vector3f();
         final Vector3f eye = new Vector3f();
+        final Vector3f modelEye = new Vector3f();
         final Vector3f point = new Vector3f();
+        float markDepth;
         // Each window can contribute four edges and its near-plane cut.
         final float[] first = new float[28];
         final float[] second = new float[28];
