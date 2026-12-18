@@ -450,7 +450,14 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
 
     record Locator(Vector3f position, Quaternionf rotation) {
         Matrix4f firstPersonTransform(Locator sight, float aim, boolean ironSight) {
+            return firstPersonTransform(sight, aim, ironSight, aim);
+        }
+
+        Matrix4f firstPersonTransform(Locator sight, float aim, boolean ironSight, float heightProgress) {
             Vector3f origin = new Vector3f(position).lerp(sight.position, aim);
+            if (heightProgress != aim) {
+                origin.y = Math.fma(heightProgress, sight.position.y - position.y, position.y);
+            }
             // Leave space for the target above the iron sights at full aim.
             if (ironSight) {
                 origin.add(0, .22f * aim, 3.5f * aim);
