@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **610 direct pairs covering 42 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **679 direct pairs covering 42 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -48,7 +48,7 @@ In first person, Contender clips the reticle to the four authored ocular faces a
 
 ### Standalone 552 crafting and exchange
 
-The official `tacz:sight_552` recipe produces one from 12 iron ingots, five gold ingots, six redstone dust and four glass blocks. Twenty-six of the 49 direct official hosts already accept EXP3. The port enables the 25 previously verified pack-optic hosts and the M4A1. The M4A1 keeps its legacy EXP3 slot and stores the complete 552 item under its full ID. Its refit menu requires removing an installed optic before installing another. Factory payloads and adapter rules keep their existing scope.
+The official `tacz:sight_552` recipe produces one from 12 iron ingots, five gold ingots, six redstone dust and four glass blocks. EXP3, 552 and T2 each support their 49 official direct hosts, subject to the scope slot and each part’s own direct tag. Paper non-operator survival and Fabric singleplayer survival each checked all 69 added combinations for installation of crafted parts, exchange, exact recovery and persistence after reconnect and pack restoration. The Desert Eagle and HK416D render selection and both-hand idle, walk, recoil and edge cases used CPU projection. In each depth range, 171 of 2,352 samples had reticle pixels outside the lens. Both these pixels and the separate gun, rim and ocular occlusion counts matched the previous build with the same optic model forced on. Live GPU output and upstream lens compositing remain unverified. The M4A1 keeps its legacy EXP3 slot and stores the complete 552 item under its full ID. Its refit menu requires removing an installed optic before installing another. Factory payloads and adapter rules keep their existing scope.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival covered installation, exchange with EXP3, recovery, material and space shortages, incompatible parts and stale or duplicate requests. Part names, lore and tags, equipment IDs, modes and ammunition survived pack removal and restoration. Checks covered six factory Contender hosts, existing EXP3 and 98k items, the existing-format server craft request with the prior Fabric build connected, and the identical Java 21 JAR on Paper 1.21.4.
 
@@ -58,7 +58,7 @@ Automated Fabric checks verified the local icon, alignment and 1.5× zoom with 3
 
 ### T2 standalone crafting and exchange
 
-The official `tacz:sight_t2` recipe produces one from six iron ingots, one redstone dust and one glass block. The port checks the full T2 ID against its own direct allow tags and supports the same 26 measured hosts as the 552, out of 49 official direct hosts.
+The official `tacz:sight_t2` recipe produces one from six iron ingots, one redstone dust and one glass block. The port checks the full T2 ID against its own direct allow tags and supports all 49 official direct hosts, the same set as the 552.
 
 In both survival environments, we crafted the T2, fitted it to 25 pack guns, exchanged it with the 552 and recovered the original items. The M4A1 keeps its EXP3 storage and requires detaching the current sight before fitting another. T2 and 552 keep their own IDs and original items. Inventory shortage, incompatible items and stale or duplicate requests preserved equipment IDs, modes, ammunition, stocks and the recovered item metadata. Restart and missing-pack recovery preserved the fitted items. The previous Fabric client connected and the server accepted its existing recipe and refit request formats. The same Java 21 Paper JAR passed 1.21.4 PDC checks.
 
@@ -287,14 +287,14 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
-| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_acro_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 26 | 1 crafted and restored on both | 2× aim, 38° model FOV. Upstream lens composition unverified |
 | `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_deltapoint_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
-| `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_fastfire_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25× zoom, 45° model FOV and automated ocular/reticle checks. Thermal and lens post-processing unsupported |
@@ -306,7 +306,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 3 | One crafted; three hosts fitted, recovered and restored on both | 1.5× zoom, 35° model FOV, local ocular and reticle projection checks |
-| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
 | `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 26 | 1 crafted and restored on both | 1.75? zoom, 35? model FOV, ammo and range. Automated display checks |
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |

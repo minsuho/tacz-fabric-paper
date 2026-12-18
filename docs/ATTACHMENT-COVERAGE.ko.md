@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·610개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·679개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -48,7 +48,7 @@ Contender의 1인칭 조준선은 공식 접안부 네 면에 맞춰 자르고 �
 
 ### 552 단독 제작과 교체
 
-`tacz:sight_552`는 공식 레시피대로 철괴 12개, 금괴 5개, 레드스톤 6개, 유리 4개로 1개를 만든다. 공식 직접 허용 49종 중 기존 EXP3 허용 장비는 26종이다. 기존 건팩 장비 25종과 M4A1에서 양쪽 생존의 장착·교체·회수를 확인했다. M4A1은 기존 EXP3 저장 슬롯을 유지하고, 552는 전체 ID와 부품 원본을 별도로 저장한다. 다른 조준기를 장착하기 전에 기존 장착품을 해제해야 한다. 제작 동봉과 어댑터 규칙은 유지했다.
+`tacz:sight_552`는 공식 레시피대로 철괴 12개, 금괴 5개, 레드스톤 6개, 유리 4개로 1개를 만든다. EXP3·552·T2는 각각 고정 팩에서 공식 scope 슬롯과 해당 부품의 직접 허용 태그를 확인한 49종에 장착할 수 있다. Paper 비운영자 생존과 Fabric 싱글 생존에서 신규 69조합씩 제작품 장착·교체·회수와 재접속·팩 복구 후 원본 부품 및 장비 상태를 확인했다. 데저트 이글과 HK416D의 장착 표시 및 양손의 정지·보행·반동·경계는 CPU 투영으로 검사했다. 두 깊이 범위에서 각각 2,352표본 중 171개에 렌즈 밖 조준점 픽셀이 있었다. 렌즈 밖 표시와 총기·테두리·접안부 가림은 전부 같은 모델을 강제 장착한 이전 빌드와 일치했다. 실화면과 원작 렌즈 합성 등은 미검증이다. M4A1은 기존 EXP3 저장 슬롯을 유지하고, 552는 전체 ID와 부품 원본을 별도로 저장한다. 다른 조준기를 장착하기 전에 기존 장착품을 해제해야 한다. 제작 동봉과 어댑터 규칙은 유지했다.
 
 Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 재료·공간 부족, 이전·중복 요청, 비호환 조합 거절과 회수한 부품의 이름·설명·태그를 대조했다. 팩 누락과 복구 전후에도 장비 ID·모드·장탄과 부품을 보존했다. Contender 동봉 6종 및 기존 EXP3·98k 저장과 교환, 이전 Fabric의 접속과 기존 형식의 서버 제작 승인, 동일 Java 21 Paper JAR의 1.21.4 PDC를 확인했다.
 
@@ -58,7 +58,7 @@ Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 재료·공간
 
 ### T2 단독 제작과 교체
 
-공식 `tacz:sight_t2` 레시피는 철괴 6개, 레드스톤 1개, 유리 1개로 1개를 만든다. T2의 전체 ID와 직접 허용 태그를 확인하고, 공식 직접 허용 49종 중 552와 같은 실측 26종을 지원한다.
+공식 `tacz:sight_t2` 레시피는 철괴 6개, 레드스톤 1개, 유리 1개로 1개를 만든다. T2의 전체 ID와 직접 허용 태그를 확인하고, 552와 같은 공식 직접 허용 49종을 지원한다.
 
 두 생존 환경에서 T2를 제작하고 건팩 장비 25종에 장착해 552와 교체한 뒤 원래 부품을 회수했다. M4A1은 EXP3 저장과 먼저 해제한 뒤 장착하는 규칙을 유지한다. T2와 552는 각자의 전체 ID와 실제 부품 원본을 저장한다. 재료나 빈칸이 부족하거나 비호환 부품·이전 또는 중복 요청이 들어오면 장비 ID·모드·탄약·개머리판 및 부품 메타데이터를 보존한다. 재시작과 팩 누락·복구에서도 장착 상태를 복원했다. 이전 Fabric이 접속했을 때 기존 형식의 제작·개조 요청을 서버에서 처리했다. 동일 Java 21 Paper JAR의 1.21.4 PDC도 확인했다.
 
@@ -287,14 +287,14 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
-| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_acro_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 26 | 양쪽에서 1개 제작·복원 | 2배 조준·모델 FOV 38°. 원작 렌즈 합성 미검증 |
 | `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_deltapoint_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
-| `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_fastfire_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 8 | 한 개 제작, 양쪽 생존에서 직접 호환 8종 교환·회수·복원 | 1.25배·모델 FOV 45°, 접안부·발광점 자동검사, 열화상·렌즈 후처리 미지원 |
@@ -306,7 +306,7 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 3 | 한 개 제작, 양쪽 생존에서 3종 장착·회수·복원 | 1.5배·모델 FOV 35°, 로컬 접안부와 조준점 자동검사 |
-| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 26 | 양쪽에서 1개 제작·복원 | 1.75배·모델 FOV 35°, 탄수·거리. 표시 자동검사 |
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |

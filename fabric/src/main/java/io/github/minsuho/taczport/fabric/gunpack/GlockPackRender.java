@@ -480,11 +480,12 @@ public final class GlockPackRender {
                         return PackDisplayAssets.scope(GunType.B93R.packId, scopeId, loaded.model());
                     }
                 }
-                if (gunId == null && (GunPackCatalog.SIGHT_T1_ID.equals(scopeId) || GunPackCatalog.CONTENDER_ID.equals(scopeId))
-                        && GunModels.matches(gun, GunType.DEAGLE)) {
+                if (gunId == null && (GunPackCatalog.SIGHT_T1_ID.equals(scopeId) || GunPackCatalog.CONTENDER_ID.equals(scopeId)
+                        || GunPackCatalog.isStandardSight(scopeId)) && GunModels.matches(gun, GunType.DEAGLE)) {
                     return PackDisplayAssets.scope(GunType.DEAGLE.packId, scopeId, loaded.model());
                 }
-                if (gunId == null && GunPackCatalog.isMediumScope(scopeId) && GunModels.matches(gun, GunType.HK416D)) {
+                if (gunId == null && (GunPackCatalog.isMediumScope(scopeId) || GunPackCatalog.isStandardSight(scopeId))
+                        && GunModels.matches(gun, GunType.HK416D)) {
                     return PackDisplayAssets.scope(GunType.HK416D.packId, scopeId, loaded.model());
                 }
                 if (GunPackCatalog.supportedScope(scopeId)) {

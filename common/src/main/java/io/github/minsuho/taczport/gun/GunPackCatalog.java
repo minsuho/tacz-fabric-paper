@@ -93,6 +93,14 @@ public final class GunPackCatalog {
     private static final Set<String> ADDITIONAL_CONTENDER_PACK_HOSTS = Set.of(GunType.MP5A5_ID, GunType.MP7A1_ID,
             GunType.M16A4_ID, GunType.MK18_ID, GunType.MRAD_ID, GunType.SPR15HB_ID, GunType.TAURUS_500_ID,
             GunType.UMP45_ID, GunType.VECTOR45_ID);
+    private static final Set<String> STANDARD_SIGHT_HOSTS = Set.of(
+            "tacz:aa12", "tacz:ai_awp", "tacz:ak12", "tacz:ak47", "tacz:ak74m", "tacz:aug", "tacz:deagle_golden",
+            "tacz:fn_evolys", "tacz:fn_fal", "tacz:g36k", "tacz:hcar", "tacz:hk_g3", "tacz:hk_mp5a5",
+            "tacz:hk_mp7a1", "tacz:hm50b", "tacz:lonetrail", "tacz:m1014", "tacz:m107", "tacz:m16a1", "tacz:m16a4",
+            "tacz:m249", "tacz:m700", "tacz:m95", "tacz:mcx_spear_lt", "tacz:mk14", "tacz:mk18", "tacz:mrad",
+            "tacz:p90", "tacz:pkm", "tacz:qbz_191", "tacz:qbz_95", "tacz:qr_24", "tacz:rhino357", "tacz:rpk",
+            "tacz:scar_h", "tacz:scar_l", "tacz:scar_mk20", "tacz:sks_tactical", "tacz:spas_12", "tacz:spr15hb",
+            "tacz:svd", "tacz:taurus500", "tacz:ump45", "tacz:urgi", "tacz:uzi", "tacz:vector45");
     private static final Set<String> MAGNIFIED_SCOPE_HOSTS = Set.of(
             "tacz:aa12", "tacz:ai_awp", "tacz:ak12", "tacz:ak47", "tacz:ak74m", "tacz:aug", "tacz:fn_evolys",
             "tacz:fn_fal", "tacz:g36k", "tacz:hcar", "tacz:hk_g3", "tacz:hk_mp5a5", "tacz:hk_mp7a1", "tacz:hm50b",
@@ -231,6 +239,10 @@ public final class GunPackCatalog {
 
     public boolean hasScopeSlot(GunType gun) {
         return scopeSlots.containsKey(gun.packId);
+    }
+
+    public static boolean isStandardSight(String id) {
+        return GunType.M4A1_OPTIC_ID.equals(id) || SIGHT_552_ID.equals(id) || SIGHT_T2_ID.equals(id);
     }
 
     public static boolean isMediumScope(String id) {
@@ -568,6 +580,25 @@ public final class GunPackCatalog {
                 if (scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(id))) {
                     redDotRecipes.add(id);
                 }
+            }
+            String exp3Id = GunType.M4A1_OPTIC_ID;
+            if (scopes.contains(exp3Id)) {
+                var exp3 = documents.get(new Resource(ATTACHMENT_INDEX, exp3Id));
+                if (hasAttachmentData(exp3)) {
+                    addStandardSight(scopeSlots, externalGuns.keySet(), exp3Id);
+                } else if (exp3.has("data")) {
+                    scopes.remove(exp3Id);
+                }
+                // Keep the index-only legacy pack format and other namespaces' existing rules.
+                scopeSlots.replaceAll((gunId, allowed) -> {
+                    if (!allowed.contains(exp3Id) || (scopes.contains(exp3Id)
+                            && (!gunId.startsWith("tacz:") || allowedScopes(gunId, Set.of(exp3Id), true).contains(exp3Id)))) {
+                        return allowed;
+                    }
+                    var remaining = new HashSet<>(allowed);
+                    remaining.remove(exp3Id);
+                    return Set.copyOf(remaining);
+                });
             }
             boolean contenderRecipe = contender != null && hasAttachmentData(contender)
                     && scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(CONTENDER_ID));
@@ -1150,6 +1181,10 @@ public final class GunPackCatalog {
             }
             scopes.add(id);
             Set<String> sight = Set.of(id);
+            if (isStandardSight(id)) {
+                addStandardSight(scopeSlots, externalGuns, id);
+                return;
+            }
             if (isPistolSight(id)) {
                 for (GunType gun : List.of(GunType.GLOCK_17, GunType.B93R)) {
                     if (hasScopeSlot(gun.packId) && allowedScopes(gun.packId, sight).contains(id)) {
@@ -1216,6 +1251,21 @@ public final class GunPackCatalog {
                 if (allowed != null && allowed.contains(GunType.M4A1_OPTIC_ID) && allowedScopes(host, sight).contains(id)) {
                     addScope(scopeSlots, host, id);
                 }
+            }
+        }
+
+        private void addStandardSight(Map<String, Set<String>> scopeSlots, Set<String> externalGuns, String id) {
+            for (GunType gun : List.of(GunType.DEAGLE, GunType.HK416D, GunType.M4A1)) {
+                // M4A1's EXP3 uses its dedicated item field and exchange path.
+                if (gun == GunType.M4A1 && GunType.M4A1_OPTIC_ID.equals(id)) {
+                    continue;
+                }
+                if (hasScopeSlot(gun.packId) && allowedScopes(gun.packId, Set.of(id), true).contains(id)) {
+                    addScope(scopeSlots, gun.packId, id);
+                }
+            }
+            for (String host : STANDARD_SIGHT_HOSTS) {
+                addDirectScope(scopeSlots, externalGuns, host, id);
             }
         }
 
