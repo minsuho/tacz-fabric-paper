@@ -1988,38 +1988,52 @@ class GunPackCatalogTest {
     }
 
     @Test
-    void keepsC79AndTa31RecipesIndependentWhenTheirIngredientsMatch() throws IOException {
+    void keepsQmk152C79AndTa31RecipesIndependent() throws IOException {
         put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
         put("sample", "data/tacz/data/guns/m4a1_data.json", """
                 {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt","fire_mode":["auto","semi"],
                  "allow_attachment_types":["scope"]}
                 """);
         put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json",
-                "[\"tacz:scope_acog_ta31\",\"tacz:scope_c79\"]");
+                "[\"tacz:scope_acog_ta31\",\"tacz:scope_c79\",\"tacz:scope_qmk152\"]");
         String recipe = """
                 {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:%s"},
                  "materials":[{"item":{"tag":"forge:ingots/iron"},"count":10},
                  {"item":{"tag":"forge:gems/amethyst"},"count":3},{"item":{"tag":"forge:dusts/redstone"},"count":8}]}
                 """;
-        for (String name : List.of("scope_c79", "scope_acog_ta31")) {
+        String qmkRecipe = recipe.formatted("scope_qmk152")
+                .replace("\"count\":10", "\"count\":12").replace("\"count\":8", "\"count\":10")
+                .replace("\"count\":3", "\"count\":8");
+        for (String name : List.of("scope_c79", "scope_acog_ta31", "scope_qmk152")) {
             put("sample", "data/tacz/index/attachments/" + name + ".json",
                     "{\"type\":\"scope\",\"data\":\"tacz:" + name + "_data\"}");
             put("sample", "data/tacz/data/attachments/" + name + "_data.json", "{}");
-            put("sample", "data/tacz/recipes/attachments/" + name + ".json", recipe.formatted(name));
+            put("sample", "data/tacz/recipes/attachments/" + name + ".json",
+                    name.equals("scope_qmk152") ? qmkRecipe : recipe.formatted(name));
         }
         var c79 = WorkbenchCrafting.C79;
         var ta31 = WorkbenchCrafting.ACOG_TA31;
+        var qmk = WorkbenchCrafting.QMK152;
         var catalog = GunPackCatalog.load(packs, message -> fail(message));
         assertTrue(catalog.hasPackRecipe(c79));
         assertTrue(catalog.hasPackRecipe(ta31));
         assertEquals(catalog.recipe(c79), catalog.recipe(ta31));
         assertNotEquals(catalog.product(c79).id(), catalog.product(ta31).id());
+        assertEquals("tacz:scope_qmk152", catalog.product(qmk).builtIn().packScopeId());
+        assertNotEquals(catalog.product(c79).id(), catalog.product(qmk).id());
+        assertNotEquals(catalog.recipe(c79), catalog.recipe(qmk));
         put("sample", "data/tacz/index/attachments/scope_c79.json", "{\"type\":\"stock\"}");
         var withoutC79 = GunPackCatalog.load(packs, message -> {});
         assertFalse(withoutC79.hasPackRecipe(c79));
         assertFalse(withoutC79.allowsScope(GunType.M4A1, c79.packScopeId()));
         assertTrue(withoutC79.hasPackRecipe(ta31));
         assertTrue(withoutC79.allowsScope(GunType.M4A1, ta31.packScopeId()));
+        assertTrue(withoutC79.hasPackRecipe(qmk));
+        assertTrue(withoutC79.allowsScope(GunType.M4A1, qmk.packScopeId()));
+        put("sample", "data/tacz/recipes/attachments/scope_qmk152.json", recipe.formatted("scope_qmk152"));
+        var withWrongQmkRecipe = GunPackCatalog.load(packs, message -> {});
+        assertFalse(withWrongQmkRecipe.hasPackRecipe(qmk));
+        assertTrue(withWrongQmkRecipe.hasPackRecipe(ta31));
     }
 
     @Test

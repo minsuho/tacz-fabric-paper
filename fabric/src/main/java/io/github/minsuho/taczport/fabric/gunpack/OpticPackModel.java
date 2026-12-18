@@ -38,7 +38,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean uh1 = GunPackCatalog.SIGHT_UH1_ID.equals(id);
         boolean ta31 = GunPackCatalog.ACOG_TA31_ID.equals(id);
         boolean c79 = GunPackCatalog.C79_ID.equals(id);
-        boolean magnified = contender || mauser || aug || apm4s || uh1 || ta31 || c79;
+        boolean qmk152 = GunPackCatalog.QMK152_ID.equals(id);
+        boolean magnified = contender || mauser || aug || apm4s || uh1 || ta31 || c79 || qmk152;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
                 || (!magnified && !display.get("sight").getAsBoolean())) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
@@ -55,17 +56,19 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         int width = dimensions.get("texture_width").getAsInt();
         int height = dimensions.get("texture_height").getAsInt();
         float zoom = GunPackModel.number(display.getAsJsonArray("zoom").get(0));
-        float fov = GunPackModel.number(contender ? display.getAsJsonArray("views_fov").get(0) : display.get("fov"));
+        float fov = GunPackModel.number(contender || qmk152
+                ? display.getAsJsonArray("views_fov").get(0) : display.get("fov"));
         if (width < 1 || width > 4096 || height < 1 || height > 4096 || zoom <= 0 || fov <= 0 || fov >= 180) {
             throw new IllegalArgumentException("Invalid optic display settings");
         }
 
-        float idleHeight = (apm4s || ta31 || c79) && display.has("idle_scope_height_adjust")
+        float idleHeight = (apm4s || ta31 || c79 || qmk152) && display.has("idle_scope_height_adjust")
                 ? GunPackModel.number(display.get("idle_scope_height_adjust")) : 0f;
         int mount = GunPackModel.boneIndex(gun.bones(), "scope_pos");
-        boolean hasDepthWindow = aug || apm4s || uh1 || ta31 || c79;
+        boolean hasDepthWindow = aug || apm4s || uh1 || ta31 || c79 || qmk152;
         List<GunPackModel.Bone> bones = GunPackModel.bones(geo.getAsJsonArray("bones"),
                 hasDepthWindow ? Set.of() : Set.of("ocular"));
+        // QMK152 selects view 2, but the official model only supplies scope_view. Forge uses that first view.
         int view = GunPackModel.boneIndex(bones, "scope_view");
         Matrix4f sight = GunPackModel.bindTransform(gun.bones(), mount).translate(gun.bones().get(mount).pivot())
                 .mul(GunPackModel.bindTransform(bones, view)).translate(bones.get(view).pivot());
@@ -87,6 +90,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         int centerMark = contender ? GunPackModel.boneIndex(bones, "bone4")
                 : apm4s ? GunPackModel.boneIndex(bones, "sight_illuminated")
                 : c79 ? GunPackModel.boneIndex(bones, "group_illuminated")
+                : qmk152 ? GunPackModel.boneIndex(bones, "le_illuminated")
                 : uh1 || ta31 ? GunPackModel.boneIndex(bones, "division_illuminated") : -1;
         int indicators = uh1 ? GunPackModel.boneIndex(bones, "hud_illuminated") : -1;
         var body = new ArrayList<GunPackModel.Part>();
@@ -156,7 +160,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var exterior = List.copyOf(body);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                 magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow, aug, idleHeight,
-                ta31 || c79 ? .025f : apm4s || uh1 ? .125f : 1f, uh1 ? Uh1Display.read(display, bones) : null);
+                ta31 || c79 ? .025f : apm4s || uh1 || qmk152 ? .125f : 1f, uh1 ? Uh1Display.read(display, bones) : null);
     }
 
     Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim) {
