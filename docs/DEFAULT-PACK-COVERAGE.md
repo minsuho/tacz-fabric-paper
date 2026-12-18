@@ -840,6 +840,8 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified 
 
 The local model, icon, ADS, basic clips and inventory HUD were checked by automation. Server approval runs on the port's 20-tick loop. Heat-dependent sub-tick cadence, spread changes, animated barrel spin, the original heat track and live first-person or physical-input testing remain open. The official Fabric 26.4 mcuse target was unavailable.
 
+The pinned pack indexes 128 attachments with 104 official recipe results. All 17 current port workbench attachments passed crafting, refit and restoration on both survival servers. [Attachment IDs and compatibility coverage](ATTACHMENT-COVERAGE.md)
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.

@@ -1,0 +1,180 @@
+# Fixed default pack attachment audit
+
+**EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
+
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **17** attachments. All 17 passed crafting, refit and restoration on both survival servers. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+
+[Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
+
+## Counts
+
+| Official slot type | Official indexes | Official recipes | Port crafting verified on both |
+| --- | ---: | ---: | ---: |
+| `scope` | 47 | 36 | 2 |
+| `stock` | 18 | 12 | 3 |
+| `extended_mag` | 18 | 18 | 12 |
+| `muzzle` | 22 | 20 | 0 |
+| `grip` | 16 | 13 | 0 |
+| `laser` | 7 | 5 | 0 |
+| Total | 128 | 104 | 17 |
+
+## Official eligibility and port refit
+
+The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
+
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **156 direct pairs covering 18 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe is absent from the port’s standalone workbench. Six guns receive it in their factory result, nine accept it via refit, and the earlier M107 run verified recovery and reinstallation. Including three factory stocks, nine guns receive an item attachment at crafting.
+
+## The 24 entries without recipes
+
+- Seventeen are referenced by gun data as virtual choices, defaults or dedicated display entries. These include the AUG and P90 built-in optics, SVD PSO-1, HM50B PSG stock and OEM options.
+- `sight_acro_rifle`, `sight_deltapoint_rifle`, `sight_fastfire_rifle` and `sight_pk06_rifle` are rifle-form indexes with their own display and compatibility tags. A standalone recipe or survival acquisition route for those IDs is unverified. The `deltapoint_rifle_data` adapter-variant definition and the `sight_deltapoint_rifle` attachment index are distinct.
+- `grip_cqr` and `laser_peq15` are hidden indexes referenced by tags. `oem_stock_removed` has tag references and no built-in or factory reference was found. Ordinary survival acquisition and use of these three are unverified.
+
+## Display, effects and runtime samples
+
+Paper 26.4 non-operator survival and Fabric 26.4 singleplayer each crafted one of all 17 supported parts per valid recipe. Ingredient shortage, full inventory, incompatible parts and token replays preserved inventory. Seventeen representative refits per environment preserved gun IDs and full part names, lore and tags through installing, exchanging and recovering. EXP3 followed its existing remove-before-replace rule. Each reopen restored 17 loose parts and 17 fitted guns. The identical Java 21 Paper JAR passed 17 attachment PDC round trips on Paper 1.21.4.
+
+Automated Fabric checks decoded 17 icons and exercised representative optics and stock meshes, magazine tiers and empty reload clips, and the no-pack icon fallback. Contender, AUG and P90 optic resources were sampled separately. Earlier verification records include actual captures of icons, aiming and selected reloads. This pass used the console and integrated server. Rendered gameplay, physical input and the live Forge refit screen remain unverified in this pass.
+
+The four extended-magazine families apply capacity and reload profiles to supported hosts. The six ammo modifiers under the same official slot type need a separate behavior path. Optic zoom and aim appearance, stock models and selected OEM branches use existing renderer paths. General effect composition for recoil, aim time, damage and sound, functioning lasers and bipods, and selectable slot adapters remain open.
+
+## Implementation order
+
+1. **Optics and magazines that can reuse existing trades.** Start with the standalone Contender recipe and optics compatible with the current render path. Extend the four already craftable magazine families to additional hosts after confirming each host’s capacity, reload timing and save behavior.
+2. **Stocks and virtual choices.** Keep physical item exchange distinct from virtual appearance toggles. Validate allowed combinations and model changes while preserving factory payloads, integrated covers and folded states. Confirm acquisition paths before exposing variants or hidden IDs.
+3. **New slots and gameplay effects.** Verify slot state, server effect composition and local rendering for muzzle, grip, laser, bipod, ammo modifiers and adapters. Stage effects that interact with inventory or world rules behind their own checks.
+
+## All attachment IDs
+
+Official direct counts are hosts that match both the slot and tag rule. Port direct counts are hosts accepted by the current refit catalog. The last column describes the identified port paths.
+
+| Full ID | Slot | Official acquisition evidence | Official / port direct hosts | Port crafting evidence | Display and effect boundary |
+| --- | --- | --- | ---: | --- | --- |
+| `tacz:ammo_mod_fmj` | `extended_mag` | `tacz:attachments/ammo_mod_fmj` | 65 / 0 | — | Dedicated path unverified |
+| `tacz:ammo_mod_he` | `extended_mag` | `tacz:attachments/ammo_mod_he` | 18 / 0 | — | Dedicated path unverified |
+| `tacz:ammo_mod_hp` | `extended_mag` | `tacz:attachments/ammo_mod_hp` | 65 / 0 | — | Dedicated path unverified |
+| `tacz:ammo_mod_i` | `extended_mag` | `tacz:attachments/ammo_mod_i` | 65 / 0 | — | Dedicated path unverified |
+| `tacz:ammo_mod_overpressure_recoil` | `extended_mag` | `tacz:attachments/ammo_mod_overpressure_recoil` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:ammo_mod_slug` | `extended_mag` | `tacz:attachments/ammo_mod_slug` | 7 / 0 | — | Dedicated path unverified |
+| `tacz:bayonet_6h3` | `muzzle` | `tacz:attachments/bayonet_6h3` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:bayonet_m9` | `muzzle` | `tacz:attachments/bayonet_m9` | 6 / 0 | — | Dedicated path unverified |
+| `tacz:deagle_golden_long_barrel` | `muzzle` | `tacz:attachments/deagle_golden_long_barrel` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:extended_mag_1` | `extended_mag` | `tacz:attachments/extended_mag_1` | 29 / 22 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:extended_mag_2` | `extended_mag` | `tacz:attachments/extended_mag_2` | 29 / 22 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:extended_mag_3` | `extended_mag` | `tacz:attachments/extended_mag_3` | 29 / 22 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:grip_cobra` | `grip` | `tacz:attachments/grip_cobra` | 25 / 0 | — | Dedicated path unverified |
+| `tacz:grip_cqr` | `grip` | hidden, tagged | 25 / 0 | — | Dedicated path unverified |
+| `tacz:grip_magpul_afg` | `grip` | `tacz:attachments/grip_magpul_afg` | 25 / 0 | — | Dedicated path unverified |
+| `tacz:grip_magpul_afg_2` | `grip` | `tacz:attachments/grip_magpul_afg_2` | 25 / 0 | — | Dedicated path unverified |
+| `tacz:grip_osovets_black` | `grip` | `tacz:attachments/grip_osovets_black` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:grip_rk0` | `grip` | `tacz:attachments/grip_rk0` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:grip_rk1_b25u` | `grip` | `tacz:attachments/grip_rk1_b25u` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:grip_rk6` | `grip` | `tacz:attachments/grip_rk6` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:grip_se_5` | `grip` | `tacz:attachments/grip_se_5` | 25 / 0 | — | Dedicated path unverified |
+| `tacz:grip_td` | `grip` | `tacz:attachments/grip_td` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:grip_troy` | `grip` | `tacz:attachments/grip_troy` | 25 / 0 | — | Dedicated path unverified |
+| `tacz:grip_vertical_military` | `grip` | `tacz:attachments/grip_vertical_military` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:grip_vertical_ranger` | `grip` | `tacz:attachments/grip_vertical_ranger` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:grip_vertical_talon` | `grip` | `tacz:attachments/grip_vertical_talon` | 26 / 0 | — | Dedicated path unverified |
+| `tacz:laser_compact` | `laser` | `tacz:attachments/laser_compact` | 32 / 0 | — | Dedicated path unverified |
+| `tacz:laser_lopro` | `laser` | `tacz:attachments/laser_lopro` | 22 / 0 | — | Dedicated path unverified |
+| `tacz:laser_ngal` | `laser` | `tacz:attachments/laser_ngal` | 22 / 0 | — | Dedicated path unverified |
+| `tacz:laser_nightstick` | `laser` | `tacz:attachments/laser_nightstick` | 32 / 0 | — | Dedicated path unverified |
+| `tacz:laser_peq15` | `laser` | hidden, tagged | 22 / 0 | — | Dedicated path unverified |
+| `tacz:laser_peq6` | `laser` | `tacz:attachments/laser_peq6` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:light_extended_mag_1` | `extended_mag` | `tacz:attachments/light_extended_mag_1` | 17 / 11 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:light_extended_mag_2` | `extended_mag` | `tacz:attachments/light_extended_mag_2` | 17 / 11 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:light_extended_mag_3` | `extended_mag` | `tacz:attachments/light_extended_mag_3` | 17 / 11 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:muzzle_brake_cthulhu` | `muzzle` | `tacz:attachments/muzzle_brake_cthulhu` | 37 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_brake_cyclone_d2` | `muzzle` | `tacz:attachments/muzzle_brake_cyclone_d2` | 37 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_brake_mastiff_sg` | `muzzle` | `tacz:attachments/muzzle_brake_mastiff_sg` | 5 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_brake_pioneer` | `muzzle` | `tacz:attachments/muzzle_brake_pioneer` | 37 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_brake_timeless50` | `muzzle` | `tacz:attachments/muzzle_brake_timeless50` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_brake_trex` | `muzzle` | `tacz:attachments/muzzle_brake_trex` | 37 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_choke_sg` | `muzzle` | `tacz:attachments/muzzle_choke_sg` | 5 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_compensator_trident` | `muzzle` | `tacz:attachments/muzzle_compensator_trident` | 37 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_knight_qd` | `muzzle` | `tacz:attachments/muzzle_silencer_knight_qd` | 39 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_mirage` | `muzzle` | `tacz:attachments/muzzle_silencer_mirage` | 14 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_phantom_s1` | `muzzle` | `tacz:attachments/muzzle_silencer_phantom_s1` | 40 / 0 | — | Selected built-in appearance |
+| `tacz:muzzle_silencer_ptilopsis` | `muzzle` | `tacz:attachments/muzzle_silencer_ptilopsis` | 14 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_sg` | `muzzle` | `tacz:attachments/muzzle_silencer_sg` | 5 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_socom_rc1` | `muzzle` | `tacz:attachments/muzzle_silencer_socom_rc1` | 39 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_ursus` | `muzzle` | `tacz:attachments/muzzle_silencer_ursus` | 39 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_vulture` | `muzzle` | `tacz:attachments/muzzle_silencer_vulture` | 3 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_wraith` | `muzzle` | `tacz:attachments/muzzle_silencer_wraith` | 14 / 0 | — | Dedicated path unverified |
+| `tacz:oem_barrel_cannon` | `muzzle` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:oem_grip_cover` | `grip` | virtual or built-in | 4 / 0 | — | Selected built-in appearance |
+| `tacz:oem_m16a1_handguard_a2` | `grip` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:oem_m1897_bayonet` | `muzzle` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:oem_side_cover` | `laser` | virtual or built-in | 4 / 0 | — | Selected built-in appearance |
+| `tacz:oem_sight_1` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:oem_sight_2` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:oem_sight_aug` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:oem_sight_hk` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:oem_stock_heavy` | `stock` | virtual or built-in | 8 / 0 | — | Selected built-in appearance |
+| `tacz:oem_stock_light` | `stock` | virtual or built-in | 8 / 0 | — | Selected built-in appearance |
+| `tacz:oem_stock_removed` | `stock` | tagged, acquisition unverified | 7 / 0 | — | Dedicated path unverified |
+| `tacz:oem_stock_tactical` | `stock` | virtual or built-in | 12 / 0 | — | Selected built-in appearance |
+| `tacz:oem_stock_unfolded` | `stock` | virtual or built-in | 3 / 0 | — | Selected built-in appearance |
+| `tacz:scope_1866_4x` | `scope` | `tacz:attachments/scope_1866_4x` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:scope_1873_6x` | `scope` | `tacz:attachments/scope_1873_6x` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:scope_98k` | `scope` | `tacz:attachments/scope_98k` | 1 / 1 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:scope_acog_ta31` | `scope` | `tacz:attachments/scope_acog_ta31` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_amg_10` | `scope` | `tacz:attachments/scope_amg_10` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_aug_default` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
+| `tacz:scope_c79` | `scope` | `tacz:attachments/scope_c79` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · factory on 6 | 24 / 9 | — | Aim display and zoom |
+| `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 0 | — | Dedicated path unverified |
+| `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | Dedicated path unverified |
+| `tacz:scope_pso_1` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
+| `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 0 | — | Dedicated path unverified |
+| `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 0 | — | Dedicated path unverified |
+| `tacz:scope_xm157` | `scope` | `tacz:attachments/scope_xm157` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:shotgun_extended_mag_1` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_1` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_acro_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_deltapoint_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_fastfire_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_p90` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
+| `tacz:sight_pk06_pistol` | `scope` | `tacz:attachments/sight_pk06_pistol` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_pk06_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_rmr_dot` | `scope` | `tacz:attachments/sight_rmr_dot` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 0 | — | Dedicated path unverified |
+| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:stock_ak12` | `stock` | `tacz:attachments/stock_ak12` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_heavy_spas_12` | `stock` | `tacz:attachments/stock_heavy_spas_12` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · factory on 1 | 27 / 1 | 1 crafted and restored on both | Fitted mesh · modifier effects open |
+| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · factory on 1 | 27 / 1 | 1 crafted and restored on both | Fitted mesh · modifier effects open |
+| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · factory on 1 | 27 / 1 | 1 crafted and restored on both | Fitted mesh · modifier effects open |
+| `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_psg` | `stock` | virtual or built-in | 5 / 0 | — | Dedicated path unverified |
+| `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_sba3` | `stock` | `tacz:attachments/stock_sba3` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_tactical_ar` | `stock` | `tacz:attachments/stock_tactical_ar` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_tactical_spas_12` | `stock` | `tacz:attachments/stock_tactical_spas_12` | 1 / 0 | — | Dedicated path unverified |

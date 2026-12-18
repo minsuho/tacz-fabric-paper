@@ -1,0 +1,180 @@
+# 기본팩 부착물 대조표
+
+**한국어** / [EN](ATTACHMENT-COVERAGE.md)
+
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. 포팅판 부착물 제작대에는 **17종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+
+[70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
+
+## 집계
+
+| 공식 슬롯 분류 | 공식 색인 | 공식 제작 | 포팅판 제작·양쪽 확인 |
+| --- | ---: | ---: | ---: |
+| `scope` | 47 | 36 | 2 |
+| `stock` | 18 | 12 | 3 |
+| `extended_mag` | 18 | 18 | 12 |
+| `muzzle` | 22 | 20 | 0 |
+| `grip` | 16 | 13 | 0 |
+| `laser` | 7 | 5 | 0 |
+| 합계 | 128 | 104 | 17 |
+
+## 공식 허용과 포팅판 개조
+
+Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
+
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **18종·156개** 직접 장착 조합을 대조했다. 장착 가능한 장비는 52종이며 개조 메뉴는 54종에서 열린다. 그중 2종은 제공되는 부품 조합이 없다. `tacz:scope_contender`는 공식 단독 레시피가 있지만 포팅판의 단독 제작 목록에는 없다. 기존 제품에서는 장비 6종의 제작에 동봉되고, 장착 허용은 9종이다. 실제 회수와 재장착 근거는 기존 M107 기록에 있다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다.
+
+## 레시피가 없는 24종
+
+- 17종은 장비 데이터의 가상 옵션·기본 내장·전용 표시 설정에 참조된다. AUG 내장 조준경, P90 내장 조준경, SVD 기본 PSO-1, HM50B 기본 PSG, 각 장비의 OEM 옵션이 여기에 포함된다.
+- `sight_acro_rifle`, `sight_deltapoint_rifle`, `sight_fastfire_rifle`, `sight_pk06_rifle`은 별도 색인·표시·호환 태그가 있는 소총형 변형이다. 단독 레시피나 생존에서 그 ID를 얻는 경로는 확인하지 않았다. `deltapoint_rifle_data` 어댑터 변형 정의와 `sight_deltapoint_rifle` 부착물 색인도 별개다.
+- `grip_cqr`과 `laser_peq15`는 숨김 색인 및 허용 태그에서 참조된다. `oem_stock_removed`도 허용 태그에 있으며 장비의 내장·제작 동봉에서 확인되지 않았다. 세 항목의 일반 생존 획득이나 사용 여부는 미검증으로 남겼다.
+
+## 표시·효과와 실측 범위
+
+이번 Paper 26.4 비운영자와 Fabric 26.4 싱글 생존 시험에서 각각 17종을 하나씩 제작했다. 재료·공간 부족, 비호환, 같은 토큰 재전송은 기존 재고를 보존했다. 대표 17개 조합은 장착·교환·회수 후 이름·설명·태그와 장비 ID가 유지됐다. EXP3는 기존 규칙대로 해제 후 교체했다. 재접속 뒤 별도 부품 17개와 장착 장비 17개의 내용을 확인했다. 같은 Java 21 Paper JAR은 1.21.4에서 부품 17개 PDC 왕복을 통과했다.
+
+Fabric 표시 자동검사는 17개 아이콘과 대표 조준경·개머리판 모델, 탄창 단계·빈 장전 클립, 무팩 아이콘 폴백을 확인했다. Contender·AUG·P90의 광학 자원도 대표로 검사했다. 이전 검증 문서에는 실제 아이콘·조준과 일부 장전 캡처가 있다. 이번에는 콘솔과 내장 서버를 사용했으며 게임 실화면, 물리 입력, 원작 Forge 개조 화면은 미검증이다.
+
+네 확장 탄창 계열의 용량·장전 프로필은 지원된 장비에 한해 적용된다. 같은 공식 슬롯 이름을 쓰는 탄약 효과 6종은 별도 경로가 필요하다. 조준경의 확대와 조준 표시, 개머리판·일부 OEM 외형은 기존 표시 경로로 처리한다. 공식 부착물별 반동·조준시간·피해·소음 등의 수치 합성, 레이저 발광, 양각대 운용과 조준 어댑터 선택은 완료 범위에 포함하지 않았다.
+
+## 다음 구현 순서
+
+1. **기존 거래를 재사용할 조준경과 탄창 조합**. Contender 단독 제작과 기존 조준 렌더에 맞는 조준경을 먼저 확인한다. 탄창은 이미 제작 가능한 네 계열 내에서 호스트별 용량·장전시간·저장 복원이 확인되는 조합부터 추가한다.
+2. **개머리판과 가상 부품 동작**. 실제 아이템 교환과 가상 표시 토글을 분리한다. 기존 기본 동봉·내장 덮개·접힘 상태를 보존하며 허용 목록과 모델 전환을 대조한다. 변형·숨김 ID는 획득 경로 확인 이후에 판단한다.
+3. **새 슬롯과 기능적 효과**. 총구·그립·레이저·양각대, 탄약 효과와 어댑터는 슬롯 상태·서버 효과 합성·로컬 표시를 각각 검증한다. 기존 수량 정산과 월드 검증이 필요한 효과는 별도 단계로 진행한다.
+
+## 전체 부착물 ID
+
+태그 허용은 공식 직접 조건의 호스트 수다. 포팅판 직접 수는 현재 개조 판정의 호스트 수다. 효과 열의 기재는 포팅판 전용 경로 범위를 나타낸다.
+
+| 전체 ID | 슬롯 | 공식 획득 근거 | 공식 직접 / 포팅 직접 | 포팅판 제작 검증 | 표시·효과 범위 |
+| --- | --- | --- | ---: | --- | --- |
+| `tacz:ammo_mod_fmj` | `extended_mag` | `tacz:attachments/ammo_mod_fmj` | 65 / 0 | — | 전용 경로 미확인 |
+| `tacz:ammo_mod_he` | `extended_mag` | `tacz:attachments/ammo_mod_he` | 18 / 0 | — | 전용 경로 미확인 |
+| `tacz:ammo_mod_hp` | `extended_mag` | `tacz:attachments/ammo_mod_hp` | 65 / 0 | — | 전용 경로 미확인 |
+| `tacz:ammo_mod_i` | `extended_mag` | `tacz:attachments/ammo_mod_i` | 65 / 0 | — | 전용 경로 미확인 |
+| `tacz:ammo_mod_overpressure_recoil` | `extended_mag` | `tacz:attachments/ammo_mod_overpressure_recoil` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:ammo_mod_slug` | `extended_mag` | `tacz:attachments/ammo_mod_slug` | 7 / 0 | — | 전용 경로 미확인 |
+| `tacz:bayonet_6h3` | `muzzle` | `tacz:attachments/bayonet_6h3` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:bayonet_m9` | `muzzle` | `tacz:attachments/bayonet_m9` | 6 / 0 | — | 전용 경로 미확인 |
+| `tacz:deagle_golden_long_barrel` | `muzzle` | `tacz:attachments/deagle_golden_long_barrel` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:extended_mag_1` | `extended_mag` | `tacz:attachments/extended_mag_1` | 29 / 22 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:extended_mag_2` | `extended_mag` | `tacz:attachments/extended_mag_2` | 29 / 22 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:extended_mag_3` | `extended_mag` | `tacz:attachments/extended_mag_3` | 29 / 22 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:grip_cobra` | `grip` | `tacz:attachments/grip_cobra` | 25 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_cqr` | `grip` | 숨김·태그 | 25 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_magpul_afg` | `grip` | `tacz:attachments/grip_magpul_afg` | 25 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_magpul_afg_2` | `grip` | `tacz:attachments/grip_magpul_afg_2` | 25 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_osovets_black` | `grip` | `tacz:attachments/grip_osovets_black` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_rk0` | `grip` | `tacz:attachments/grip_rk0` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_rk1_b25u` | `grip` | `tacz:attachments/grip_rk1_b25u` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_rk6` | `grip` | `tacz:attachments/grip_rk6` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_se_5` | `grip` | `tacz:attachments/grip_se_5` | 25 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_td` | `grip` | `tacz:attachments/grip_td` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_troy` | `grip` | `tacz:attachments/grip_troy` | 25 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_vertical_military` | `grip` | `tacz:attachments/grip_vertical_military` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_vertical_ranger` | `grip` | `tacz:attachments/grip_vertical_ranger` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_vertical_talon` | `grip` | `tacz:attachments/grip_vertical_talon` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:laser_compact` | `laser` | `tacz:attachments/laser_compact` | 32 / 0 | — | 전용 경로 미확인 |
+| `tacz:laser_lopro` | `laser` | `tacz:attachments/laser_lopro` | 22 / 0 | — | 전용 경로 미확인 |
+| `tacz:laser_ngal` | `laser` | `tacz:attachments/laser_ngal` | 22 / 0 | — | 전용 경로 미확인 |
+| `tacz:laser_nightstick` | `laser` | `tacz:attachments/laser_nightstick` | 32 / 0 | — | 전용 경로 미확인 |
+| `tacz:laser_peq15` | `laser` | 숨김·태그 | 22 / 0 | — | 전용 경로 미확인 |
+| `tacz:laser_peq6` | `laser` | `tacz:attachments/laser_peq6` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:light_extended_mag_1` | `extended_mag` | `tacz:attachments/light_extended_mag_1` | 17 / 11 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:light_extended_mag_2` | `extended_mag` | `tacz:attachments/light_extended_mag_2` | 17 / 11 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:light_extended_mag_3` | `extended_mag` | `tacz:attachments/light_extended_mag_3` | 17 / 11 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:muzzle_brake_cthulhu` | `muzzle` | `tacz:attachments/muzzle_brake_cthulhu` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_cyclone_d2` | `muzzle` | `tacz:attachments/muzzle_brake_cyclone_d2` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_mastiff_sg` | `muzzle` | `tacz:attachments/muzzle_brake_mastiff_sg` | 5 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_pioneer` | `muzzle` | `tacz:attachments/muzzle_brake_pioneer` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_timeless50` | `muzzle` | `tacz:attachments/muzzle_brake_timeless50` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_trex` | `muzzle` | `tacz:attachments/muzzle_brake_trex` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_choke_sg` | `muzzle` | `tacz:attachments/muzzle_choke_sg` | 5 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_compensator_trident` | `muzzle` | `tacz:attachments/muzzle_compensator_trident` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_knight_qd` | `muzzle` | `tacz:attachments/muzzle_silencer_knight_qd` | 39 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_mirage` | `muzzle` | `tacz:attachments/muzzle_silencer_mirage` | 14 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_phantom_s1` | `muzzle` | `tacz:attachments/muzzle_silencer_phantom_s1` | 40 / 0 | — | 일부 내장 외형 |
+| `tacz:muzzle_silencer_ptilopsis` | `muzzle` | `tacz:attachments/muzzle_silencer_ptilopsis` | 14 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_sg` | `muzzle` | `tacz:attachments/muzzle_silencer_sg` | 5 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_socom_rc1` | `muzzle` | `tacz:attachments/muzzle_silencer_socom_rc1` | 39 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_ursus` | `muzzle` | `tacz:attachments/muzzle_silencer_ursus` | 39 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_vulture` | `muzzle` | `tacz:attachments/muzzle_silencer_vulture` | 3 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_silencer_wraith` | `muzzle` | `tacz:attachments/muzzle_silencer_wraith` | 14 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_barrel_cannon` | `muzzle` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_grip_cover` | `grip` | 가상·내장 | 4 / 0 | — | 일부 내장 외형 |
+| `tacz:oem_m16a1_handguard_a2` | `grip` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_m1897_bayonet` | `muzzle` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_side_cover` | `laser` | 가상·내장 | 4 / 0 | — | 일부 내장 외형 |
+| `tacz:oem_sight_1` | `scope` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_sight_2` | `scope` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_sight_aug` | `scope` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_sight_hk` | `scope` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_stock_heavy` | `stock` | 가상·내장 | 8 / 0 | — | 일부 내장 외형 |
+| `tacz:oem_stock_light` | `stock` | 가상·내장 | 8 / 0 | — | 일부 내장 외형 |
+| `tacz:oem_stock_removed` | `stock` | 태그·획득 미검증 | 7 / 0 | — | 전용 경로 미확인 |
+| `tacz:oem_stock_tactical` | `stock` | 가상·내장 | 12 / 0 | — | 일부 내장 외형 |
+| `tacz:oem_stock_unfolded` | `stock` | 가상·내장 | 3 / 0 | — | 일부 내장 외형 |
+| `tacz:scope_1866_4x` | `scope` | `tacz:attachments/scope_1866_4x` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_1873_6x` | `scope` | `tacz:attachments/scope_1873_6x` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_98k` | `scope` | `tacz:attachments/scope_98k` | 1 / 1 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:scope_acog_ta31` | `scope` | `tacz:attachments/scope_acog_ta31` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_amg_10` | `scope` | `tacz:attachments/scope_amg_10` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_aug_default` | `scope` | 가상·내장 | 1 / 0 | — | 내장 조준 표시·확대 |
+| `tacz:scope_c79` | `scope` | `tacz:attachments/scope_c79` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · 6종 동봉 | 24 / 9 | — | 조준 표시·확대 |
+| `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_pso_1` | `scope` | 가상·내장 | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_xm157` | `scope` | `tacz:attachments/scope_xm157` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:shotgun_extended_mag_1` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_1` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_acro_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_deltapoint_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_fastfire_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_p90` | `scope` | 가상·내장 | 1 / 0 | — | 내장 조준 표시·확대 |
+| `tacz:sight_pk06_pistol` | `scope` | `tacz:attachments/sight_pk06_pistol` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_pk06_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_rmr_dot` | `scope` | `tacz:attachments/sight_rmr_dot` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 0 | — | 전용 경로 미확인 |
+| `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:stock_ak12` | `stock` | `tacz:attachments/stock_ak12` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_heavy_spas_12` | `stock` | `tacz:attachments/stock_heavy_spas_12` | 1 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · 1종 동봉 | 27 / 1 | 양쪽에서 1개 제작·복원 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · 1종 동봉 | 27 / 1 | 양쪽에서 1개 제작·복원 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · 1종 동봉 | 27 / 1 | 양쪽에서 1개 제작·복원 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_psg` | `stock` | 가상·내장 | 5 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_sba3` | `stock` | `tacz:attachments/stock_sba3` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_tactical_ar` | `stock` | `tacz:attachments/stock_tactical_ar` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_tactical_spas_12` | `stock` | `tacz:attachments/stock_tactical_spas_12` | 1 / 0 | — | 전용 경로 미확인 |
