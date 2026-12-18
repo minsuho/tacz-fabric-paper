@@ -89,7 +89,9 @@ final class SightApertureClip {
                 offset = OffsetWindow.read(corners, z, face, atlas, width, height, OffsetWindow.MAX_TEXELS);
             } else if (texturedFront) {
                 // Apply the stencil's alpha test at load time and union overlapping faces.
-                for (var window : OffsetWindow.read(corners, z, face, atlas, width, height, OffsetWindow.SIGHT_MAX_TEXELS).solid) {
+                int maxTexels = width <= 32 && height <= 32 ? OffsetWindow.SMALL_ATLAS_SIGHT_MAX_TEXELS
+                        : OffsetWindow.SIGHT_MAX_TEXELS;
+                for (var window : OffsetWindow.read(corners, z, face, atlas, width, height, maxTexels).solid) {
                     addWindow(area, window);
                 }
             } else {
@@ -433,6 +435,8 @@ final class SightApertureClip {
         static final int MAX_TEXELS = 100;
         // The legacy EXP3 uses a 16 by 16 swatch at its 4096px atlas limit.
         static final int SIGHT_MAX_TEXELS = 256;
+        // SRS-02 uses a 48 by 32 swatch at the 1024px limit for its 32px model atlas.
+        static final int SMALL_ATLAS_SIGHT_MAX_TEXELS = 1536;
 
         static OffsetWindow read(List<Vector3f> corners, float z, GunPackModel.Quad quad,
                                  NativeImage atlas, int width, int height, int maxTexels) {

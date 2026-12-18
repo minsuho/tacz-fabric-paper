@@ -33,7 +33,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     }
 
     static boolean usesOcularAtlas(String id) {
-        return GunPackCatalog.isStandardSight(id)
+        return GunPackCatalog.usesStandardSightHosts(id)
                 || GunPackCatalog.ACOG_TA31_ID.equals(id) || GunPackCatalog.C79_ID.equals(id)
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id);
     }
@@ -68,7 +68,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean vintage = GunPackCatalog.M1866_SCOPE_ID.equals(id) || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id);
         boolean fmp13 = GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
         String ocularBone = fmp13 ? "ocular_illuminated" : "ocular";
-        boolean standardSight = GunPackCatalog.isStandardSight(id);
+        boolean standardSight = GunPackCatalog.usesStandardSightHosts(id);
         boolean clipSight = standardSight || GunPackCatalog.isPistolSight(id) || GunPackCatalog.SIGHT_T1_ID.equals(id);
         boolean hasDepthWindow = contender || vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert
                 || retro || pso || fmp13 || scout;
