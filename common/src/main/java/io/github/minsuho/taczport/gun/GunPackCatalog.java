@@ -59,7 +59,8 @@ public final class GunPackCatalog {
     public static final String CONTENDER_ID = "tacz:scope_contender";
     public static final String KAR98_SCOPE_ID = "tacz:scope_98k";
     public static final String SIGHT_552_ID = "tacz:sight_552";
-    private static final Set<String> SIGHT_552_HOSTS = Set.of(
+    public static final String SIGHT_T2_ID = "tacz:sight_t2";
+    private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
             GunType.M16A1_ID, GunType.MCX_SPEAR_LT_ID, GunType.MK14_ID, GunType.P90_ID,
@@ -143,7 +144,11 @@ public final class GunPackCatalog {
 
     public static boolean supportedScope(String id) {
         return CONTENDER_ID.equals(id) || GunType.M4A1_OPTIC_ID.equals(id) || KAR98_SCOPE_ID.equals(id)
-                || SIGHT_552_ID.equals(id);
+                || isPackRedDot(id);
+    }
+
+    public static boolean isPackRedDot(String id) {
+        return SIGHT_552_ID.equals(id) || SIGHT_T2_ID.equals(id);
     }
 
     public boolean knowsScope(String id) {
@@ -484,28 +489,13 @@ public final class GunPackCatalog {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
                 }
             }
-            var sight552 = documents.get(new Resource(ATTACHMENT_INDEX, SIGHT_552_ID));
-            if (sight552 != null && new JsonPrimitive("scope").equals(sight552.get("type"))
-                    && hasAttachmentData(sight552)) {
-                scopes.add(SIGHT_552_ID);
-                String m4a1 = GunType.M4A1.packId;
-                if (hasScopeSlot(m4a1) && allowedScopes(m4a1, Set.of(SIGHT_552_ID)).contains(SIGHT_552_ID)) {
-                    scopeSlots.put(m4a1, Set.of(SIGHT_552_ID));
-                }
-                for (String host : SIGHT_552_HOSTS) {
-                    var allowed = scopeSlots.get(host);
-                    if (allowed != null && allowed.contains(GunType.M4A1_OPTIC_ID)
-                            && allowedScopes(host, Set.of(SIGHT_552_ID)).contains(SIGHT_552_ID)) {
-                        var extended = new HashSet<>(allowed);
-                        extended.add(SIGHT_552_ID);
-                        scopeSlots.put(host, Set.copyOf(extended));
-                    }
-                }
-            }
+            addPackRedDot(SIGHT_552_ID, scopes, scopeSlots);
+            addPackRedDot(SIGHT_T2_ID, scopes, scopeSlots);
             var contender = documents.get(new Resource(ATTACHMENT_INDEX, CONTENDER_ID));
             boolean contenderRecipe = contender != null && hasAttachmentData(contender)
                     && scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(CONTENDER_ID));
             boolean sight552Recipe = scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(SIGHT_552_ID));
+            boolean sightT2Recipe = scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(SIGHT_T2_ID));
             boolean mk18Stock = externalGuns.containsKey(GunType.MK18_ID) && validMk18Stock();
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
@@ -526,7 +516,8 @@ public final class GunPackCatalog {
                     boolean scopeRecipe = (KAR98_SCOPE_ID.equals(id)
                             && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id))
                             || (CONTENDER_ID.equals(id) && contenderRecipe)
-                            || (SIGHT_552_ID.equals(id) && sight552Recipe);
+                            || (SIGHT_552_ID.equals(id) && sight552Recipe)
+                            || (SIGHT_T2_ID.equals(id) && sightT2Recipe);
                     boolean stockRecipe = mk18Stock && GunType.MK18_STOCK_ID.equals(id);
                     if (!kind.equals("gun") && !kind.equals("ammo")
                             && !(kind.equals("attachment") && (scopeRecipe || stockRecipe
@@ -1078,19 +1069,45 @@ public final class GunPackCatalog {
                     .setScale(0, java.math.RoundingMode.CEILING).intValueExact();
         }
 
+        private void addPackRedDot(String id, Set<String> scopes, Map<String, Set<String>> scopeSlots) {
+            var index = documents.get(new Resource(ATTACHMENT_INDEX, id));
+            if (index == null || !new JsonPrimitive("scope").equals(index.get("type")) || !hasAttachmentData(index)) {
+                return;
+            }
+            scopes.add(id);
+            String m4a1 = GunType.M4A1.packId;
+            Set<String> sight = Set.of(id);
+            if (hasScopeSlot(m4a1) && allowedScopes(m4a1, sight).contains(id)) {
+                addScope(scopeSlots, m4a1, id);
+            }
+            for (String host : PACK_RED_DOT_HOSTS) {
+                var allowed = scopeSlots.get(host);
+                if (allowed != null && allowed.contains(GunType.M4A1_OPTIC_ID) && allowedScopes(host, sight).contains(id)) {
+                    addScope(scopeSlots, host, id);
+                }
+            }
+        }
+
+        private static void addScope(Map<String, Set<String>> scopeSlots, String host, String id) {
+            var allowed = new HashSet<>(scopeSlots.getOrDefault(host, Set.of()));
+            allowed.add(id);
+            scopeSlots.put(host, Set.copyOf(allowed));
+        }
+
         private Set<String> allowedScopes(String gunId, Set<String> scopes) {
             int colon = gunId.indexOf(':');
             String root = gunId.substring(0, colon + 1) + "allow_attachments/" + gunId.substring(colon + 1);
             var found = new HashSet<String>();
             var visited = new HashSet<String>();
             var pending = new ArrayDeque<>(attachmentTags.getOrDefault(root, Set.of()));
+            boolean directRedDot = scopes.stream().anyMatch(GunPackCatalog::isPackRedDot);
             while (!pending.isEmpty() && !found.equals(scopes)) {
                 String member = pending.removeFirst();
                 if (member.startsWith("#")) {
                     String tag = member.substring(1);
                     String path = tag.substring(tag.indexOf(':') + 1);
                     if (visited.add(tag) && !path.startsWith("allow_attachments/")
-                            && !(scopes.contains(SIGHT_552_ID) && path.startsWith("adapter/"))) {
+                            && !(directRedDot && path.startsWith("adapter/"))) {
                         pending.addAll(attachmentTags.getOrDefault(tag, Set.of()));
                     }
                 } else if (scopes.contains(member)
@@ -1203,6 +1220,11 @@ public final class GunPackCatalog {
                                 new Requirement(Material.GOLD, 5), new Requirement(Material.REDSTONE, 6),
                                 new Requirement(Material.GLASS, 4))), "552 recipe differs from the official ingredients");
             }
+            if (entry == WorkbenchCrafting.SIGHT_T2) {
+                require(materials.size() == 3 && materials.containsAll(List.of(new Requirement(Material.IRON, 6),
+                                new Requirement(Material.REDSTONE, 1), new Requirement(Material.GLASS, 1))),
+                        "T2 recipe differs from the official ingredients");
+            }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);
         }
     }
@@ -1218,9 +1240,10 @@ public final class GunPackCatalog {
         if (!value.has("tag")) {
             return null;
         }
+        boolean redDotRecipe = entry == WorkbenchCrafting.SIGHT_552 || entry == WorkbenchCrafting.SIGHT_T2;
         return switch (id(value, "tag")) {
-            case "forge:dusts/redstone" -> entry == WorkbenchCrafting.SIGHT_552 ? Material.REDSTONE : null;
-            case "forge:glass" -> entry == WorkbenchCrafting.SIGHT_552 ? Material.GLASS : null;
+            case "forge:dusts/redstone" -> redDotRecipe ? Material.REDSTONE : null;
+            case "forge:glass" -> redDotRecipe ? Material.GLASS : null;
             case "forge:ingots/iron" -> Material.IRON;
             case "forge:nuggets/iron" -> Material.IRON_NUGGET;
             case "forge:ingots/gold" -> Material.GOLD;

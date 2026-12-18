@@ -44,8 +44,16 @@ public final class GunModels {
         return hasAttachment(item, GunType.M4A1, GunType.M4A1_OPTIC_ID);
     }
 
-    public static boolean hasM4A1Sight552(ItemStack item) {
-        return hasAttachment(item, GunType.M4A1, GunPackCatalog.SIGHT_552_ID);
+    public static String m4a1PackSight(ItemStack item) {
+        if (!matches(item, GunType.M4A1)) {
+            return null;
+        }
+        for (String id : item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()) {
+            if (GunPackCatalog.isPackRedDot(id)) {
+                return id;
+            }
+        }
+        return null;
     }
 
     public static RifleStock m4a1Stock(ItemStack item) {

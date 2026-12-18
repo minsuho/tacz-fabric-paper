@@ -389,8 +389,9 @@ public final class GlockPackRender {
     private static LoadedOptic opticFor(ItemStack gun, Loaded loaded) {
         var model = gun.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
         if (loaded != null) {
-            if (GunModels.hasM4A1Sight552(gun)) {
-                return PackDisplayAssets.scope(GunType.M4A1.packId, GunPackCatalog.SIGHT_552_ID, loaded.model());
+            String m4a1Sight = GunModels.m4a1PackSight(gun);
+            if (m4a1Sight != null) {
+                return PackDisplayAssets.scope(GunType.M4A1.packId, m4a1Sight, loaded.model());
             }
             String gunId = GunPackIcons.ownedPackGun(gun);
             for (String scopeId : model.strings()) {

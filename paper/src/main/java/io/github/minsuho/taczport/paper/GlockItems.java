@@ -224,6 +224,7 @@ final class GlockItems {
             case GunPackCatalog.CONTENDER_ID -> "Contender";
             case GunPackCatalog.KAR98_SCOPE_ID -> WorkbenchCrafting.KAR98_SCOPE.resultName;
             case GunPackCatalog.SIGHT_552_ID -> WorkbenchCrafting.SIGHT_552.resultName;
+            case GunPackCatalog.SIGHT_T2_ID -> WorkbenchCrafting.SIGHT_T2.resultName;
             default -> "EXP3 HCOG";
         }));
         meta.setMaxStackSize(1);

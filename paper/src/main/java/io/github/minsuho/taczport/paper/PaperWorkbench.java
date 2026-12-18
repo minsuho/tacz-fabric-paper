@@ -397,7 +397,7 @@ final class PaperWorkbench implements Listener {
         }
         return switch (product.builtIn()) {
             case EXP3 -> guns.optic();
-            case KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552 -> GlockItems.scopeItem(product.builtIn().packScopeId());
+            case KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2 -> GlockItems.scopeItem(product.builtIn().packScopeId());
             case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
             case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
             case MILITECH_B5 -> guns.stockItem(RifleStock.MILITECH_B5);

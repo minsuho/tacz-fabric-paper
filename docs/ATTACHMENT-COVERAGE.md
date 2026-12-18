@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **19** attachments, including standalone Contender and 552. All 19 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **20** attachments, including standalone Contender, 552 and T2. All 20 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -10,19 +10,19 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 | Official slot type | Official indexes | Official recipes | Port crafting verified on both |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 4 |
+| `scope` | 47 | 36 | 5 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 19 |
+| Total | 128 | 104 | 20 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **182 direct pairs covering 19 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **208 direct pairs covering 20 part IDs**. Fifty-two guns have an accepted part. Fifty-four can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -53,6 +53,14 @@ Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival covered i
 On baseline `2433fe1`, both survival environments verified the M4A1 with legacy EXP3, bare and 552 configurations. Detach-first exchange, full inventory, stale and duplicate tokens, slot changes, same-ID offers and incompatible parts kept the gun and both parts intact. The installed 552 and its metadata survived pack loss, restoration and reconnect. The preceding Fabric build connected to Paper and the server accepted the existing refit request format.
 
 Automated Fabric checks verified the local icon, alignment and 1.5× zoom with 35° model FOV for all 26 hosts. Contender, EXP3, 98k and built-in AUG and P90 optics retained their resource paths and fallback behavior. Upstream weight, aim-time and spread modifiers, gameplay frames and physical input remain outside this verification.
+
+### T2 standalone crafting and exchange
+
+The official `tacz:sight_t2` recipe produces one from six iron ingots, one redstone dust and one glass block. The port checks the full T2 ID against its own direct allow tags and supports the same 26 measured hosts as the 552, out of 49 official direct hosts.
+
+In both survival environments, we crafted the T2, fitted it to 25 pack guns, exchanged it with the 552 and recovered the original items. The M4A1 keeps its EXP3 storage and requires detaching the current sight before fitting another. T2 and 552 keep their own IDs and original items. Inventory shortage, incompatible items and stale or duplicate requests preserved equipment IDs, modes, ammunition, stocks and the recovered item metadata. Restart and missing-pack recovery preserved the fitted items. The previous Fabric client connected and the server accepted its existing recipe and refit request formats. The same Java 21 Paper JAR passed 1.21.4 PDC checks.
+
+Fabric automation checked local T2 icons, model alignment, 1.5× zoom and 35° model FOV on all 26 hosts. It also checked missing resources and earlier optics. Live gameplay frames and physical input remain unverified.
 
 ## Implementation order
 
@@ -176,7 +184,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 0 | — | Dedicated path unverified |
 | `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 0 | — | Dedicated path unverified |
-| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 0 | — | Dedicated path unverified |
+| `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 1 crafted and restored on both | Host-specific tier and reload |
