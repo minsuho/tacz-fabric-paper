@@ -21,13 +21,14 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                       GunPackModel.Locator sightView, List<GunPackModel.Part> body,
                       List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle, Aperture aperture,
                       GunPackModel.Part depthWindow, boolean hideScopeMount, float idleHeight, float windowDepthScale,
-                      float reticleDepthScale, boolean springfieldAdsPath, String handAimHost, float handAimAddend,
+                      float reticleDepthScale, boolean renewAdsHeight, boolean psoAdsHorizontal,
+                      String handAimHost, float handAimAddend,
                       Uh1Display uh1, SightApertureClip sightClip, ZoomView alternateView) {
     static final String AUG_DEFAULT_SCOPE = "tacz:scope_aug_default";
     static final String P90_DEFAULT_SIGHT = "tacz:sight_p90";
     static final String SVD_DEFAULT_SCOPE = "tacz:scope_pso_1";
     private static final float RETICLE_WINDOW_FRACTION = .82f;
-    private static final float SPRINGFIELD_ADS_HEIGHT_END = .85f;
+    private static final float RENEW_ADS_HEIGHT_END = .85f;
 
     static OpticPackModel read(Path root, GunPackModel gun, String id) throws IOException {
         return read(root, gun, id, false, 1024).model;
@@ -245,7 +246,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                     magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
                     hideScopeMount, idleHeight, aug ? 1.04f : 1f,
                     aug || ta31 || c79 || mk4ert || pso || vintage || scout ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 ? .125f : 1f,
-                    GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id), handAimHost,
+                    vintage, pso, handAimHost,
                     handAimHost == null ? 0f : readHandAimAddend(root, index),
                     uh1 ? Uh1Display.read(display, bones) : null, sightClip, alternateView);
             var decoded = new DecodedOptic(model, keepImage ? image : null);
@@ -348,13 +349,16 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     record ZoomView(float zoom, float modelFov) {}
 
     Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim) {
-        if (springfieldAdsPath) {
+        if (renewAdsHeight) {
             // The fixed pack's renew ADS path finishes the vertical translation at 0.85.
-            float t = Math.min(1f, aim / SPRINGFIELD_ADS_HEIGHT_END);
+            float t = Math.min(1f, aim / RENEW_ADS_HEIGHT_END);
             float heightProgress = t * t * (3f - 2f * t);
-            return idle.firstPersonTransform(sightView, aim, false, heightProgress);
+            return idle.firstPersonTransform(sightView, aim, false, aim, heightProgress);
         }
-        var transform = idle.firstPersonTransform(sightView, aim, false);
+        // PSO-1's single view uses the renew path's ease-out cubic horizontal positioning.
+        float remaining = 1f - aim;
+        float horizontalProgress = psoAdsHorizontal ? 1f - remaining * remaining * remaining : aim;
+        var transform = idle.firstPersonTransform(sightView, aim, false, horizontalProgress, aim);
         return transform.m31(transform.m31() + idleHeight * (1f - aim));
     }
 
