@@ -132,7 +132,7 @@ The workbench makes one Retro 2X from eight iron ingots and one amethyst shard. 
 
 Forge initializes the SVD with a virtual PSO-1 selection and returns no part when a real optic replaces it. In the port, an empty physical slot displays the local pack's default PSO-1 again. It adds no recipe, inventory item or physical attachment data. Both survival environments recovered the original MK4ERT, QMK152 and Contender items. The compatibility table's port_builtin_optic column records default display separately from physical refit and factory item payloads.
 
-The PSO-1 uses 8.25× zoom, 13° model FOV and an idle height adjustment of 1. Its requested second view falls back to the sole authored scope_view. Both optics hide the gun's mount branch when displayed. Automated checks covered projection, ocular depth and the near plane in both hands. Upstream lens composition, stencil masking and reticle background layers are unsupported. Live first-person frames and physical input remain unverified.
+The PSO-1 uses 8.25× zoom, 13° model FOV and an idle height adjustment of 1. Its requested second view falls back to the sole authored scope_view. Both optics hide the gun's mount branch when displayed. Both first-person reticles now clip against the authored ocular alpha and depth, including the hand near plane. The Retro and PSO-1 retain their selected marking layers and their mount visibility. The automated selection check confirmed that removing the physical optic restores the SVD default PSO-1.
 
 ### Dedicated M1866 and Springfield 1873 scopes
 
@@ -140,7 +140,9 @@ Each recipe makes one scope from 16 copper ingots, four iron ingots and four gla
 
 Both environments also exercised M1866 individual insertion and cycling and the Springfield's one-round reload with the scopes fitted. M1866 retained the tier-three light magazine.
 
-The local official pack supplies both icons and models. Zoom is 3.25× and 6× respectively, with a 33° model FOV for both. Automated checks covered the clipped crosshairs, ocular depth and the near plane in both hands. Upstream lens composition and stencil masking are unsupported. Live first-person rendering remains unverified.
+The local official pack supplies both icons and models. Zoom is 3.25× and 6× respectively, with a 33° model FOV for both. Both crosshairs retain their authored lengths and are clipped against the moving ocular planes. This restores stretches of the crosshair that the fixed trim removed inside the aperture.
+
+The four scopes were compared in 896 CPU poses across both hands and depth ranges, 0.85 and full aim, standing, walking, recoil and partial overlap. The fixed Forge scope path draws the division through an ocular stencil and has separate surround and lens passes. The port handles the selected lines. The comparison found four exterior PSO-1 pixels within 0.00012 pixel of the sampled ocular edge and 106 interior samples within 0.00204 pixel of an ocular or authored line edge. It found no extra interior pixels, sampled color changes or newly exposed depth-masked pixels. Actual GPU output and upstream lens compositing and background layers remain unverified.
 
 ### RMR and SRO pistol sights
 
@@ -266,8 +268,8 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:oem_stock_removed` | `stock` | tagged, acquisition unverified | 7 / 0 | — | Dedicated path unverified |
 | `tacz:oem_stock_tactical` | `stock` | virtual or built-in | 12 / 0 | — | Selected built-in appearance |
 | `tacz:oem_stock_unfolded` | `stock` | virtual or built-in | 3 / 0 | — | Selected built-in appearance |
-| `tacz:scope_1866_4x` | `scope` | `tacz:attachments/scope_1866_4x` | 1 / 1 | M1866 craft, recover and restore | 3.25x zoom, 33-degree model FOV; automated depth checks |
-| `tacz:scope_1873_6x` | `scope` | `tacz:attachments/scope_1873_6x` | 1 / 1 | Springfield 1873 craft, recover and restore | 6x zoom, 33-degree model FOV; automated depth checks |
+| `tacz:scope_1866_4x` | `scope` | `tacz:attachments/scope_1866_4x` | 1 / 1 | M1866 craft, recover and restore | 3.25× zoom, 33° model FOV. Authored line length and ocular boundary checked by CPU |
+| `tacz:scope_1873_6x` | `scope` | `tacz:attachments/scope_1873_6x` | 1 / 1 | Springfield 1873 craft, recover and restore | 6× zoom, 33° model FOV. Authored line length and ocular boundary checked by CPU |
 | `tacz:scope_98k` | `scope` | `tacz:attachments/scope_98k` | 1 / 1 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:scope_acog_ta31` | `scope` | `tacz:attachments/scope_acog_ta31` | 44 / 44 | One crafted, refitted and recovered in both survival environments, with reconnect samples | 2.5× zoom, 30° model FOV, automated reticle and depth checks. Upstream lens composition unsupported |
 | `tacz:scope_amg_10` | `scope` | `tacz:attachments/scope_amg_10` | 44 / 0 | — | Dedicated path unverified |
@@ -279,10 +281,10 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 18 | 1 crafted and restored on both | 8× zoom, 25° model FOV, idle height 0.5→0. Automated ocular depth and near-plane checks |
 | `tacz:scope_mk5hd` | `scope` | `tacz:attachments/scope_mk5hd` | 18 / 0 | — | Dedicated path unverified |
-| `tacz:scope_pso_1` | `scope` | virtual or built-in | 1 / 0 | SVD default display only | 8.25× zoom and 13° model FOV. Automated projection and depth checks |
+| `tacz:scope_pso_1` | `scope` | virtual or built-in | 1 / 0 | SVD default display only | 8.25× zoom, 13° model FOV. Ocular boundary and default restoration checked by CPU |
 | `tacz:scope_qmk152` | `scope` | `tacz:attachments/scope_qmk152` | 44 / 44 | One crafted, refitted and recovered in both survival environments, with reconnect samples | 3.25× zoom, 50° model FOV, idle height 0.5→0. Animated projection and ocular depth checked automatically |
 | `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | Dedicated path unverified |
-| `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 1 | M16A1 exchange, recovery and restoration on both | 3.25× zoom and 45° model FOV. Automated projection and depth checks |
+| `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 1 | M16A1 exchange, recovery and restoration on both | 3.25× zoom, 45° model FOV. Ocular boundary checked by CPU |
 | `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 19 | Verified exchange, recovery and restoration on all 19 hosts in both environments | 4.5× and 10×, 40° and 25° model FOV, per-item zoom storage and automated reticle checks |
 | `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 0 | — | Dedicated path unverified |
