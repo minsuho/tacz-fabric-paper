@@ -13,6 +13,7 @@ import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.HotMinigunSlots;
+import io.github.minsuho.taczport.gun.LauncherBallistics;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
@@ -38,6 +39,7 @@ import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.protocol.PortProtocol.Hello;
 import io.github.minsuho.taczport.protocol.PortProtocol.Welcome;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -77,6 +79,7 @@ public final class GlockSingleplayer {
     private static GlockSingleplayer active;
 
     private final MinecraftServer server;
+    private final LauncherShots launcherShots = new LauncherShots();
     private final UUID session = UUID.randomUUID();
     private final Set<UUID> b93rObservers = new HashSet<>();
     private final HotMinigunSlots<UUID> hotMiniguns = new HotMinigunSlots<>();
@@ -132,11 +135,17 @@ public final class GlockSingleplayer {
                 }
             }
         });
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
+            if (active != null && active.server == destination.getServer()) {
+                active.launcherShots.cancel(player);
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             if (active != null && active.server == server) {
                 var id = handler.player.getUUID();
                 active.b93rObservers.remove(id);
                 active.hotMiniguns.forget(id);
+                active.launcherShots.cancel(handler.player);
                 if (id.equals(active.owner)) {
                     active.clearB93RObservers(handler.player);
                     active.owner = null;
@@ -196,6 +205,7 @@ public final class GlockSingleplayer {
 
     private void tick() {
         tick++;
+        launcherShots.tick();
         if (!hotMiniguns.isEmpty()) {
             var catalog = FabricWorkbench.catalog(server);
             if (catalog != null && catalog.externalGun(GunType.MINIGUN_ID) != null) {
@@ -544,7 +554,10 @@ public final class GlockSingleplayer {
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
         Vec3 direction = player.getLookAngle();
-        if (!GunType.isSingleRoundLauncher(gun.gunType().packId)) {
+        var launcher = LauncherBallistics.forGun(gun.gunType().packId);
+        if (launcher != null) {
+            launcherShots.launch(player, launcher);
+        } else {
             Vec3 limit = eye.add(direction.scale(32));
             var blockHit = level.clip(new ClipContext(eye, limit, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             Vec3 end = blockHit.getLocation();

@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.HotMinigunSlots;
+import io.github.minsuho.taczport.gun.LauncherBallistics;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
 import io.github.minsuho.taczport.gun.GunType;
@@ -64,6 +65,7 @@ import java.util.concurrent.CompletableFuture;
 final class GlockService implements Listener {
     private final JavaPlugin plugin;
     private final UUID serverSession;
+    private final LauncherShots launcherShots;
     private final GlockItems items = new GlockItems();
     private final CompletableFuture<GunPackCatalog> packs;
     private final Map<UUID, PlayerState> players = new HashMap<>();
@@ -75,6 +77,7 @@ final class GlockService implements Listener {
     GlockService(JavaPlugin plugin, UUID serverSession, CompletableFuture<GunPackCatalog> packs) {
         this.packs = packs;
         this.plugin = plugin;
+        launcherShots = new LauncherShots(plugin);
         this.serverSession = serverSession;
         var messenger = plugin.getServer().getMessenger();
         messenger.registerIncomingPluginChannel(plugin, GlockProtocol.ACTION_CHANNEL,
@@ -130,6 +133,7 @@ final class GlockService implements Listener {
 
     private void tick() {
         tick++;
+        launcherShots.tick();
         if (!hotMiniguns.isEmpty()) {
             var catalog = packs.getNow(null);
             if (catalog != null && catalog.externalGun(GunType.MINIGUN_ID) != null) {
@@ -414,8 +418,11 @@ final class GlockService implements Listener {
             return gun;
         }
 
-        if (!GunType.isSingleRoundLauncher(gun.gunType().packId)) {
+        var launcher = LauncherBallistics.forGun(gun.gunType().packId);
+        if (launcher == null) {
             traceShot(player, gun.gunType());
+        } else {
+            launcherShots.launch(player, launcher);
         }
         player.swingMainHand();
         publish(player, state, next, Effect.SHOT, AudioCue.START, packMuzzle);
@@ -773,11 +780,13 @@ final class GlockService implements Listener {
 
     @EventHandler
     public void changeWorld(PlayerChangedWorldEvent event) {
+        launcherShots.cancel(event.getPlayer());
         invalidate(event.getPlayer());
     }
 
     @EventHandler
     public void quit(PlayerQuitEvent event) {
+        launcherShots.cancel(event.getPlayer());
         invalidate(event.getPlayer());
         players.remove(event.getPlayer().getUniqueId());
         hotMiniguns.forget(event.getPlayer());
