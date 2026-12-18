@@ -586,7 +586,7 @@ public final class GlockPackRender {
     }
 
     public static void acceptPackClip(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle,
-                                      long now, String clip, boolean spasBurst) {
+                                      long now, String clip, boolean burstMode) {
         int slot = player.getInventory().getSelectedSlot();
         var level = Minecraft.getInstance().level;
         if (level != null && GunType.AUG_ID.equals(id) && showMuzzle && snapshot.effect() == Effect.SHOT) {
@@ -597,12 +597,12 @@ public final class GlockPackRender {
         int tubeCapacity = GunType.M1866_ID.equals(id) && "reload_loop".equals(clip)
                 ? ExtendedMagazine.m1866Capacity(MagazineRig.equippedTier(id, player.getMainHandItem())) : 0;
         accept(null, id, PackDisplayAssets.model(id), snapshot, true, cue, showMuzzle, now,
-                slot, clip, spasBurst, tubeCapacity);
+                slot, clip, burstMode, tubeCapacity);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
                                boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, String eventClip,
-                               boolean spasBurst, int tubeCapacity) {
+                               boolean burstMode, int tubeCapacity) {
         View previous = VIEWS.get(snapshot.entityId());
         boolean changed = previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
                 || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot;
@@ -625,7 +625,7 @@ public final class GlockPackRender {
         float aimSeconds = loaded == null ? .16f : loaded.model().aimSeconds();
         if (changed) {
             previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now,
-                    new Aim(0f, now), false, false, null, now, slot, null, spasBurst);
+                    new Aim(0f, now), false, false, null, now, slot, null, burstMode);
         }
         String clip = previous.clip;
         long started = previous.started;
@@ -655,13 +655,30 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot, packFlash, spasBurst));
+        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot, packFlash, burstMode));
     }
 
-    public static void updateSpasMode(int entity, long equipment, boolean burst) {
+    public static boolean showsModePose(String id) {
+        return GunType.SPAS_12_ID.equals(id) || GunType.HK_MK23_ID.equals(id);
+    }
+
+    static String mk23Idle(boolean burst, boolean empty) {
+        return burst ? (empty ? "static_bolt_caught" : "static_semi")
+                : (empty ? "static_bolt_caught_pump" : "static_pump");
+    }
+
+    static String mk23Shot(boolean burst, int magazine) {
+        return burst ? (magazine == 0 ? "shoot_last" : SHOOT) : "shoot_pump";
+    }
+
+    public static String mk23Reload(boolean burst, boolean empty) {
+        return empty ? (burst ? "reload_empty" : "reload_empty_pump") : "reload_tactical";
+    }
+
+    public static void updateModePose(int entity, long equipment, boolean burst) {
         View view = VIEWS.get(entity);
-        if (view != null && GunType.SPAS_12_ID.equals(view.packId)
-                && view.snapshot.equipment() == equipment && view.spasBurst != burst) {
+        if (view != null && showsModePose(view.packId)
+                && view.snapshot.equipment() == equipment && view.burstMode != burst) {
             VIEWS.put(entity, new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, view.clip,
                     view.started, view.aim, view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, burst));
         }
@@ -680,7 +697,7 @@ public final class GlockPackRender {
         }
         String clip = charging ? "charge_in" : interrupted ? IDLE : "charge_out";
         VIEWS.put(player.getId(), new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, clip, now, view.aim,
-                view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, view.spasBurst));
+                view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, view.burstMode));
     }
 
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack, boolean firstPerson) {
@@ -701,14 +718,24 @@ public final class GlockPackRender {
             idle = active.clips().getOrDefault("static_hammer", idle);
         }
         if (GunType.SPAS_12_ID.equals(view.packId)) {
-            if (view.spasBurst) {
+            if (view.burstMode) {
                 String idleName = view.snapshot.magazine() == 0 && !view.snapshot.chambered()
                         ? "static_idle_semi_caught" : "static_idle_semi";
                 idle = active.clips().getOrDefault(idleName, idle);
             }
-            String variant = spasClip(name, view.spasBurst, view.snapshot.magazine() == 0, view.snapshot.chambered());
+            String variant = spasClip(name, view.burstMode, view.snapshot.magazine() == 0, view.snapshot.chambered());
             if (active.clips().containsKey(variant)) {
                 name = variant;
+            }
+        }
+        if (firstPerson && GunType.HK_MK23_ID.equals(view.packId)) {
+            boolean empty = view.snapshot.magazine() == 0 && !view.snapshot.chambered();
+            idle = active.clips().getOrDefault(mk23Idle(view.burstMode, empty), idle);
+            if (SHOOT.equals(name)) {
+                String variant = mk23Shot(view.burstMode, view.snapshot.magazine());
+                if (active.clips().containsKey(variant)) {
+                    name = variant;
+                }
             }
         }
         if (SHOOT_BURST.equals(name) && !active.clips().containsKey(name)) {
@@ -1265,7 +1292,7 @@ public final class GlockPackRender {
 
     private record View(GunType gunType, String packId, float aimSeconds, Snapshot snapshot, String clip, long started, Aim aim,
                         boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot, PackFlash packFlash,
-                        boolean spasBurst) {
+                        boolean burstMode) {
         Loaded model() {
             return packId != null ? PackDisplayAssets.model(packId) : MODELS.get(gunType);
         }

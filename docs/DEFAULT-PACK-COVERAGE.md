@@ -2,11 +2,11 @@
 
 **EN** / [한국어](DEFAULT-PACK-COVERAGE.ko.md)
 
-This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the Taurus 943 from public main `a29a368`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
+This audit uses official TaCZ `1.2.0-hotfix-forge-mc1.20.1` and includes the HK Mk23 from public main `c106e03`. The reference SHA-256 is `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`. The three-gun audit remains a historical snapshot. [Earlier audit](FEATURE-COVERAGE.md) · [Runtime verification](VERIFICATION.md)
 
-The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 66 guns and 25 ammo types.
+The official JAR was compared by full ID with the product’s `GunPackCatalog` and the current-client `WorkbenchSelection`. The pack has 70 gun and 25 ammo indexes. The catalog reads 69 and 25 definitions. The workbenches list 67 guns and 25 ammo types.
 
-Crafting, equipping, loading and restoring have been verified in both environments for 61 pack-driven gun IDs. The recent additions through Taurus 943 are counted on the strength of server-side checks. The workbench includes those 61 IDs and the five original built-in guns. Three definitions and one index are outside the menu. Nineteen official ammo types have verified crafting and persistence, and all nineteen were used in sampled reloads. Taurus 500 adds crafted `tacz:500mag`. Springfield 1873 uses crafted `tacz:45_70`, and LoneTrail uses `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
+Crafting, equipping, loading and restoring have been verified in both environments for 62 pack-driven gun IDs. The recent additions through HK Mk23 are counted on the strength of server-side checks. The workbench includes those 62 IDs and the five original built-in guns. Two definitions and one index are outside the menu. Nineteen official ammo types have verified crafting and persistence, and all nineteen were used in sampled reloads. Taurus 500 adds crafted `tacz:500mag`. Springfield 1873 uses crafted `tacz:45_70`, and LoneTrail uses `tacz:30_06`. Kar98 used crafted `tacz:792x57`. The M1014 and M870 use crafted 12g from loose stacks and compatible iron boxes. The P90 has a verified workbench-to-reload path for `tacz:57x28`.
 
 The factory Kar98 has no scope. Paper and Fabric verified the unscoped empty clip, individual insertions with ammo remaining, the separate post-shot cycle and the local first-person clips. The port allows cancellation before the empty clip settles its ammo. In the fixed upstream script, the empty clip branch runs before the interruption check.
 
@@ -797,11 +797,19 @@ The pinned Lua and Forge's `LivingEntityReload`, `AbstractGunItem.canReload`, an
 
 Paper 26.4 non-operator and Fabric 26.4 singleplayer survival checks covered crafting, single shots, interruption around return and insertion, slot changes and normal session exits. Rejoining restored the same ID, loaded count and reserve. Removing and restoring the authoritative pack preserved the item data. The preceding Fabric client rejoined current Paper without a local pack and preserved the item. Its prior catalog lacks the Taurus 943 charge and reload presentation. The same Java 21 Paper plugin passed 1.21.4 PDC for 0, 1, 7 and 8 and rejected a ninth round or a chamber flag. Automation covered two-tick charge, the six-tick shot cooldown, short input, release and cancellation. It also covered the local model and count-dependent poses, ADS, HUD, reload clips and their fallbacks. The official 26.4 mcuse target was unavailable. Live first-person capture, physical input and upstream Forge gameplay remain unverified.
 
+### HK Mk23
+
+The pinned `tacz:hk_mk23` recipe uses four gold ingots, 36 iron ingots and two lapis lazuli. Ten copper ingots and two gunpowder produce 30 `tacz:45acp`, shared with existing guns and limited to 60 per stack. The base magazine holds 12 plus a separate chamber. The selector cycles SEMI→BURST. Both modes approve one round per new request. BURST has no held repeat.
+
+The pinned `hk_mk23_logic.lua` uses `empty_pump` in SEMI and `empty` in BURST, with one shared tactical branch. At 20 TPS the port feeds and completes at 36/44 ticks, 31/42 ticks, and 22/36 ticks respectively. An empty reload consumes 12 rounds to leave 11 in the magazine and one chambered. A tactical reload preserves the chamber. Forge's `ModernKineticGunItem.shoot`, `LivingEntityBolt`, and ammo settlement API use the ordinary closed-bolt path for this gun. The pump presentation has no manual cycle requirement.
+
+Paper 26.4 non-operator and Fabric 26.4 singleplayer survival checks covered crafting and equipping, all four reload combinations, single and replayed requests, cancellation and slot changes around feed, and session exit and restoration. Both retained the same item and BURST with 12 rounds, one chambered and two in reserve after pack restoration. The previous Fabric client connected to current Paper, where the saved item was preserved. The same Java 21 Paper plugin passed 1.21.4 PDC for both modes and chamber states and rejected a 13-round magazine. Fabric reads the mode-specific empty, idle and shot clips and the shared tactical clip from the local pack. Model, ADS, HUD and clip selection were checked by automation. The official 26.4 mcuse target was unavailable. Live first-person capture, physical input and fixed Forge gameplay remain unverified. The 16/20/24 extensions and additional refits remain open.
+
 ## Remaining blockers
 
 - Refit and factory attachments. General stock support, additional scope items and adapters remain open. Refit has been verified for EXP3, Contender and the Kar98 scope. Check the base reload and the extended-magazine path separately for `tacz:xmag_reload_logic`.
 - Controls. Verify manual cycling and open-bolt behavior for the remaining pack guns, pellet handling on M1014 and M870, and heat and alternate feed on Minigun. The verified selector profiles now include the AUTO-first AK-12 and AK-74M and the SEMI-first Mk14. Other indexed automatic and burst profiles still need individual checks.
-- Workbench. The four indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
+- Workbench. The three indexed guns outside the menu are listed below. Their availability depends on firing modes, bolt types, factory attachments and supported ingredients. The Minigun definition needs its alternate ammo capacity. The original `tacz:misc/blood_strike_1` part recipe uses a different result shape.
 
 ## Guns
 
@@ -826,7 +834,7 @@ Paper 26.4 non-operator and Fabric 26.4 singleplayer survival checks covered cra
 | `tacz:hcar` | Craft, equip, reload and restore on both | `tacz:gun/hcar` | .30-06 · Base 20 · AUTO → BURST · Repeating one-shot groups · Standard extended 30/40/50 |
 | `tacz:hk416d` | Built-in workbench entry | `tacz:gun/hk416d` | Upstream script `tacz:xmag_reload_logic` |
 | `tacz:hk_g3` | Base magazine, SEMI/AUTO and crafted .308 | `tacz:gun/hk_g3` | `tacz:308` · Base 20 · Extended 30/35/40 · Local first-person magazine branches and clips |
-| `tacz:hk_mk23` | Definition read | `tacz:gun/hk_mk23` | Modes needed for new item: semi / burst · Upstream script `tacz:hk_mk23_logic` |
+| `tacz:hk_mk23` | Craft, equip, reload, fire in both modes and restore on both | `tacz:gun/hk_mk23` | Closed bolt · 12 rounds plus chamber · Crafted .45 ACP · SEMI→BURST · Mode-specific empty clips checked by automation |
 | `tacz:hk_mp5a5` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp5a5` | `tacz:9mm` · 30/40/50/60 · AUTO/BURST/SEMI · one burst group per press · virtual unfolded stock |
 | `tacz:hk_mp7a1` | Base craft, equip, reload, mode selection and light magazines | `tacz:gun/hk_mp7a1` | `tacz:46x30` · 20/30/40/60 · AUTO/SEMI · virtual unfolded stock |
 | `tacz:hm50b` | Craft, refit, equip, aim, load, cycle and restore on both | `tacz:gun/hm50b` | `tacz:50bmg` · Base 10 and sniper extensions 12/15/18 · SEMI · Factory `tacz:scope_contender` · Four magazine branches and shared reload clips |

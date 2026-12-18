@@ -58,6 +58,8 @@ public final class GunType {
     public static final String HK_G3_ID = "tacz:hk_g3";
     public static final String MCX_SPEAR_LT_ID = "tacz:mcx_spear_lt";
     public static final String URGI_ID = "tacz:urgi";
+    public static final String HK_MK23_ID = "tacz:hk_mk23";
+    public static final int HK_MK23_CAPACITY = 12;
     public static final String MK18_ID = "tacz:mk18";
     public static final String MK18_STOCK_ID = "tacz:stock_militech_b5";
     public static final String M870_ID = "tacz:m870";
@@ -124,7 +126,7 @@ public final class GunType {
         }
 
         BurstProfile {
-            if (count < (continuous ? 1 : 2) || count > 8 || rpm < 1 || rpm > 1200
+            if (count < (continuous || simultaneous ? 1 : 2) || count > 8 || rpm < 1 || rpm > 1200
                     || cooldownTicks <= (simultaneous ? 0 : ((count - 1) * 1200 + rpm - 1) / rpm)) {
                 throw new IllegalArgumentException("Invalid pack burst timing");
             }
@@ -138,9 +140,19 @@ public final class GunType {
                 kind == Kind.B93R ? new BurstProfile(3, 900, 8, false) : null);
     }
 
+    private final ExtendedMagazine.Timing burstReload;
+
     private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm,
            M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98, CycleTiming cycle, BurstProfile burst) {
+        this(kind, storageTag, name, packId, displayName, ammoType, capacity, drawTicks, shotTicks,
+                tacticalFeed, tacticalReady, emptyFeed, emptyReady, repeatRpm, m1014Reload, kar98, cycle, burst, null);
+    }
+
+    private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
+           int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm,
+           M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98, CycleTiming cycle, BurstProfile burst,
+           ExtendedMagazine.Timing burstReload) {
         this.kind = kind;
         this.storageTag = storageTag;
         this.modes = kind == null ? packModes(packId) : kind == Kind.B93R
@@ -168,6 +180,7 @@ public final class GunType {
                         .collect(Collectors.joining("-")) + "/" + ammoRules + "/" + repeatRpm + "/" + drawTicks
                         + "/" + tacticalFeed + "/" + tacticalReady + "/" + emptyFeed + "/" + emptyReady
                         + (burst == null ? "" : "/" + burst.count() + "/" + burst.rpm() + "/" + burst.cooldownTicks())
+                        + (burstReload == null ? "" : "/" + burstReload.emptyFeed() + "/" + burstReload.emptyReady())
                 : "1/" + ammoRules;
         this.name = name;
         this.packId = packId;
@@ -183,6 +196,7 @@ public final class GunType {
         this.emptyReady = emptyReady;
         this.repeatRpm = repeatRpm;
         this.burst = burst;
+        this.burstReload = burstReload;
         this.m1014Reload = m1014Reload;
         this.kar98 = kar98;
         this.cycle = kar98 == null ? cycle : new CycleTiming(kar98.boltFeed(), kar98.boltEnd());
@@ -213,6 +227,17 @@ public final class GunType {
         return new GunType(null, 0, id, id, id, ammo, capacity, draw, (1200 + semiRpm - 1) / semiRpm,
                 timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), autoRpm,
                 null, null, null, burst);
+    }
+
+    static GunType mk23(AmmoType ammo, int rpm, int draw, ExtendedMagazine.Timing semiReload,
+                        ExtendedMagazine.Timing burstReload, BurstProfile burst) {
+        return new GunType(null, 0, HK_MK23_ID, HK_MK23_ID, HK_MK23_ID, ammo, HK_MK23_CAPACITY, draw,
+                (1200 + rpm - 1) / rpm, semiReload.tacticalFeed(), semiReload.tacticalReady(), semiReload.emptyFeed(),
+                semiReload.emptyReady(), 0, null, null, null, burst, burstReload);
+    }
+
+    ExtendedMagazine.Timing reloadTiming(FireMode mode) {
+        return mode == FireMode.BURST ? burstReload : null;
     }
 
     static GunType chargedSemi(String id, AmmoType ammo, int capacity, int draw, ExtendedMagazine.Timing timing) {
@@ -360,7 +385,7 @@ public final class GunType {
                     QBZ_191_ID, RPK_ID, MP7A1_ID, TYPE_81_ID ->
                     List.of(FireMode.AUTO, FireMode.SEMI);
             case M16A4_ID, DB_SHORT_ID -> List.of(FireMode.BURST, FireMode.SEMI);
-            case SPR15HB_ID, SPAS_12_ID -> List.of(FireMode.SEMI, FireMode.BURST);
+            case SPR15HB_ID, SPAS_12_ID, HK_MK23_ID -> List.of(FireMode.SEMI, FireMode.BURST);
             case MK14_ID, FN_FAL_ID, HK_G3_ID, SCAR_H_ID, AA12_ID -> List.of(FireMode.SEMI, FireMode.AUTO);
             case CZ75_ID, UZI_ID, TEC_9_ID, M249_ID, PKM_ID, FN_EVOLYS_ID, M1897_ID, M1866_ID -> List.of(FireMode.AUTO);
             case P90_ID, UMP45_ID, HCAR_ID -> List.of(FireMode.AUTO, FireMode.BURST);

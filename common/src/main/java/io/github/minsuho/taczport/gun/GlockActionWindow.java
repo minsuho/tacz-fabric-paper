@@ -49,6 +49,7 @@ public final class GlockActionWindow {
 
     public boolean canReload(long tick) {
         return gunType.publishesFireMode() && !GunType.usesPreciseTubeReload(gunType.packId)
+                && !GunType.HK_MK23_ID.equals(gunType.packId)
                 ? drawnAndNotReloading(tick) : ready(tick);
     }
 
@@ -119,13 +120,16 @@ public final class GlockActionWindow {
     }
 
     public void beginReload(long tick, boolean empty, ExtendedMagazine extension) {
+        beginMagazineReload(tick, empty, extension == null ? null : extension.timing());
+    }
+
+    private void beginMagazineReload(long tick, boolean empty, ExtendedMagazine.Timing timing) {
         cancelBurst();
         aiming = false;
-        if (extension == null) {
+        if (timing == null) {
             feedAt = tick + (empty ? gunType.emptyFeed : gunType.tacticalFeed);
             readyAt = tick + (empty ? gunType.emptyReady : gunType.tacticalReady);
         } else {
-            var timing = extension.timing();
             feedAt = tick + (empty ? timing.emptyFeed() : timing.tacticalFeed());
             readyAt = tick + (empty ? timing.emptyReady() : timing.tacticalReady());
         }
@@ -146,7 +150,8 @@ public final class GlockActionWindow {
             return;
         }
         if (gunType.m1014Reload == null) {
-            beginReload(tick, gun.total() == 0, gun.extendedMagazine());
+            var timing = gun.extendedMagazine() != null ? gun.extendedMagazine().timing() : gunType.reloadTiming(gun.fireMode());
+            beginMagazineReload(tick, gun.total() == 0, timing);
             return;
         }
         cancelBurst();

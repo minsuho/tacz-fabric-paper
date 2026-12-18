@@ -402,8 +402,11 @@ public final class GlockClient {
                 && own != null && own.equipment() == snapshot.equipment() && fireMode == FireMode.BURST) {
             clip = "shoot_burst";
         }
-        if (GunType.SPAS_12_ID.equals(state.id())) {
+        if (GlockPackRender.showsModePose(state.id())) {
             boolean burst = own != null && own.equipment() == snapshot.equipment() && fireMode == FireMode.BURST;
+            if (GunType.HK_MK23_ID.equals(state.id()) && snapshot.effect() == Effect.RELOAD) {
+                clip = GlockPackRender.mk23Reload(burst, snapshot.magazine() == 0 && !snapshot.chambered());
+            }
             GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), clip, burst);
         } else if (clip == null) {
             GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), motion);
@@ -450,8 +453,8 @@ public final class GlockClient {
             return;
         }
         fireMode = value.mode();
-        if (GunType.SPAS_12_ID.equals(ownPackGun)) {
-            GlockPackRender.updateSpasMode(own.entityId(), own.equipment(), fireMode == FireMode.BURST);
+        if (GlockPackRender.showsModePose(ownPackGun)) {
+            GlockPackRender.updateModePose(own.entityId(), own.equipment(), fireMode == FireMode.BURST);
         }
         triggerEquipment = 0;
         LOGGER.info("{} fire mode {} equipment={}", ownGunType == null ? ownPackGun : ownGunType.displayName,
@@ -489,6 +492,9 @@ public final class GlockClient {
         }
         if (GunType.usesPreciseTubeReload(id) && limit.isEmpty()) {
             limit = "/" + GunType.M870_CAPACITY;
+        }
+        if (GunType.HK_MK23_ID.equals(id)) {
+            limit = "/" + GunType.HK_MK23_CAPACITY;
         }
         int openBoltCapacity = GunType.openBoltMagazineCapacity(id);
         if (openBoltCapacity > 0) {

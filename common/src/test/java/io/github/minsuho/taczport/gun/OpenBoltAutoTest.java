@@ -549,6 +549,66 @@ class OpenBoltAutoTest {
     }
 
     @Test
+    void mk23UsesModeSpecificEmptyReloadWithClosedBoltAndSingleShotBurst() throws IOException {
+        put("index/ammo/45acp", "{\"stack_size\":60}");
+        put("index/guns/hk_mk23", "{\"data\":\"tacz:hk_mk23\"}");
+        String fixture = """
+                {"ammo":"tacz:45acp","ammo_amount":12,"bolt":"closed_bolt","fire_mode":["semi","burst"],"rpm":50,
+                 "draw_time":0.46,"allow_attachment_types":["scope","extended_mag"],
+                 "reload":{"type":"magazine"},"script":"tacz:hk_mk23_logic",
+                 "script_param":{"empty_pump_feed":1.8,"empty_pump_cooldown":2.2,"empty_feed":1.53,"empty_cooldown":2.07,
+                                 "tactical_feed":1.1,"tactical_cooldown":1.77},
+                 "burst_data":{"continuous_shoot":false,"count":1,"bpm":1200,"min_interval":0.2}}
+                """;
+        put("data/guns/hk_mk23", fixture);
+        var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);
+        var type = catalog.externalGun(GunType.HK_MK23_ID);
+        assertNotNull(type);
+        assertFalse(type.manualAction());
+        assertFalse(catalog.hasScopeSlot(type));
+        assertFalse(catalog.hasMagazineSlot(type));
+        assertEquals(List.of(FireMode.SEMI, FireMode.BURST), type.modes);
+        assertEquals(24, type.shotTicks);
+
+        for (var mode : type.modes) {
+            var empty = mode == FireMode.SEMI ? type.craftItem() : type.craftItem().selectFireMode();
+            var window = new GlockActionWindow(0, type);
+            window.beginReload(50, empty);
+            int feed = mode == FireMode.SEMI ? 36 : 31;
+            int ready = mode == FireMode.SEMI ? 44 : 42;
+            assertFalse(window.takeFeed(50 + feed - 1));
+            assertTrue(window.takeFeed(50 + feed));
+            assertFalse(window.takeFeed(50 + feed));
+            assertFalse(window.ready(50 + ready - 1));
+            var loaded = empty.load(12);
+            assertEquals(11, loaded.magazine());
+            assertTrue(loaded.chambered());
+            assertTrue(window.accept(1));
+            assertTrue(window.tryShot(50 + ready, loaded, false));
+            assertFalse(window.accept(1));
+            var fired = loaded.fire();
+            assertEquals(10, fired.magazine());
+            assertTrue(fired.chambered());
+            assertFalse(window.startManualCycle(120, fired));
+            assertFalse(window.takeBurstShot(120, fired));
+            assertFalse(window.tryShot(120, fired, true));
+
+            window.beginReload(130, fired);
+            assertFalse(window.takeFeed(151));
+            assertTrue(window.takeFeed(152));
+            assertFalse(window.ready(165));
+            assertTrue(window.ready(166));
+            assertEquals(13, fired.load(2).total());
+            assertThrows(IllegalArgumentException.class, () -> fired.load(3));
+        }
+        var snapshot = new GlockProtocol.Snapshot(new UUID(1, 2), 1, 0, 12, 17, true, false, false, GlockProtocol.Effect.NONE);
+        assertNotNull(PackGunState.decode(new PackGunState(type.packId, snapshot).encode()));
+        assertNull(PackGunState.decode(beltPayload(type.packId, 13).encode()));
+        put("data/guns/hk_mk23", fixture.replace("\"count\":1", "\"count\":2"));
+        assertNull(GunPackCatalog.load(pack, warning -> {}).externalGun(type.packId));
+    }
+
+    @Test
     void shortBurstConsumesAvailableRoundsInOneRequestWithoutSchedulingAnExtraShot() throws IOException {
         doubleBarrels();
         var catalog = GunPackCatalog.load(pack, OpenBoltAutoTest::reject);

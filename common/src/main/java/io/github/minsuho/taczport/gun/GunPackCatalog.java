@@ -407,6 +407,13 @@ public final class GunPackCatalog {
                         }
                         return;
                     }
+                    if (GunType.HK_MK23_ID.equals(id)) {
+                        var profile = mk23(definition, type);
+                        if (profile != null) {
+                            externalGuns.put(id, profile);
+                        }
+                        return;
+                    }
                     if (!modes.equals(List.of(FireMode.SEMI))) {
                         var profile = packSelector(id, definition, type);
                         if (profile != null) {
@@ -454,7 +461,7 @@ public final class GunPackCatalog {
                         && !GunType.M16A4_ID.equals(gunId) && !GunType.UMP45_ID.equals(gunId)
                         && !GunType.VECTOR45_ID.equals(gunId) && !GunType.CZ75_ID.equals(gunId)
                         && !GunType.QR_24_ID.equals(gunId) && !GunType.HCAR_ID.equals(gunId)
-                        && !GunType.SPR15HB_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId)
+                        && !GunType.SPR15HB_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId) && !GunType.HK_MK23_ID.equals(gunId)
                         && !GunType.usesManualMagazine(gunId) && !GunType.usesOpenBoltMagazine(gunId)
                         && hasScopeSlot(gunId)) {
                     scopeSlots.put(gunId, allowedScopes(gunId, scopes));
@@ -750,6 +757,34 @@ public final class GunPackCatalog {
                         toTicks(gun, "draw_time"), standardMagazineTiming(gun, 10), burst);
             } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
                 warning.accept("TaCZ pack " + id + " ignored: " + failure.getMessage());
+                return null;
+            }
+        }
+
+        private GunType mk23(Gun definition, AmmoType ammo) {
+            try {
+                var gun = gunData(GunType.HK_MK23_ID);
+                var reload = object(gun, "reload");
+                require("tacz:45acp".equals(ammo.packId) && ammo.stackSize == 60
+                                && definition.capacity == GunType.HK_MK23_CAPACITY && !gun.has("charging")
+                                && "tacz:hk_mk23_logic".equals(string(gun, "script"))
+                                && "magazine".equals(string(reload, "type"))
+                                && (!reload.has("infinite") || new JsonPrimitive(false).equals(reload.get("infinite"))),
+                        "unsupported HK Mk23 rules");
+                var data = object(gun, "burst_data");
+                require(new JsonPrimitive(false).equals(data.get("continuous_shoot")), "unsupported HK Mk23 hold");
+                var burst = new GunType.BurstProfile(integer(data, "count", 1, 1), integer(data, "bpm", 1, 1200),
+                        toTicks(data, "min_interval"), false, true);
+                var time = object(gun, "script_param");
+                int tacticalFeed = toTicks(time, "tactical_feed");
+                int tacticalReady = toTicks(time, "tactical_cooldown");
+                var semiReload = new ExtendedMagazine.Timing(tacticalFeed, tacticalReady,
+                        toTicks(time, "empty_pump_feed"), toTicks(time, "empty_pump_cooldown"));
+                var burstReload = new ExtendedMagazine.Timing(tacticalFeed, tacticalReady,
+                        toTicks(time, "empty_feed"), toTicks(time, "empty_cooldown"));
+                return GunType.mk23(ammo, definition.rpm, toTicks(gun, "draw_time"), semiReload, burstReload, burst);
+            } catch (IllegalArgumentException | IllegalStateException | ArithmeticException failure) {
+                warning.accept("TaCZ pack " + GunType.HK_MK23_ID + " ignored: " + failure.getMessage());
                 return null;
             }
         }

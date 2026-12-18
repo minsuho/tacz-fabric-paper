@@ -113,6 +113,16 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
         }
+        if (GunType.HK_MK23_ID.equals(packId)) {
+            for (String name : List.of("reload_empty_pump", "shoot_pump", "shoot_last")) {
+                addOptionalClip(animations, clips, name);
+            }
+            for (String name : List.of("static_pump", "static_semi", "static_bolt_caught_pump", "static_bolt_caught")) {
+                if (animations.get(name) instanceof JsonObject pose) {
+                    clips.put(name, clips.get("static_idle").withStaticOverlay(PackAnimation.read(pose, true)));
+                }
+            }
+        }
         if (GunType.DB_SHORT_ID.equals(packId) && animations.get("shoot_burst") instanceof JsonObject burst) {
             clips.put("shoot_burst", PackAnimation.read(burst, false));
         }
