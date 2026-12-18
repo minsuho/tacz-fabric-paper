@@ -659,6 +659,9 @@ public final class GlockPackRender {
         handCamera = null;
         kar98Bob = null;
         kar98HandRendered = false;
+        p90WalkPose = null;
+        p90Bob = null;
+        p90WalkRendered = false;
         clearScoutZoom();
         VIEWS.clear();
         OBSERVER_FLASHES.clear();
@@ -801,13 +804,14 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        long lastShot = own && Kar98HandPose.HOST.equals(packId) && shot ? now : previous.lastShot;
+        long lastShot = own && shot && (Kar98HandPose.HOST.equals(packId) || GunType.P90_ID.equals(packId))
+                ? now : previous.lastShot;
         VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, lastShot, aim, fed,
                 muzzle, smoke, now, slot, packFlash, burstMode));
     }
 
     public static boolean showsModePose(String id) {
-        return GunType.SPAS_12_ID.equals(id) || GunType.HK_MK23_ID.equals(id);
+        return GunType.SPAS_12_ID.equals(id) || GunType.HK_MK23_ID.equals(id) || GunType.P90_ID.equals(id);
     }
 
     static String mk23Idle(boolean burst, boolean empty) {
@@ -1003,21 +1007,34 @@ public final class GlockPackRender {
     private static Matrix4f kar98Bob;
     private static boolean kar98HandRendered;
     private static boolean handCameraMotion;
+    private static P90WalkPose p90WalkPose;
+    private static Matrix4f p90Bob;
+    private static boolean p90WalkRendered;
 
     public static void beginHandFrame(CameraEntityRenderState camera, boolean cameraMotion) {
         if (!kar98HandRendered) {
             kar98Hand = null;
         }
         kar98HandRendered = false;
+        if (!p90WalkRendered) {
+            p90WalkPose = null;
+        }
+        p90WalkRendered = false;
+        p90Bob = null;
         handCamera = camera;
         handCameraMotion = cameraMotion;
         kar98Bob = null;
     }
 
-    public static void captureKar98Bob(LocalPlayer player, ItemStack stack, Matrix4f transform) {
+    public static void captureScopedBob(LocalPlayer player, ItemStack stack, Matrix4f transform) {
         View view = player == null ? null : VIEWS.get(player.getId());
-        if (view != null && Kar98HandPose.HOST.equals(view.packId) && view.matches(stack)) {
+        if (view == null || !view.matches(stack)) {
+            return;
+        }
+        if (Kar98HandPose.HOST.equals(view.packId)) {
             kar98Bob = transform;
+        } else if (GunType.P90_ID.equals(view.packId)) {
+            p90Bob = transform;
         }
     }
 
@@ -1051,6 +1068,41 @@ public final class GlockPackRender {
         poses.mulPose(kar98Hand.place(frame, local.last().pose(), handCameraMotion).mul(mount.invert()));
         kar98HandRendered = true;
         return true;
+    }
+
+    private static Matrix4f p90WalkOffset(LocalPlayer player, View view, Pose frame, PoseStack poses, long now) {
+        if (handCamera == null || (handCameraMotion && p90Bob == null) || view == null
+                || !GunType.P90_ID.equals(view.packId) || frame.optic == null || !frame.optic.model().p90BuiltIn()
+                || frame.model.p90Walk() == null
+                || (frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT))) {
+            p90WalkPose = null;
+            return null;
+        }
+        if (p90WalkPose == null || !p90WalkPose.matches(frame.model, view.snapshot.equipment())) {
+            p90WalkPose = new P90WalkPose(frame.model, frame.optic.model(), view.snapshot.equipment());
+        }
+        p90WalkRendered = true;
+        var input = player.input.keyPresses;
+        boolean walking = player.onGround() && !player.isSprinting() && input.forward()
+                && !input.backward() && !input.left() && !input.right()
+                && player.getDeltaMovement().horizontalDistanceSqr() > 0.00000001;
+        p90WalkPose.tick(now, -handCamera.backwardsInterpolatedWalkDistance, frame.aim, walking, view.lastShot, view.burstMode);
+        float replacement = p90WalkPose.replacesBob();
+        if (replacement == 0f) {
+            return null;
+        }
+        if (p90Bob != null) {
+            // Replace just the vanilla hand bob already submitted for this frame.
+            poses.mulPose(new Matrix4f(p90Bob).invert());
+            if (replacement < 1f) {
+                float residual = 1f - replacement;
+                poses.mulPose(new Matrix4f().translation(p90Bob.getTranslation(new Vector3f()).mul(residual))
+                        .rotate(new Quaternionf().slerp(p90Bob.getNormalizedRotation(new Quaternionf()), residual)));
+            }
+        }
+        var local = new PoseStack();
+        placeFirstPerson(frame, local);
+        return p90WalkPose.difference(frame, local.last().pose());
     }
 
     public static float handBobWeight(LocalPlayer player, ItemStack renderedStack) {
@@ -1101,8 +1153,12 @@ public final class GlockPackRender {
         Matrix4f[] transforms = transforms(frame);
         poses.pushPose();
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
+            var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);
             if (loaded != null) {
                 applyFirstPersonKick(poses, firstPersonKickStrength(view, frame, now));
+            }
+            if (walk != null) {
+                poses.mulPose(walk);
             }
             placeFirstPerson(frame, poses);
         }

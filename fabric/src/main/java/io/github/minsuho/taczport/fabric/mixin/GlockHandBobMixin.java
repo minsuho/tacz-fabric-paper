@@ -51,6 +51,6 @@ abstract class GlockHandBobMixin {
         Quaternionf rotation = new Quaternionf().slerp(motion.getNormalizedRotation(new Quaternionf()), weight);
         Matrix4f blended = new Matrix4f().translation(offset).rotate(rotation);
         poses.mulPose(blended);
-        GlockPackRender.captureKar98Bob(Minecraft.getInstance().player, hands.mainHandItem, blended);
+        GlockPackRender.captureScopedBob(Minecraft.getInstance().player, hands.mainHandItem, blended);
     }
 }
