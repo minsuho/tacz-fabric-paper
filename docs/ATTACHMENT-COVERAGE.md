@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **33** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, Retro and the M1866 and Springfield scopes. All 33 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **35** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, Retro and the M1866 and Springfield scopes, RMR and SRO. All 35 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **442 direct pairs covering 33 part IDs**. Fifty-three guns have an accepted part. Fifty-five can open refit, including two whose allowed part set is empty. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **454 direct pairs covering 35 part IDs**. Fifty-five guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. Six guns receive it at crafting and nine accept it in refit. The M107 is the only member of both sets. Including three factory stocks, nine guns receive an item attachment at crafting.
 
 ## The 24 entries without recipes
 
@@ -131,6 +131,16 @@ Each recipe makes one scope from 16 copper ingots, four iron ingots and four gla
 Both environments also exercised M1866 individual insertion and cycling and the Springfield's one-round reload with the scopes fitted. M1866 retained the tier-three light magazine.
 
 The local official pack supplies both icons and models. Zoom is 3.25× and 6× respectively, with a 33° model FOV for both. Automated checks covered the clipped crosshairs, ocular depth and the near plane in both hands. Upstream lens composition and stencil masking are unsupported. Live first-person rendering remains unverified.
+
+### RMR and SRO pistol sights
+
+Each recipe makes one sight from four iron ingots and one redstone dust. Previews, selection tokens, outputs and saved parts use each full ID. Direct upstream tags cover eight hosts. The port enables CZ75, HK Mk23, M9A4, P320, TEC-9 and Timeless 50. The built-in Glock 17 and B93R keep their existing paths. The survival matrix for this change covers 12 pairs in Paper 26.4 non-operator survival and 12 in Fabric 26.4 singleplayer survival.
+
+Fabric reads each local icon, model and scope_pos/scope_view, with 1.25× zoom and a 45° model FOV. The earlier 38/48 count used reticle quad centers under synthetic motion. Pixel-level tests using the same inputs, perspective-correct UVs, alpha and depth found 12 fully covered and 12 partially visible full-aim synthetic samples out of 24 per depth convention. The blocking surface was the opaque sight housing. Gun geometry, transparent texels and back faces did not account for those losses.
+
+Replaying the port's 26.4 walking transform over eight walk phases left every dot visible at full aim (192 samples per depth convention). At aim progress 0.85, the housing partially covered the dot in 16 of 192 samples. Applying the upstream ocular stencil and later body-draw ordering to the same projected geometry in a CPU comparison found no difference in occlusion inside the lens. The Fabric first-person pass clips only the RMR and SRO reticles to the local ocular mesh, using the final hand pose. It keeps the original depth test and interpolates position and UVs together where the reticle crosses the lens edge. The SRO's overlapping ocular faces are combined once when the model loads.
+
+Across all 12 sight/host pairs, both hands and two clip-depth conventions, the repeated walking/recoil samples had zero visible pixels outside the lens after clipping. Per depth convention, the original full-aim samples showed 6,984 outside pixels across 160 of 192 specimens. At 0.85 aim progress they showed 6,435 across 180 of 192. The CPU comparison found no change to modeled housing occlusion. The slow edge sweep preserved partially visible reticles in all 12 pairs and both hands. Eight sample centers per depth convention differed within 0.00006 pixels of an original reticle edge, where CPU raster edge rounding can change coverage. Live game frames, GPU behavior and physical input remain unverified. Other optics retain their existing render paths.
 
 ## Implementation order
 
@@ -250,8 +260,8 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sight_p90` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
 | `tacz:sight_pk06_pistol` | `scope` | `tacz:attachments/sight_pk06_pistol` | 8 / 0 | — | Dedicated path unverified |
 | `tacz:sight_pk06_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
-| `tacz:sight_rmr_dot` | `scope` | `tacz:attachments/sight_rmr_dot` | 8 / 0 | — | Dedicated path unverified |
-| `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 0 | — | Dedicated path unverified |
+| `tacz:sight_rmr_dot` | `scope` | `tacz:attachments/sight_rmr_dot` | 8 / 6 | One crafted; six hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
+| `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 6 | One crafted; six hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 0 | — | Dedicated path unverified |
 | `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |

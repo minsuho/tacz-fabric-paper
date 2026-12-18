@@ -73,6 +73,10 @@ public final class GunPackCatalog {
     public static final String RETRO_2X_ID = "tacz:scope_retro_2x";
     public static final String M1866_SCOPE_ID = "tacz:scope_1866_4x";
     public static final String SPRINGFIELD_SCOPE_ID = "tacz:scope_1873_6x";
+    public static final String SIGHT_RMR_ID = "tacz:sight_rmr_dot";
+    public static final String SIGHT_SRO_ID = "tacz:sight_sro_dot";
+    private static final Set<String> PISTOL_SIGHT_HOSTS = Set.of(GunType.CZ75_ID, GunType.HK_MK23_ID, "tacz:m9a4",
+            GunType.P320_ID, GunType.TEC_9_ID, "tacz:timeless50");
     private static final Set<String> MK4ERT_HOSTS = Set.of(GunType.FN_FAL_ID, GunType.HK_G3_ID, M107_ID, GunType.MK14_ID,
             GunType.RPK_ID, GunType.SCAR_H_ID, "tacz:scar_mk20", "tacz:sks_tactical", "tacz:svd");
     private static final Set<String> MAGNIFIED_SCOPE_EXCLUDED_HOSTS = Set.of(GunType.GOLDEN_DEAGLE_ID, M1014Reload.GUN_ID,
@@ -80,7 +84,7 @@ public final class GunPackCatalog {
     private static final Set<String> PACK_RED_DOTS = Set.of(
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
             SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, RETRO_2X_ID,
-            M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID);
+            M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID);
     private static final Set<String> PACK_RED_DOT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.AK47_ID, GunType.AK74M_ID, GunType.AUG_ID, GunType.GOLDEN_DEAGLE_ID,
             GunType.FN_FAL_ID, GunType.G36K_ID, GunType.HK_G3_ID, M1014Reload.GUN_ID, M107_ID,
@@ -1098,8 +1102,16 @@ public final class GunPackCatalog {
                 return;
             }
             scopes.add(id);
-            String m4a1 = GunType.M4A1.packId;
             Set<String> sight = Set.of(id);
+            if (SIGHT_RMR_ID.equals(id) || SIGHT_SRO_ID.equals(id)) {
+                for (String host : PISTOL_SIGHT_HOSTS) {
+                    if (externalGuns.contains(host) && hasScopeSlot(host) && allowedScopes(host, sight).contains(id)) {
+                        addScope(scopeSlots, host, id);
+                    }
+                }
+                return;
+            }
+            String m4a1 = GunType.M4A1.packId;
             boolean mk4ert = MK4ERT_ID.equals(id);
             String dedicatedHost = switch (id) {
                 case RETRO_2X_ID -> GunType.M16A1_ID;
@@ -1299,6 +1311,11 @@ public final class GunPackCatalog {
             if (entry == WorkbenchCrafting.M1866_SCOPE || entry == WorkbenchCrafting.SPRINGFIELD_SCOPE) {
                 require(materials.size() == 3 && materials.containsAll(List.of(new Requirement(Material.COPPER, 16),
                                 new Requirement(Material.IRON, 4), new Requirement(Material.GLASS, 4))),
+                        entry.resultName + " recipe differs from the official ingredients");
+            }
+            if (entry == WorkbenchCrafting.SIGHT_RMR || entry == WorkbenchCrafting.SIGHT_SRO) {
+                require(materials.size() == 2 && materials.containsAll(List.of(new Requirement(Material.IRON, 4),
+                                new Requirement(Material.REDSTONE, 1))),
                         entry.resultName + " recipe differs from the official ingredients");
             }
             return new Recipe(materials, count, stackLimit, scope, defaultStock);

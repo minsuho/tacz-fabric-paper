@@ -29,6 +29,97 @@ class GunPackCatalogTest {
     @TempDir Path packs;
 
     @Test
+    void pistolSightsHaveDistinctResultsAndOnlyDirectPackHosts() throws IOException {
+        var accepted = List.of("cz75", "hk_mk23", "m9a4", "p320", "tec_9", "timeless50");
+        var rejected = List.of("glock_17", "b93r", "other", "m4a1");
+        var parts = List.of(WorkbenchCrafting.SIGHT_RMR, WorkbenchCrafting.SIGHT_SRO);
+        assertEquals("tacz:sight_rmr_dot", parts.getFirst().packScopeId());
+        assertEquals("tacz:sight_sro_dot", parts.getLast().packScopeId());
+        for (String host : java.util.stream.Stream.concat(accepted.stream(), rejected.stream()).toList()) {
+            String id = "tacz:" + host;
+            put("sample", "data/tacz/index/guns/" + host + ".json", "{\"data\":\"" + id + "\"}");
+            String caps = switch (host) {
+                case "cz75" -> "\"ammo_amount\":16,\"bolt\":\"closed_bolt\",\"fire_mode\":[\"auto\"]";
+                case "tec_9" -> "\"ammo_amount\":20,\"bolt\":\"open_bolt\",\"fire_mode\":[\"auto\"]";
+                case "hk_mk23" -> "\"ammo_amount\":12,\"bolt\":\"closed_bolt\",\"fire_mode\":[\"semi\",\"burst\"]";
+                default -> "\"ammo_amount\":12,\"bolt\":\"closed_bolt\",\"fire_mode\":[\"semi\"]";
+            };
+            String timing = switch (host) {
+                case "tec_9" -> """
+                    "reload":{"type":"magazine"},"script":"tacz:xmag_reload_logic","script_param":{
+                        "reload_feed":1.3,"reload_cooldown":1.93,"empty_feed":1.95,"empty_cooldown":2.63,
+                        "reload_xmag_1_feed":1.5,"reload_xmag_1_cooldown":2.2,"empty_xmag_1_feed":2.15,"empty_xmag_1_cooldown":2.77,
+                        "reload_xmag_2_feed":1.63,"reload_xmag_2_cooldown":2.4,"empty_xmag_2_feed":2.38,"empty_xmag_2_cooldown":3.07,
+                        "reload_xmag_3_feed":1.87,"reload_xmag_3_cooldown":2.63,"empty_xmag_3_feed":2.65,"empty_xmag_3_cooldown":3.3}
+                    """;
+                case "hk_mk23" -> """
+                    "reload":{"type":"magazine"},"script":"tacz:hk_mk23_logic","script_param":{
+                        "empty_pump_feed":1.8,"empty_pump_cooldown":2.2,"empty_feed":1.53,"empty_cooldown":2.07,
+                        "tactical_feed":1.1,"tactical_cooldown":1.77},
+                    "burst_data":{"continuous_shoot":false,"count":1,"bpm":1200,"min_interval":0.2}
+                    """;
+                default -> """
+                    "reload":{"type":"magazine","feed":{"empty":1.75,"tactical":1},
+                        "cooldown":{"empty":2.15,"tactical":1.45}}
+                    """;
+            };
+            String ammo = host.equals("hk_mk23") ? "45acp" : "9mm";
+            put("sample", "data/tacz/index/ammo/" + ammo + ".json", "{\"stack_size\":60}");
+            put("sample", "data/tacz/data/guns/" + host + ".json",
+                    "{\"ammo\":\"tacz:" + ammo + "\",\"rpm\":50,\"draw_time\":0.46,"
+                            + "\"allow_attachment_types\":[\"scope\"]," + caps + "," + timing + "}");
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + host + ".json",
+                    "[\"#tacz:pistol_sight\"]");
+        }
+        String tag = "data/tacz/tacz_tags/attachments/pistol_sight.json";
+        put("sample", tag, "[\"tacz:sight_rmr_dot\",\"tacz:sight_sro_dot\"]");
+        for (var part : parts) {
+            String name = part.packScopeId().substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"scope\",\"data\":\"" + part.packScopeId() + "\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json", "{}");
+            put("sample", "data/tacz/recipes/attachments/" + name + ".json", """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":4},
+                              {"item":{"tag":"forge:dusts/redstone"},"count":1}]}
+                """.formatted(part.packScopeId()));
+        }
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        for (var part : parts) {
+            assertTrue(catalog.hasPackRecipe(part));
+            assertSame(part, WorkbenchCrafting.forPackResult("attachment", part.packScopeId()));
+            for (String host : accepted) {
+                var gun = catalog.externalGun("tacz:" + host);
+                assertNotNull(gun, host);
+                assertTrue(catalog.allowsScope(gun, part.packScopeId()), host);
+            }
+            assertFalse(catalog.allowsScope(catalog.externalGun("tacz:other"), part.packScopeId()));
+            for (var gun : List.of(GunType.GLOCK_17, GunType.B93R, GunType.M4A1)) {
+                assertFalse(catalog.allowsScope(gun, part.packScopeId()));
+            }
+        }
+        assertEquals(catalog.recipe(parts.getFirst()).materials(), catalog.recipe(parts.getLast()).materials());
+        var menu = new WorkbenchSelection(WorkbenchCrafting.EXP3, gun -> true, catalog, true);
+        while (menu.recipe() != parts.getFirst()) {
+            menu.accept(UUID.fromString(menu.markers().get(1).substring(CraftClick.MARKER.length())));
+        }
+        assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + parts.getFirst().packScopeId(), menu.markers().get(2));
+        UUID oldToken = UUID.fromString(menu.markers().getFirst().substring(CraftClick.MARKER.length()));
+        menu.accept(UUID.fromString(menu.markers().get(1).substring(CraftClick.MARKER.length())));
+        assertEquals(parts.getLast(), menu.product().builtIn());
+        assertEquals(WorkbenchSelection.ATTACHMENT_PREVIEW_MARKER + parts.getLast().packScopeId(), menu.markers().get(2));
+        assertEquals(WorkbenchSelection.Action.IGNORE, menu.accept(oldToken));
+
+        put("sample", tag, "[\"tacz:sight_rmr_dot\",\"#tacz:adapter/rail_mid\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/rail_mid.json", "[\"tacz:sight_sro_dot\"]");
+        var adapter = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(adapter.hasPackRecipe(parts.getFirst()));
+        assertFalse(adapter.hasPackRecipe(parts.getLast()));
+        assertFalse(adapter.allowsScope(adapter.externalGun("tacz:m9a4"), parts.getLast().packScopeId()));
+    }
+
+
+    @Test
     void hcarAndSprUseTheirOwnBaseReloadAndRepeatTheirOfficialBurstSizes() throws IOException {
         put("sample", "data/tacz/index/ammo/30_06.json", "{\"stack_size\":36}");
         for (var part : List.of(ExtendedMagazine.Part.LEVEL_1, ExtendedMagazine.Part.LEVEL_2,

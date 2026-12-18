@@ -1079,8 +1079,12 @@ public final class GlockPackRender {
                     // Scaling the complete eye-relative pose preserves projected position and size.
                     poses.last().pose().scaleLocal(sight.reticleDepthScale());
                 }
+                var sightClip = sight.sightClip();
                 collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(frame.optic.textureId()),
-                        (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(), pose, vertices, 0xF000F0, overlay, mirrored));
+                        sightClip == null
+                                ? (pose, vertices) -> attachmentMesh(sight.reticle(), sight.width(), sight.height(),
+                                        pose, vertices, 0xF000F0, overlay, mirrored)
+                                : (pose, vertices) -> sightClip.render(pose, vertices, overlay, mirrored));
             }
             poses.popPose();
         }

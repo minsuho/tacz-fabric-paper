@@ -55,7 +55,9 @@ public enum WorkbenchCrafting {
     MK4ERT(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "MK4ERT", 1, List.of()),
     RETRO_2X(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Retro 2X", 1, List.of()),
     M1866_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vintage Winchester Sharpshooter Scope", 1, List.of()),
-    SPRINGFIELD_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vintage Springfield Scope", 1, List.of());
+    SPRINGFIELD_SCOPE(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vintage Springfield Scope", 1, List.of()),
+    SIGHT_RMR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "RMR Mini Red Dot", 1, List.of()),
+    SIGHT_SRO(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "SRO Mini Red Dot", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -171,6 +173,12 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id)) {
             return SPRINGFIELD_SCOPE;
         }
+        if (kind.equals("attachment") && GunPackCatalog.SIGHT_RMR_ID.equals(id)) {
+            return SIGHT_RMR;
+        }
+        if (kind.equals("attachment") && GunPackCatalog.SIGHT_SRO_ID.equals(id)) {
+            return SIGHT_SRO;
+        }
         for (var entry : values()) {
             if (kind.equals("attachment") && entry.magazinePart() != null && entry.magazinePart().id.equals(id)) {
                 return entry;
@@ -224,6 +232,8 @@ public enum WorkbenchCrafting {
             case RETRO_2X -> GunPackCatalog.RETRO_2X_ID;
             case M1866_SCOPE -> GunPackCatalog.M1866_SCOPE_ID;
             case SPRINGFIELD_SCOPE -> GunPackCatalog.SPRINGFIELD_SCOPE_ID;
+            case SIGHT_RMR -> GunPackCatalog.SIGHT_RMR_ID;
+            case SIGHT_SRO -> GunPackCatalog.SIGHT_SRO_ID;
             default -> null;
         };
     }
@@ -251,7 +261,7 @@ public enum WorkbenchCrafting {
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SIGHT_1P87, SIGHT_COYOTE,
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT, RETRO_2X,
-                    M1866_SCOPE, SPRINGFIELD_SCOPE, MILITECH_B5 -> EXP3;
+                    M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, MILITECH_B5 -> EXP3;
         };
     }
 
