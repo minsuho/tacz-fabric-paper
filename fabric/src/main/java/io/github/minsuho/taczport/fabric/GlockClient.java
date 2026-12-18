@@ -227,7 +227,11 @@ public final class GlockClient {
         while (scopeZoom.consumeClick()) {
             zoomPressed = true;
         }
-        GlockPackRender.tickScoutZoom(client, zoomPressed && controlsActive);
+        var zoomRequest = GlockPackRender.tickScoutZoom(client, zoomPressed && controlsActive,
+                controlsActive && ClientPlayNetworking.canSend(PortPayloads.ScoutZoomPayload.TYPE));
+        if (zoomRequest != null) {
+            ClientPlayNetworking.send(new PortPayloads.ScoutZoomPayload(zoomRequest));
+        }
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;

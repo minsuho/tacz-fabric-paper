@@ -26,6 +26,7 @@ import io.github.minsuho.taczport.gun.Taurus943Reload;
 import io.github.minsuho.taczport.protocol.M1014ReloadState;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.protocol.PackGunState;
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
@@ -119,6 +120,8 @@ public final class GlockSingleplayer {
                 ServerPlayNetworking.registerReceiver(handler, HelloPayload.TYPE,
                         (payload, context) -> world.hello(context.player(), payload.hello()));
                 if (server.isSingleplayerOwner(handler.player.nameAndId())) {
+                    ServerPlayNetworking.registerReceiver(handler, PortPayloads.ScoutZoomPayload.TYPE,
+                            (payload, context) -> world.handleScoutZoom(context.player(), payload.request()));
                     ServerPlayNetworking.registerReceiver(handler, GlockActionPayload.TYPE,
                             (payload, context) -> world.handle(context.player(), payload.request(), null));
                     ServerPlayNetworking.registerReceiver(handler, PortPayloads.PackMuzzlePayload.TYPE, (payload, context) -> {
@@ -350,6 +353,9 @@ public final class GlockSingleplayer {
             clearB93RObservers(player);
             equipped = new Equipped(player, player.level(), slot, gun.id(), gun.gunType(), ++lastEquipment,
                     new GlockActionWindow(tick, gun.gunType()));
+            if (catalog != null) {
+                GlockSingleplayerItems.prepareScoutZoom(player, held, gun.gunType(), catalog);
+            }
             publish(player, gun, Effect.NONE, null);
             if (supportsMode(player, gun)) {
                 sendMode(player, gun);
@@ -372,6 +378,18 @@ public final class GlockSingleplayer {
             active.clearB93RObservers(player);
             active.equipped = null;
             active.publish(player, null, Effect.NONE, AudioCue.CANCEL_RELOAD);
+        }
+    }
+
+    private void handleScoutZoom(ServerPlayer player, ScoutZoomRequest request) {
+        if (request == null || !player.getUUID().equals(owner) || !session.equals(request.session())) {
+            return;
+        }
+        var gun = refresh(player);
+        var catalog = FabricWorkbench.catalog(server);
+        if (gun != null && catalog != null && equipped.number() == request.equipment() && equipped.slot() == request.slot()
+                && equipped.window().aiming()) {
+            GlockSingleplayerItems.selectScoutZoom(player, gun.gunType(), catalog, request);
         }
     }
 

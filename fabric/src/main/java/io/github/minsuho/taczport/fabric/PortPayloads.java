@@ -6,6 +6,7 @@ import io.github.minsuho.taczport.protocol.M4A1Impact;
 import io.github.minsuho.taczport.protocol.M1014ReloadState;
 import io.github.minsuho.taczport.protocol.Kar98Motion;
 import io.github.minsuho.taczport.protocol.PortProtocol;
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import io.github.minsuho.taczport.protocol.CraftClick;
 import io.github.minsuho.taczport.protocol.WorkbenchKindVisual;
@@ -168,6 +169,18 @@ final class PortPayloads {
 
         @Override
         public Type<CraftClickPayload> type() {
+            return TYPE;
+        }
+    }
+
+    record ScoutZoomPayload(ScoutZoomRequest request) implements CustomPacketPayload {
+        static final Type<ScoutZoomPayload> TYPE = new Type<>(Identifier.parse(ScoutZoomRequest.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, ScoutZoomPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.request().encode()),
+                buffer -> new ScoutZoomPayload(ScoutZoomRequest.decode(readBytes(buffer, ScoutZoomRequest.BYTES))));
+
+        @Override
+        public Type<ScoutZoomPayload> type() {
             return TYPE;
         }
     }

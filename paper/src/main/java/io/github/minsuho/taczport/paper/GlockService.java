@@ -12,6 +12,7 @@ import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.protocol.PackGunState;
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.M1014Reload;
@@ -95,6 +96,8 @@ final class GlockService implements Listener {
                 handle(player, request.action(), GunType.AUG_ID.equals(request.id()) ? request.id() : null);
             }
         });
+        messenger.registerIncomingPluginChannel(plugin, ScoutZoomRequest.CHANNEL,
+                (channel, player, data) -> handleScoutZoom(player, ScoutZoomRequest.decode(data)));
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.SCAR_CANCEL_CHANNEL);
@@ -261,12 +264,28 @@ final class GlockService implements Listener {
             state.slot = slot;
             state.gunType = current.gunType();
             state.window = new GlockActionWindow(tick, current.gunType());
+            if (catalog != null) {
+                items.prepareScoutZoom(player.getInventory(), held, current.gunType(), catalog);
+            }
             publish(player, state, current, Effect.NONE);
             if (supportsMode(player, current)) {
                 sendMode(player, state, current);
             }
         }
         return current;
+    }
+
+    private void handleScoutZoom(Player player, ScoutZoomRequest request) {
+        var state = players.get(player.getUniqueId());
+        if (state == null || request == null || !serverSession.equals(request.session())) {
+            return;
+        }
+        var gun = refresh(player, state);
+        var catalog = packs.getNow(null);
+        if (gun != null && catalog != null && state.equipment == request.equipment() && state.slot == request.slot()
+                && state.window.aiming()) {
+            items.selectScoutZoom(player.getInventory(), gun.gunType(), catalog, request);
+        }
     }
 
     private void handle(Player player, Request request, String muzzleId) {

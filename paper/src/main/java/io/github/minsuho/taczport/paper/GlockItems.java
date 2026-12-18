@@ -11,6 +11,8 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.RefitSession;
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -40,6 +42,7 @@ final class GlockItems {
     private static final NamespacedKey PACK_STOCK_ITEM = key("pack_stock_item");
     private static final NamespacedKey PACK_SCOPE = key("pack_scope");
     private static final NamespacedKey PACK_SCOPE_ITEM = key("pack_scope_item");
+    private static final NamespacedKey SCOUT_ZOOM = key(ScoutZoomRequest.ITEM_KEY);
     private static final NamespacedKey MAGAZINE_ITEM = key("extended_magazine_item");
     private static final NamespacedKey MAGAZINE_ID = key("extended_magazine_id");
     private static final NamespacedKey MAGAZINE_CAPACITY = key("extended_magazine_capacity");
@@ -81,7 +84,7 @@ final class GlockItems {
             writeStock(item, state.gunType(), RifleStock.HK_SLIM_LINE, null);
         }
         if (recipe.defaultScope() != null) {
-            writePackScope(item, recipe.defaultScope(), null);
+            writePackScope(item, recipe.defaultScope(), null, null);
         }
         if (GunType.MK18_STOCK_ID.equals(recipe.defaultStock())) {
             writeStock(item, state.gunType(), RifleStock.MILITECH_B5, null);
@@ -437,12 +440,13 @@ final class GlockItems {
         return isAttachment(stored, Material.AMETHYST_SHARD, id) ? stored : null;
     }
 
-    private static void writePackScope(ItemStack held, String id, byte[] saved) {
+    private static void writePackScope(ItemStack held, String id, byte[] saved, Marker zoom) {
         var meta = held.getItemMeta();
         var data = meta.getPersistentDataContainer();
         var model = meta.getCustomModelDataComponent();
         var markers = new ArrayList<>(model.getStrings());
         markers.removeIf(GunPackCatalog::supportedScope);
+        Marker.replace(markers, zoom);
         if (id == null) {
             data.remove(PACK_SCOPE);
         } else {
@@ -457,6 +461,52 @@ final class GlockItems {
         model.setStrings(markers);
         meta.setCustomModelDataComponent(model);
         held.setItemMeta(meta);
+    }
+
+    private static int scoutSelection(ItemStack scope) {
+        return ScoutZoomRequest.savedSelection(scope.getPersistentDataContainer()
+                .getOrDefault(SCOUT_ZOOM, PersistentDataType.INTEGER, 0));
+    }
+
+    private ItemStack attachedScout(ItemStack held, GunType gun, GunPackCatalog catalog) {
+        return catalog.allowsScope(gun, GunPackCatalog.SCOUT_ID) && GunPackCatalog.SCOUT_ID.equals(packScope(held))
+                ? installedPackScope(held, gun, catalog) : null;
+    }
+
+    void prepareScoutZoom(PlayerInventory inventory, ItemStack held, GunType gun, GunPackCatalog catalog) {
+        var part = attachedScout(held, gun, catalog);
+        if (part == null) {
+            return;
+        }
+        var model = held.getItemMeta().getCustomModelDataComponent();
+        var previous = Marker.read(model.getStrings());
+        int selection = scoutSelection(part);
+        if (previous != null && previous.selection() == selection) {
+            return;
+        }
+        var updated = held.clone();
+        writePackScope(updated, GunPackCatalog.SCOUT_ID,
+                held.getPersistentDataContainer().get(PACK_SCOPE_ITEM, PersistentDataType.BYTE_ARRAY),
+                Marker.create(selection));
+        inventory.setItemInMainHand(updated);
+    }
+
+    void selectScoutZoom(PlayerInventory inventory, GunType gun, GunPackCatalog catalog, ScoutZoomRequest request) {
+        var held = inventory.getItemInMainHand();
+        var part = attachedScout(held, gun, catalog);
+        if (part == null || !request.changes(Marker.read(held.getItemMeta().getCustomModelDataComponent().getStrings()),
+                scoutSelection(part))) {
+            return;
+        }
+        var meta = part.getItemMeta();
+        meta.getPersistentDataContainer().set(SCOUT_ZOOM, PersistentDataType.INTEGER, request.selection());
+        part.setItemMeta(meta);
+        byte[] saved = part.serializeAsBytes();
+        if (saved.length <= MAX_ATTACHMENT_BYTES) {
+            var updated = held.clone();
+            writePackScope(updated, GunPackCatalog.SCOUT_ID, saved, Marker.create(request.selection()));
+            inventory.setItemInMainHand(updated);
+        }
     }
 
     boolean installPackScope(PlayerInventory inventory, GunType gun, GunPackCatalog catalog, int slot) {
@@ -483,7 +533,7 @@ final class GlockItems {
             return false;
         }
         var updated = held.clone();
-        writePackScope(updated, id, saved);
+        writePackScope(updated, id, saved, GunPackCatalog.SCOUT_ID.equals(id) ? Marker.create(scoutSelection(source)) : null);
         inventory.setItemInMainHand(updated);
         inventory.setItem(slot, previous);
         return true;
@@ -500,7 +550,7 @@ final class GlockItems {
             return RefitSession.PACK_SCOPE_NO_SPACE;
         }
         var updated = held.clone();
-        writePackScope(updated, null, null);
+        writePackScope(updated, null, null, null);
         inventory.setItemInMainHand(updated);
         inventory.setItem(destination, previous);
         return null;

@@ -1,0 +1,59 @@
+package io.github.minsuho.taczport.protocol;
+
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ScoutZoomRequestTest {
+    private static final UUID SESSION = UUID.fromString("e2397dbf-b191-487a-ba38-0f6594338696");
+
+    @Test
+    void codecValidatesSelectionAndHotbarSlotWithoutChangingExistingPackets() {
+        var revision = Marker.create(0).revision();
+        var request = new ScoutZoomRequest(SESSION, 15, 8, revision, 1);
+        assertEquals(request, ScoutZoomRequest.decode(request.encode()));
+        assertNull(ScoutZoomRequest.decode(Arrays.copyOf(request.encode(), ScoutZoomRequest.BYTES - 1)));
+        assertNull(ScoutZoomRequest.decode(Arrays.copyOf(request.encode(), ScoutZoomRequest.BYTES + 1)));
+        assertNull(ScoutZoomRequest.decode(new ScoutZoomRequest(SESSION, 15, 9, revision, 1).encode()));
+        assertNull(ScoutZoomRequest.decode(new ScoutZoomRequest(SESSION, 15, 0, revision, -1).encode()));
+        assertNull(ScoutZoomRequest.decode(new ScoutZoomRequest(SESSION, 15, 0, revision, 2).encode()));
+    }
+
+    @Test
+    void onlyTheCurrentAttachmentRevisionCanChangeTheStoredSelection() {
+        var original = Marker.create(0);
+        var request = new ScoutZoomRequest(SESSION, 15, 0, original.revision(), 1);
+        assertTrue(request.changes(original, 0));
+        assertFalse(request.changes(original, 1));
+        assertFalse(request.changes(null, 0));
+        assertFalse(request.changes(Marker.create(0), 0));
+        var updated = Marker.create(1);
+        assertFalse(request.changes(updated, 1));
+        var returnToDefault = new ScoutZoomRequest(SESSION, 15, 0, updated.revision(), 0);
+        assertTrue(returnToDefault.changes(updated, 1));
+        assertFalse(request.changes(Marker.create(0), 0));
+    }
+
+    @Test
+    void inventoryMarkerCanBeReplacedAndRemovedWithoutChangingOtherModelData() {
+        var original = Marker.create(0);
+        var markers = new ArrayList<>(List.of("tacz:fn_fal", "tacz:scope_standard_8x", original.value()));
+        assertEquals(original, Marker.read(markers));
+        assertFalse(Marker.alternate(markers));
+        var updated = Marker.create(1);
+        Marker.replace(markers, updated);
+        assertEquals(updated, Marker.read(markers));
+        assertTrue(Marker.alternate(markers));
+        Marker.replace(markers, null);
+        assertEquals(List.of("tacz:fn_fal", "tacz:scope_standard_8x"), markers);
+        assertNull(Marker.read(markers));
+        assertEquals(0, ScoutZoomRequest.savedSelection(-1));
+        assertEquals(0, ScoutZoomRequest.savedSelection(2));
+    }
+}

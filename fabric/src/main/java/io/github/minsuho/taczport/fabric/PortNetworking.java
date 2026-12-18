@@ -12,6 +12,7 @@ public final class PortNetworking implements ModInitializer {
         inbound.register(PortPayloads.GlockActionPayload.TYPE, PortPayloads.GlockActionPayload.CODEC);
         inbound.register(PortPayloads.PackMuzzlePayload.TYPE, PortPayloads.PackMuzzlePayload.codec(PortPayloads.PackMuzzlePayload.TYPE));
         inbound.register(PortPayloads.PackMuzzlePayload.AUTO, PortPayloads.PackMuzzlePayload.codec(PortPayloads.PackMuzzlePayload.AUTO));
+        inbound.register(PortPayloads.ScoutZoomPayload.TYPE, PortPayloads.ScoutZoomPayload.CODEC);
         inbound.register(PortPayloads.RefitClickPayload.TYPE, PortPayloads.RefitClickPayload.CODEC);
         inbound.register(PortPayloads.CraftClickPayload.TYPE, PortPayloads.CraftClickPayload.CODEC);
         var outbound = PayloadTypeRegistry.clientboundPlay();

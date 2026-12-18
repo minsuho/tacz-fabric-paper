@@ -11,6 +11,8 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.fabric.gunpack.PackDisplayAssets.Loaded;
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
+import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
@@ -350,26 +352,45 @@ public final class GlockPackRender {
 
     private static final ScoutZoom SCOUT_ZOOM = new ScoutZoom();
 
-    public static void tickScoutZoom(Minecraft client, boolean pressed) {
-        if (!pressed && !SCOUT_ZOOM.alternate()) {
-            return;
+    private static boolean persistentScoutZoom;
+
+    public static ScoutZoomRequest tickScoutZoom(Minecraft client, boolean pressed, boolean persistent) {
+        persistentScoutZoom = persistent;
+        if (!pressed && (persistent || !SCOUT_ZOOM.alternate())) {
+            return null;
         }
         var player = client.player;
         var view = firstPersonView(player);
-        if (view == null || !player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
-                CustomModelData.EMPTY).strings().contains(GunPackCatalog.SCOUT_ID)) {
+        if (view == null) {
             SCOUT_ZOOM.clear();
-            return;
+            return null;
         }
-        SCOUT_ZOOM.track(view.snapshot.equipment(), player.getInventory().getSelectedSlot());
+        var markers = player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings();
+        if (!markers.contains(GunPackCatalog.SCOUT_ID)) {
+            SCOUT_ZOOM.clear();
+            return null;
+        }
+        int slot = player.getInventory().getSelectedSlot();
+        if (!persistent) {
+            SCOUT_ZOOM.track(view.snapshot.equipment(), slot);
+        }
         if (pressed && view.snapshot.aiming() && client.gui.screen() == null && client.isWindowActive()
                 && client.options.getCameraType().isFirstPerson() && client.getCameraEntity() == player
                 && !player.isSpectator()) {
             var scope = opticFor(player.getMainHandItem(), view.model());
             if (scope != null && scope.model().alternateView() != null) {
-                SCOUT_ZOOM.toggle();
+                if (persistent) {
+                    var marker = Marker.read(markers);
+                    if (marker != null) {
+                        return new ScoutZoomRequest(view.snapshot.session(), view.snapshot.equipment(), slot,
+                                marker.revision(), 1 - marker.selection());
+                    }
+                } else {
+                    SCOUT_ZOOM.toggle();
+                }
             }
         }
+        return null;
     }
 
     public static void clearScoutZoom() {
@@ -377,6 +398,10 @@ public final class GlockPackRender {
     }
 
     private static boolean alternateScoutView(LocalPlayer player, View view) {
+        if (persistentScoutZoom) {
+            var strings = player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings();
+            return strings.contains(GunPackCatalog.SCOUT_ID) && Marker.alternate(strings);
+        }
         return SCOUT_ZOOM.alternate(view.snapshot.equipment(), player.getInventory().getSelectedSlot());
     }
 

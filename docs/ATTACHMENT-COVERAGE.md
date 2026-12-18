@@ -172,7 +172,9 @@ Fabric uses the official local model and ocular at 1.5× zoom and 35° model FOV
 
 The item index `tacz:scope_standard_8x` resolves to `scope_scout_data` and `scope_scout_display`. Its recipe yields one from eighteen iron ingots and eight each of amethyst shards, glowstone dust and redstone dust. Both survival environments verified crafting, exchange, recovery and restoration on the nine MK4ERT hosts that also belong to the nineteen official Scout direct hosts.
 
-Fabric uses 4.5× and 10× with 40° and 25° model FOV. Both view-2 entries fall back to the sole `scope_view` locator, with an idle height adjustment of 1. Pressing `V` while aiming toggles magnification. The selection survives lowering and aiming again with the same equipped item and slot. Slot or item changes, refit requests and reconnects reset it. Forge stores its selection in the installed attachment's `ZoomNumber`. The port keeps it as local presentation state.
+Fabric uses 4.5× and 10× with 40° and 25° model FOV. Both view-2 entries fall back to the sole `scope_view` locator, with an idle height adjustment of 1. Pressing `V` while aiming switches magnification. Forge stores the selection in the installed attachment's `ZoomNumber`. The port stores the selected index on the physical Scout item and defaults older items to 4.5?. Current clients and servers use an optional request bound to the current session, equipped item, hotbar slot and attachment revision. Clients connected to older servers keep the previous local selection behavior.
+
+Paper 26.4 and Fabric 26.4 survival fixtures moved two separate Scouts set to 4.5? and 10? between FN FAL and HK G3, exchanged one with an MK4ERT, and checked rejection of stale and duplicate requests. Part names, descriptions and tags, gun state and reserve ammo stayed intact. Paper 1.21.4 on Java 21 round-tripped the stored 10? part on all nine existing hosts.
 
 CPU projection checked the local sight markings and ocular with both hands and magnifications. Upstream lens compositing and live GPU output remain outside this verification.
 
