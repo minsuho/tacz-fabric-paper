@@ -30,6 +30,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.state.level.CameraEntityRenderState;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -654,6 +655,10 @@ public final class GlockPackRender {
     }
 
     public static void clear() {
+        kar98Hand = null;
+        handCamera = null;
+        kar98Bob = null;
+        kar98HandRendered = false;
         clearScoutZoom();
         VIEWS.clear();
         OBSERVER_FLASHES.clear();
@@ -765,7 +770,7 @@ public final class GlockPackRender {
         }
         float aimSeconds = loaded == null ? .16f : loaded.model().aimSeconds();
         if (changed) {
-            previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now,
+            previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now, Kar98HandPose.NO_ACTION,
                     new Aim(0f, now), false, false, null, now, slot, null, burstMode);
         }
         String clip = previous.clip;
@@ -796,7 +801,9 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, aim, fed, muzzle, smoke, now, slot, packFlash, burstMode));
+        long lastShot = own && Kar98HandPose.HOST.equals(packId) && shot ? now : previous.lastShot;
+        VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, lastShot, aim, fed,
+                muzzle, smoke, now, slot, packFlash, burstMode));
     }
 
     public static boolean showsModePose(String id) {
@@ -822,7 +829,7 @@ public final class GlockPackRender {
         if (view != null && showsModePose(view.packId)
                 && view.snapshot.equipment() == equipment && view.burstMode != burst) {
             VIEWS.put(entity, new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, view.clip,
-                    view.started, view.aim, view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, burst));
+                    view.started, view.lastShot, view.aim, view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, burst));
         }
     }
 
@@ -838,7 +845,7 @@ public final class GlockPackRender {
             return;
         }
         String clip = charging ? "charge_in" : interrupted ? IDLE : "charge_out";
-        VIEWS.put(player.getId(), new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, clip, now, view.aim,
+        VIEWS.put(player.getId(), new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, clip, now, view.lastShot, view.aim,
                 view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, view.burstMode));
     }
 
@@ -991,6 +998,61 @@ public final class GlockPackRender {
         return OPTIC_AIM.sample(view, addend, now);
     }
 
+    private static Kar98HandPose kar98Hand;
+    private static CameraEntityRenderState handCamera;
+    private static Matrix4f kar98Bob;
+    private static boolean kar98HandRendered;
+    private static boolean handCameraMotion;
+
+    public static void beginHandFrame(CameraEntityRenderState camera, boolean cameraMotion) {
+        if (!kar98HandRendered) {
+            kar98Hand = null;
+        }
+        kar98HandRendered = false;
+        handCamera = camera;
+        handCameraMotion = cameraMotion;
+        kar98Bob = null;
+    }
+
+    public static void captureKar98Bob(LocalPlayer player, ItemStack stack, Matrix4f transform) {
+        View view = player == null ? null : VIEWS.get(player.getId());
+        if (view != null && Kar98HandPose.HOST.equals(view.packId) && view.matches(stack)) {
+            kar98Bob = transform;
+        }
+    }
+
+    private static boolean placeKar98Hand(LocalPlayer player, View view, Pose frame, Matrix4f[] transforms,
+                                         PoseStack poses, long now) {
+        var custom = player.getMainHandItem().get(DataComponents.CUSTOM_MODEL_DATA);
+        if (handCamera == null || (handCameraMotion && kar98Bob == null) || view == null
+                || !Kar98HandPose.HOST.equals(view.packId) || frame.optic == null
+                || frame.model.kar98Rifle() == null || custom == null
+                || !custom.strings().contains(GunPackCatalog.KAR98_SCOPE_ID)
+                || frame.clip != frame.idle && frame.clip != frame.model.clips().get("shoot_scope")
+                && frame.clip != frame.model.clips().get("bolt_scope")) {
+            kar98Hand = null;
+            return false;
+        }
+        var sight = frame.optic.model();
+        if (kar98Hand == null || !kar98Hand.matches(frame.model, sight, view.snapshot.equipment())) {
+            kar98Hand = new Kar98HandPose(frame.model, sight, frame.model.kar98Rifle(), view.snapshot.equipment(), now);
+        }
+        long bolt = frame.clip == frame.model.clips().get("bolt_scope") ? view.started : Kar98HandPose.NO_ACTION;
+        boolean walking = player.onGround() && player.getDeltaMovement().horizontalDistanceSqr() > 0.00000001;
+        kar98Hand.tick(now, -handCamera.backwardsInterpolatedWalkDistance, frame.aim, view.lastShot, bolt, walking);
+        PoseStack local = new PoseStack();
+        placeFirstPerson(frame, local);
+        var mount = new Matrix4f(transforms[sight.mount()]).translate(frame.model.bones().get(sight.mount()).pivot());
+        // Scoped locomotion supplies both model motion and its own preceding-frame camera.
+        // Remove only the bob already applied to this hand pass, leaving the incoming camera pose intact.
+        if (kar98Bob != null) {
+            poses.mulPose(new Matrix4f(kar98Bob).invert());
+        }
+        poses.mulPose(kar98Hand.place(frame, local.last().pose(), handCameraMotion).mul(mount.invert()));
+        kar98HandRendered = true;
+        return true;
+    }
+
     public static float handBobWeight(LocalPlayer player, ItemStack renderedStack) {
         View view = firstPersonView(player);
         if (view == null || !view.matches(renderedStack) || view.model() == null) {
@@ -1038,10 +1100,12 @@ public final class GlockPackRender {
 
         Matrix4f[] transforms = transforms(frame);
         poses.pushPose();
-        if (loaded != null) {
-            applyFirstPersonKick(poses, shotKick(view, now) * Mth.lerp(frame.aim, 1f, .56f));
+        if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
+            if (loaded != null) {
+                applyFirstPersonKick(poses, shotKick(view, now) * Mth.lerp(frame.aim, 1f, .56f));
+            }
+            placeFirstPerson(frame, poses);
         }
-        placeFirstPerson(frame, poses);
         var uh1 = view != null && frame.optic != null && frame.optic.model().uh1() != null
                 && UH1_READOUT.matches(player.level(), view.snapshot.equipment()) ? UH1_READOUT : null;
         submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded, true, uh1);
@@ -1543,7 +1607,8 @@ public final class GlockPackRender {
         }
     }
 
-    private record View(GunType gunType, String packId, float aimSeconds, Snapshot snapshot, String clip, long started, Aim aim,
+    private record View(GunType gunType, String packId, float aimSeconds, Snapshot snapshot, String clip, long started,
+                        long lastShot, Aim aim,
                         boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot, PackFlash packFlash,
                         boolean burstMode) {
         Loaded model() {

@@ -35,7 +35,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
                     Set<Integer> oemStockBones, MagazineRig magazineRig, MuzzleDisplay packMuzzle,
-                    String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle) {
+                    String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
+                    Kar98HandPose.RifleTracks kar98Rifle) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -236,6 +237,16 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         int iron = external ? findBone(bones, "iron_view") : boneIndex(bones, "iron_view");
         String displayScope = displayScope(packId, definition);
         boolean scopeRequiredForMount = GunType.M16A1_ID.equals(packId) || "tacz:svd".equals(packId);
+        Kar98HandPose.RifleTracks kar98Rifle = null;
+        if (Kar98HandPose.HOST.equals(packId) && findBone(bones, "constraint") >= 0
+                && findBone(bones, "root") >= 0 && clips.containsKey("shoot_scope") && clips.containsKey("bolt_scope")) {
+            try {
+                Path rifleRoot = root.getFileSystem().provider().getScheme().equals("jar") ? root.getRoot() : root;
+                kar98Rifle = Kar98HandPose.RifleTracks.read(rifleRoot);
+            } catch (IOException | RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().debug("Kar98 scoped hand tracks unavailable in pack: {}", unavailable.toString());
+            }
+        }
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, idle,
@@ -248,7 +259,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 displayScope, scopeRequiredForMount || OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope)
                         ? branch(bones, "mount") : Set.of(), scopeRequiredForMount,
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
-                        ? MCX_DEFAULT_MUZZLE : null);
+                        ? MCX_DEFAULT_MUZZLE : null, kar98Rifle);
     }
 
     private static void addOptionalClip(JsonObject animations, Map<String, PackAnimation> clips, String name) {
