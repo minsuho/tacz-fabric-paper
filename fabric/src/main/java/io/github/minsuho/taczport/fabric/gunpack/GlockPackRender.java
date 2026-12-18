@@ -484,10 +484,10 @@ public final class GlockPackRender {
                     }
                 }
                 if (gunId == null && (GunPackCatalog.SIGHT_T1_ID.equals(scopeId) || GunPackCatalog.CONTENDER_ID.equals(scopeId)
-                        || GunPackCatalog.isStandardSight(scopeId)) && GunModels.matches(gun, GunType.DEAGLE)) {
+                        || GunPackCatalog.usesStandardSightHosts(scopeId)) && GunModels.matches(gun, GunType.DEAGLE)) {
                     return PackDisplayAssets.scope(GunType.DEAGLE.packId, scopeId, loaded.model());
                 }
-                if (gunId == null && (GunPackCatalog.isMediumScope(scopeId) || GunPackCatalog.isStandardSight(scopeId))
+                if (gunId == null && (GunPackCatalog.isMediumScope(scopeId) || GunPackCatalog.usesStandardSightHosts(scopeId))
                         && GunModels.matches(gun, GunType.HK416D)) {
                     return PackDisplayAssets.scope(GunType.HK416D.packId, scopeId, loaded.model());
                 }

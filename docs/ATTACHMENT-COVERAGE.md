@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **679 direct pairs covering 42 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **771 direct pairs covering 42 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -66,7 +66,7 @@ Fabric automation checked local T2 icons, model alignment, 1.5× zoom and 35° m
 
 ### 1P87 and Coyote crafting and exchange
 
-Each official recipe produces one sight from eight iron ingots, four redstone dust and two glass blocks. The port associates each full ID with its own recipe, preview, request and local display. It enables both sights for the same 26 measured hosts as the T2, out of 49 official direct hosts per sight.
+Each official recipe produces one sight from eight iron ingots, four redstone dust and two glass blocks. The port associates each full ID with its own recipe, preview, request and local display. Each sight supports all 49 official direct hosts, subject to its own slot and direct allow tags.
 
 Paper 26.4 non-operator survival and Fabric 26.4 singleplayer survival verified distinct outputs, exchange, recovery and restoration for all 52 host/sight combinations. Both rejected a previous selection's token when the ingredients could also craft the current selection. M4A1 requires detaching the current sight first, and existing EXP3, 552 and T2 state retained its identity. The test with only the 1P87 definition removed preserved the fitted 1P87 and verified Coyote crafting, recovery and reinstallation. Automated catalog tests also checked the reverse tag boundary and a malformed Coyote recipe.
 
@@ -74,11 +74,13 @@ Fabric automation checked separate icons and model resources, 1.5× zoom, 40° m
 
 ### OKP-7 and SRS-02 crafting and exchange
 
-The OKP-7 recipe produces one sight from four iron ingots, four redstone dust and two glass blocks. The SRS-02 recipe produces one from six iron ingots, two redstone dust and two glass blocks. The port checks each full ID, recipe, preview, token and direct allow tags independently. Each sight is supported on 26 of its 49 official direct hosts.
+The OKP-7 recipe produces one sight from four iron ingots, four redstone dust and two glass blocks. The SRS-02 recipe produces one from six iron ingots, two redstone dust and two glass blocks. The port checks each full ID, recipe, preview, token and direct allow tags independently. Each sight supports all 49 official direct hosts, subject to its own slot and direct allow tags.
 
 Both survival environments verified the 52 host/sight combinations, refit recovery and restart. Tokens issued for a previous selection and the other sight's ingredient set were rejected. Existing 552, T2, 1P87 and Coyote items retained distinct identities during exchange. M4A1 retains the legacy EXP3 slot and detaches the fitted sight before installing another. Removing only the OKP-7 index preserved fitted OKP-7 items and allowed SRS-02 crafting, recovery and reinstallation.
 
 Fabric automation checked separate icons, missing-resource behavior, 1.5× zoom and model FOV of 45° for the OKP-7 and 40° for the SRS-02. The same Java 21 Paper JAR passed Paper 1.21.4 PDC checks. A previous Fabric build connected and the server processed the existing crafting and refit request formats. Live gameplay frames and physical input remain unverified.
+
+The 1P87, Coyote, OKP-7 and SRS-02 now cover the same 49 official direct hosts each. Both survival environments checked all 92 new pairs for exchange, exact recovery and persistence through reconnect and pack restoration. Each sight also passed installation and recovery on the M4A1, P90 and HK416D with only the EXP3 index removed. CPU projection checked the 1.5× zoom and model FOVs of 40°, 40°, 45° and 40° respectively, both hands and idle, walking, recoil and edge poses. In each depth range, 196 of 3,136 samples showed reticle pixels outside the upstream ocular boundary. Those pixels were recorded separately from rim and gun occlusion, and the previous render path yielded the same result. This change covers direct installation and selection of the equipped model. Live GPU output remains unverified.
 
 ### APM4s crafting and magnified display
 
@@ -286,25 +288,25 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:shotgun_extended_mag_1` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_1` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 1 crafted and restored on both | Host-specific tier and reload |
-| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration for the new pairs | Aim display and zoom |
 | `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_acro_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 26 | 1 crafted and restored on both | 2× aim, 38° model FOV. Upstream lens composition unverified |
-| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration for the new pairs | Aim display and zoom |
 | `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_deltapoint_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_fastfire_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25× zoom, 45° model FOV and automated ocular/reticle checks. Thermal and lens post-processing unsupported |
-| `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration for the new pairs | Aim display and zoom |
 | `tacz:sight_p90` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
 | `tacz:sight_pk06_pistol` | `scope` | `tacz:attachments/sight_pk06_pistol` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.5x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_pk06_rifle` | `scope` | rifle variant | 49 / 0 | — | Dedicated path unverified |
 | `tacz:sight_rmr_dot` | `scope` | `tacz:attachments/sight_rmr_dot` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
 | `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 8 | One crafted; eight hosts exchanged, recovered and restored on both | 1.25x, 45-degree model FOV, automated ocular clipping and occlusion checks |
-| `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 26 | 1 crafted and restored on both | Aim display and zoom |
+| `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration for the new pairs | Aim display and zoom |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 3 | One crafted; three hosts fitted, recovered and restored on both | 1.5× zoom, 35° model FOV, local ocular and reticle projection checks |
 | `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 49 | Crafted, exchanged and recovered on both, with reconnect restoration on all new pairs | Aim display and zoom |
 | `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 26 | 1 crafted and restored on both | 1.75? zoom, 35? model FOV, ammo and range. Automated display checks |

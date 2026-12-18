@@ -245,6 +245,11 @@ public final class GunPackCatalog {
         return GunType.M4A1_OPTIC_ID.equals(id) || SIGHT_552_ID.equals(id) || SIGHT_T2_ID.equals(id);
     }
 
+    public static boolean usesStandardSightHosts(String id) {
+        return isStandardSight(id) || SIGHT_1P87_ID.equals(id) || SIGHT_COYOTE_ID.equals(id)
+                || SIGHT_OKP7_ID.equals(id) || SIGHT_SRS_02_ID.equals(id);
+    }
+
     public static boolean isMediumScope(String id) {
         return ACOG_TA31_ID.equals(id) || C79_ID.equals(id) || QMK152_ID.equals(id);
     }
@@ -1181,7 +1186,7 @@ public final class GunPackCatalog {
             }
             scopes.add(id);
             Set<String> sight = Set.of(id);
-            if (isStandardSight(id)) {
+            if (usesStandardSightHosts(id)) {
                 addStandardSight(scopeSlots, externalGuns, id);
                 return;
             }

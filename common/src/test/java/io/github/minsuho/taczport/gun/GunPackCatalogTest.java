@@ -2071,7 +2071,10 @@ class GunPackCatalogTest {
                     """);
             put("sample", tags + "allow_attachments/" + host + ".json", "[\"#tacz:standard\"]");
         }
-        var ids = List.of(GunType.M4A1_OPTIC_ID, GunPackCatalog.SIGHT_552_ID, GunPackCatalog.SIGHT_T2_ID);
+        var addedSights = List.of(GunPackCatalog.SIGHT_1P87_ID, GunPackCatalog.SIGHT_COYOTE_ID,
+                GunPackCatalog.SIGHT_OKP7_ID, GunPackCatalog.SIGHT_SRS_02_ID);
+        var ids = new ArrayList<>(List.of(GunType.M4A1_OPTIC_ID, GunPackCatalog.SIGHT_552_ID, GunPackCatalog.SIGHT_T2_ID));
+        ids.addAll(addedSights);
         for (String id : ids) {
             String name = id.substring(5);
             put("sample", root + "index/attachments/" + name + ".json",
@@ -2088,8 +2091,9 @@ class GunPackCatalogTest {
         assertFalse(catalog.allowsScope(GunType.M4A1, GunType.M4A1_OPTIC_ID));
         assertTrue(catalog.allowsScope(GunType.M4A1, GunPackCatalog.SIGHT_552_ID));
 
-        put("sample", tags + "adapter/demo.json", "[\"tacz:sight_exp3\",\"tacz:sight_552\"]");
-        put("sample", tags + "allow_attachments/hk416d.json", "[\"#tacz:adapter/demo\",\"tacz:sight_t2\"]");
+        put("sample", tags + "adapter/demo.json", "[\"tacz:sight_exp3\",\"tacz:sight_552\",\"tacz:sight_1p87\"]");
+        put("sample", tags + "allow_attachments/hk416d.json",
+                "[\"#tacz:adapter/demo\",\"tacz:sight_t2\",\"tacz:sight_coyote\"]");
         Files.delete(packs.resolve("sample/" + root + "data/attachments/sight_exp3_data.json"));
         var incomplete = GunPackCatalog.load(packs, message -> {});
         assertFalse(incomplete.knowsScope(GunType.M4A1_OPTIC_ID));
@@ -2097,6 +2101,12 @@ class GunPackCatalogTest {
         assertTrue(incomplete.allowsScope(GunType.DEAGLE, GunPackCatalog.SIGHT_552_ID));
         assertFalse(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_552_ID));
         assertTrue(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_T2_ID));
+        for (String id : addedSights) {
+            assertTrue(incomplete.allowsScope(GunType.DEAGLE, id));
+            assertTrue(incomplete.allowsScope(GunType.M4A1, id));
+        }
+        assertFalse(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_1P87_ID));
+        assertTrue(incomplete.allowsScope(GunType.HK416D, GunPackCatalog.SIGHT_COYOTE_ID));
     }
 
     @Test

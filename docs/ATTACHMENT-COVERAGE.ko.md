@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·679개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **42종·771개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -66,7 +66,7 @@ Fabric 자동검사로 26종의 로컬 T2 아이콘과 모델 기준점, 1.5배 
 
 ### 1P87과 Coyote의 제작과 교체
 
-각각 철괴 8개, 레드스톤 4개, 유리 2개로 조준기 1개를 만든다. 각 전체 ID와 레시피, 미리보기, 요청 토큰, 로컬 표시를 따로 대조한다. 각각 공식 직접 허용 49종 중 기존 T2와 같은 실측 26종을 지원한다.
+각각 철괴 8개, 레드스톤 4개, 유리 2개로 조준기 1개를 만든다. 각 전체 ID와 레시피, 미리보기, 요청 토큰, 로컬 표시를 따로 대조한다. 각각 공식 직접 허용 49종을 지원하며, 해당 부품의 슬롯과 직접 태그를 판정한다.
 
 Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 52개 장비·조준기 조합의 제작 결과·교환·회수·복원을 확인했다. 재료 구성이 같아도 직전 품목의 토큰으로 현재 품목을 제작할 수 없다. M4A1은 먼저 장착품을 해제하며, 기존 EXP3·552·T2의 식별과 저장을 보존한다. 판정 팩에서 1P87 정의만 빠졌을 때 장착품을 보존하고 Coyote의 제작·회수·재장착을 확인했다. 자동검사는 두 조준기의 직접 태그를 각각 제외한 경우와 잘못된 Coyote 레시피를 대조했다.
 
@@ -74,11 +74,13 @@ Fabric 표시 자동검사에서 개별 아이콘과 모델, 1.5배 확대·모�
 
 ### OKP-7과 SRS-02의 제작과 교체
 
-OKP-7은 철괴 4개·레드스톤 4개·유리 2개, SRS-02는 철괴 6개·레드스톤 2개·유리 2개로 각각 한 개를 제작한다. 전체 ID·제작법·미리보기·토큰·직접 허용 태그를 두 품목별로 판정한다. 각각 공식 직접 허용 49종 중 26종을 지원한다.
+OKP-7은 철괴 4개·레드스톤 4개·유리 2개, SRS-02는 철괴 6개·레드스톤 2개·유리 2개로 각각 한 개를 제작한다. 전체 ID·제작법·미리보기·토큰·직접 허용 태그를 두 품목별로 판정한다. 각각 공식 직접 허용 49종을 지원하며, 해당 부품의 슬롯과 직접 태그를 판정한다.
 
 양쪽 생존에서 52개 장비·조준기 조합의 교환·회수·재시작 복원을 확인했다. 이전 선택의 토큰과 상대 품목의 재료로 제작을 시도하면 거절했다. 552·T2·1P87·Coyote는 교환 과정에서 각자의 ID를 유지했다. M4A1은 기존 EXP3 저장과 장착품을 먼저 해제하는 규칙을 유지한다. OKP-7 색인만 제거해도 기존 장착품을 보존했고 SRS-02는 제작·회수·재장착을 확인했다.
 
 Fabric 자동검사에서 개별 아이콘과 리소스 누락 처리, 1.5배 확대, OKP-7의 모델 FOV 45°와 SRS-02의 모델 FOV 40°를 대조했다. 동일 Java 21 Paper JAR의 1.21.4 PDC와 이전 Fabric 접속 상태의 기존 제작·개조 요청 형식을 확인했다. 게임 실화면과 물리 입력은 미검증이다.
+
+1P87·Coyote·OKP-7·SRS-02는 각각 같은 공식 직접 허용 49종을 지원한다. 양쪽 생존 환경에서 신규 92조합씩 기존 장착품 교체·원본 회수와 재접속·팩 복원 후 보존을 확인했다. EXP3 색인을 제거한 상태에서도 M4A1·P90·HK416D의 각 부품 장착·회수를 확인했다. 네 부품의 1.5배와 각각 40°·40°·45°·40° 모델 FOV, 양손 정지·보행·반동·경계는 CPU로 검증했다. 각 깊이 범위의 3,136표본 중 196개에서 제품 조준점이 원작 접안부 경계 밖에 남았다. 이 픽셀과 테두리·총기 깊이 가림을 따로 집계했고 종전 표시 경로와 일치했다. 이번 변경은 직접 장착과 장착된 모델 선택까지다. GPU 실화면은 미검증이다.
 
 ### APM4s의 제작과 확대 조준 표시
 
@@ -286,25 +288,25 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:shotgun_extended_mag_1` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_1` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:shotgun_extended_mag_2` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_2` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:shotgun_extended_mag_3` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_3` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_1p87` | `scope` | `tacz:attachments/sight_1p87` | 49 / 49 | 양쪽 생존 제작·교체·원본 회수 및 신규 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_552` | `scope` | `tacz:attachments/sight_552` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_acro_pistol` | `scope` | `tacz:attachments/sight_acro_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_acro_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_apm4s` | `scope` | `tacz:attachments/sight_apm4s` | 49 / 26 | 양쪽에서 1개 제작·복원 | 2배 조준·모델 FOV 38°. 원작 렌즈 합성 미검증 |
-| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_coyote` | `scope` | `tacz:attachments/sight_coyote` | 49 / 49 | 양쪽 생존 제작·교체·원본 회수 및 신규 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_deltapoint_pistol` | `scope` | `tacz:attachments/sight_deltapoint_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_deltapoint_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_exp3` | `scope` | `tacz:attachments/sight_exp3` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_fastfire_pistol` | `scope` | `tacz:attachments/sight_fastfire_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_fastfire_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_infitac_fmp13` | `scope` | `tacz:attachments/sight_infitac_fmp13` | 8 / 8 | 한 개 제작, 양쪽 생존에서 직접 호환 8종 교환·회수·복원 | 1.25배·모델 FOV 45°, 접안부·발광점 자동검사, 열화상·렌즈 후처리 미지원 |
-| `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_okp7` | `scope` | `tacz:attachments/sight_okp7` | 49 / 49 | 양쪽 생존 제작·교체·원본 회수 및 신규 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_p90` | `scope` | 가상·내장 | 1 / 0 | — | 내장 조준 표시·확대 |
 | `tacz:sight_pk06_pistol` | `scope` | `tacz:attachments/sight_pk06_pistol` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.5배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_pk06_rifle` | `scope` | 소총형 변형 | 49 / 0 | — | 전용 경로 미확인 |
 | `tacz:sight_rmr_dot` | `scope` | `tacz:attachments/sight_rmr_dot` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
 | `tacz:sight_sro_dot` | `scope` | `tacz:attachments/sight_sro_dot` | 8 / 8 | 양쪽에서 1개 제작·8종 교체·회수·복원 | 1.25배·모델 FOV 45°, 양손 투영·가림 자동검사 |
-| `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 26 | 양쪽에서 1개 제작·복원 | 조준 표시·확대 |
+| `tacz:sight_srs_02` | `scope` | `tacz:attachments/sight_srs_02` | 49 / 49 | 양쪽 생존 제작·교체·원본 회수 및 신규 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 3 | 한 개 제작, 양쪽 생존에서 3종 장착·회수·복원 | 1.5배·모델 FOV 35°, 로컬 접안부와 조준점 자동검사 |
 | `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 26 | 양쪽에서 1개 제작·복원 | 1.75배·모델 FOV 35°, 탄수·거리. 표시 자동검사 |
