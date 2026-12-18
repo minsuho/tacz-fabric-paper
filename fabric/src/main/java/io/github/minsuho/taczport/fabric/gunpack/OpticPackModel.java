@@ -34,6 +34,11 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         return read(root, gun, id, false).model;
     }
 
+    static boolean usesOcularAtlas(String id) {
+        return GunPackCatalog.ACOG_TA31_ID.equals(id) || GunPackCatalog.C79_ID.equals(id)
+                || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id);
+    }
+
     static DecodedOptic readWithImage(Path root, GunPackModel gun, String id) throws IOException {
         return read(root, gun, id, true);
     }
@@ -61,6 +66,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean clipSight = GunPackCatalog.isPistolSight(id) || GunPackCatalog.SIGHT_T1_ID.equals(id);
         boolean hasDepthWindow = contender || vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert
                 || retro || pso || fmp13 || scout;
+        boolean clipMagnified = usesOcularAtlas(id);
         boolean magnified = mauser || hasDepthWindow;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
                 || (!magnified && !display.get("sight").getAsBoolean()) || ((fmp13 || scout) && display.get("sight").getAsBoolean())) {
@@ -196,13 +202,13 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         }
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
         var exterior = List.copyOf(body);
-        NativeImage image = keepImage || mk4ert ? PackDisplayAssets.readImage(texture, width, height, 1024) : null;
+        NativeImage image = keepImage || clipMagnified ? PackDisplayAssets.readImage(texture, width, height, 1024) : null;
         try {
             var sightClip = clipSight ? new SightApertureClip(new GunPackModel.Part(bones.get(ocular).quads(),
                     GunPackModel.bindTransform(bones, ocular)), reticle, width, height)
                     : contender ? SightApertureClip.onOcular(depthWindow, reticle, width, height)
                     : scout ? new SightApertureClip(scoutClipPlane(depthWindow), reticle, width, height)
-                    : mk4ert ? mk4ertClip(geometry, reticle, width, height, image) : null;
+                    : clipMagnified ? magnifiedClip(geometry, reticle, width, height, image, ta31 || qmk152) : null;
             var model = new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                     magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
                     hideScopeMount, idleHeight, aug ? 1.04f : 1f,
@@ -251,14 +257,14 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         return quad.a().distance(quad.b()) <= 2f || quad.a().distance(quad.d()) <= 2f;
     }
 
-    private static SightApertureClip mk4ertClip(JsonArray geometry, List<GunPackModel.Part> reticle,
-                                               int width, int height, NativeImage atlas) {
-        // Match the expanded two-depth stencil while keeping the submitted depth mask as authored.
+    private static SightApertureClip magnifiedClip(JsonArray geometry, List<GunPackModel.Part> reticle,
+                                                    int width, int height, NativeImage atlas, boolean keepMarkAheadOfWindow) {
+        // Prepare the expanded stencil while keeping the submitted depth mask as authored.
         inflateOcular(geometry, "ocular");
         var bones = GunPackModel.bones(geometry, Set.of());
         int ocular = GunPackModel.boneIndex(bones, "ocular");
         var mask = new GunPackModel.Part(bones.get(ocular).quads(), GunPackModel.bindTransform(bones, ocular));
-        return new SightApertureClip(mask, reticle, width, height, atlas);
+        return SightApertureClip.magnified(mask, reticle, width, height, atlas, keepMarkAheadOfWindow);
     }
 
     private static void inflateOcular(JsonArray geometry, String ocularBone) {

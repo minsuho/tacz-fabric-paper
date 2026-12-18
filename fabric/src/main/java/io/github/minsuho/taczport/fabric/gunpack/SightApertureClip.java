@@ -25,21 +25,30 @@ final class SightApertureClip {
     private final OffsetWindow secondary;
     private final List<Mark> marks;
     private final List<PlaneWindow> ocularPlanes;
+    private final boolean clipNearPlane;
+    private final boolean keepMarkAheadOfWindow;
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
         this(ocular, reticle, width, height, null);
     }
 
     SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height, NativeImage secondaryAtlas) {
-        this(ocular, reticle, width, height, secondaryAtlas, false);
+        this(ocular, reticle, width, height, secondaryAtlas, false, false);
     }
 
     static SightApertureClip onOcular(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height) {
-        return new SightApertureClip(ocular, reticle, width, height, null, true);
+        return new SightApertureClip(ocular, reticle, width, height, null, true, false);
+    }
+
+    static SightApertureClip magnified(GunPackModel.Part ocular, List<GunPackModel.Part> reticle,
+                                       int width, int height, NativeImage atlas, boolean keepMarkAheadOfWindow) {
+        return new SightApertureClip(ocular, reticle, width, height, atlas, false, keepMarkAheadOfWindow);
     }
 
     private SightApertureClip(GunPackModel.Part ocular, List<GunPackModel.Part> reticle, int width, int height,
-                              NativeImage secondaryAtlas, boolean onOcular) {
+                              NativeImage secondaryAtlas, boolean onOcular, boolean keepMarkAheadOfWindow) {
+        clipNearPlane = onOcular || secondaryAtlas != null;
+        this.keepMarkAheadOfWindow = keepMarkAheadOfWindow;
         var area = new Area();
         var planes = new ArrayList<PlaneWindow>();
         var faces = ocular.quads();
@@ -153,7 +162,7 @@ final class SightApertureClip {
     }
 
     boolean clipsNearPlane() {
-        return usesOcularDepth() || secondary != null;
+        return clipNearPlane;
     }
 
     boolean usesOcularDepth() {
@@ -178,6 +187,7 @@ final class SightApertureClip {
             scratch.cameraZ.set(cameraZx, cameraZy, cameraZz).mulTransposeDirection(pose.pose());
             toWindow.transform(scratch.cameraZ);
         }
+        scratch.maximumMarkDepth = Float.POSITIVE_INFINITY;
         if (!ocularPlanes.isEmpty()) {
             // Contender has four slightly offset, opaque faces and an opaque division tile.
             // Matching each face retains its depth and avoids flattening their projected edges.
@@ -196,6 +206,9 @@ final class SightApertureClip {
         for (var mark : marks) {
             float[] subtract = null;
             if (secondaryHeight > 0f) {
+                if (keepMarkAheadOfWindow) {
+                    scratch.maximumMarkDepth = Math.max(.0001f, secondaryHeight - .0001f) / eyeRelativeScale;
+                }
                 for (var solid : secondary.solid) {
                     clip(mark, solid, eye, secondaryHeight, near, scratch, pose, out, overlay, mirrored, null, 0);
                 }
@@ -209,6 +222,9 @@ final class SightApertureClip {
                 }
             }
             if (height > 0f) {
+                if (keepMarkAheadOfWindow) {
+                    scratch.maximumMarkDepth = Math.max(.0001f, height - .0001f) / eyeRelativeScale;
+                }
                 for (var window : windows) {
                     clip(mark, window, eye, height, near, scratch, pose, out, overlay, mirrored, subtract,
                             subtract == null ? 0 : secondary.holes.size());
@@ -344,6 +360,18 @@ final class SightApertureClip {
 
     private static void emit(Mark mark, float[] src, int count, Scratch scratch, PoseStack.Pose pose,
                              VertexConsumer out, int overlay) {
+        scratch.markScale = 1f;
+        if (count >= 3 && scratch.maximumMarkDepth < Float.POSITIVE_INFINITY) {
+            // The colorless hand depth window substitutes for Forge's separate lens pass.
+            // Move a mark only if it falls behind that window. One scale for the whole
+            // polygon preserves the reticle's rays and perspective-correct texture coordinates.
+            float farthest = scratch.maximumMarkDepth;
+            for (int i = 0; i < count * 2; i += 2) {
+                farthest = Math.max(farthest, scratch.eye.z - (mark.windowOrigin.z
+                        + src[i] * mark.windowAb.z + src[i + 1] * mark.windowAd.z));
+            }
+            scratch.markScale = scratch.maximumMarkDepth / farthest;
+        }
         if (count == 4) {
             for (int i = 0; i < 4; i++) {
                 mark.emit(src, i, scratch, pose, out, overlay);
@@ -463,6 +491,8 @@ final class SightApertureClip {
                 // Intersect the original sight ray with the lens plane. Keep its screen position and UV.
                 float depth = scratch.eye.z - (windowOrigin.z + s * windowAb.z + t * windowAd.z);
                 point.sub(scratch.modelEye).mul(scratch.markDepth / depth).add(scratch.modelEye);
+            } else if (scratch.markScale < 1f) {
+                point.sub(scratch.modelEye).mul(scratch.markScale).add(scratch.modelEye);
             }
             out.addVertex(pose, point).setColor(-1).setUv(Math.fma(t, u1 - u0, u0), Math.fma(s, v1 - v0, v0))
                     .setOverlay(overlay).setLight(0xF000F0).setNormal(pose, normal);
@@ -476,6 +506,8 @@ final class SightApertureClip {
         final Vector3f modelEye = new Vector3f();
         final Vector3f point = new Vector3f();
         float markDepth;
+        float maximumMarkDepth;
+        float markScale;
         // Each window can contribute four edges and its near-plane cut.
         final float[] first = new float[28];
         final float[] second = new float[28];

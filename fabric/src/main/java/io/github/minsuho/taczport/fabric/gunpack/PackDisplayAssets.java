@@ -320,7 +320,7 @@ final class PackDisplayAssets {
                 var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", mount.oemStockBones());
                 return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), 1024));
             }
-            if (GunPackCatalog.MK4ERT_ID.equals(asset.entry.id)) {
+            if (OpticPackModel.usesOcularAtlas(asset.entry.id)) {
                 var optic = OpticPackModel.readWithImage(root, mount, asset.entry.id);
                 return new Decoded(null, optic.model(), null, optic.image());
             }
