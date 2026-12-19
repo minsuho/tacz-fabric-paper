@@ -16,7 +16,9 @@ public enum RifleStock {
     MOE("tacz:stock_moe", "Magpul MOE 개머리판"),
     RIPSTOCK("tacz:stock_ripstock", "CMMG RipStock 개머리판"),
     SBA3("tacz:stock_sba3", "SBA3 개머리판"),
-    TACTICAL_AR("tacz:stock_tactical_ar", "Magpul CTR 개머리판");
+    TACTICAL_AR("tacz:stock_tactical_ar", "Magpul CTR 개머리판"),
+    HEAVY_SPAS_12("tacz:stock_heavy_spas_12", "SPAS-12 중형 개머리판"),
+    TACTICAL_SPAS_12("tacz:stock_tactical_spas_12", "SPAS-12 전술 개머리판");
     private static final RifleStock[] STATES = values();
     private static final Set<String> STOCK_DEFAULT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.FN_EVOLYS_ID, GunType.G36K_ID, GunType.M16A4_ID, GunType.MCX_SPEAR_LT_ID,
@@ -62,6 +64,13 @@ public enum RifleStock {
         return itemName != null;
     }
 
+    public boolean supportsHost(String gunId) {
+        return switch (this) {
+            case HEAVY_SPAS_12, TACTICAL_SPAS_12 -> GunType.SPAS_12_ID.equals(gunId);
+            default -> true;
+        };
+    }
+
     public static boolean isPhysicalId(String id) {
         var stock = fromId(id);
         return stock != null && stock.physical();
@@ -78,7 +87,7 @@ public enum RifleStock {
             return null;
         }
         RifleStock part = fromId(id);
-        if (part != null && part.physical() && (part == supported || hasStoredItem)) {
+        if (part != null && part.physical() && part.supportsHost(gunType.packId) && (part == supported || hasStoredItem)) {
             return part;
         }
         if (hasStoredItem) {

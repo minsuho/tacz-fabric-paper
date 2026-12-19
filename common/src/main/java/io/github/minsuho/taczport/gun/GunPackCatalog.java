@@ -1379,7 +1379,8 @@ public final class GunPackCatalog {
                 if (RifleStock.usesPlainSlot(host) && builtinStock != RifleStock.hasBuiltinStockOptions(host)) {
                     continue;
                 }
-                var allowed = allowedScopes(host, parts, true);
+                var allowed = new HashSet<>(allowedScopes(host, parts, true));
+                allowed.removeIf(id -> !RifleStock.fromId(id).supportsHost(host));
                 if (!allowed.isEmpty()) {
                     slots.put(host, Set.copyOf(allowed));
                 }

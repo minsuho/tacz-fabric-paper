@@ -35,7 +35,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
-                    Set<Integer> stockReplacementBones, Set<Integer> stockAdapterBones, String displayStock,
+                    Set<Integer> stockReplacementBones, Set<Integer> stockAdapterBones, Set<Integer> foldedSightBones,
+                    String displayStock,
                     MagazineRig magazineRig, MuzzleDisplay packMuzzle,
                     String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
                     Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk) {
@@ -275,6 +276,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
                 foregrip, muzzleFlash, stockReplacementBones(bones, packId, selectedStockBone),
                 plainStock ? branch(bones, "ar_stock_adapter") : Set.of(),
+                GunType.SPAS_12_ID.equals(packId) ? branch(bones, "sight_folded") : Set.of(),
                 externalDefaultStock(packId, builtinStock) ? builtinStock : null,
                 magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,

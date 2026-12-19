@@ -1567,7 +1567,8 @@ public final class GlockPackRender {
                     || (rig.rounds()[i] == 1 && !frame.clip.bones().containsKey("bullet")))) {
                 continue;
             }
-            if ((frame.optic != null && bone.ironSight()) || (hideMount && frame.model.scopeMountBones().contains(i))
+            if ((frame.optic != null && bone.ironSight()) || (frame.optic == null && frame.model.foldedSightBones().contains(i))
+                    || (hideMount && frame.model.scopeMountBones().contains(i))
                     || replacedStock.contains(i) || (!showStockAdapter && frame.model.stockAdapterBones().contains(i))
                     || (frame.oemMuzzle != null && frame.oemMuzzle.model().replacedBones().contains(i))) {
                 continue;

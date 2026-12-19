@@ -3200,7 +3200,8 @@ class GunPackCatalogTest {
         assertEquals(catalog.recipe(WorkbenchCrafting.AK12_STOCK), catalog.recipe(WorkbenchCrafting.SBA3));
         assertSame(ak12, WorkbenchCrafting.forPackResult("attachment", ak12.id).stockPart());
         assertSame(sba3, WorkbenchCrafting.forPackResult("attachment", sba3.id).stockPart());
-        assertNull(WorkbenchCrafting.forPackResult("attachment", "tacz:stock_tactical_spas_12"));
+        assertFalse(catalog.allowsStock(GunType.M4A1, RifleStock.TACTICAL_SPAS_12));
+        assertFalse(catalog.hasPackRecipe(WorkbenchCrafting.TACTICAL_SPAS_12));
 
         Files.delete(packs.resolve("sample/data/tacz/data/attachments/stock_ak12.json"));
         var incomplete = GunPackCatalog.load(packs, ignored -> {});
@@ -3208,6 +3209,20 @@ class GunPackCatalogTest {
         assertFalse(incomplete.hasPackRecipe(WorkbenchCrafting.AK12_STOCK));
         assertTrue(incomplete.allowsStock(GunType.M4A1, sba3));
         assertTrue(incomplete.hasPackRecipe(WorkbenchCrafting.SBA3));
+    }
+
+    @Test
+    void dedicatedSpasStockCannotBecomeVirtualOrRecoverOnAnotherHost() {
+        var spas = GunType.external(GunType.SPAS_12_ID, AmmoType.NATO_556, 5, 300);
+        assertNull(RifleStock.factoryPart(spas));
+        assertSame(RifleStock.EMPTY, RifleStock.readState(spas, null, false));
+        for (var stock : List.of(RifleStock.HEAVY_SPAS_12, RifleStock.TACTICAL_SPAS_12)) {
+            assertTrue(stock.supportsHost(spas.packId));
+            assertNull(RifleStock.readState(spas, stock.id, false));
+            assertSame(stock, RifleStock.readState(spas, stock.id, true));
+            assertSame(RifleStock.EMPTY, RifleStock.afterRemoval(spas, stock));
+            assertNull(RifleStock.readState(GunType.M4A1, stock.id, true));
+        }
     }
 
     private void external(String namespace, int capacity) throws IOException {

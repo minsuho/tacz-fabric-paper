@@ -83,7 +83,9 @@ public enum WorkbenchCrafting {
     MOE(EXP3, RifleStock.MOE),
     RIPSTOCK(EXP3, RifleStock.RIPSTOCK),
     SBA3(EXP3, RifleStock.SBA3),
-    TACTICAL_AR(EXP3, RifleStock.TACTICAL_AR);
+    TACTICAL_AR(EXP3, RifleStock.TACTICAL_AR),
+    HEAVY_SPAS_12(EXP3, RifleStock.HEAVY_SPAS_12),
+    TACTICAL_SPAS_12(EXP3, RifleStock.TACTICAL_SPAS_12);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
@@ -331,6 +333,8 @@ public enum WorkbenchCrafting {
             case RIPSTOCK -> RifleStock.RIPSTOCK;
             case SBA3 -> RifleStock.SBA3;
             case TACTICAL_AR -> RifleStock.TACTICAL_AR;
+            case HEAVY_SPAS_12 -> RifleStock.HEAVY_SPAS_12;
+            case TACTICAL_SPAS_12 -> RifleStock.TACTICAL_SPAS_12;
             default -> null;
         };
     }
@@ -361,7 +365,7 @@ public enum WorkbenchCrafting {
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, HAMR, LPVO, VUDU, AMG_10, XM157, REAP_IR, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5, HEAVY_CTR,
-                    AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR -> EXP3;
+                    AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR, HEAVY_SPAS_12, TACTICAL_SPAS_12 -> EXP3;
         };
     }
 

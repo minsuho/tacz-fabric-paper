@@ -66,7 +66,7 @@ public final class GunModels {
         }
         for (String id : item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()) {
             var stock = RifleStock.fromId(id);
-            if (stock != null && (m4a1 || stock.physical())) {
+            if (stock != null && stock.supportsHost(gunId) && (m4a1 || stock.physical())) {
                 return stock;
             }
         }
