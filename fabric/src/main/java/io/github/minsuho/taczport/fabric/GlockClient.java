@@ -70,6 +70,7 @@ public final class GlockClient {
     private int triggerSlot;
     private int nextTriggerTick;
     private MinigunHeat hudHeat;
+    private final OwnerHudLine ownerHudLine = new OwnerHudLine();
     private final ChargedTrigger chargedTrigger = new ChargedTrigger();
 
     void register() {
@@ -513,7 +514,7 @@ public final class GlockClient {
 
     static String roundsLabel(String id, Snapshot snapshot, String limit) {
         if (GunType.inventoryFed(id)) {
-            return snapshot.reserve() + "발";
+            return Component.translatable("hud.taczport.inventory_rounds", snapshot.reserve()).getString();
         }
         if (GunType.RHINO_357_ID.equals(id)) {
             return snapshot.magazine() + "/" + GunType.RHINO_357_CAPACITY;
@@ -534,13 +535,18 @@ public final class GlockClient {
     private void drawHud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
         if (controlsActive && own != null && own.equipped() && hasModel(client) && !client.player.isSpectator()) {
-            String status = own.reloading() ? "장전 중"
-                    : own.aiming() && client.gui.screen() == null ? "조준" : "장착";
-            String name = ownGunType != null ? ownGunType.displayName : client.player.getMainHandItem().getHoverName().getString();
+            String status = Component.translatable(own.reloading() ? "hud.taczport.reloading"
+                    : own.aiming() && client.gui.screen() == null ? "hud.taczport.aiming" : "hud.taczport.equipped").getString();
+            var held = client.player.getMainHandItem();
+            String name = held.getHoverName().getString();
+            if (ownGunType != null && (!held.has(DataComponents.CUSTOM_NAME)
+                    || Component.literal(ownGunType.displayName + " (개발용 임시 모델)").equals(held.get(DataComponents.CUSTOM_NAME)))) {
+                name = ownGunType.displayName;
+            }
             String limit = "";
             String hudGunId = ownGunType == null ? ownPackGun : ownGunType.packId;
             if (ExtendedMagazine.usesCapacityMarker(hudGunId)) {
-                var model = client.player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+                var model = held.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
                 for (String marker : model.strings()) {
                     if (marker.startsWith(ExtendedMagazine.CAPACITY_MARKER)) {
                         limit = "/" + marker.substring(ExtendedMagazine.CAPACITY_MARKER.length());
@@ -548,21 +554,24 @@ public final class GlockClient {
                     }
                 }
             }
-            String rounds = roundsLabel(hudGunId, own, limit);
-            String label = name + "  " + rounds
-                    + (GunType.inventoryFed(ownPackGun) ? "" : "  |  예비 " + own.reserve()) + "  |  " + status;
+            String details = roundsLabel(hudGunId, own, limit);
+            if (!GunType.inventoryFed(hudGunId)) {
+                details += "  |  " + Component.translatable("hud.taczport.reserve", own.reserve()).getString();
+            }
+            details += "  |  " + status;
             if (hudHeat != null) {
-                label += hudHeat.locked() ? "  |  과열" : "  |  발열 " + (hudHeat.amount() * 100 / MinigunHeat.MAX) + "%";
+                details += "  |  " + (hudHeat.locked() ? Component.translatable("hud.taczport.overheated")
+                        : Component.translatable("hud.taczport.heat", hudHeat.amount() * 100 / MinigunHeat.MAX)).getString();
             }
             FireMode shownMode = fireMode == null ? fixedHudMode : fireMode;
             if (shownMode != null) {
-                label += "  |  " + Component.translatable(switch (shownMode) {
+                details += "  |  " + Component.translatable(switch (shownMode) {
                     case AUTO -> "message.taczport.mode_auto";
                     case BURST -> "message.taczport.mode_burst";
                     case SEMI -> "message.taczport.mode_semi";
                 }).getString();
             }
-            graphics.text(client.font, label, 8, graphics.guiHeight() - 56, 0xFFFFFFFF);
+            ownerHudLine.draw(graphics, client.font, name, details);
         }
         if (client.hitResult instanceof EntityHitResult hit) {
             Observed observed = observers.get(hit.getEntity().getId());
