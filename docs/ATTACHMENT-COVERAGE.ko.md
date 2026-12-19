@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,209개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,215개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -127,6 +127,10 @@ Fabric은 로컬 모델과 아이콘을 읽어 3.25배 확대, 모델 FOV 50°, 
 ### AUG·M16A1·MK14·QBZ-95·SKS Tactical 일반 확장 탄창
 
 일반 확장 탄창의 단계별 공식 직접 호환 29종을 모두 연결했다. AUG·M16A1·MK14·QBZ-95는 기본 장전 시점과 클립을 전 단계에서 공유한다. SKS Tactical은 기본과 확장 모두 공식 스크립트의 시점을 사용하고 확장 단계별 장전 클립을 선택한다. 별도 약실과 기존 사격 모드를 유지한다. 현행 QBZ-95 장탄 수신 상한은 75발이며 이전 클라이언트 상한은 기존 공통값 64발이다. 두 생존 환경에서 각각 빈·잔탄 장전 40조합과 교체·분리 30건을 확인했다. QBZ-95 3단계의 급탄 전후 종료와 팩 복원 뒤 탄창 74발·약실 1발·예비탄 34발을 확인했다.
+
+### M4A1·HK416D·MK18 개머리판 교체
+
+M4A1·HK416D·MK18은 제작 가능한 M4SS·HK Slim Line·Militech B5 개머리판을 각각 장착할 수 있다. ID만 저장된 동봉품은 처음 회수할 때 표준 부품 한 개가 나온다. 실물 교체와 재회수는 이름·설명·태그를 보존한다. M4A1은 기존 빈 슬롯과 가상 표시 전환을 유지한다. HK416D는 빈 슬롯에서도 본체를 표시하며 MK18은 가상 전술 개머리판으로 돌아간다. 두 생존 환경에서 서버 개조 경로로 각 9조합을 확인했고 세 장비 모두 교차 장착품과 3단계 탄창을 단 상태에서 장전했다. 폴더와 ZIP의 장착 모델은 CPU 제출 정점이 일치했고 자원 누락 시 기본 모델을 표시한다. GPU 1인칭 실화면은 미검증이고 개머리판별 수치 효과는 지원하지 않는다.
 
 ### M4A1·HK416D 일반 확장 탄창
 
@@ -459,9 +463,9 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_heavy_spas_12` | `stock` | `tacz:attachments/stock_heavy_spas_12` | 1 / 0 | — | 전용 경로 미확인 |
-| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · 1종 동봉 | 27 / 1 | 양쪽에서 1개 제작·복원 | 부착 모델 · 수치 효과 별도 |
-| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · 1종 동봉 | 27 / 1 | 양쪽에서 1개 제작·복원 | 부착 모델 · 수치 효과 별도 |
-| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · 1종 동봉 | 27 / 1 | 양쪽에서 1개 제작·복원 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · 1종 동봉 | 27 / 3 | 양쪽에서 1개 제작·3종 개조 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · 1종 동봉 | 27 / 3 | 양쪽에서 1개 제작·3종 개조 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · 1종 동봉 | 27 / 3 | 양쪽에서 1개 제작·3종 개조 | 부착 모델 · 수치 효과 별도 |
 | `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_psg` | `stock` | 가상·내장 | 5 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 0 | — | 전용 경로 미확인 |

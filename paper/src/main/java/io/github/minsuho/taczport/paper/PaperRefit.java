@@ -70,13 +70,13 @@ final class PaperRefit implements Listener {
             addHint(stock, "클릭하여 개머리판 해제");
         } else if (catalog.hasStockSlot(gun.gunType()) && state == RifleStock.OEM) {
             stock = tile(Material.GRAY_STAINED_GLASS_PANE, Component.text("가상 OEM 개머리판"));
-            addHint(stock, m4a1 ? "클릭하여 비우기" : RefitSession.stockHint(gun.gunType()));
+            addHint(stock, m4a1 ? "클릭하여 비우기" : RefitSession.stockHint());
         } else {
             stock = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE, Component.text(
                     !catalog.hasStockSlot(gun.gunType()) ? "지원하는 개머리판 없음" : state == RifleStock.EMPTY ? "개머리판 슬롯" : RifleStock.INVALID));
             if (state == RifleStock.EMPTY) {
                 addHint(stock, m4a1 ? "클릭하여 가상 OEM 장착 · 인벤토리의 개머리판도 장착 가능"
-                        : RefitSession.stockHint(gun.gunType()));
+                        : RefitSession.stockHint());
             }
         }
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
@@ -193,7 +193,7 @@ final class PaperRefit implements Listener {
                     && items.installPackScope(inventory, gun.gunType(), catalog, slot);
             exchanged = exchanged || (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
-                    && items.installStock(inventory, gun.gunType(), stock, slot));
+                    && items.installStock(inventory, gun.gunType(), stock, catalog, slot));
             if (!exchanged) {
                 return;
             }

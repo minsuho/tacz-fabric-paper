@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedAttachment;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -20,6 +21,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -99,8 +101,11 @@ final class PackDisplayAssets {
         return asset == null ? null : asset.attachment;
     }
 
-    static LoadedAttachment mk18Stock(GunPackModel gun) {
-        var asset = find(new Asset(new Entry(GunType.MK18_STOCK_ID, Kind.ATTACHMENT), true, GunType.MK18_ID), gun);
+    static LoadedAttachment stock(String gunId, RifleStock part, GunPackModel gun) {
+        if (part == null || !part.physical()) {
+            return null;
+        }
+        var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
         return asset == null ? null : asset.attachment;
     }
 
@@ -268,7 +273,7 @@ final class PackDisplayAssets {
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
-                            || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || GunType.MK18_STOCK_ID.equals(id)
+                            || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || RifleStock.isPhysicalId(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;
@@ -317,9 +322,12 @@ final class PackDisplayAssets {
                 return new Decoded(null, null, attachment,
                         readImage(attachment.texture(), attachment.width(), attachment.height(), 1024));
             }
-            if (GunType.MK18_STOCK_ID.equals(asset.entry.id)) {
+            if (RifleStock.isPhysicalId(asset.entry.id)) {
                 var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", mount.oemStockBones());
-                return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), 1024));
+                int limit = GunType.MK18_STOCK_ID.equals(asset.entry.id) ? 1024 : 4096;
+                OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
+                        ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
+                return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), limit, options));
             }
             if (OpticPackModel.usesOcularAtlas(asset.entry.id)) {
                 var optic = OpticPackModel.readWithImage(root, mount, asset.entry.id);

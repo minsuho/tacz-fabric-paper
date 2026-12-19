@@ -646,7 +646,7 @@ final class GlockItems {
     ItemStack installedStock(ItemStack rifle, GunType gunType, RifleStock stock) {
         var key = stockItemKey(gunType);
         if (!rifle.getPersistentDataContainer().has(key)) {
-            return stockItem(stock);
+            return stock == RifleStock.factoryPart(gunType) ? stockItem(stock) : null;
         }
         ItemStack saved = readAttachment(rifle, key);
         return isAttachment(saved, Material.BRICK, stock.id) ? saved : null;
@@ -682,15 +682,16 @@ final class GlockItems {
         meta.setCustomModelDataComponent(model);
     }
 
-    boolean installStock(PlayerInventory inventory, GunType gunType, RifleStock current, int slot) {
+    boolean installStock(PlayerInventory inventory, GunType gunType, RifleStock current, GunPackCatalog catalog, int slot) {
         ItemStack source = inventory.getItem(slot);
-        RifleStock part = RifleStock.supportedPart(gunType);
-        if (part == null || current == null || !isAttachment(source, Material.BRICK, part.id)) {
+        var data = source == null ? null : source.getPersistentDataContainer();
+        var part = RifleStock.fromId(data == null ? null : data.get(ATTACHMENT, PersistentDataType.STRING));
+        if (current == null || !catalog.allowsStock(gunType, part) || !isAttachment(source, Material.BRICK, part.id)) {
             return false;
         }
         ItemStack held = inventory.getItemInMainHand();
-        ItemStack previous = current == part ? installedStock(held, gunType, part) : null;
-        if (current == part && previous == null) {
+        ItemStack previous = current.physical() ? installedStock(held, gunType, current) : null;
+        if (current.physical() && previous == null) {
             return false;
         }
         byte[] payload = source.serializeAsBytes();
@@ -710,11 +711,10 @@ final class GlockItems {
         }
         ItemStack held = inventory.getItemInMainHand();
         if (gunType != GunType.M4A1 && current.itemName == null) {
-            return RefitSession.stockHint(gunType);
+            return RefitSession.stockHint();
         }
         ItemStack updated = held.clone();
-        RifleStock next = current == RifleStock.EMPTY || current == RifleStock.MILITECH_B5
-                ? RifleStock.OEM : RifleStock.EMPTY;
+        RifleStock next = RifleStock.afterRemoval(gunType, current);
         writeStock(updated, gunType, next, null);
         if (current.itemName != null) {
             int destination = inventory.firstEmpty();

@@ -136,7 +136,6 @@ public final class GlockPackRender {
     private static final List<AugFlash> AUG_FLASHES = new ArrayList<>();
     private static final Map<GunType, Loaded> MODELS = new HashMap<>();
     private static LoadedOptic optic;
-    private static final Map<GunType, LoadedAttachment> STOCKS = new HashMap<>();
 
     private GlockPackRender() {
     }
@@ -157,11 +156,6 @@ public final class GlockPackRender {
                 optic.texture().close();
                 optic = null;
             }
-            STOCKS.values().forEach(loaded -> {
-                client.getTextureManager().release(loaded.textureId());
-                loaded.texture().close();
-            });
-            STOCKS.clear();
             GunPackIcons.close(client);
             PackDisplayAssets.close(client);
             GlockPackAudio.clear(client);
@@ -202,8 +196,6 @@ public final class GlockPackRender {
         if (rifle != null) {
             loadOptic(client, directory, rifle.model());
         }
-        loadStock(client, directory, GunType.M4A1, GunType.M4A1_STOCK_ID);
-        loadStock(client, directory, GunType.HK416D, GunType.HK416D_STOCK_ID);
     }
 
     public static void endFrame() {
@@ -316,28 +308,6 @@ public final class GlockPackRender {
                 texture.close();
             }
             LOGGER.warn("Could not load the external EXP3 sight. Using M4A1 iron sights: {}", error.toString());
-        }
-    }
-
-    private static void loadStock(Minecraft client, Path directory, GunType gunType, String stockId) {
-        var rifle = MODELS.get(gunType);
-        if (rifle == null) {
-            return;
-        }
-        TextureResources texture = null;
-        try {
-            var loaded = AttachmentPackModel.read(directory, rifle.model(), stockId, "stock", rifle.model().oemStockBones());
-            texture = attachmentTexture(loaded.texture(), loaded.width(), loaded.height(), "TaCZ external " + gunType.displayName + " stock albedo");
-            Identifier textureId = Identifier.parse(gunType.modelId + "_stock_albedo");
-            client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
-            STOCKS.put(gunType, new LoadedAttachment(loaded, textureId, texture));
-            LOGGER.info("Loaded external TaCZ {} on stock_pos; replacing {} built-in bones",
-                    stockId, loaded.replacedBones().size());
-        } catch (IOException | RuntimeException error) {
-            if (texture != null) {
-                texture.close();
-            }
-            LOGGER.warn("Could not load external TaCZ {}. Using the base {} model: {}", stockId, gunType.displayName, error.toString());
         }
     }
 
@@ -593,21 +563,19 @@ public final class GlockPackRender {
             if (hk != null) {
                 var idle = hk.model().clips().get(IDLE);
                 return new Pose(GunType.HK416D, hk.model(), hk.textureId(), idle, idle, 0f, 0f, leftHanded, false,
-                        null, hkStockFor(stack), false, 0, false, null, null);
+                        null, PackDisplayAssets.stock(GunType.HK416D.packId, GunModels.stock(stack, GunType.HK416D.packId), hk.model()),
+                        false, 0, false, null, null);
             }
         }
         Loaded rifle = MODELS.get(GunType.M4A1);
-        var state = GunModels.m4a1Stock(stack);
+        var state = GunModels.stock(stack, GunType.M4A1.packId);
         if (rifle == null || state == null) {
             return null;
         }
         var idle = rifle.model().clips().get(IDLE);
         return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack, rifle),
-                state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : null, state == RifleStock.EMPTY, 0, false, null, null);
-    }
-
-    private static LoadedAttachment hkStockFor(ItemStack stack) {
-        return GunModels.hasHK416DStock(stack) ? STOCKS.get(GunType.HK416D) : null;
+                PackDisplayAssets.stock(GunType.M4A1.packId, state, rifle.model()), state == RifleStock.EMPTY,
+                0, false, null, null);
     }
 
     public static void submitObserver(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector, int light,
@@ -978,9 +946,9 @@ public final class GlockPackRender {
             progress = 0;
         }
         boolean muzzle = view.muzzle && (SHOOT.equals(view.clip) || SHOOT_BURST.equals(view.clip)) && now - view.started < MUZZLE_FLASH_NANOS;
-        var state = GunModels.m4a1Stock(stack);
-        LoadedAttachment stock = view.gunType == GunType.HK416D ? hkStockFor(stack)
-                : state == RifleStock.M4SS ? STOCKS.get(GunType.M4A1) : mk18StockFor(view.packId, stack, active);
+        String gunId = view.gunType == null ? view.packId : view.gunType.packId;
+        var state = GunModels.stock(stack, gunId);
+        var stock = PackDisplayAssets.stock(gunId, state, active);
         LoadedOptic sight = opticFor(stack, loaded);
         float aim = firstPerson ? firstPersonAim(view, sight, now) : aimProgress(view, now);
         if (firstPerson && sight != null) {
@@ -1009,11 +977,6 @@ public final class GlockPackRender {
         };
     }
 
-    private static LoadedAttachment mk18StockFor(String id, ItemStack stack, GunPackModel model) {
-        return GunType.MK18_ID.equals(id) && stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY)
-                .strings().contains(GunType.MK18_STOCK_ID) ? PackDisplayAssets.mk18Stock(model) : null;
-    }
-
     private static Pose idlePackPose(Loaded loaded, boolean leftHanded, ItemStack stack) {
         if (loaded == null) {
             return null;
@@ -1023,7 +986,7 @@ public final class GlockPackRender {
         String id = GunPackIcons.ownedPackGun(stack);
         int tier = magazine == null ? 0 : magazine.displayedTier(MagazineRig.equippedTier(id, stack));
         return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
-                opticFor(stack, loaded), mk18StockFor(id, stack, loaded.model()), false, tier,
+                opticFor(stack, loaded), PackDisplayAssets.stock(id, GunModels.stock(stack, id), loaded.model()), false, tier,
                 false, null, PackDisplayAssets.muzzle(loaded.model()));
     }
 

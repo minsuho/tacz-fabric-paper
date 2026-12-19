@@ -62,8 +62,8 @@ public final class RefitSession {
                 || catalog.hasMagazineSlot(gun.gunType()));
     }
 
-    public static String stockHint(GunType gun) {
-        return "인벤토리에서 " + RifleStock.supportedPart(gun).itemName + "을 클릭하세요";
+    public static String stockHint() {
+        return "인벤토리에서 호환 개머리판을 클릭하세요";
     }
 
     public UUID token() {

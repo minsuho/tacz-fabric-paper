@@ -40,6 +40,9 @@ record AttachmentPackModel(Path texture, int width, int height, int mount, Set<I
         }
 
         int mount = GunPackModel.boneIndex(gun.bones(), type + "_pos");
+        if ("stock".equals(type) && mount < 0) {
+            throw new IllegalArgumentException("Missing stock mount");
+        }
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
         boolean keepMuzzle = "muzzle".equals(type) && display.has("show_muzzle") && display.get("show_muzzle").getAsBoolean();
         return new AttachmentPackModel(texture, width, height, mount, keepMuzzle ? Set.of() : replacedBones, List.copyOf(parts));

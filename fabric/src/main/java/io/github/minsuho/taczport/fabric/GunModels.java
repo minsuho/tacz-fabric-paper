@@ -56,21 +56,21 @@ public final class GunModels {
         return null;
     }
 
-    public static RifleStock m4a1Stock(ItemStack item) {
-        if (!matches(item, GunType.M4A1)) {
+    public static RifleStock stock(ItemStack item, String gunId) {
+        boolean m4a1 = GunType.M4A1.packId.equals(gunId);
+        boolean matchesHost = m4a1 ? matches(item, GunType.M4A1)
+                : GunType.HK416D.packId.equals(gunId) ? matches(item, GunType.HK416D)
+                : GunType.MK18_ID.equals(gunId) && matchesPack(item, gunId);
+        if (!matchesHost) {
             return null;
         }
         for (String id : item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()) {
             var stock = RifleStock.fromId(id);
-            if (stock != null && stock != RifleStock.HK_SLIM_LINE) {
+            if (stock != null && (m4a1 || stock.physical())) {
                 return stock;
             }
         }
         return null;
-    }
-
-    public static boolean hasHK416DStock(ItemStack item) {
-        return hasAttachment(item, GunType.HK416D, GunType.HK416D_STOCK_ID);
     }
 
     private static boolean hasAttachment(ItemStack item, GunType gunType, String id) {

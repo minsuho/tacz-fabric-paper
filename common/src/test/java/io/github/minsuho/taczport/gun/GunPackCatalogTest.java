@@ -3054,6 +3054,45 @@ class GunPackCatalogTest {
         assertEquals(1, part.resultStackLimit());
         assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.MILITECH_B5));
 
+        var variants = List.of(RifleStock.M4SS, RifleStock.HK_SLIM_LINE, RifleStock.MILITECH_B5);
+        put("sample", stockTag, "[" + String.join(",", variants.stream().map(stock -> "\"" + stock.id + "\"").toList()) + "]");
+        for (var stock : List.of(RifleStock.M4SS, RifleStock.HK_SLIM_LINE)) {
+            String name = stock.id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"data\":\"" + stock.id + "\",\"type\":\"stock\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json", "{}");
+        }
+        for (String host : List.of("m4a1", "hk416d", "b93r")) {
+            put("sample", "data/tacz/index/guns/" + host + ".json", "{\"data\":\"tacz:" + host + "\"}");
+            put("sample", "data/tacz/data/guns/" + host + ".json", "{\"allow_attachment_types\":[\"stock\"]}");
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + host + ".json", "[\"#tacz:stock\"]");
+        }
+        var withStocks = GunPackCatalog.load(packs, ignored -> {});
+        for (var host : List.of(GunType.M4A1, GunType.HK416D, withStocks.externalGun(GunType.MK18_ID))) {
+            for (var stock : variants) {
+                assertTrue(withStocks.allowsStock(host, stock));
+                assertSame(stock, RifleStock.readState(host, stock.id, true));
+                if (stock != RifleStock.factoryPart(host)) {
+                    assertNull(RifleStock.readState(host, stock.id, false));
+                }
+                assertFalse(withStocks.allowsStock(GunType.B93R, stock));
+            }
+        }
+        assertSame(RifleStock.EMPTY, RifleStock.afterRemoval(GunType.M4A1, RifleStock.MILITECH_B5));
+        assertSame(RifleStock.OEM, RifleStock.afterRemoval(gun, RifleStock.HK_SLIM_LINE));
+        assertFalse(GunPackCatalog.empty().allowsStock(GunType.M4A1, RifleStock.HK_SLIM_LINE));
+
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/hk416d.json",
+                "[\"#tacz:adapter/test-stock\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/test-stock.json", "[\"#tacz:stock\"]");
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/stock_hk_slim_line.json"));
+        var incomplete = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(incomplete.allowsStock(GunType.M4A1, RifleStock.HK_SLIM_LINE));
+        assertFalse(incomplete.allowsStock(GunType.HK416D, RifleStock.M4SS));
+        assertTrue(incomplete.allowsStock(GunType.M4A1, RifleStock.MILITECH_B5));
+        assertTrue(incomplete.allowsStock(GunType.HK416D, RifleStock.HK_SLIM_LINE));
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/stock_m4ss.json"));
+
         put("sample", stockTag, "[\"tacz:stock_m4ss\"]");
         var changed = GunPackCatalog.load(packs, ignored -> {});
         assertNotNull(changed.externalGun(GunType.MK18_ID));

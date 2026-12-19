@@ -657,7 +657,7 @@ final class GlockSingleplayerItems {
         var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         var saved = data.get(stockItemKey(gunType));
         if (saved == null) {
-            return stockItem(stock);
+            return stock == RifleStock.factoryPart(gunType) ? stockItem(stock) : ItemStack.EMPTY;
         }
         return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
                 .result().filter(item -> isAttachment(item, Items.BRICK, stock.id)).orElse(ItemStack.EMPTY);
@@ -693,16 +693,17 @@ final class GlockSingleplayerItems {
                 List.copyOf(strings), model.colors()));
     }
 
-    static boolean installStock(ServerPlayer player, GunType gunType, RifleStock current, int slot) {
+    static boolean installStock(ServerPlayer player, GunType gunType, RifleStock current, GunPackCatalog catalog, int slot) {
         var inventory = player.getInventory();
         var source = inventory.getItem(slot);
-        RifleStock part = RifleStock.supportedPart(gunType);
-        if (part == null || current == null || !isAttachment(source, Items.BRICK, part.id)) {
+        var data = source.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        var part = RifleStock.fromId(data.copyTag().getStringOr(ATTACHMENT, ""));
+        if (current == null || !catalog.allowsStock(gunType, part) || !isAttachment(source, Items.BRICK, part.id)) {
             return false;
         }
         var held = player.getMainHandItem();
-        var previous = current == part ? installedStock(player, held, gunType, part) : ItemStack.EMPTY;
-        if (current == part && previous.isEmpty()) {
+        var previous = current.physical() ? installedStock(player, held, gunType, current) : ItemStack.EMPTY;
+        if (current.physical() && previous.isEmpty()) {
             return false;
         }
         var saved = ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), source)
@@ -725,11 +726,10 @@ final class GlockSingleplayerItems {
         var inventory = player.getInventory();
         var held = player.getMainHandItem();
         if (gunType != GunType.M4A1 && current.itemName == null) {
-            return RefitSession.stockHint(gunType);
+            return RefitSession.stockHint();
         }
         var updated = held.copy();
-        RifleStock next = current == RifleStock.EMPTY || current == RifleStock.MILITECH_B5
-                ? RifleStock.OEM : RifleStock.EMPTY;
+        RifleStock next = RifleStock.afterRemoval(gunType, current);
         writeStock(updated, gunType, next, null);
         if (current.itemName != null) {
             int destination = inventory.getFreeSlot();

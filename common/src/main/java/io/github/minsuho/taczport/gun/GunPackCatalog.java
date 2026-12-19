@@ -124,7 +124,7 @@ public final class GunPackCatalog {
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
             SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            List.of(), Set.of(), Map.of(), Map.of(), false);
+            List.of(), Set.of(), Map.of(), Map.of(), Map.of());
 
     public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
         public Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
@@ -159,12 +159,12 @@ public final class GunPackCatalog {
     private final Set<String> scopes;
     private final Map<String, Set<String>> scopeSlots;
     private final Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines;
-    private final boolean mk18Stock;
+    private final Map<String, Set<String>> stockSlots;
 
     private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
                            Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes,
                            Set<String> scopes, Map<String, Set<String>> scopeSlots,
-                           Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines, boolean mk18Stock) {
+                           Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines, Map<String, Set<String>> stockSlots) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
@@ -174,7 +174,7 @@ public final class GunPackCatalog {
         this.scopes = Set.copyOf(scopes);
         this.scopeSlots = Map.copyOf(scopeSlots);
         this.magazines = Map.copyOf(magazines);
-        this.mk18Stock = mk18Stock;
+        this.stockSlots = Map.copyOf(stockSlots);
     }
 
     public static GunPackCatalog empty() {
@@ -224,8 +224,16 @@ public final class GunPackCatalog {
     }
 
     public boolean hasStockSlot(GunType gun) {
-        var stock = RifleStock.supportedPart(gun);
-        return stock != null && (stock != RifleStock.MILITECH_B5 || mk18Stock);
+        return gun == GunType.M4A1 || gun == GunType.HK416D || stockSlots.containsKey(gun.packId);
+    }
+
+    public boolean allowsStock(GunType gun, RifleStock part) {
+        if (part == null || !part.physical()) {
+            return false;
+        }
+        return (gun == GunType.M4A1 && part == RifleStock.M4SS)
+                || (gun == GunType.HK416D && part == RifleStock.HK_SLIM_LINE)
+                || stockSlots.getOrDefault(gun.packId, Set.of()).contains(part.id);
     }
 
     public static boolean builtInPistolSightHost(GunType gun) {
@@ -331,7 +339,7 @@ public final class GunPackCatalog {
             String id = match.group(1) + ":" + match.group(3);
             String kind = match.group(2);
             return validId(id) && (!kind.equals(ATTACHMENT_INDEX) || supportedScope(id)
-                    || GunType.MK18_STOCK_ID.equals(id) || ExtendedMagazine.Part.fromId(id) != null)
+                    || RifleStock.isPhysicalId(id) || ExtendedMagazine.Part.fromId(id) != null)
                     ? new Resource(kind, id) : null;
         }
     }
@@ -631,7 +639,8 @@ public final class GunPackCatalog {
             }
             boolean contenderRecipe = contender != null && hasAttachmentData(contender)
                     && scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(CONTENDER_ID));
-            boolean mk18Stock = externalGuns.containsKey(GunType.MK18_ID) && validMk18Stock();
+            var stockSlots = stockSlots(externalGuns.keySet());
+            boolean mk18Stock = stockSlots.getOrDefault(GunType.MK18_ID, Set.of()).contains(GunType.MK18_STOCK_ID);
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
             var recipes = new EnumMap<WorkbenchCrafting, Recipe>(WorkbenchCrafting.class);
@@ -688,7 +697,7 @@ public final class GunPackCatalog {
                 warning.accept("TaCZ pack has multiple recipes for " + key);
             }
             var sorted = products.values().stream().sorted(Comparator.comparing(Product::id)).toList();
-            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines, mk18Stock);
+            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines, stockSlots);
         }
 
         private boolean hasScopeSlot(String gunId) {
@@ -1347,13 +1356,35 @@ public final class GunPackCatalog {
                     string(json, "bolt"), modes, json.has("rpm") ? integer(json, "rpm", 1, Integer.MAX_VALUE) : 400);
         }
 
-        private boolean validMk18Stock() {
-            String stock = GunType.MK18_STOCK_ID;
+        private Map<String, Set<String>> stockSlots(Set<String> externalGuns) {
+            var parts = new HashSet<String>();
+            for (var part : RifleStock.values()) {
+                if (part.physical() && validStock(part.id)) {
+                    parts.add(part.id);
+                }
+            }
+            var slots = new HashMap<String, Set<String>>();
+            for (String host : List.of(GunType.M4A1.packId, GunType.HK416D.packId, GunType.MK18_ID)) {
+                if ((!host.equals(GunType.MK18_ID) || externalGuns.contains(host))
+                        && hasSlot(gunData(host), "stock")) {
+                    var allowed = allowedScopes(host, parts, true);
+                    if (!allowed.isEmpty()) {
+                        slots.put(host, Set.copyOf(allowed));
+                    }
+                }
+            }
+            return slots;
+        }
+
+        private boolean validStock(String stock) {
             var index = documents.get(new Resource(ATTACHMENT_INDEX, stock));
-            return index != null && new JsonPrimitive("stock").equals(index.get("type"))
-                    && hasAttachmentData(index)
-                    && hasSlot(gunData(GunType.MK18_ID), "stock")
-                    && allowedScopes(GunType.MK18_ID, Set.of(stock)).contains(stock);
+            return index != null && new JsonPrimitive("stock").equals(index.get("type")) && hasAttachmentData(index);
+        }
+
+        private boolean validMk18Stock() {
+            return validStock(GunType.MK18_STOCK_ID) && hasSlot(gunData(GunType.MK18_ID), "stock")
+                    && allowedScopes(GunType.MK18_ID, Set.of(GunType.MK18_STOCK_ID), true)
+                    .contains(GunType.MK18_STOCK_ID);
         }
 
         private boolean hasAttachmentData(JsonObject index) {

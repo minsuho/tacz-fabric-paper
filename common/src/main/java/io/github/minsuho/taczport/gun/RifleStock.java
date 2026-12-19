@@ -6,6 +6,7 @@ public enum RifleStock {
     M4SS(GunType.M4A1_STOCK_ID, "M4A1 기본 개머리판"),
     HK_SLIM_LINE(GunType.HK416D_STOCK_ID, "HK416D 기본 개머리판"),
     MILITECH_B5(GunType.MK18_STOCK_ID, "Militech B5 개머리판");
+    private static final RifleStock[] STATES = values();
     public static final String NO_SPACE = "개머리판을 돌려받을 빈 인벤토리 칸이 필요합니다.";
     public static final String INVALID = "저장된 개머리판을 읽을 수 없습니다.";
 
@@ -18,7 +19,7 @@ public enum RifleStock {
         this.itemName = itemName;
     }
 
-    public static RifleStock supportedPart(GunType gunType) {
+    public static RifleStock factoryPart(GunType gunType) {
         if (gunType == GunType.M4A1) {
             return M4SS;
         }
@@ -28,13 +29,27 @@ public enum RifleStock {
         return GunType.MK18_ID.equals(gunType.packId) ? MILITECH_B5 : null;
     }
 
+    public boolean physical() {
+        return itemName != null;
+    }
+
+    public static boolean isPhysicalId(String id) {
+        var stock = fromId(id);
+        return stock != null && stock.physical();
+    }
+
+    public static RifleStock afterRemoval(GunType gunType, RifleStock current) {
+        return current == EMPTY || GunType.MK18_ID.equals(gunType.packId) ? OEM : EMPTY;
+    }
+
     public static RifleStock readState(GunType gunType, String id, boolean hasStoredItem) {
-        RifleStock supported = supportedPart(gunType);
+        RifleStock supported = factoryPart(gunType);
         if (supported == null) {
             return null;
         }
-        if (supported.id.equals(id)) {
-            return supported;
+        RifleStock part = fromId(id);
+        if (part != null && part.physical() && (part == supported || hasStoredItem)) {
+            return part;
         }
         if (hasStoredItem) {
             return null;
@@ -52,7 +67,7 @@ public enum RifleStock {
     }
 
     public static RifleStock fromId(String id) {
-        for (var stock : values()) {
+        for (var stock : STATES) {
             if (stock.id.equals(id)) {
                 return stock;
             }
