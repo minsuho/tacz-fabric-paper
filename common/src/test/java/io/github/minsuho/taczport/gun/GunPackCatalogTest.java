@@ -2404,7 +2404,7 @@ class GunPackCatalogTest {
     void mediumScopesRequireEachGunsDirectTagAndScopeSlot() throws IOException {
         String tags = "data/tacz/tacz_tags/attachments/";
         var scopes = List.of(GunPackCatalog.ACOG_TA31_ID, GunPackCatalog.C79_ID, GunPackCatalog.QMK152_ID,
-                GunPackCatalog.ELCAN_ID, GunPackCatalog.HAMR_ID, GunPackCatalog.LPVO_ID, GunPackCatalog.VUDU_ID, GunPackCatalog.AMG_10_ID, GunPackCatalog.XM157_ID);
+                GunPackCatalog.ELCAN_ID, GunPackCatalog.HAMR_ID, GunPackCatalog.LPVO_ID, GunPackCatalog.VUDU_ID, GunPackCatalog.AMG_10_ID, GunPackCatalog.XM157_ID, GunPackCatalog.REAP_IR_ID);
         for (String scope : scopes) {
             String name = scope.substring(5);
             put("sample", "data/tacz/index/attachments/" + name + ".json",
@@ -2440,6 +2440,7 @@ class GunPackCatalogTest {
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.VUDU_ID));
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.AMG_10_ID));
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.XM157_ID));
+        assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.REAP_IR_ID));
 
         put("sample", "data/tacz/data/guns/hk416d_data.json", """
                 {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
@@ -2507,6 +2508,41 @@ class GunPackCatalogTest {
         assertFalse(catalog.hasPackRecipe(WorkbenchCrafting.AMG_10));
         put("sample", path, definition.replace("minecraft:observer", "minecraft:glass"));
         assertFalse(GunPackCatalog.load(packs, message -> {}).hasPackRecipe(WorkbenchCrafting.XM157));
+    }
+
+    @Test
+    void reapIrRecipeRequiresItsSixOfficialMaterials() throws IOException {
+        String base = "data/tacz/";
+        String name = "scope_reap_ir";
+        String id = GunPackCatalog.REAP_IR_ID;
+        put("sample", base + "index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
+        put("sample", base + "data/guns/m4a1_data.json", """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
+                 "fire_mode":["auto","semi"],"allow_attachment_types":["scope"]}
+                """);
+        put("sample", base + "tacz_tags/attachments/allow_attachments/m4a1.json",
+                "[\"" + id + "\"]");
+        put("sample", base + "index/attachments/" + name + ".json",
+                "{\"type\":\"scope\",\"data\":\"tacz:scope_reap_ir_data\"}");
+        put("sample", base + "data/attachments/" + name + "_data.json", "{}");
+        String path = base + "recipes/attachments/" + name + ".json";
+        String definition = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},"materials":[
+                    {"item":{"tag":"forge:ingots/iron"},"count":16},
+                    {"item":{"tag":"forge:ingots/copper"},"count":12},
+                    {"item":{"tag":"forge:gems/amethyst"},"count":3},
+                    {"item":{"tag":"forge:dusts/redstone"},"count":16},
+                    {"item":{"tag":"forge:dusts/glowstone"},"count":12},
+                    {"item":{"item":"minecraft:shroomlight"},"count":6}
+                ]}
+                """.formatted(id);
+        put("sample", path, definition);
+        var catalog = GunPackCatalog.load(packs, message -> {});
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.REAP_IR));
+        assertEquals(6, catalog.recipe(WorkbenchCrafting.REAP_IR).materials().size());
+        assertFalse(catalog.hasPackRecipe(WorkbenchCrafting.XM157));
+        put("sample", path, definition.replace("minecraft:shroomlight", "minecraft:glass"));
+        assertFalse(GunPackCatalog.load(packs, message -> {}).hasPackRecipe(WorkbenchCrafting.REAP_IR));
     }
 
     private void verifiesMediumScopeRecipe(WorkbenchCrafting scope, int iron, int amethyst, int redstone, int glowstone)

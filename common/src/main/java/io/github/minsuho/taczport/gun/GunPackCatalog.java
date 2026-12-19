@@ -74,6 +74,7 @@ public final class GunPackCatalog {
     public static final String VUDU_ID = "tacz:scope_vudu";
     public static final String AMG_10_ID = "tacz:scope_amg_10";
     public static final String XM157_ID = "tacz:scope_xm157";
+    public static final String REAP_IR_ID = "tacz:scope_reap_ir";
     public static final String C79_ID = "tacz:scope_c79";
     public static final String QMK152_ID = "tacz:scope_qmk152";
     public static final String SCOUT_ID = "tacz:scope_standard_8x";
@@ -119,7 +120,7 @@ public final class GunPackCatalog {
             "tacz:uzi", "tacz:vector45");
     private static final Set<String> PACK_RED_DOTS = Set.of(
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
-            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, ELCAN_ID, HAMR_ID, LPVO_ID, VUDU_ID, AMG_10_ID, XM157_ID, C79_ID, QMK152_ID, MK4ERT_ID, MK5HD_ID, XL50_ID, SCOUT_ID, RETRO_2X_ID,
+            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, ELCAN_ID, HAMR_ID, LPVO_ID, VUDU_ID, AMG_10_ID, XM157_ID, REAP_IR_ID, C79_ID, QMK152_ID, MK4ERT_ID, MK5HD_ID, XL50_ID, SCOUT_ID, RETRO_2X_ID,
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
             SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
@@ -257,7 +258,7 @@ public final class GunPackCatalog {
 
     public static boolean isMediumScope(String id) {
         return ACOG_TA31_ID.equals(id) || C79_ID.equals(id) || QMK152_ID.equals(id) || ELCAN_ID.equals(id)
-                || HAMR_ID.equals(id) || LPVO_ID.equals(id) || VUDU_ID.equals(id) || AMG_10_ID.equals(id) || XM157_ID.equals(id);
+                || HAMR_ID.equals(id) || LPVO_ID.equals(id) || VUDU_ID.equals(id) || AMG_10_ID.equals(id) || XM157_ID.equals(id) || REAP_IR_ID.equals(id);
     }
 
     public boolean allowsScope(GunType gun, String id) {
@@ -1393,7 +1394,8 @@ public final class GunPackCatalog {
             // Ingredients beyond the preview slots are listed on the result tooltip.
             int ingredientLimit = entry == WorkbenchCrafting.XL50 ? 8
                     : entry == WorkbenchCrafting.XM157 ? 7
-                    : entry == WorkbenchCrafting.SIGHT_UH1 ? 6 : WorkbenchCrafting.RESULT_SLOT + 1;
+                    : entry == WorkbenchCrafting.SIGHT_UH1 || entry == WorkbenchCrafting.REAP_IR ? 6
+                    : WorkbenchCrafting.RESULT_SLOT + 1;
             require(!ingredients.isEmpty() && ingredients.size() <= ingredientLimit,
                     "unsupported number of ingredients");
             for (JsonElement element : ingredients) {
@@ -1468,6 +1470,12 @@ public final class GunPackCatalog {
                 require(materials.size() == 2 && materials.containsAll(List.of(new Requirement(Material.IRON, 8),
                                 new Requirement(Material.AMETHYST, 1))), "Retro 2X recipe differs from the official ingredients");
             }
+            if (entry == WorkbenchCrafting.REAP_IR) {
+                require(materials.size() == 6 && materials.containsAll(List.of(new Requirement(Material.IRON, 16),
+                        new Requirement(Material.COPPER, 12), new Requirement(Material.AMETHYST, 3),
+                        new Requirement(Material.REDSTONE, 16), new Requirement(Material.GLOWSTONE_DUST, 12),
+                        new Requirement(Material.SHROOMLIGHT, 6))), "REAP-IR recipe differs from the official ingredients");
+            }
             if (entry == WorkbenchCrafting.XM157) {
                 require(materials.size() == 7 && materials.containsAll(List.of(new Requirement(Material.IRON, 24),
                         new Requirement(Material.AMETHYST, 12), new Requirement(Material.GLOWSTONE_DUST, 8),
@@ -1518,7 +1526,7 @@ public final class GunPackCatalog {
     private static boolean supportsGlowstone(WorkbenchCrafting entry) {
         return entry == WorkbenchCrafting.MK4ERT || entry == WorkbenchCrafting.MK5HD || entry == WorkbenchCrafting.SCOUT
                 || entry == WorkbenchCrafting.SIGHT_INFITAC_FMP13 || entry == WorkbenchCrafting.XL50
-                || entry == WorkbenchCrafting.LPVO || entry == WorkbenchCrafting.VUDU || entry == WorkbenchCrafting.AMG_10 || entry == WorkbenchCrafting.XM157;
+                || entry == WorkbenchCrafting.LPVO || entry == WorkbenchCrafting.VUDU || entry == WorkbenchCrafting.AMG_10 || entry == WorkbenchCrafting.XM157 || entry == WorkbenchCrafting.REAP_IR;
     }
 
     private static Material material(JsonObject value, WorkbenchCrafting entry) {
@@ -1535,7 +1543,8 @@ public final class GunPackCatalog {
                 return supportsGlowstone(entry) ? material : null;
             }
             if (material == Material.SHROOMLIGHT) {
-                return entry == WorkbenchCrafting.SIGHT_INFITAC_FMP13 || entry == WorkbenchCrafting.XL50 ? material : null;
+                return entry == WorkbenchCrafting.SIGHT_INFITAC_FMP13 || entry == WorkbenchCrafting.XL50
+                        || entry == WorkbenchCrafting.REAP_IR ? material : null;
             }
             return material == Material.GLASS ? null : material;
         }
