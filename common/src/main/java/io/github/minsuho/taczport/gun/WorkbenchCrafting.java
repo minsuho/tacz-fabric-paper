@@ -1,8 +1,11 @@
 package io.github.minsuho.taczport.gun;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static io.github.minsuho.taczport.gun.WorkbenchCrafting.Material.*;
 
@@ -74,7 +77,17 @@ public enum WorkbenchCrafting {
     AMG_10(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vortex AMG 10 Scope", 1, List.of()),
     XM157(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "XM157 4-8x Fire Control Optic", 1, List.of()),
     REAP_IR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "REAP-IR 2-4x Thermal Scope", 1, List.of()),
-    HEAVY_CTR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.HEAVY_CTR.itemName, 1, List.of());
+    HEAVY_CTR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.HEAVY_CTR.itemName, 1, List.of()),
+    AK12_STOCK(EXP3, RifleStock.AK12_STOCK),
+    CARBON_BONE_C5(EXP3, RifleStock.CARBON_BONE_C5),
+    MOE(EXP3, RifleStock.MOE),
+    RIPSTOCK(EXP3, RifleStock.RIPSTOCK),
+    SBA3(EXP3, RifleStock.SBA3),
+    TACTICAL_AR(EXP3, RifleStock.TACTICAL_AR);
+
+    private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
+            .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
+            .collect(Collectors.toUnmodifiableMap(recipe -> recipe.stockPart().id, recipe -> recipe));
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -94,6 +107,10 @@ public enum WorkbenchCrafting {
     WorkbenchCrafting(String recipeId, String benchFallback, String title, String resultName, int resultCount,
                       List<Requirement> materials) {
         this(recipeId, benchFallback, title, resultName, resultCount, materials, null, null);
+    }
+
+    WorkbenchCrafting(WorkbenchCrafting bench, RifleStock stock) {
+        this(bench.recipeId, bench.benchFallback, bench.title, stock.itemName, 1, List.of());
     }
 
     WorkbenchCrafting(WorkbenchCrafting bench, ExtendedMagazine.Part part) {
@@ -136,11 +153,9 @@ public enum WorkbenchCrafting {
     }
 
     static WorkbenchCrafting forPackResult(String kind, String id) {
-        if (kind.equals("attachment") && GunType.MK18_STOCK_ID.equals(id)) {
-            return MILITECH_B5;
-        }
-        if (kind.equals("attachment") && RifleStock.HEAVY_CTR.id.equals(id)) {
-            return HEAVY_CTR;
+        var stock = kind.equals("attachment") ? PACK_STOCK_RECIPES.get(id) : null;
+        if (stock != null) {
+            return stock;
         }
         if (kind.equals("attachment") && GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
             return KAR98_SCOPE;
@@ -310,12 +325,19 @@ public enum WorkbenchCrafting {
             case HK416D_STOCK -> RifleStock.HK_SLIM_LINE;
             case MILITECH_B5 -> RifleStock.MILITECH_B5;
             case HEAVY_CTR -> RifleStock.HEAVY_CTR;
+            case AK12_STOCK -> RifleStock.AK12_STOCK;
+            case CARBON_BONE_C5 -> RifleStock.CARBON_BONE_C5;
+            case MOE -> RifleStock.MOE;
+            case RIPSTOCK -> RifleStock.RIPSTOCK;
+            case SBA3 -> RifleStock.SBA3;
+            case TACTICAL_AR -> RifleStock.TACTICAL_AR;
             default -> null;
         };
     }
 
     boolean requiresPackRecipe() {
-        return magazinePart() != null || packScopeId() != null || this == MILITECH_B5 || this == HEAVY_CTR;
+        return magazinePart() != null || packScopeId() != null
+                || (stockPart() != null && this != M4A1_STOCK && this != HK416D_STOCK);
     }
 
     WorkbenchCrafting nextRecipe(Predicate<GunType> available) {
@@ -338,7 +360,8 @@ public enum WorkbenchCrafting {
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SCOUT, SIGHT_1P87, SIGHT_COYOTE,
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, HAMR, LPVO, VUDU, AMG_10, XM157, REAP_IR, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
-                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5, HEAVY_CTR -> EXP3;
+                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5, HEAVY_CTR,
+                    AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR -> EXP3;
         };
     }
 

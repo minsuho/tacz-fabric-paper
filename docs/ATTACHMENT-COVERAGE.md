@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **52** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 52 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **58** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 58 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -11,18 +11,18 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 | Official slot type | Official indexes | Official recipes | Port crafting verified on both |
 | --- | ---: | ---: | ---: |
 | `scope` | 47 | 36 | 36 |
-| `stock` | 18 | 12 | 4 |
+| `stock` | 18 | 12 | 10 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 52 |
+| Total | 128 | 104 | 58 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,314 direct pairs covering 52 part IDs**. Sixty-two guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,476 direct pairs covering 58 part IDs**. Sixty-two guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -141,6 +141,10 @@ AK-47, AK-74M, HCAR, HK G3, MP5A5, HM50B, RPK, SKS Tactical, SPAS-12, URGI and V
 ### CTR stock direct refit
 
 The CTR stock recipe yields one item from 18 iron ingots, four gold ingots and four leather. It uses the official stock slot and direct tag on 27 hosts. Paper 26.4 non-operator survival and Fabric 26.4 integrated survival each verified mounting, exchange and exact recovery across the 27 CTR pairs and the 81 existing stock pairs. The HCAR's virtual CTR is a display on an empty saved slot. Removing it yields nothing, while an installed item returns exactly one original with its name, lore and tags. After removal the default display returns. Folder and ZIP CPU checks found one identical CTR mesh in either state. If that shared model is missing, both states use the base gun geometry and any saved physical item remains intact. Reconnect, missing CTR data, whole server pack removal and restoration, and an older Fabric client on Paper were checked. The four stocks cover 108 direct pairs. Live GPU output and stat effects were not verified.
+
+### Six more craftable stocks
+
+AK-12, Carbon Bone C5, MOE, RipStock, SBA3 and Tactical AR (Magpul CTR) use the fixed pack's stock slot and direct rule on the same 27 hosts. AK-12 and SBA3 each use 14 iron ingots and five leather, MOE and RipStock each use 12 iron ingots and five leather, and Carbon Bone C5 uses 12 iron ingots and three leather. Tactical AR and the existing Heavy CTR each use 18 iron ingots, four gold ingots and four leather. Preview, token, output, icon and saved IDs stayed distinct across the three equal-material groups. Paper 26.4 non-operator survival and Fabric 26.4 integrated survival each verified mounting, exchange and exact recovery on 162 new and 108 existing pairs. The tests covered one stored sample per host, a missing Carbon Bone C5 definition, whole server pack removal and restoration, and an older Fabric client on Paper. The shared catalog separately rejected the correct recipe and 27 pairs for each missing definition. Folder and ZIP CPU checks compared models, adapters, icons and missing-model fallbacks. Factory parts and the HCAR's virtual CTR remain intact. Ten craftable stocks cover 270 direct pairs. The SPAS-12-specific parts, stat modifiers and live GPU output are outside this verification.
 
 ### M4A1 and HK416D standard extended magazines
 
@@ -469,16 +473,16 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 5 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 5 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 5 | 1 crafted and restored on both | Host-specific tier and reload |
-| `tacz:stock_ak12` | `stock` | `tacz:attachments/stock_ak12` | 27 / 0 | — | Dedicated path unverified |
-| `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_ak12` | `stock` | `tacz:attachments/stock_ak12` | 27 / 27 | Crafted and refitted on 27 hosts in both | Fitted mesh and icon checked with CPU · stat effects open |
+| `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 27 | Crafted and refitted on 27 hosts in both | Fitted mesh and icon checked with CPU · stat effects open |
 | `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 27 | Crafted and refitted on 27 hosts in both | HCAR virtual display and physical item distinguished · stat effects open |
 | `tacz:stock_heavy_spas_12` | `stock` | `tacz:attachments/stock_heavy_spas_12` | 1 / 0 | — | Dedicated path unverified |
 | `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · factory on 1 | 27 / 27 | 1 crafted and 27 refit hosts on both | Fitted mesh · modifier effects open |
 | `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · factory on 1 | 27 / 27 | 1 crafted and 27 refit hosts on both | Fitted mesh · modifier effects open |
 | `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · factory on 1 | 27 / 27 | 1 crafted and 27 refit hosts on both | Fitted mesh · modifier effects open |
-| `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 27 | Crafted and refitted on 27 hosts in both | Fitted mesh and icon checked with CPU · stat effects open |
 | `tacz:stock_psg` | `stock` | virtual or built-in | 5 / 0 | — | Dedicated path unverified |
-| `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 0 | — | Dedicated path unverified |
-| `tacz:stock_sba3` | `stock` | `tacz:attachments/stock_sba3` | 27 / 0 | — | Dedicated path unverified |
-| `tacz:stock_tactical_ar` | `stock` | `tacz:attachments/stock_tactical_ar` | 27 / 0 | — | Dedicated path unverified |
+| `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 27 | Crafted and refitted on 27 hosts in both | Fitted mesh and icon checked with CPU · stat effects open |
+| `tacz:stock_sba3` | `stock` | `tacz:attachments/stock_sba3` | 27 / 27 | Crafted and refitted on 27 hosts in both | Fitted mesh and icon checked with CPU · stat effects open |
+| `tacz:stock_tactical_ar` | `stock` | `tacz:attachments/stock_tactical_ar` | 27 / 27 | Crafted and refitted on 27 hosts in both | Fitted mesh and icon checked with CPU · stat effects open |
 | `tacz:stock_tactical_spas_12` | `stock` | `tacz:attachments/stock_tactical_spas_12` | 1 / 0 | — | Dedicated path unverified |

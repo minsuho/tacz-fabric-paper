@@ -3171,6 +3171,45 @@ class GunPackCatalogTest {
         assertTrue(incomplete.allowsStock(GunType.M4A1, RifleStock.M4SS));
     }
 
+    @Test
+    void identicalStockRecipesKeepSeparateResultsAndDefinitions() throws IOException {
+        var ak12 = RifleStock.AK12_STOCK;
+        var sba3 = RifleStock.SBA3;
+        put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1\"}");
+        put("sample", "data/tacz/data/guns/m4a1.json", "{\"allow_attachment_types\":[\"stock\"]}");
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json", "[\"#tacz:stock\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/stock.json", """
+                ["tacz:stock_ak12","tacz:stock_sba3","tacz:stock_tactical_spas_12"]
+                """);
+        for (String part : List.of(ak12.id, sba3.id, "tacz:stock_tactical_spas_12")) {
+            String name = part.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"stock\",\"data\":\"" + part + "\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json", "{}");
+            put("sample", "data/tacz/recipes/attachments/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":14},{"item":{"tag":"forge:leather"},"count":5}],
+                     "result":{"type":"attachment","id":"%s"}}
+                    """.formatted(part));
+        }
+        var catalog = GunPackCatalog.load(packs, ignored -> {});
+        assertTrue(catalog.allowsStock(GunType.M4A1, ak12));
+        assertTrue(catalog.allowsStock(GunType.M4A1, sba3));
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.AK12_STOCK));
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.SBA3));
+        assertEquals(catalog.recipe(WorkbenchCrafting.AK12_STOCK), catalog.recipe(WorkbenchCrafting.SBA3));
+        assertSame(ak12, WorkbenchCrafting.forPackResult("attachment", ak12.id).stockPart());
+        assertSame(sba3, WorkbenchCrafting.forPackResult("attachment", sba3.id).stockPart());
+        assertNull(WorkbenchCrafting.forPackResult("attachment", "tacz:stock_tactical_spas_12"));
+
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/stock_ak12.json"));
+        var incomplete = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(incomplete.allowsStock(GunType.M4A1, ak12));
+        assertFalse(incomplete.hasPackRecipe(WorkbenchCrafting.AK12_STOCK));
+        assertTrue(incomplete.allowsStock(GunType.M4A1, sba3));
+        assertTrue(incomplete.hasPackRecipe(WorkbenchCrafting.SBA3));
+    }
+
     private void external(String namespace, int capacity) throws IOException {
         put(namespace, "data/" + namespace + "/index/guns/trainer.json",
                 "{\"data\":\"" + namespace + ":trainer\"}");

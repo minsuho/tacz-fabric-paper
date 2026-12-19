@@ -66,7 +66,8 @@ public final class GunPackIcons {
     }
 
     private static boolean usesPackStockIcon(String id) {
-        return GunType.MK18_STOCK_ID.equals(id) || RifleStock.HEAVY_CTR.id.equals(id);
+        var stock = RifleStock.fromId(id);
+        return stock != null && stock.physical() && stock != RifleStock.M4SS && stock != RifleStock.HK_SLIM_LINE;
     }
 
     public static Identifier textureFor(ItemStack stack, Screen screen) {

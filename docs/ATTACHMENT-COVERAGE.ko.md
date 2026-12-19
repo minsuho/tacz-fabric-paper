@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **52종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **58종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -11,18 +11,18 @@
 | 공식 슬롯 분류 | 공식 색인 | 공식 제작 | 포팅판 제작·양쪽 확인 |
 | --- | ---: | ---: | ---: |
 | `scope` | 47 | 36 | 36 |
-| `stock` | 18 | 12 | 4 |
+| `stock` | 18 | 12 | 10 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
 | `grip` | 16 | 13 | 0 |
 | `laser` | 7 | 5 | 0 |
-| 합계 | 128 | 104 | 52 |
+| 합계 | 128 | 104 | 58 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **52종·1,314개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **58종·1,476개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -141,6 +141,10 @@ AK-47·AK-74M·HCAR·HK G3·MP5A5·HM50B·RPK·SKS Tactical·SPAS-12·URGI·Vect
 ### CTR 개머리판 공식 직접 장착
 
 CTR 개머리판은 철괴 18개·금괴 4개·가죽 4개로 실물 1개를 제작한다. 고정 팩의 stock 슬롯과 직접 태그가 일치하는 27종에 연결했다. Paper 26.4 비운영자 생존과 Fabric 26.4 내장 서버 생존에서 CTR 신규 27조합과 기존 개머리판 81조합의 장착·교체·원본 회수를 각각 검증했다. HCAR의 가상 CTR은 빈 저장 슬롯에서 표시만 한다. 가상 상태의 회수는 0개이며 실물 장착품은 이름·설명·태그를 담은 원본 1개만 반환한다. 회수 직후 가상 외형이 복귀하며 폴더·ZIP CPU 검사에서 두 상태의 CTR 정점은 한 벌로 일치했다. 같은 CTR 모델이 누락되면 두 상태 모두 개머리판 없이 총기 기본 형상을 사용하고 저장된 실물은 유지한다. 개별 판정 정의 누락·전체 팩 제거 및 복구·구형 Fabric의 Paper 접속과 재접속 보존을 확인했다. 네 개머리판의 직접 장착은 총 108조합이다. GPU 실화면과 능력치 효과는 미검증이다.
+
+### 제작형 개머리판 여섯 종 직접 장착
+
+AK-12, Carbon Bone C5, MOE, RipStock, SBA3, Tactical AR(Magpul CTR) 개머리판은 고정 팩의 stock 슬롯과 직접 허용이 일치하는 27종에 연결했다. AK-12와 SBA3는 각각 철괴 14개·가죽 5개, MOE와 RipStock은 각각 철괴 12개·가죽 5개, Carbon Bone C5는 철괴 12개·가죽 3개다. Tactical AR은 기존 Heavy CTR과 같은 철괴 18개·금괴 4개·가죽 4개를 쓴다. 재료가 같은 세 묶음에서도 미리보기·토큰·지급·아이콘·저장 ID가 각각 구분됐다. Paper 26.4 비운영자 생존과 Fabric 26.4 내장 서버 생존에서 신규 162조합과 기존 108조합의 장착·교체·원본 회수를 각각 검증했다. 장비별 저장 표본, Carbon Bone C5 정의 누락과 전체 서버 팩 제거·복구, 이전 Fabric의 Paper 접속을 확인했다. 공용 카탈로그에서 신규 정의를 각각 제거해 해당 제작과 27조합만 차단되는지 별도로 확인했다. 폴더·ZIP의 모델·어댑터·아이콘과 누락 폴백을 CPU로 대조했다. 동봉품과 HCAR 가상 CTR은 유지한다. 제작형 개머리판 직접 지원은 10종·270조합이다. SPAS-12 전용품, 능력치 효과와 GPU 실화면은 이번 검증 범위 밖이다.
 
 ### M4A1·HK416D 일반 확장 탄창
 
@@ -469,16 +473,16 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 5 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 5 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 5 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:stock_ak12` | `stock` | `tacz:attachments/stock_ak12` | 27 / 0 | — | 전용 경로 미확인 |
-| `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_ak12` | `stock` | `tacz:attachments/stock_ak12` | 27 / 27 | 양쪽 제작·27종 개조 | 장착 모델·아이콘 CPU 확인 · 능력치 효과 별도 |
+| `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 27 | 양쪽 제작·27종 개조 | 장착 모델·아이콘 CPU 확인 · 능력치 효과 별도 |
 | `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 27 | 양쪽 제작·27종 개조 | HCAR 가상 표시와 실물 구분 · 능력치 효과 별도 |
 | `tacz:stock_heavy_spas_12` | `stock` | `tacz:attachments/stock_heavy_spas_12` | 1 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · 1종 동봉 | 27 / 27 | 양쪽에서 1개 제작·27종 개조 | 부착 모델 · 수치 효과 별도 |
 | `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · 1종 동봉 | 27 / 27 | 양쪽에서 1개 제작·27종 개조 | 부착 모델 · 수치 효과 별도 |
 | `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · 1종 동봉 | 27 / 27 | 양쪽에서 1개 제작·27종 개조 | 부착 모델 · 수치 효과 별도 |
-| `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 27 | 양쪽 제작·27종 개조 | 장착 모델·아이콘 CPU 확인 · 능력치 효과 별도 |
 | `tacz:stock_psg` | `stock` | 가상·내장 | 5 / 0 | — | 전용 경로 미확인 |
-| `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 0 | — | 전용 경로 미확인 |
-| `tacz:stock_sba3` | `stock` | `tacz:attachments/stock_sba3` | 27 / 0 | — | 전용 경로 미확인 |
-| `tacz:stock_tactical_ar` | `stock` | `tacz:attachments/stock_tactical_ar` | 27 / 0 | — | 전용 경로 미확인 |
+| `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 27 | 양쪽 제작·27종 개조 | 장착 모델·아이콘 CPU 확인 · 능력치 효과 별도 |
+| `tacz:stock_sba3` | `stock` | `tacz:attachments/stock_sba3` | 27 / 27 | 양쪽 제작·27종 개조 | 장착 모델·아이콘 CPU 확인 · 능력치 효과 별도 |
+| `tacz:stock_tactical_ar` | `stock` | `tacz:attachments/stock_tactical_ar` | 27 / 27 | 양쪽 제작·27종 개조 | 장착 모델·아이콘 CPU 확인 · 능력치 효과 별도 |
 | `tacz:stock_tactical_spas_12` | `stock` | `tacz:attachments/stock_tactical_spas_12` | 1 / 0 | — | 전용 경로 미확인 |
