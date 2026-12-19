@@ -2969,7 +2969,7 @@ class GunPackCatalogTest {
 
     @Test
     void optionalPacketCarriesTheFullPackIdAndKeepsLegacyCodecLimits() {
-        var shot = new GlockProtocol.Snapshot(UUID.randomUUID(), 1, 240, 23, 62, true, false, false, GlockProtocol.Effect.SHOT);
+        var shot = new GlockProtocol.Snapshot(UUID.randomUUID(), 1, 240, 31, 62, true, false, false, GlockProtocol.Effect.SHOT);
         var packet = new PackGunState("north:sidearms/trainer", shot);
         assertEquals(packet, PackGunState.decode(packet.encode()));
         assertNull(GlockProtocol.snapshot(GlockProtocol.encode(shot)));

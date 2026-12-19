@@ -68,6 +68,6 @@ class Hk416dTest {
         assertEquals(GlockProtocol.AUDIO_STATE_BYTES, bytes.length);
         assertEquals(snapshot, GlockProtocol.gunState(bytes, GunType.HK416D).snapshot());
         assertEquals("taczport:hk416d_state", GlockProtocol.GUN_CHANNELS.get(GunType.HK416D).state());
-        assertNull(GlockProtocol.audioState(bytes));
+        assertNull(GlockProtocol.gunState(bytes, GunType.DEAGLE));
     }
 }

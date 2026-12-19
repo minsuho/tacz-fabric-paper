@@ -90,7 +90,9 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID -> GunType.BELT_CAPACITY;
             case GunType.GOLDEN_DEAGLE_ID -> 9;
             case GunType.P320_ID -> 12;
-            case GunType.M1911_ID -> 7;
+            case GunType.M1911_ID, GunType.DEAGLE_ID -> 7;
+            case GunType.GLOCK_17_ID -> 17;
+            case GunType.B93R_ID -> 20;
             case GunType.M9A4_ID -> 17;
             case GunType.TIMELESS50_ID -> 8;
             case GunType.HK_MK23_ID -> GunType.HK_MK23_CAPACITY;
@@ -118,7 +120,8 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.AA12_ID, GunType.SPAS_12_ID, M1014Reload.GUN_ID, GunType.M870_ID -> SHOTGUN_PARTS;
             case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
-                    GunType.M1866_ID, GunType.HK_MK23_ID, GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID -> LIGHT_PARTS;
+                    GunType.M1866_ID, GunType.HK_MK23_ID, GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID,
+                    GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID -> LIGHT_PARTS;
             case null, default -> STANDARD_PARTS;
         };
     }
@@ -129,6 +132,9 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.SPAS_12_ID, GunType.M870_ID -> GunType.M870_CAPACITY + LEVEL_COUNT;
             case GunType.M1866_ID -> m1866Capacity(LEVEL_COUNT);
             case GunType.HK_MK23_ID -> mk23Capacity(LEVEL_COUNT);
+            case GunType.GLOCK_17_ID -> 30;
+            case GunType.B93R_ID -> 32;
+            case GunType.DEAGLE_ID -> 12;
             case GunType.G36K_ID -> 100;
             case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
             case GunType.M249_ID, GunType.PKM_ID -> 200;
@@ -170,7 +176,11 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
                 case LIGHT_LEVEL_3 -> 14;
                 default -> 0;
             };
-            case GunType.M9A4_ID -> gun.ammoType == AmmoType.NINE_MM && capacity == 15 + 5 * part.level;
+            case GunType.GLOCK_17_ID, GunType.M9A4_ID ->
+                    gun.ammoType == AmmoType.NINE_MM && capacity == 15 + 5 * part.level;
+            case GunType.B93R_ID -> gun.ammoType == AmmoType.NINE_MM
+                    && capacity == (part.level == 3 ? 32 : 20 + 3 * part.level);
+            case GunType.DEAGLE_ID -> gun.ammoType == AmmoType.FIFTY_AE && capacity == 6 + 2 * part.level;
             case GunType.TIMELESS50_ID -> gun.ammoType == AmmoType.FIFTY_AE && capacity == 7 + 2 * part.level;
             default -> true;
         };

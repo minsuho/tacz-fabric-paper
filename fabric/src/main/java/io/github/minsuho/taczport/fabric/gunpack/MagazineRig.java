@@ -65,7 +65,8 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.HM50B_ID, GunType.M95_ID, GunType.MRAD_ID,
                     GunType.UZI_ID, GunType.TEC_9_ID, GunType.PKM_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
                     GunType.M1866_ID, GunType.HK_MK23_ID, GunPackCatalog.M107_ID, M1014Reload.GUN_ID,
-                    GunType.M870_ID, GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID -> true;
+                    GunType.M870_ID, GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID,
+                    GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID -> true;
             default -> false;
         };
     }
@@ -73,7 +74,8 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     static boolean sharedExtendedReload(String gunId) {
         return switch (gunId) {
             case GunType.AK47_ID, GunType.AK74M_ID, GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.URGI_ID,
-                    GunType.RPK_ID, GunType.MP5A5_ID, GunType.MK18_ID, GunType.GOLDEN_DEAGLE_ID -> true;
+                    GunType.RPK_ID, GunType.MP5A5_ID, GunType.MK18_ID, GunType.GOLDEN_DEAGLE_ID,
+                    GunType.GLOCK_17_ID, GunType.DEAGLE_ID -> true;
             default -> false;
         };
     }

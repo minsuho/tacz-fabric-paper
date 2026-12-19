@@ -545,8 +545,21 @@ public final class GunPackCatalog {
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
                     GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
                     GunType.M1866_ID, GunType.HK_MK23_ID, M1014Reload.GUN_ID, GunType.M870_ID,
-                    GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID)) {
-                var gun = externalGuns.get(id);
+                    GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID,
+                    GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID)) {
+                var gun = switch (id) {
+                    case GunType.GLOCK_17_ID -> GunType.GLOCK_17;
+                    case GunType.B93R_ID -> GunType.B93R;
+                    case GunType.DEAGLE_ID -> GunType.DEAGLE;
+                    default -> externalGuns.get(id);
+                };
+                if (gun != null && !gun.external()) {
+                    var definition = guns.get(id);
+                    if (definition == null || definition.capacity != gun.capacity || !"closed_bolt".equals(definition.bolt)
+                            || !gun.ammoType.packId.equals(definition.ammoId) || !gun.modes.equals(definition.modes)) {
+                        continue;
+                    }
+                }
                 if (gun != null) {
                     var profiles = magazines(gun);
                     if (!profiles.isEmpty()) {

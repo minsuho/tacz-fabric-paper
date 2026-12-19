@@ -64,16 +64,16 @@ class GlockFlowTest {
     }
 
     @Test
-    void m4a1MagazineDecodesOnlyOnItsStateChannels() {
+    void stateChannelsKeepTheirMagazineBounds() {
         var shot = new GlockProtocol.Snapshot(id, 5, 7, 28, 60, true, false, false, Effect.SHOT);
         var cue = GlockProtocol.AudioCue.START;
         byte[] wire = GlockProtocol.encodeGunState(shot, cue);
         assertEquals(new GlockProtocol.AudioState(shot, cue), GlockProtocol.gunState(wire, GunType.M4A1));
-        assertNull(GlockProtocol.audioState(wire));
+        assertEquals(new GlockProtocol.AudioState(shot, cue), GlockProtocol.audioState(wire));
         assertNull(GlockProtocol.gunState(wire, GunType.DEAGLE));
         assertEquals(new GlockProtocol.AudioState(shot, null),
                 GlockProtocol.gunState(GlockProtocol.encodeGunState(shot, null), GunType.M4A1));
-        assertNull(GlockProtocol.snapshot(GlockProtocol.encode(shot)));
+        assertEquals(shot, GlockProtocol.snapshot(GlockProtocol.encode(shot)));
     }
 
     @Test

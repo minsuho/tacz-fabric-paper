@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.protocol;
 
+import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 
@@ -109,7 +110,11 @@ public final class GlockProtocol {
     }
 
     private static Snapshot snapshot(byte[] bytes, GunType gunType) {
-        return snapshot(bytes, gunType.capacity);
+        int limit = switch (gunType.packId) {
+            case GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID -> ExtendedMagazine.maxCapacity(gunType.packId);
+            default -> gunType.capacity;
+        };
+        return snapshot(bytes, limit);
     }
 
     static Snapshot snapshot(byte[] bytes, int capacity) {
