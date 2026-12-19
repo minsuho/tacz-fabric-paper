@@ -42,7 +42,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id)
                 || GunPackCatalog.MK5HD_ID.equals(id) || GunPackCatalog.XL50_ID.equals(id)
                 || GunPackCatalog.ELCAN_ID.equals(id) || GunPackCatalog.HAMR_ID.equals(id) || GunPackCatalog.LPVO_ID.equals(id)
-                || GunPackCatalog.VUDU_ID.equals(id) || GunPackCatalog.AMG_10_ID.equals(id);
+                || GunPackCatalog.VUDU_ID.equals(id) || GunPackCatalog.AMG_10_ID.equals(id)
+                || GunPackCatalog.XM157_ID.equals(id);
     }
 
     private static boolean clipsIlluminatedScope(String id) {
@@ -82,6 +83,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean ta31 = GunPackCatalog.ACOG_TA31_ID.equals(id);
         boolean elcan = GunPackCatalog.ELCAN_ID.equals(id);
         boolean lpvo = GunPackCatalog.LPVO_ID.equals(id);
+        boolean xm157 = GunPackCatalog.XM157_ID.equals(id);
         boolean c79 = GunPackCatalog.C79_ID.equals(id);
         boolean qmk152 = GunPackCatalog.QMK152_ID.equals(id);
         boolean scout = GunPackCatalog.SCOUT_ID.equals(id);
@@ -91,15 +93,16 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         boolean pso = SVD_DEFAULT_SCOPE.equals(id);
         boolean vintage = GunPackCatalog.M1866_SCOPE_ID.equals(id) || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id);
         boolean fmp13 = GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
-        String ocularBone = fmp13 ? "ocular_illuminated" : "ocular";
+        String ocularBone = xm157 ? "ocular_scope" : fmp13 ? "ocular_illuminated" : "ocular";
         boolean standardSight = GunPackCatalog.usesStandardSightReticle(id);
         boolean clipSight = standardSight || GunPackCatalog.isPistolSight(id) || GunPackCatalog.SIGHT_T1_ID.equals(id);
         boolean hasDepthWindow = contender || vintage || aug || apm4s || uh1 || ta31 || c79 || qmk152 || mk4ert
-                || retro || pso || fmp13 || scout || xl50 || elcan || lpvo;
+                || retro || pso || fmp13 || scout || xl50 || elcan || lpvo || xm157;
         boolean magnified = mauser || hasDepthWindow;
         if (!"scope".equals(index.get("type").getAsString()) || display.get("scope").getAsBoolean() != magnified
                 || (!magnified && !display.get("sight").getAsBoolean())
-                || ((fmp13 || scout || xl50 || elcan || lpvo) && flag(display, "sight"))) {
+                || ((fmp13 || scout || xl50 || elcan || lpvo) && flag(display, "sight"))
+                || (xm157 && !flag(display, "sight"))) {
             throw new IllegalArgumentException("Unexpected optic display type for " + id);
         }
         if ((aug || pso || P90_DEFAULT_SIGHT.equals(id)) && !index.get("builtin_attachment").getAsBoolean()) {
@@ -115,10 +118,10 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         int width = dimensions.get("texture_width").getAsInt();
         int height = dimensions.get("texture_height").getAsInt();
         var zooms = display.getAsJsonArray("zoom");
-        List<ZoomView> alternateViews = scout || elcan || lpvo
-                ? readSharedLocatorAlternates(display, id, lpvo ? 3 : 2) : List.of();
+        List<ZoomView> alternateViews = scout || elcan || lpvo || xm157
+                ? readSharedLocatorAlternates(display, id, lpvo ? 3 : 2, xm157 ? 1 : 2) : List.of();
         float zoom = GunPackModel.number(zooms.get(0));
-        float fov = GunPackModel.number(contender || qmk152 || mk4ert || pso || scout || elcan || lpvo
+        float fov = GunPackModel.number(contender || qmk152 || mk4ert || pso || scout || elcan || lpvo || xm157
                 ? display.getAsJsonArray("views_fov").get(0) : display.get("fov"));
         if (xl50) {
             if (zooms.size() != 2 || display.has("views") || display.has("views_fov")) {
@@ -134,7 +137,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             throw new IllegalArgumentException("Invalid optic display settings");
         }
 
-        float idleHeight = (apm4s || ta31 || c79 || qmk152 || mk4ert || retro || pso || scout || xl50 || elcan || lpvo)
+        float idleHeight = (apm4s || ta31 || c79 || qmk152 || mk4ert || retro || pso || scout || xl50 || elcan || lpvo || xm157)
                 && display.has("idle_scope_height_adjust")
                 ? GunPackModel.number(display.get("idle_scope_height_adjust")) : 0f;
         int mount = GunPackModel.boneIndex(gun.bones(), "scope_pos");
@@ -144,7 +147,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         }
         List<GunPackModel.Bone> bones = GunPackModel.bones(geometry,
                 hasDepthWindow || clipSight ? Set.of() : Set.of("ocular"));
-        // These magnified displays request view 2. Forge falls back to their sole scope_view locator.
+        // Forge uses the shared scope_view directly or falls back to it when view 2 is absent.
         int view = GunPackModel.boneIndex(bones, "scope_view");
         Matrix4f sight = GunPackModel.bindTransform(gun.bones(), mount).translate(gun.bones().get(mount).pivot())
                 .mul(GunPackModel.bindTransform(bones, view)).translate(bones.get(view).pivot());
@@ -202,6 +205,9 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                     // The large plates are the surround used by the Forge lens pass, rather than sight markings.
                     part = new GunPackModel.Part(part.quads().stream().filter(OpticPackModel::scoutSightLine)
                             .toList(), part.transform());
+                } else if (xm157 && i == reticleRoot) {
+                    // This branch contains the sixteen surround plates. Its children carry the scale and dot.
+                    continue;
                 } else if ((elcan || lpvo) && i == reticleRoot) {
                     // Keep the scale and fine lines. The four separate surround plates belong to the lens pass.
                     part = new GunPackModel.Part(part.quads().stream()
@@ -266,9 +272,9 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             } else {
                 sightClip = contender ? SightApertureClip.onOcular(depthWindow, reticle, width, height)
                         : scout ? new SightApertureClip(scoutClipPlane(depthWindow), reticle, width, height)
-                        : usesOcularAtlas(id) ? magnifiedClip(geometry, reticle, width, height, image,
-                                ta31 || qmk152, apm4s || mauser || xl50 || lpvo || clipsHeritageScope(id), uh1 || elcan,
-                                mauser || lpvo || clipsHeritageScope(id), aug) : null;
+                        : usesOcularAtlas(id) ? magnifiedClip(geometry, xm157 ? ocularBone : "ocular", reticle, width, height, image,
+                                ta31 || qmk152, apm4s || mauser || xl50 || lpvo || xm157 || clipsHeritageScope(id), uh1 || elcan,
+                                mauser || lpvo || xm157 || clipsHeritageScope(id), aug) : null;
             }
             String handAimHost = switch (id) {
                 case GunPackCatalog.RETRO_2X_ID -> GunType.M16A1_ID;
@@ -280,12 +286,13 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             var model = new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                     magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
                     hideScopeMount, idleHeight, aug ? 1.04f : 1f,
-                    aug || ta31 || c79 || mk4ert || pso || vintage || scout || xl50 || elcan || lpvo
+                    aug || ta31 || c79 || mk4ert || pso || vintage || scout || xl50 || elcan || lpvo || xm157
                             ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 ? .125f : 1f,
                     vintage || P90_DEFAULT_SIGHT.equals(id), pso, P90_DEFAULT_SIGHT.equals(id), aug, handAimHost,
-                    xl50 ? readNestedHandAimAddend(root, index)
+                    xl50 || xm157 ? readNestedHandAimAddend(root, index)
                             : handAimHost != null || elcan || lpvo ? readHandAimAddend(root, index) : 0f,
-                    uh1 ? Uh1Display.read(display, bones) : xl50 ? Uh1Display.readRangeOnly(display, bones) : null,
+                    uh1 ? Uh1Display.read(display, bones) : xl50 ? Uh1Display.readRangeOnly(display, bones)
+                            : xm157 ? Uh1Display.readXm157(display, bones) : null,
                     sightClip, alternateViews, List.of(), null);
             var decoded = new DecodedOptic(model, keepImage ? image : null);
             if (keepImage) {
@@ -463,18 +470,18 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         return List.copyOf(result);
     }
 
-    private static List<ZoomView> readSharedLocatorAlternates(JsonObject display, String id, int count) {
+    private static List<ZoomView> readSharedLocatorAlternates(JsonObject display, String id, int count, int locator) {
         var zooms = display.getAsJsonArray("zoom");
         var fovs = display.getAsJsonArray("views_fov");
         var views = display.getAsJsonArray("views");
-        if (zooms.size() != count || fovs.size() != count || views.size() != count || views.get(0).getAsInt() != 2) {
+        if (zooms.size() != count || fovs.size() != count || views.size() != count || views.get(0).getAsInt() != locator) {
             throw new IllegalArgumentException("Invalid shared locator selection for " + id);
         }
         var alternates = new ArrayList<ZoomView>(count - 1);
         for (int i = 1; i < count; i++) {
             float zoom = GunPackModel.number(zooms.get(i));
             float fov = GunPackModel.number(fovs.get(i));
-            if (views.get(i).getAsInt() != 2 || zoom <= 0 || fov <= 0 || fov >= 180) {
+            if (views.get(i).getAsInt() != locator || zoom <= 0 || fov <= 0 || fov >= 180) {
                 throw new IllegalArgumentException("Invalid alternate view for " + id);
             }
             alternates.add(new ZoomView(zoom, fov));
@@ -486,14 +493,14 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         return quad.a().distance(quad.b()) <= 2f || quad.a().distance(quad.d()) <= 2f;
     }
 
-    private static SightApertureClip magnifiedClip(JsonArray geometry, List<GunPackModel.Part> reticle,
+    private static SightApertureClip magnifiedClip(JsonArray geometry, String ocularBone, List<GunPackModel.Part> reticle,
                                                     int width, int height, NativeImage atlas, boolean keepMarkAheadOfWindow,
                                                     boolean offsetTexturedFront, boolean texturedFront,
                                                     boolean projectOntoOcular, boolean aug) {
         // Prepare the expanded stencil while keeping the submitted depth mask as authored.
-        inflateOcular(geometry, "ocular");
+        inflateOcular(geometry, ocularBone);
         var bones = GunPackModel.bones(geometry, Set.of());
-        int ocular = GunPackModel.boneIndex(bones, "ocular");
+        int ocular = GunPackModel.boneIndex(bones, ocularBone);
         var mask = new GunPackModel.Part(bones.get(ocular).quads(), GunPackModel.bindTransform(bones, ocular));
         if (aug) {
             return SightApertureClip.augOcular(mask, reticle, width, height, atlas);

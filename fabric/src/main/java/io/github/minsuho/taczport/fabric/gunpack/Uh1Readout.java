@@ -48,11 +48,11 @@ final class Uh1Readout {
         // Sample only the local active scope, at the pack's two-tick cadence, outside the render path.
         if (aim < .9f) {
             waitTicks = 0;
-            setRange(client, display.rangeOnly() ? "---m" : "--- m");
+            setRange(client, "---" + display.suffix());
         } else if (waitTicks == 0 || --waitTicks == 0) {
             waitTicks = display.refreshTicks();
-            String value = formatDistance(distance(level, player, display.maxDistance(), display.rangeOnly()), display.maxDistance());
-            setRange(client, display.rangeOnly() ? value.replace(" ", "") : value);
+            setRange(client, formatDistance(distance(level, player, display.maxDistance(), display.exactHitbox()),
+                    display.maxDistance(), display.suffix()));
         }
     }
 
@@ -75,12 +75,12 @@ final class Uh1Readout {
         }
     }
 
-    static String formatDistance(double distance, int maxDistance) {
+    static String formatDistance(double distance, int maxDistance, String suffix) {
         if (!Double.isFinite(distance) || distance < 0 || distance > maxDistance) {
-            return "--- m";
+            return "---" + suffix;
         }
         String value = Long.toString(Math.round(distance));
-        return "0".repeat(Integer.toString(maxDistance).length() - value.length()) + value + " m";
+        return "0".repeat(Integer.toString(maxDistance).length() - value.length()) + value + suffix;
     }
 
     private static double distance(ClientLevel level, LocalPlayer player, int maxDistance, boolean exactHitbox) {

@@ -39,6 +39,7 @@ class ScoutZoomRequestTest {
         assertFalse(request.changes(alternate, 1, GunPackCatalog.HAMR_ID));
         assertFalse(request.changes(alternate, 1, GunPackCatalog.VUDU_ID));
         assertTrue(request.changes(alternate, 1, GunPackCatalog.AMG_10_ID));
+        assertFalse(request.changes(alternate, 1, GunPackCatalog.XM157_ID));
         assertEquals(0, ScoutZoomRequest.savedSelection(GunPackCatalog.VUDU_ID, 2));
         assertFalse(request.changes(alternate, 1, GunPackCatalog.XL50_ID));
         assertEquals(1, ScoutZoomRequest.savedSelection(GunPackCatalog.HAMR_ID, 1));
@@ -55,6 +56,8 @@ class ScoutZoomRequestTest {
         assertEquals(2, ScoutZoomRequest.savedSelection(GunPackCatalog.LPVO_ID, 2));
         assertEquals(2, ScoutZoomRequest.savedSelection(GunPackCatalog.AMG_10_ID, 2));
         assertEquals(0, ScoutZoomRequest.savedSelection(GunPackCatalog.AMG_10_ID, 3));
+        assertEquals(1, ScoutZoomRequest.savedSelection(GunPackCatalog.XM157_ID, 1));
+        assertEquals(0, ScoutZoomRequest.savedSelection(GunPackCatalog.XM157_ID, 2));
     }
 
     @Test

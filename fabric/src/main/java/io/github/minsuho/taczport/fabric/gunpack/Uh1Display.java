@@ -10,7 +10,7 @@ import org.joml.Matrix4f;
 
 import java.util.List;
 
-record Uh1Display(Text ammo, Text range, int maxDistance, int refreshTicks) {
+record Uh1Display(Text ammo, Text range, int maxDistance, int refreshTicks, String suffix, boolean exactHitbox) {
     static Uh1Display read(JsonObject display, List<GunPackModel.Bone> bones) {
         return read(display, bones, false);
     }
@@ -19,20 +19,34 @@ record Uh1Display(Text ammo, Text range, int maxDistance, int refreshTicks) {
         return read(display, bones, true);
     }
 
+    static Uh1Display readXm157(JsonObject display, List<GunPackModel.Bone> bones) {
+        var text = display.getAsJsonObject("text_show");
+        requireRangefinder(text, 512, true);
+        return new Uh1Display(null, Text.read(text, bones, "rangefinder_text_show_pos", "%rangefinder% M"),
+                512, 2, " M", false);
+    }
+
     private static Uh1Display read(JsonObject display, List<GunPackModel.Bone> bones, boolean rangeOnly) {
         var text = display.getAsJsonObject("text_show");
+        requireRangefinder(text, 256, false);
+        String suffix = rangeOnly ? "m" : " m";
+        return new Uh1Display(rangeOnly ? null : Text.read(text, bones, "ammo_count_text", "%ammo_count%"),
+                Text.read(text, bones, "rangefinder_text_show_pos", "%rangefinder%" + suffix),
+                256, 2, suffix, rangeOnly);
+    }
+
+    private static void requireRangefinder(JsonObject text, int distance, boolean predictionDefined) {
         if (text == null) {
             throw new IllegalArgumentException("Missing optic text display");
         }
         var rangeText = text.getAsJsonObject("rangefinder_text_show_pos");
         var rangefinder = rangeText == null ? null : rangeText.getAsJsonObject("rangefinder");
-        if (rangefinder == null || GunPackModel.number(rangefinder.get("max_distance")) != 256f
+        if (rangefinder == null || GunPackModel.number(rangefinder.get("max_distance")) != distance
                 || GunPackModel.number(rangefinder.get("refresh_tick")) != 2f
-                || rangefinder.get("show_impact_prediction").getAsBoolean()) {
+                || rangefinder.get("show_impact_prediction").getAsBoolean() != predictionDefined) {
             throw new IllegalArgumentException("Unsupported rangefinder settings");
         }
-        return new Uh1Display(rangeOnly ? null : Text.read(text, bones, "ammo_count_text", "%ammo_count%"),
-                Text.read(text, bones, "rangefinder_text_show_pos", rangeOnly ? "%rangefinder%m" : "%rangefinder% m"), 256, 2);
+
     }
 
     boolean rangeOnly() {

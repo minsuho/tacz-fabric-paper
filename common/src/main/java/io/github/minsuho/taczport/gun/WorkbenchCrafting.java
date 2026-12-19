@@ -71,7 +71,8 @@ public enum WorkbenchCrafting {
     HAMR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "HAMR", 1, List.of()),
     LPVO(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "LPVO", 1, List.of()),
     VUDU(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vudu", 1, List.of()),
-    AMG_10(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vortex AMG 10 Scope", 1, List.of());
+    AMG_10(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vortex AMG 10 Scope", 1, List.of()),
+    XM157(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "XM157 4-8x Fire Control Optic", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -187,6 +188,9 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.AMG_10_ID.equals(id)) {
             return AMG_10;
         }
+        if (kind.equals("attachment") && GunPackCatalog.XM157_ID.equals(id)) {
+            return XM157;
+        }
         if (kind.equals("attachment") && GunPackCatalog.C79_ID.equals(id)) {
             return C79;
         }
@@ -270,6 +274,7 @@ public enum WorkbenchCrafting {
             case LPVO -> GunPackCatalog.LPVO_ID;
             case VUDU -> GunPackCatalog.VUDU_ID;
             case AMG_10 -> GunPackCatalog.AMG_10_ID;
+            case XM157 -> GunPackCatalog.XM157_ID;
             case C79 -> GunPackCatalog.C79_ID;
             case QMK152 -> GunPackCatalog.QMK152_ID;
             case MK4ERT -> GunPackCatalog.MK4ERT_ID;
@@ -312,7 +317,7 @@ public enum WorkbenchCrafting {
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SCOUT, SIGHT_1P87, SIGHT_COYOTE,
-                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, HAMR, LPVO, VUDU, AMG_10, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
+                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, HAMR, LPVO, VUDU, AMG_10, XM157, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5 -> EXP3;
         };
