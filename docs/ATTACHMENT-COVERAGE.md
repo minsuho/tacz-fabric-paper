@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **93** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 93 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **98** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 98 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -15,14 +15,14 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 20 |
 | `grip` | 16 | 13 | 13 |
-| `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 93 |
+| `laser` | 7 | 5 | 5 |
+| Total | 128 | 104 | 98 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **2,222 direct pairs covering 93 part IDs**. Sixty-four guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **2,331 direct pairs covering 98 part IDs**. Sixty-four guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -202,6 +202,10 @@ Both survival environments verified the four new pairs and 399 existing muzzle p
 
 The 6H3 bayonet uses eight iron ingots and four logs and fits the AK47. The M9 bayonet uses ten iron ingots and four logs and fits the AUG, M16A1, M16A4, M4A1, MK18 and URGI. The Golden Deagle long barrel uses thirty gold ingots and ten iron ingots. It shares the Golden Desert Eagle’s muzzle slot with Phantom S1. Both survival environments verified all eight new pairs and 403 existing pairs, including exact physical-part recovery and restoration. The standard Desert Eagle rejects the long barrel. M1897’s virtual bayonet and the M1866’s built-in barrel issue no item. CPU checks used the Fabric product loader and identical folder and ZIP assets. Both bayonets retain the host’s default muzzle branch as authored. Live GPU output, melee attacks and part-specific stats, sounds and muzzle-flash offsets remain outside this coverage.
 
+### Five craftable laser attachments
+
+Compact and Nightstick each fit 32 hosts. LoPro and NGAL each fit 22. PEQ6 fits HK Mk23. The hidden PEQ15 has no production recipe. All 109 physical refits were checked in each survival environment. SCAR-H and SCAR-L restore the default virtual side cover after removal and grant no item for it. M4A1 and MK18 have a virtual choice with no default. The Fabric client advertises the expanded refit layout through an optional channel. Older clients keep the five-slot menu and can still refit existing part types. A folder and ZIP CPU comparison used the authored laser mount, adapter and handguard branches. Beam rendering, switching, colour and stat effects are unimplemented. Live GPU and physical input are unverified.
+
 ### Remaining official attachment recipes
 
 The fixed pack has 128 attachment indexes and 104 attachment recipe outputs. Of 22 muzzle indexes, 20 have a recipe. The full official muzzle map has 413 direct combinations. The port supports all 20 craftable muzzle parts and their 411 direct combinations. The two other direct combinations are the recipe-less M1897 virtual bayonet and M1866 built-in barrel.
@@ -209,7 +213,6 @@ The fixed pack has 128 attachment indexes and 104 attachment recipe outputs. Of 
 | Category | Remaining recipe outputs | IDs |
 | --- | ---: | --- |
 | Ammo modifiers | 6 | `tacz:ammo_mod_fmj`, `tacz:ammo_mod_he`, `tacz:ammo_mod_hp`, `tacz:ammo_mod_i`, `tacz:ammo_mod_overpressure_recoil`, `tacz:ammo_mod_slug` |
-| Laser | 5 | `tacz:laser_compact`, `tacz:laser_lopro`, `tacz:laser_ngal`, `tacz:laser_nightstick`, `tacz:laser_peq6` |
 
 The recipe-less muzzle IDs are `tacz:oem_barrel_cannon` for M1866 and `tacz:oem_m1897_bayonet` for M1897. They are counted in the official direct map but outside the recipe list.
 
@@ -451,12 +454,12 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:grip_vertical_military` | `grip` | `tacz:attachments/grip_vertical_military` | 26 / 26 | Workbench and direct refit | Both survival trades and exact recovery, folder and ZIP display CPU checks |
 | `tacz:grip_vertical_ranger` | `grip` | `tacz:attachments/grip_vertical_ranger` | 26 / 26 | Workbench and direct refit | Both survival trades and exact recovery, folder and ZIP display CPU checks |
 | `tacz:grip_vertical_talon` | `grip` | `tacz:attachments/grip_vertical_talon` | 26 / 26 | Workbench and direct refit | Both survival trades and exact recovery, folder and ZIP display CPU checks |
-| `tacz:laser_compact` | `laser` | `tacz:attachments/laser_compact` | 32 / 0 | — | Dedicated path unverified |
-| `tacz:laser_lopro` | `laser` | `tacz:attachments/laser_lopro` | 22 / 0 | — | Dedicated path unverified |
-| `tacz:laser_ngal` | `laser` | `tacz:attachments/laser_ngal` | 22 / 0 | — | Dedicated path unverified |
-| `tacz:laser_nightstick` | `laser` | `tacz:attachments/laser_nightstick` | 32 / 0 | — | Dedicated path unverified |
+| `tacz:laser_compact` | `laser` | `tacz:attachments/laser_compact` | 32 / 32 | Both survival environments | Physical refit, persistence and CPU display. Beam, switching and stat effects unsupported. |
+| `tacz:laser_lopro` | `laser` | `tacz:attachments/laser_lopro` | 22 / 22 | Both survival environments | Physical refit, persistence and CPU display. Beam, switching and stat effects unsupported. |
+| `tacz:laser_ngal` | `laser` | `tacz:attachments/laser_ngal` | 22 / 22 | Both survival environments | Physical refit, persistence and CPU display. Beam, switching and stat effects unsupported. |
+| `tacz:laser_nightstick` | `laser` | `tacz:attachments/laser_nightstick` | 32 / 32 | Both survival environments | Physical refit, persistence and CPU display. Beam, switching and stat effects unsupported. |
 | `tacz:laser_peq15` | `laser` | hidden, tagged | 22 / 0 | — | Dedicated path unverified |
-| `tacz:laser_peq6` | `laser` | `tacz:attachments/laser_peq6` | 1 / 0 | — | Dedicated path unverified |
+| `tacz:laser_peq6` | `laser` | `tacz:attachments/laser_peq6` | 1 / 1 | Both survival environments | Physical refit, persistence and CPU display. Beam, switching and stat effects unsupported. |
 | `tacz:light_extended_mag_1` | `extended_mag` | `tacz:attachments/light_extended_mag_1` | 17 / 17 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:light_extended_mag_2` | `extended_mag` | `tacz:attachments/light_extended_mag_2` | 17 / 17 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:light_extended_mag_3` | `extended_mag` | `tacz:attachments/light_extended_mag_3` | 17 / 17 | 1 crafted and restored on both | Host-specific tier and reload |
@@ -481,7 +484,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:oem_grip_cover` | `grip` | virtual or built-in | 4 / 0 | — | Selected built-in appearance |
 | `tacz:oem_m16a1_handguard_a2` | `grip` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
 | `tacz:oem_m1897_bayonet` | `muzzle` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
-| `tacz:oem_side_cover` | `laser` | virtual or built-in | 4 / 0 | — | Selected built-in appearance |
+| `tacz:oem_side_cover` | `laser` | virtual or built-in | 4 / 0 | — | Default on SCAR-H/L; unselected option on M4A1 and MK18. No item payout. |
 | `tacz:oem_sight_1` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
 | `tacz:oem_sight_2` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |
 | `tacz:oem_sight_aug` | `scope` | virtual or built-in | 1 / 0 | — | Dedicated path unverified |

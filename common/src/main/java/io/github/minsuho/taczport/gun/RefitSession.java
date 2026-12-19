@@ -9,6 +9,9 @@ public final class RefitSession {
     public static final int OPTIC_SLOT = 2;
     public static final int STOCK_SLOT = 3;
     public static final int MAGAZINE_SLOT = 4;
+    public static final int LASER_SLOT = 5;
+    public static final int LEGACY_SLOTS = 5;
+    public static final int LASER_LAYOUT_SLOTS = 9;
     public static final String COMMAND = "taczrefit";
     public static final String NO_OPTIC = "지원하는 조준경 없음";
     public static final String EMPTY_SLOT = "인벤토리에서 EXP3를 클릭하세요";
@@ -30,6 +33,7 @@ public final class RefitSession {
     private final String scope;
     private final String grip;
     private final String muzzle;
+    private final String laser;
     private final ExtendedMagazine magazine;
     private boolean used;
     private boolean invalidated;
@@ -47,6 +51,10 @@ public final class RefitSession {
     }
 
     public RefitSession(int slot, GlockState gun, RifleStock stock, String scope, String grip, String muzzle) {
+        this(slot, gun, stock, scope, grip, muzzle, null);
+    }
+
+    public RefitSession(int slot, GlockState gun, RifleStock stock, String scope, String grip, String muzzle, String laser) {
         this.slot = slot;
         gunId = gun.id();
         gunType = gun.gunType();
@@ -55,6 +63,7 @@ public final class RefitSession {
         this.scope = scope;
         this.grip = grip;
         this.muzzle = muzzle;
+        this.laser = laser;
         magazine = gun.extendedMagazine();
     }
 
@@ -75,15 +84,20 @@ public final class RefitSession {
     }
 
     public boolean accepts(int selected, GlockState gun, RifleStock stock, String scope, String grip, String muzzle) {
+        return accepts(selected, gun, stock, scope, grip, muzzle, null);
+    }
+
+    public boolean accepts(int selected, GlockState gun, RifleStock stock, String scope, String grip, String muzzle, String laser) {
         return !used && sameGun(selected, gun) && gun.optic() == installed && this.stock == stock
                 && Objects.equals(this.scope, scope) && Objects.equals(this.grip, grip)
-                && Objects.equals(this.muzzle, muzzle) && Objects.equals(magazine, gun.extendedMagazine());
+                && Objects.equals(this.muzzle, muzzle) && Objects.equals(this.laser, laser)
+                && Objects.equals(magazine, gun.extendedMagazine());
     }
 
     public static boolean supports(GlockState gun, GunPackCatalog catalog) {
         return gun != null && (catalog.hasStockSlot(gun.gunType()) || catalog.hasScopeSlot(gun.gunType())
                 || catalog.hasMagazineSlot(gun.gunType()) || catalog.hasGripSlot(gun.gunType())
-                || catalog.hasMuzzleSlot(gun.gunType()));
+                || catalog.hasMuzzleSlot(gun.gunType()) || catalog.hasLaserSlot(gun.gunType()));
     }
 
     public static String stockHint() {

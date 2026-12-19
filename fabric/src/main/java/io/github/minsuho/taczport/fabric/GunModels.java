@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
+import io.github.minsuho.taczport.gun.LaserAttachment;
 import io.github.minsuho.taczport.gun.MuzzleAttachment;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -72,6 +73,29 @@ public final class GunModels {
             Foregrip grip = Foregrip.fromId(id);
             if (grip != null && grip.supportsHost(gunId)) {
                 return grip;
+            }
+        }
+        return null;
+    }
+
+    public static LaserAttachment laser(ItemStack item, String gunId) {
+        if (!LaserAttachment.hasSupportedHost(gunId)) {
+            return null;
+        }
+        boolean ownedModel = switch (gunId) {
+            case GunType.GLOCK_17_ID -> matches(item, GunType.GLOCK_17);
+            case GunType.DEAGLE_ID -> matches(item, GunType.DEAGLE);
+            case GunType.M4A1_ID -> matches(item, GunType.M4A1);
+            case GunType.HK416D_ID -> matches(item, GunType.HK416D);
+            default -> matchesPack(item, gunId);
+        };
+        var model = item.get(DataComponents.CUSTOM_MODEL_DATA);
+        if (ownedModel && model != null) {
+            for (String id : model.strings()) {
+                var laser = LaserAttachment.fromId(id);
+                if (laser != null && laser.supportsHost(gunId)) {
+                    return laser;
+                }
             }
         }
         return null;

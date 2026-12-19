@@ -124,7 +124,7 @@ public final class GunPackCatalog {
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
             SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            List.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            List.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
 
     public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
         public Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
@@ -162,12 +162,14 @@ public final class GunPackCatalog {
     private final Map<String, Set<String>> stockSlots;
     private final Map<String, Set<String>> gripSlots;
     private final Map<String, Set<String>> muzzleSlots;
+    private final Map<String, Set<String>> laserSlots;
 
     private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
                            Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes,
                            Set<String> scopes, Map<String, Set<String>> scopeSlots,
                            Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines, Map<String, Set<String>> stockSlots,
-                           Map<String, Set<String>> gripSlots, Map<String, Set<String>> muzzleSlots) {
+                           Map<String, Set<String>> gripSlots, Map<String, Set<String>> muzzleSlots,
+                           Map<String, Set<String>> laserSlots) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
@@ -180,6 +182,7 @@ public final class GunPackCatalog {
         this.stockSlots = Map.copyOf(stockSlots);
         this.gripSlots = Map.copyOf(gripSlots);
         this.muzzleSlots = Map.copyOf(muzzleSlots);
+        this.laserSlots = Map.copyOf(laserSlots);
     }
 
     public static GunPackCatalog empty() {
@@ -234,6 +237,14 @@ public final class GunPackCatalog {
 
     public boolean allowsMuzzle(GunType gun, MuzzleAttachment muzzle) {
         return muzzle != null && muzzleSlots.getOrDefault(gun.packId, Set.of()).contains(muzzle.id);
+    }
+
+    public boolean hasLaserSlot(GunType gun) {
+        return laserSlots.containsKey(gun.packId);
+    }
+
+    public boolean allowsLaser(GunType gun, LaserAttachment laser) {
+        return laser != null && laserSlots.getOrDefault(gun.packId, Set.of()).contains(laser.id);
     }
 
     public boolean hasGripSlot(GunType gun) {
@@ -663,9 +674,11 @@ public final class GunPackCatalog {
             var stockSlots = stockSlots(externalGuns.keySet());
             var gripSlots = gripSlots(externalGuns.keySet());
             var muzzleSlots = muzzleSlots(externalGuns.keySet());
+            var laserSlots = laserSlots(externalGuns.keySet());
             var physicalParts = new HashSet<String>();
             gripSlots.values().forEach(physicalParts::addAll);
             muzzleSlots.values().forEach(physicalParts::addAll);
+            laserSlots.values().forEach(physicalParts::addAll);
             boolean mk18Stock = stockSlots.getOrDefault(GunType.MK18_ID, Set.of()).contains(GunType.MK18_STOCK_ID);
             var directStocks = new HashSet<String>();
             stockSlots.values().forEach(directStocks::addAll);
@@ -725,7 +738,7 @@ public final class GunPackCatalog {
                 warning.accept("TaCZ pack has multiple recipes for " + key);
             }
             var sorted = products.values().stream().sorted(Comparator.comparing(Product::id)).toList();
-            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines, stockSlots, gripSlots, muzzleSlots);
+            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines, stockSlots, gripSlots, muzzleSlots, laserSlots);
         }
 
         private boolean hasScopeSlot(String gunId) {
@@ -1457,6 +1470,28 @@ public final class GunPackCatalog {
             return slots;
         }
 
+        private Map<String, Set<String>> laserSlots(Set<String> externalGuns) {
+            var parts = new HashSet<String>();
+            for (LaserAttachment laser : LaserAttachment.values()) {
+                if (validAttachment("laser", laser.id)) {
+                    parts.add(laser.id);
+                }
+            }
+            var slots = new HashMap<String, Set<String>>();
+            var hosts = new HashSet<>(externalGuns);
+            hosts.addAll(List.of(GunType.GLOCK_17_ID, GunType.DEAGLE_ID, GunType.M4A1_ID, GunType.HK416D_ID));
+            for (String host : hosts) {
+                if (LaserAttachment.hasSupportedHost(host) && hasSlot(gunData(host), "laser")) {
+                    var allowed = new HashSet<>(allowedScopes(host, parts, true));
+                    allowed.removeIf(id -> !LaserAttachment.fromId(id).supportsHost(host));
+                    if (!allowed.isEmpty()) {
+                        slots.put(host, Set.copyOf(allowed));
+                    }
+                }
+            }
+            return slots;
+        }
+
         private boolean validStock(String stock) {
             return validAttachment("stock", stock);
         }
@@ -1694,6 +1729,7 @@ public final class GunPackCatalog {
                     || entry == WorkbenchCrafting.PHANTOM_S1 || entry == WorkbenchCrafting.URSUS
                     || entry == WorkbenchCrafting.KNIGHT_QD || entry == WorkbenchCrafting.SOCOM_RC1
                     || entry == WorkbenchCrafting.VULTURE || entry == WorkbenchCrafting.TIMELESS50_BRAKE
+                    || (entry != null && entry.laserPart() != null)
                     ? Material.REDSTONE : null;
             case "minecraft:wool" -> entry == WorkbenchCrafting.WRAITH ? Material.WOOL : null;
             case "forge:dusts/glowstone" -> supportsGlowstone(entry) ? Material.GLOWSTONE_DUST : null;

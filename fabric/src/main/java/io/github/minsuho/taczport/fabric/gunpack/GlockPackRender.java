@@ -566,7 +566,8 @@ public final class GlockPackRender {
                 return new Pose(GunType.HK416D, hk.model(), hk.textureId(), idle, idle, 0f, 0f, leftHanded, false,
                         null, PackDisplayAssets.stock(GunType.HK416D.packId, GunModels.stock(stack, GunType.HK416D.packId), hk.model()),
                         false, 0, false, null, null,
-                        PackDisplayAssets.grip(GunType.HK416D.packId, GunModels.grip(stack, GunType.HK416D.packId), hk.model()));
+                        PackDisplayAssets.grip(GunType.HK416D.packId, GunModels.grip(stack, GunType.HK416D.packId), hk.model()),
+                        PackDisplayAssets.laser(GunType.HK416D.packId, GunModels.laser(stack, GunType.HK416D.packId), hk.model()));
             }
         }
         Loaded rifle = MODELS.get(GunType.M4A1);
@@ -578,7 +579,8 @@ public final class GlockPackRender {
         return new Pose(GunType.M4A1, rifle.model(), rifle.textureId(), idle, idle, 0f, 0f, leftHanded, false, opticFor(stack, rifle),
                 PackDisplayAssets.stock(GunType.M4A1.packId, state, rifle.model()), state == RifleStock.EMPTY,
                 0, false, null, null,
-                PackDisplayAssets.grip(GunType.M4A1.packId, GunModels.grip(stack, GunType.M4A1.packId), rifle.model()));
+                PackDisplayAssets.grip(GunType.M4A1.packId, GunModels.grip(stack, GunType.M4A1.packId), rifle.model()),
+                PackDisplayAssets.laser(GunType.M4A1.packId, GunModels.laser(stack, GunType.M4A1.packId), rifle.model()));
     }
 
     public static void submitObserver(GlockObserverPose observer, PoseStack poses, SubmitNodeCollector collector, int light,
@@ -960,7 +962,8 @@ public final class GlockPackRender {
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aim, leftHanded, muzzle,
                 sight, stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash,
                 PackDisplayAssets.muzzle(gunId, GunModels.muzzle(stack, gunId), active),
-                PackDisplayAssets.grip(gunId, GunModels.grip(stack, gunId), active));
+                PackDisplayAssets.grip(gunId, GunModels.grip(stack, gunId), active),
+                PackDisplayAssets.laser(gunId, GunModels.laser(stack, gunId), active));
     }
 
     static String m1866LoopClip(String previous, int remaining) {
@@ -992,7 +995,8 @@ public final class GlockPackRender {
         return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
                 opticFor(stack, loaded), PackDisplayAssets.stock(id, GunModels.stock(stack, id), loaded.model()), false, tier,
                 false, null, PackDisplayAssets.muzzle(id, GunModels.muzzle(stack, id), loaded.model()),
-                PackDisplayAssets.grip(id, GunModels.grip(stack, id), loaded.model()));
+                PackDisplayAssets.grip(id, GunModels.grip(stack, id), loaded.model()),
+                PackDisplayAssets.laser(id, GunModels.laser(stack, id), loaded.model()));
     }
 
     private static float aimProgress(View view, long now) {
@@ -1375,6 +1379,9 @@ public final class GlockPackRender {
         if (frame.grip != null) {
             submitAttachment(frame, frame.grip, transforms, poses, collector, light, overlay, mirrored);
         }
+        if (frame.laser != null) {
+            submitAttachment(frame, frame.laser, transforms, poses, collector, light, overlay, mirrored);
+        }
         if (frame.stock != null) {
             submitAttachment(frame, frame.stock, transforms, poses, collector, light, overlay, mirrored);
         }
@@ -1550,7 +1557,10 @@ public final class GlockPackRender {
         boolean hideMount = frame.optic == null ? frame.model.scopeRequiredForMount() : frame.optic.model().hideScopeMount();
         var replacedStock = frame.stock == null ? (frame.emptyStock ? frame.model.stockReplacementBones() : Set.<Integer>of())
                 : frame.stock.model().replacedBones();
-        var replacedGrip = frame.grip == null ? frame.model.unequippedGripHiddenBones() : frame.grip.model().replacedBones();
+        var replacedGrip = frame.grip == null ? Set.<Integer>of() : frame.grip.model().replacedBones();
+        var replacedLaser = frame.laser == null ? Set.<Integer>of() : frame.laser.model().replacedBones();
+        boolean showLaserAdapter = frame.laser != null && frame.laser.model().laserAdapter();
+        var hiddenHandguard = frame.grip == null && frame.laser == null ? frame.model.unequippedGripHiddenBones() : Set.<Integer>of();
         boolean showStockAdapter = frame.stock != null && frame.stock.model().stockAdapter();
         int tier = firstPerson ? frame.magazineTier : 0;
         Matrix4f extraAnchor = rig != null && firstPerson && rig.additional() >= 0 && rig.magazine() >= 0
@@ -1577,7 +1587,9 @@ public final class GlockPackRender {
             }
             if ((frame.optic != null && bone.ironSight()) || (frame.optic == null && frame.model.foldedSightBones().contains(i))
                     || (hideMount && frame.model.scopeMountBones().contains(i))
-                    || replacedGrip.contains(i) || replacedStock.contains(i) || (!showStockAdapter && frame.model.stockAdapterBones().contains(i))
+                    || replacedGrip.contains(i) || replacedLaser.contains(i) || hiddenHandguard.contains(i)
+                    || (!showLaserAdapter && frame.model.laserAdapterBones().contains(i))
+                    || replacedStock.contains(i) || (!showStockAdapter && frame.model.stockAdapterBones().contains(i))
                     || (frame.oemMuzzle != null && frame.oemMuzzle.model().replacedBones().contains(i))) {
                 continue;
             }
@@ -1647,7 +1659,7 @@ public final class GlockPackRender {
 
     record Pose(GunType gunType, GunPackModel model, Identifier texture, PackAnimation clip, PackAnimation idle, float seconds, float aim,
                 boolean leftHanded, boolean muzzle, LoadedOptic optic, LoadedAttachment stock, boolean emptyStock,
-                int magazineTier, boolean magazineLoaded, PackFlash packFlash, LoadedAttachment oemMuzzle, LoadedAttachment grip) {
+                int magazineTier, boolean magazineLoaded, PackFlash packFlash, LoadedAttachment oemMuzzle, LoadedAttachment grip, LoadedAttachment laser) {
     }
 
     private static final class PackFlash {

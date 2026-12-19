@@ -9,6 +9,7 @@ import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
+import io.github.minsuho.taczport.gun.LaserAttachment;
 import io.github.minsuho.taczport.gun.M1014Reload;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.protocol.Kar98Motion.Clip;
@@ -41,7 +42,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     MagazineRig magazineRig, MuzzleDisplay packMuzzle,
                     String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
                     Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk,
-                    Set<Integer> gripReplacementBones, Set<Integer> unequippedGripHiddenBones) {
+                    Set<Integer> gripReplacementBones, Set<Integer> unequippedGripHiddenBones,
+                    Set<Integer> laserReplacementBones, Set<Integer> laserAdapterBones) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -120,7 +122,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 || GunType.M870_ID.equals(packId)) ? Set.of("bullet", "bullet_in_barrel", "bullet_in_mag")
                 : magazineRig ? Set.of("bullet_in_barrel") : HIDDEN;
         boolean plainStock = RifleStock.usesPlainSlot(packId);
-        List<Bone> bones = bones(geometry, hiddenParts, hiddenRounds, plainStock);
+        boolean supportsLaser = LaserAttachment.hasSupportedHost(packId);
+        List<Bone> bones = bones(geometry, hiddenParts, hiddenRounds, plainStock, supportsLaser);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)
                 : json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
                         .getAsJsonObject("animations");
@@ -276,18 +279,26 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         }
         Set<Integer> gripReplacement = Set.of();
         Set<Integer> unequippedGripHidden = Set.of();
-        if (Foregrip.HOSTS.contains(packId)) {
+        Set<Integer> laserReplacement = Set.of();
+        if (Foregrip.HOSTS.contains(packId) || supportsLaser) {
             boolean gripCover = hasOemDefault(definition, "grip", "tacz:oem_grip_cover");
             boolean laserCover = hasOemDefault(definition, "laser", "tacz:oem_side_cover");
-            var replaced = new HashSet<>(branch(bones, "grip_default"));
+            var replacedGrip = new HashSet<>(branch(bones, "grip_default"));
+            var replacedLaser = new HashSet<>(branch(bones, "laser_default"));
             if (gripCover) {
-                replaced.addAll(branch(bones, "oem_grip_cover"));
+                replacedGrip.addAll(branch(bones, "oem_grip_cover"));
+            }
+            if (laserCover) {
+                replacedLaser.addAll(branch(bones, "oem_side_cover"));
             }
             if (!gripCover && !laserCover) {
-                replaced.addAll(branch(bones, "handguard_default"));
+                var handguard = branch(bones, "handguard_default");
+                replacedGrip.addAll(handguard);
+                replacedLaser.addAll(handguard);
                 unequippedGripHidden = branch(bones, "handguard_tactical");
             }
-            gripReplacement = Set.copyOf(replaced);
+            gripReplacement = Set.copyOf(replacedGrip);
+            laserReplacement = Set.copyOf(replacedLaser);
         }
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
@@ -303,7 +314,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 displayScope, scopeRequiredForMount || OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope)
                         ? branch(bones, "mount") : Set.of(), scopeRequiredForMount,
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
-                        ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, gripReplacement, unequippedGripHidden);
+                        ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, gripReplacement, unequippedGripHidden, laserReplacement,
+                supportsLaser ? branch(bones, "laser_adapter") : Set.of());
     }
 
     private static void addOptionalClip(JsonObject animations, Map<String, PackAnimation> clips, String name) {
@@ -566,10 +578,11 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     static List<Bone> bones(JsonArray array, Set<String> hiddenParts) {
-        return bones(array, hiddenParts, HIDDEN, false);
+        return bones(array, hiddenParts, HIDDEN, false, false);
     }
 
-    private static List<Bone> bones(JsonArray array, Set<String> hiddenParts, Set<String> permanentlyHidden, boolean plainStock) {
+    private static List<Bone> bones(JsonArray array, Set<String> hiddenParts, Set<String> permanentlyHidden,
+                                    boolean plainStock, boolean supportsLaser) {
         Map<String, JsonObject> byName = new LinkedHashMap<>();
         Map<String, Integer> indices = new LinkedHashMap<>();
         List<Bone> result = new ArrayList<>();
@@ -592,9 +605,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
                 String name = entry.getKey();
                 boolean arm = name.equals("lefthand_pos") || name.equals("righthand_pos");
-                // Keep the stock adapter mesh available under the otherwise hidden adapter group.
-                boolean stockAdapter = plainStock && "ar_stock_adapter".equals(name);
-                boolean hidden = permanentlyHidden.contains(name) || (!stockAdapter
+                // Keep selectable mounts available under the otherwise hidden adapter group.
+                boolean selectableAdapter = (plainStock && "ar_stock_adapter".equals(name))
+                        || (supportsLaser && "laser_adapter".equals(name));
+                boolean hidden = permanentlyHidden.contains(name) || (!selectableAdapter
                         && (hiddenParts.contains(name) || (parent >= 0 && result.get(parent).hidden)));
                 boolean ironSight = name.equals("sight") || name.equals("sight_illuminated")
                         || (parent >= 0 && result.get(parent).ironSight);

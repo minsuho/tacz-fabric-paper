@@ -239,6 +239,8 @@ final class FabricWorkbench extends HopperMenu {
             case SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH,
                     PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT, PHANTOM_S1, URSUS, KNIGHT_QD, SOCOM_RC1,
                     VULTURE, TIMELESS50_BRAKE, BAYONET_6H3, BAYONET_M9, GOLDEN_LONG_BARREL -> GlockSingleplayerItems.muzzleItem(product.builtIn().muzzlePart());
+            case LASER_COMPACT, LASER_NIGHTSTICK, LASER_LOPRO, LASER_NGAL, LASER_PEQ6 ->
+                    GlockSingleplayerItems.laserItem(product.builtIn().laserPart());
             case GRIP_MILITARY, GRIP_RANGER, GRIP_TALON,
                     GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD,
                     GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY -> GlockSingleplayerItems.gripItem(product.builtIn().gripPart());

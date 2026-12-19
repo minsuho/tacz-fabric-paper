@@ -8,6 +8,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
 
 import java.util.UUID;
 
@@ -15,11 +17,17 @@ public final class RefitClient {
     private RefitClient() {
     }
 
+    static void register() {
+        // Advertising this receiver lets servers choose the larger refit layout. No message is needed.
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.RefitLaserLayoutPayload.TYPE, (payload, context) -> {});
+    }
+
     public static boolean click(AbstractContainerMenu menu, int slot, int button, ContainerInput input) {
-        if (!(menu instanceof HopperMenu)) {
+        boolean hopper = menu instanceof HopperMenu;
+        if (!hopper && (!(menu instanceof ChestMenu) || menu.getType() != MenuType.GENERIC_9x1)) {
             return false;
         }
-        if (WorkbenchClient.click(menu, slot, button, input)) {
+        if (hopper && WorkbenchClient.click(menu, slot, button, input)) {
             return true;
         }
         if (!ClientPlayNetworking.canSend(PortPayloads.RefitClickPayload.TYPE)) {

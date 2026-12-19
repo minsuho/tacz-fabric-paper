@@ -3,7 +3,8 @@ package io.github.minsuho.taczport.gun;
 /** Refit slots that only store a complete physical attachment. */
 public enum RefitPartSlot {
     MUZZLE(RefitSession.MUZZLE_SLOT, "총구 부품을", "총구 부품"),
-    GRIP(RefitSession.GRIP_SLOT, "손잡이를", "손잡이");
+    GRIP(RefitSession.GRIP_SLOT, "손잡이를", "손잡이"),
+    LASER(RefitSession.LASER_SLOT, "레이저를", "레이저");
 
     public final int menuSlot;
     public final String hint;
@@ -20,13 +21,15 @@ public enum RefitPartSlot {
     }
 
     public static RefitPartSlot fromId(String id) {
-        return Foregrip.fromId(id) != null ? GRIP : MuzzleAttachment.fromId(id) != null ? MUZZLE : null;
+        return Foregrip.fromId(id) != null ? GRIP : MuzzleAttachment.fromId(id) != null ? MUZZLE
+                : LaserAttachment.fromId(id) != null ? LASER : null;
     }
 
     public static RefitPartSlot fromMenuSlot(int slot) {
         return switch (slot) {
             case RefitSession.MUZZLE_SLOT -> MUZZLE;
             case RefitSession.GRIP_SLOT -> GRIP;
+            case RefitSession.LASER_SLOT -> LASER;
             default -> null;
         };
     }
@@ -35,6 +38,7 @@ public enum RefitPartSlot {
         return switch (this) {
             case MUZZLE -> catalog.hasMuzzleSlot(gun);
             case GRIP -> catalog.hasGripSlot(gun);
+            case LASER -> catalog.hasLaserSlot(gun);
         };
     }
 
@@ -42,6 +46,7 @@ public enum RefitPartSlot {
         return switch (this) {
             case MUZZLE -> catalog.allowsMuzzle(gun, MuzzleAttachment.fromId(attachmentId));
             case GRIP -> catalog.allowsGrip(gun, Foregrip.fromId(attachmentId));
+            case LASER -> catalog.allowsLaser(gun, LaserAttachment.fromId(attachmentId));
         };
     }
 }

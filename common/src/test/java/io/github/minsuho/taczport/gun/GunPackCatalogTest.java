@@ -3511,4 +3511,26 @@ class GunPackCatalogTest {
         assertNull(RefitPartSlot.fromId("tacz:oem_m1897_bayonet"));
         assertNull(RefitPartSlot.fromId("tacz:oem_barrel_cannon"));
     }
+    @Test
+    void laserRolesKeepTheDirectHostBoundariesAndPhysicalSlot() {
+        assertTrue(LaserAttachment.COMPACT.supportsHost(GunType.GLOCK_17_ID));
+        assertFalse(LaserAttachment.COMPACT.supportsHost(GunType.AUG_ID));
+        assertTrue(LaserAttachment.NGAL.supportsHost(GunType.AUG_ID));
+        assertFalse(LaserAttachment.NGAL.supportsHost(GunType.GLOCK_17_ID));
+        assertTrue(LaserAttachment.PEQ6.supportsHost(GunType.HK_MK23_ID));
+        assertFalse(LaserAttachment.PEQ6.supportsHost(GunType.M4A1_ID));
+        for (var laser : LaserAttachment.values()) {
+            assertSame(RefitPartSlot.LASER, RefitPartSlot.fromId(laser.id));
+            assertSame(laser, WorkbenchCrafting.forPackResult("attachment", laser.id).laserPart());
+        }
+        assertNull(RefitPartSlot.fromId("tacz:laser_peq15"));
+        assertNull(RefitPartSlot.fromId("tacz:oem_side_cover"));
+        assertNull(WorkbenchCrafting.forPackResult("attachment", "tacz:laser_peq15"));
+
+        var gun = new GlockState(java.util.UUID.randomUUID(), 1, true, GunType.M4A1, GunType.M4A1.defaultMode());
+        var session = new RefitSession(0, gun, null, null, null, null, LaserAttachment.COMPACT.id);
+        assertTrue(session.accepts(0, gun, null, null, null, null, LaserAttachment.COMPACT.id));
+        assertFalse(session.accepts(0, gun, null, null, null, null, LaserAttachment.NGAL.id));
+    }
+
 }

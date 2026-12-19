@@ -342,7 +342,9 @@ class GlockFlowTest {
         assertEquals(click, io.github.minsuho.taczport.protocol.RefitClick.decode(click.encode()));
         assertNull(io.github.minsuho.taczport.protocol.RefitClick.decode(Arrays.copyOf(click.encode(), 18)));
         byte[] badSlot = click.encode();
-        badSlot[badSlot.length - 1] = 41;
+        badSlot[badSlot.length - 1] = 44;
+        assertEquals(44, io.github.minsuho.taczport.protocol.RefitClick.decode(badSlot).slot());
+        badSlot[badSlot.length - 1] = 45;
         assertNull(io.github.minsuho.taczport.protocol.RefitClick.decode(badSlot));
     }
 

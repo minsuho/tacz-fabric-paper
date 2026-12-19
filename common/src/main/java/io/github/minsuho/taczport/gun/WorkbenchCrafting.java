@@ -118,7 +118,12 @@ public enum WorkbenchCrafting {
     TIMELESS50_BRAKE(EXP3, MuzzleAttachment.TIMELESS50_BRAKE),
     BAYONET_6H3(EXP3, MuzzleAttachment.BAYONET_6H3),
     BAYONET_M9(EXP3, MuzzleAttachment.BAYONET_M9),
-    GOLDEN_LONG_BARREL(EXP3, MuzzleAttachment.GOLDEN_LONG_BARREL);
+    GOLDEN_LONG_BARREL(EXP3, MuzzleAttachment.GOLDEN_LONG_BARREL),
+    LASER_COMPACT(EXP3, LaserAttachment.COMPACT),
+    LASER_NIGHTSTICK(EXP3, LaserAttachment.NIGHTSTICK),
+    LASER_LOPRO(EXP3, LaserAttachment.LOPRO),
+    LASER_NGAL(EXP3, LaserAttachment.NGAL),
+    LASER_PEQ6(EXP3, LaserAttachment.PEQ6);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
@@ -150,6 +155,10 @@ public enum WorkbenchCrafting {
 
     WorkbenchCrafting(WorkbenchCrafting bench, RifleStock stock) {
         this(bench.recipeId, bench.benchFallback, bench.title, stock.itemName, 1, List.of());
+    }
+
+    WorkbenchCrafting(WorkbenchCrafting bench, LaserAttachment laser) {
+        this(bench.recipeId, bench.benchFallback, bench.title, laser.itemName, 1, List.of());
     }
 
     WorkbenchCrafting(WorkbenchCrafting bench, Foregrip grip) {
@@ -432,7 +441,22 @@ public enum WorkbenchCrafting {
         };
     }
 
+    public LaserAttachment laserPart() {
+        return switch (this) {
+            case LASER_COMPACT -> LaserAttachment.COMPACT;
+            case LASER_NIGHTSTICK -> LaserAttachment.NIGHTSTICK;
+            case LASER_LOPRO -> LaserAttachment.LOPRO;
+            case LASER_NGAL -> LaserAttachment.NGAL;
+            case LASER_PEQ6 -> LaserAttachment.PEQ6;
+            default -> null;
+        };
+    }
+
     String physicalPartId() {
+        var laser = laserPart();
+        if (laser != null) {
+            return laser.id;
+        }
         var grip = gripPart();
         if (grip != null) {
             return grip.id;
@@ -473,7 +497,8 @@ public enum WorkbenchCrafting {
                     GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY,
                     SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH,
                     PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT, PHANTOM_S1, URSUS, KNIGHT_QD, SOCOM_RC1,
-                    VULTURE, TIMELESS50_BRAKE, BAYONET_6H3, BAYONET_M9, GOLDEN_LONG_BARREL -> EXP3;
+                    VULTURE, TIMELESS50_BRAKE, BAYONET_6H3, BAYONET_M9, GOLDEN_LONG_BARREL,
+                    LASER_COMPACT, LASER_NIGHTSTICK, LASER_LOPRO, LASER_NGAL, LASER_PEQ6 -> EXP3;
         };
     }
 

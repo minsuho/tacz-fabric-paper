@@ -73,6 +73,7 @@ public final class GlockClient {
 
     void register() {
         GlockPackRender.register();
+        RefitClient.register();
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.TYPE,
                 (payload, context) -> onPackState(context.client(), payload.state(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.SCAR_CANCEL,

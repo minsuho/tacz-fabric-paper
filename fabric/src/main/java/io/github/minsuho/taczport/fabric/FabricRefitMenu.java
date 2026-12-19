@@ -15,7 +15,10 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,17 +28,23 @@ import net.minecraft.world.item.component.ItemLore;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class FabricRefitMenu extends HopperMenu {
+public final class FabricRefitMenu extends AbstractContainerMenu {
     private RefitSession session;
     private final GunPackCatalog catalog;
+    private final int refitSlots;
 
-    private FabricRefitMenu(int id, Inventory inventory, ServerPlayer player, GlockState gun, GunPackCatalog catalog) {
-        super(id, inventory, new SimpleContainer(5));
+    private FabricRefitMenu(int id, Inventory inventory, ServerPlayer player, GlockState gun,
+                            GunPackCatalog catalog, boolean laserLayout) {
+        super(laserLayout ? MenuType.GENERIC_9x1 : MenuType.HOPPER, id);
         this.catalog = catalog;
+        refitSlots = laserLayout ? RefitSession.LASER_LAYOUT_SLOTS : RefitSession.LEGACY_SLOTS;
         session = session(player, gun);
-        for (int i = 0; i < 5; i++) {
-            getSlot(i).set(tile(Items.STAINED_GLASS_PANE.gray(), Component.empty()));
+        var refit = new SimpleContainer(refitSlots);
+        for (int i = 0; i < refitSlots; i++) {
+            addSlot(new Slot(refit, i, (laserLayout ? 8 : 44) + 18 * i, laserLayout ? 18 : 20, Slot.Section.CONTAINER))
+                    .set(tile(Items.STAINED_GLASS_PANE.gray(), Component.empty()));
         }
+        addStandardInventorySlots(inventory, 8, laserLayout ? 49 : 51);
         updateSlots(player, gun);
     }
 
@@ -47,15 +56,17 @@ public final class FabricRefitMenu extends HopperMenu {
             player.sendSystemMessage(Component.literal("주 손에 개조를 지원하는 장비가 있어야 합니다."), true);
             return false;
         }
+        boolean laserLayout = catalog.hasLaserSlot(gun.gunType())
+                && ServerPlayNetworking.canSend(player, PortPayloads.RefitLaserLayoutPayload.TYPE);
         return player.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
-                new FabricRefitMenu(id, inventory, player, gun, catalog), Component.literal(gun.gunType().displayName + " · 개조"))).isPresent();
+                new FabricRefitMenu(id, inventory, player, gun, catalog, laserLayout), Component.literal(gun.gunType().displayName + " · 개조"))).isPresent();
     }
 
     private static RefitSession session(ServerPlayer player, GlockState gun) {
         var held = player.getMainHandItem();
         return new RefitSession(player.getInventory().getSelectedSlot(), gun,
                 GlockSingleplayerItems.stockState(held, gun.gunType()), GlockSingleplayerItems.packScope(held), GlockSingleplayerItems.packPart(held, RefitPartSlot.GRIP),
-                GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE));
+                GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE), GlockSingleplayerItems.packPart(held, RefitPartSlot.LASER));
     }
 
     private void updateSlots(ServerPlayer player, GlockState gun) {
@@ -79,7 +90,7 @@ public final class FabricRefitMenu extends HopperMenu {
         }
         getSlot(RefitSession.STOCK_SLOT).set(stock);
         for (RefitPartSlot partSlot : RefitPartSlot.values()) {
-            if (!partSlot.available(catalog, gun.gunType())) {
+            if (partSlot.menuSlot >= refitSlots || !partSlot.available(catalog, gun.gunType())) {
                 continue;
             }
             String partId = GlockSingleplayerItems.packPart(held, partSlot);
@@ -142,6 +153,11 @@ public final class FabricRefitMenu extends HopperMenu {
         // The ghost slot and the player inventory are read-only in this menu.
     }
 
+    @Override
+    public ItemStack quickMoveStack(Player player, int slot) {
+        return ItemStack.EMPTY;
+    }
+
     static void receive(ServerPlayer player, RefitClick request) {
         if (request != null && player.containerMenu instanceof FabricRefitMenu menu) {
             menu.exchange(player, request);
@@ -163,7 +179,8 @@ public final class FabricRefitMenu extends HopperMenu {
         String scope = GlockSingleplayerItems.packScope(held);
         String grip = GlockSingleplayerItems.packPart(held, RefitPartSlot.GRIP);
         String muzzle = GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE);
-        if (!session.accepts(inventory.getSelectedSlot(), gun, stock, scope, grip, muzzle)) {
+        String laser = GlockSingleplayerItems.packPart(held, RefitPartSlot.LASER);
+        if (!session.accepts(inventory.getSelectedSlot(), gun, stock, scope, grip, muzzle, laser)) {
             return;
         }
         var selected = getSlot(slot);
@@ -184,13 +201,13 @@ public final class FabricRefitMenu extends HopperMenu {
             completeExchange(player);
             return;
         }
-        var partSlot = RefitPartSlot.fromMenuSlot(slot);
+        var partSlot = slot < refitSlots ? RefitPartSlot.fromMenuSlot(slot) : null;
         if (partSlot != null) {
             if (!partSlot.available(catalog, gun.gunType())) {
                 return;
             }
             String error = GlockSingleplayerItems.removePhysicalPart(player, partSlot,
-                    partSlot == RefitPartSlot.GRIP ? grip : muzzle);
+                    GlockSingleplayerItems.packPart(held, partSlot));
             if (error != null) {
                 player.sendSystemMessage(Component.literal(error), true);
                 return;
@@ -225,7 +242,8 @@ public final class FabricRefitMenu extends HopperMenu {
             exchanged = exchanged || (gun.gunType() == GunType.M4A1 && GlockSingleplayerItems.installOptic(player, gun, sourceSlot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && GlockSingleplayerItems.installStock(player, gun.gunType(), stock, catalog, sourceSlot));
-            exchanged = exchanged || GlockSingleplayerItems.installPhysicalPart(player, gun.gunType(), catalog, sourceSlot);
+            exchanged = exchanged || GlockSingleplayerItems.installPhysicalPart(player, gun.gunType(), catalog, sourceSlot,
+                    refitSlots == RefitSession.LASER_LAYOUT_SLOTS);
             if (!exchanged) {
                 return;
             }

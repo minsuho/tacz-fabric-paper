@@ -7,6 +7,7 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
+import io.github.minsuho.taczport.gun.LaserAttachment;
 import io.github.minsuho.taczport.gun.MuzzleAttachment;
 import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedAttachment;
@@ -110,6 +111,14 @@ final class PackDisplayAssets {
             return null;
         }
         var asset = find(new Asset(new Entry(gun.displayMuzzle(), Kind.ATTACHMENT), true, gunId), gun);
+        return asset == null ? null : asset.attachment;
+    }
+
+    static LoadedAttachment laser(String gunId, LaserAttachment part, GunPackModel gun) {
+        if (part == null || !part.supportsHost(gunId)) {
+            return null;
+        }
+        var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
         return asset == null ? null : asset.attachment;
     }
 
@@ -359,6 +368,14 @@ final class PackDisplayAssets {
                 var muzzle = AttachmentPackModel.read(root, mount, asset.entry.id, "muzzle",
                         GunPackModel.branch(mount.bones(), "muzzle_default"));
                 return new Decoded(null, null, muzzle, readImage(muzzle.texture(), muzzle.width(), muzzle.height(), 1024, options));
+            }
+            var laserPart = LaserAttachment.fromId(asset.entry.id);
+            if (laserPart != null) {
+                if (!laserPart.supportsHost(asset.mountGunId)) {
+                    return null;
+                }
+                var laser = AttachmentPackModel.read(root, mount, asset.entry.id, "laser", mount.laserReplacementBones());
+                return new Decoded(null, null, laser, readImage(laser.texture(), laser.width(), laser.height(), 1024, options));
             }
             var foregrip = Foregrip.fromId(asset.entry.id);
             if (foregrip != null) {

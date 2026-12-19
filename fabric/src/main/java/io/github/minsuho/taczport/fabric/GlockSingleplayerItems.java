@@ -11,6 +11,7 @@ import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
+import io.github.minsuho.taczport.gun.LaserAttachment;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.gun.RefitSession;
@@ -41,6 +42,8 @@ final class GlockSingleplayerItems {
     private static final String PACK_AMMO = "taczport_pack_ammo";
     private static final String PACK_GRIP = "taczport_pack_grip";
     private static final String PACK_GRIP_ITEM = "taczport_pack_grip_item";
+    private static final String PACK_LASER = "taczport_pack_laser";
+    private static final String PACK_LASER_ITEM = "taczport_pack_laser_item";
     private static final String PACK_MUZZLE = "taczport_pack_muzzle";
     private static final String PACK_MUZZLE_ITEM = "taczport_pack_muzzle_item";
     private static final String PACK_STOCK = "taczport_pack_stock";
@@ -762,6 +765,10 @@ final class GlockSingleplayerItems {
         return physicalPartItem(muzzle.id, muzzle.itemName);
     }
 
+    static ItemStack laserItem(LaserAttachment laser) {
+        return physicalPartItem(laser.id, laser.itemName);
+    }
+
     private static ItemStack physicalPartItem(String id, String name) {
         var item = new ItemStack(Items.NETHER_BRICK);
         item.set(DataComponents.CUSTOM_NAME, Component.literal(name));
@@ -771,11 +778,19 @@ final class GlockSingleplayerItems {
     }
 
     private static String partKey(RefitPartSlot partSlot) {
-        return partSlot == RefitPartSlot.GRIP ? PACK_GRIP : PACK_MUZZLE;
+        return switch (partSlot) {
+            case GRIP -> PACK_GRIP;
+            case MUZZLE -> PACK_MUZZLE;
+            case LASER -> PACK_LASER;
+        };
     }
 
     private static String partItemKey(RefitPartSlot partSlot) {
-        return partSlot == RefitPartSlot.GRIP ? PACK_GRIP_ITEM : PACK_MUZZLE_ITEM;
+        return switch (partSlot) {
+            case GRIP -> PACK_GRIP_ITEM;
+            case MUZZLE -> PACK_MUZZLE_ITEM;
+            case LASER -> PACK_LASER_ITEM;
+        };
     }
 
     static String packPart(ItemStack rifle, RefitPartSlot partSlot) {
@@ -811,13 +826,13 @@ final class GlockSingleplayerItems {
         writePartMarker(rifle, id, value -> RefitPartSlot.fromId(value) == partSlot);
     }
 
-    static boolean installPhysicalPart(ServerPlayer player, GunType gun, GunPackCatalog catalog, int slot) {
+    static boolean installPhysicalPart(ServerPlayer player, GunType gun, GunPackCatalog catalog, int slot, boolean laserLayout) {
         var inventory = player.getInventory();
         var source = inventory.getItem(slot);
         var data = source.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         String id = data.copyTag().getStringOr(ATTACHMENT, "");
         var partSlot = RefitPartSlot.fromId(id);
-        if (partSlot == null || !partSlot.allows(catalog, gun, id) || !isAttachment(source, Items.NETHER_BRICK, id)) {
+        if (partSlot == null || (partSlot == RefitPartSlot.LASER && !laserLayout) || !partSlot.allows(catalog, gun, id) || !isAttachment(source, Items.NETHER_BRICK, id)) {
             return false;
         }
         var held = player.getMainHandItem();

@@ -5,6 +5,7 @@ import java.util.UUID;
 
 public record RefitClick(UUID token, int slot) {
     public static final String CHANNEL = PortProtocol.NAMESPACE + ":refit_click";
+    public static final String LASER_LAYOUT_CHANNEL = PortProtocol.NAMESPACE + ":refit_laser_layout";
     public static final String MARKER = "taczport:refit/";
     public static final int BYTES = 17;
 
@@ -20,6 +21,6 @@ public record RefitClick(UUID token, int slot) {
         var data = ByteBuffer.wrap(bytes);
         var token = new UUID(data.getLong(), data.getLong());
         int slot = Byte.toUnsignedInt(data.get());
-        return slot < 41 ? new RefitClick(token, slot) : null;
+        return slot < 45 ? new RefitClick(token, slot) : null;
     }
 }

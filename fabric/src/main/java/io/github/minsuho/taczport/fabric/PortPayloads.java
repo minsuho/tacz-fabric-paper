@@ -197,6 +197,17 @@ final class PortPayloads {
         }
     }
 
+    record RefitLaserLayoutPayload() implements CustomPacketPayload {
+        static final Type<RefitLaserLayoutPayload> TYPE = new Type<>(Identifier.parse(RefitClick.LASER_LAYOUT_CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, RefitLaserLayoutPayload> CODEC =
+                StreamCodec.unit(new RefitLaserLayoutPayload());
+
+        @Override
+        public Type<RefitLaserLayoutPayload> type() {
+            return TYPE;
+        }
+    }
+
     record HelloPayload(Hello hello) implements CustomPacketPayload {
         static final Type<HelloPayload> TYPE = new Type<>(Identifier.parse(PortProtocol.HELLO_CHANNEL));
         static final StreamCodec<RegistryFriendlyByteBuf, HelloPayload> CODEC = StreamCodec.of(

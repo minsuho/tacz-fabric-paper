@@ -46,8 +46,9 @@ final class PaperRefit implements Listener {
             player.sendMessage("주 손에 개조를 지원하는 장비가 있어야 합니다.");
             return;
         }
-        var inventory = player.getInventory();
-        var holder = new Menu(session(player, gun), gun.gunType());
+        boolean laserLayout = catalog.hasLaserSlot(gun.gunType())
+                && player.getListeningPluginChannels().contains(RefitClick.LASER_LAYOUT_CHANNEL);
+        var holder = new Menu(session(player, gun), gun.gunType(), laserLayout);
         for (int i = 0; i < holder.inventory.getSize(); i++) {
             holder.inventory.setItem(i, tile(Material.GRAY_STAINED_GLASS_PANE, Component.empty()));
         }
@@ -59,7 +60,7 @@ final class PaperRefit implements Listener {
         var inventory = player.getInventory();
         var held = inventory.getItemInMainHand();
         return new RefitSession(inventory.getHeldItemSlot(), gun, items.stockState(held, gun.gunType()), items.packScope(held), items.packPart(held, RefitPartSlot.GRIP),
-                items.packPart(held, RefitPartSlot.MUZZLE));
+                items.packPart(held, RefitPartSlot.MUZZLE), items.packPart(held, RefitPartSlot.LASER));
     }
 
     private void updateSlots(Menu holder, Player player, GlockState gun, GunPackCatalog catalog) {
@@ -83,7 +84,7 @@ final class PaperRefit implements Listener {
         }
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
         for (RefitPartSlot partSlot : RefitPartSlot.values()) {
-            if (!partSlot.available(catalog, gun.gunType())) {
+            if (partSlot.menuSlot >= holder.inventory.getSize() || !partSlot.available(catalog, gun.gunType())) {
                 continue;
             }
             String partId = items.packPart(held, partSlot);
@@ -165,7 +166,8 @@ final class PaperRefit implements Listener {
         String scope = items.packScope(held);
         String grip = items.packPart(held, RefitPartSlot.GRIP);
         String muzzle = items.packPart(held, RefitPartSlot.MUZZLE);
-        if (!menu.session.accepts(inventory.getHeldItemSlot(), gun, stock, scope, grip, muzzle)) {
+        String laser = items.packPart(held, RefitPartSlot.LASER);
+        if (!menu.session.accepts(inventory.getHeldItemSlot(), gun, stock, scope, grip, muzzle, laser)) {
             return;
         }
         int clicked = request.slot();
@@ -186,13 +188,13 @@ final class PaperRefit implements Listener {
             completeExchange(player, menu, catalog);
             return;
         }
-        var partSlot = RefitPartSlot.fromMenuSlot(clicked);
+        var partSlot = clicked < menu.inventory.getSize() ? RefitPartSlot.fromMenuSlot(clicked) : null;
         if (partSlot != null) {
             if (!partSlot.available(catalog, gun.gunType())) {
                 return;
             }
             String error = items.removePhysicalPart(inventory, partSlot,
-                    partSlot == RefitPartSlot.GRIP ? grip : muzzle);
+                    items.packPart(held, partSlot));
             if (error != null) {
                 player.sendActionBar(Component.text(error));
                 return;
@@ -225,7 +227,7 @@ final class PaperRefit implements Listener {
             exchanged = exchanged || (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && items.installStock(inventory, gun.gunType(), stock, catalog, slot));
-            exchanged = exchanged || items.installPhysicalPart(inventory, gun.gunType(), catalog, slot);
+            exchanged = exchanged || items.installPhysicalPart(inventory, gun.gunType(), catalog, slot, menu.laserLayout);
             if (!exchanged) {
                 return;
             }
@@ -276,10 +278,14 @@ final class PaperRefit implements Listener {
     private static final class Menu implements InventoryHolder {
         RefitSession session;
         final Inventory inventory;
+        final boolean laserLayout;
 
-        Menu(RefitSession session, GunType gunType) {
+        Menu(RefitSession session, GunType gunType, boolean laserLayout) {
             this.session = session;
-            inventory = Bukkit.createInventory(this, InventoryType.HOPPER, Component.text(gunType.displayName + " · 개조"));
+            this.laserLayout = laserLayout;
+            var title = Component.text(gunType.displayName + " · 개조");
+            inventory = laserLayout ? Bukkit.createInventory(this, RefitSession.LASER_LAYOUT_SLOTS, title)
+                    : Bukkit.createInventory(this, InventoryType.HOPPER, title);
         }
 
         @Override
