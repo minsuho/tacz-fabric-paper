@@ -2404,7 +2404,7 @@ class GunPackCatalogTest {
     void mediumScopesRequireEachGunsDirectTagAndScopeSlot() throws IOException {
         String tags = "data/tacz/tacz_tags/attachments/";
         var scopes = List.of(GunPackCatalog.ACOG_TA31_ID, GunPackCatalog.C79_ID, GunPackCatalog.QMK152_ID,
-                GunPackCatalog.ELCAN_ID, GunPackCatalog.HAMR_ID, GunPackCatalog.LPVO_ID, GunPackCatalog.VUDU_ID);
+                GunPackCatalog.ELCAN_ID, GunPackCatalog.HAMR_ID, GunPackCatalog.LPVO_ID, GunPackCatalog.VUDU_ID, GunPackCatalog.AMG_10_ID);
         for (String scope : scopes) {
             String name = scope.substring(5);
             put("sample", "data/tacz/index/attachments/" + name + ".json",
@@ -2438,6 +2438,7 @@ class GunPackCatalogTest {
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.HAMR_ID));
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.LPVO_ID));
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.VUDU_ID));
+        assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.AMG_10_ID));
 
         put("sample", "data/tacz/data/guns/hk416d_data.json", """
                 {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
@@ -2464,6 +2465,11 @@ class GunPackCatalogTest {
     @Test
     void vuduRecipeUsesItsOwnDefinitionAndIngredientCounts() throws IOException {
         verifiesMediumScopeRecipe(WorkbenchCrafting.VUDU, 14, 4, 6, 8);
+    }
+
+    @Test
+    void amg10RecipeUsesItsOwnDefinitionAndIngredientCounts() throws IOException {
+        verifiesMediumScopeRecipe(WorkbenchCrafting.AMG_10, 18, 8, 8, 8);
     }
 
     private void verifiesMediumScopeRecipe(WorkbenchCrafting scope, int iron, int amethyst, int redstone, int glowstone)
