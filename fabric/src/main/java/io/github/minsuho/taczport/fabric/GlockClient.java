@@ -543,6 +543,13 @@ public final class GlockClient {
                     || Component.literal(ownGunType.displayName + " (개발용 임시 모델)").equals(held.get(DataComponents.CUSTOM_NAME)))) {
                 name = ownGunType.displayName;
             }
+            if (ownPackGun != null) {
+                String packName = GlockPackRender.ownerHudGunName(ownPackGun, held.get(DataComponents.CUSTOM_NAME),
+                        client.getLanguageManager().getSelected());
+                if (packName != null) {
+                    name = packName;
+                }
+            }
             String limit = "";
             String hudGunId = ownGunType == null ? ownPackGun : ownGunType.packId;
             if (ExtendedMagazine.usesCapacityMarker(hudGunId)) {

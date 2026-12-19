@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
@@ -17,6 +19,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +48,7 @@ final class PackDisplayAssets {
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
-    private static CompletableFuture<Map<Entry, Source>> catalog = CompletableFuture.completedFuture(Map.of());
+    private static CompletableFuture<Catalog> catalog = CompletableFuture.completedFuture(Catalog.EMPTY);
     private static int models;
     private static int icons;
     private static long frame;
@@ -61,6 +64,15 @@ final class PackDisplayAssets {
         catalog = CompletableFuture.supplyAsync(() -> discover(directory));
     }
 
+    static String ownerHudGunName(String id, Component storedName, String language) {
+        var name = catalog.getNow(Catalog.EMPTY).names.get(id);
+        // The factory's literal and a rename to the exact same component are indistinguishable.
+        if (name == null || !name.factoryName.equals(storedName)) {
+            return null;
+        }
+        return name.translations.getOrDefault(language, name.translations.get("en_us"));
+    }
+
     static Identifier icon(String id, boolean ammo) {
         var asset = find(new Asset(new Entry(id, ammo ? Kind.AMMO : Kind.GUN), false, null), null);
         return asset == null ? null : asset.textureId;
@@ -71,7 +83,7 @@ final class PackDisplayAssets {
     }
 
     static void loadShell(String id, GunPackModel gun) {
-        var source = catalog.getNow(Map.of()).get(new Entry(id, Kind.GUN));
+        var source = catalog.getNow(Catalog.EMPTY).sources.get(new Entry(id, Kind.GUN));
         if (source == null) {
             return;
         }
@@ -153,8 +165,7 @@ final class PackDisplayAssets {
         }
         if (!PENDING.containsKey(asset) && !MISSING.contains(asset)
                 && PENDING.keySet().stream().filter(pending -> pending.model == asset.model).count() < PENDING_PER_KIND) {
-            Map<Entry, Source> sources = catalog.getNow(null);
-            Source source = sources == null ? null : sources.get(asset.entry);
+            Source source = catalog.getNow(Catalog.EMPTY).sources.get(asset.entry);
             if (source != null) {
                 PENDING.put(asset, CompletableFuture.supplyAsync(() -> decode(source, asset, mount)));
             }
@@ -251,22 +262,23 @@ final class PackDisplayAssets {
         models = 0;
         icons = 0;
         frame = 0;
-        catalog = CompletableFuture.completedFuture(Map.of());
+        catalog = CompletableFuture.completedFuture(Catalog.EMPTY);
     }
 
-    private static Map<Entry, Source> discover(Path directory) {
+    private static Catalog discover(Path directory) {
         var entries = new HashMap<Entry, Source>();
         var duplicates = new HashSet<Entry>();
+        var names = new HashMap<String, GunNames>();
         if (Files.isDirectory(directory)) {
             try {
-                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates);
+                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names);
             } catch (IOException | UncheckedIOException failure) {
                 LOGGER.warn("Could not index TaCZ display directory: {}", failure.toString());
             }
         }
         Path archives = directory.resolveSibling("gunpack-zips");
         if (!Files.isDirectory(archives)) {
-            return Map.copyOf(entries);
+            return new Catalog(Map.copyOf(entries), Map.copyOf(names));
         }
         try (var children = Files.list(archives)) {
             for (Path file : children.filter(Files::isRegularFile).sorted().toList()) {
@@ -275,7 +287,7 @@ final class PackDisplayAssets {
                 }
                 try (var archive = FileSystems.newFileSystem(file, Map.of())) {
                     for (String root : new String[]{"/", OFFICIAL}) {
-                        scan(archive.getPath(root), new Source(file, root), entries, duplicates);
+                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names);
                     }
                 } catch (IOException | RuntimeException failure) {
                     LOGGER.warn("Could not index TaCZ display archive {}: {}", file.getFileName(), failure.toString());
@@ -284,14 +296,16 @@ final class PackDisplayAssets {
         } catch (IOException | UncheckedIOException failure) {
             LOGGER.warn("Could not index TaCZ display archive directory: {}", failure.toString());
         }
-        return Map.copyOf(entries);
+        return new Catalog(Map.copyOf(entries), Map.copyOf(names));
     }
 
-    private static void scan(Path root, Source source, Map<Entry, Source> entries, Set<Entry> duplicates) throws IOException {
+    private static void scan(Path root, Source source, Map<Entry, Source> entries, Set<Entry> duplicates,
+                             Map<String, GunNames> names) throws IOException {
         Path data = root.resolve("data");
         if (!Files.isDirectory(data)) {
             return;
         }
+        var languages = new HashMap<String, Map<String, JsonObject>>();
         try (var files = Files.walk(data)) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
                 Path path = data.relativize(file);
@@ -320,13 +334,76 @@ final class PackDisplayAssets {
                     continue;
                 }
                 var key = new Entry(id, category);
-                if (!duplicates.contains(key) && entries.putIfAbsent(key, source) != null) {
+                if (duplicates.contains(key)) {
+                    continue;
+                }
+                if (entries.putIfAbsent(key, source) != null) {
                     entries.remove(key);
                     duplicates.add(key);
+                    if (category == Kind.GUN) {
+                        names.remove(id);
+                    }
                     LOGGER.warn("Duplicate local TaCZ display index {} {}", kind, id);
+                } else if (category == Kind.GUN) {
+                    indexGunNames(root, id, path.getName(0).toString(), languages, names);
                 }
             }
         }
+    }
+
+    private static void indexGunNames(Path root, String id, String namespace,
+                                      Map<String, Map<String, JsonObject>> languages, Map<String, GunNames> names) {
+        try {
+            Path index = GunPackModel.resource(root, "data", id, "index/guns/", ".json");
+            if (!(GunPackModel.json(index).get("name") instanceof JsonPrimitive key) || !key.isString()) {
+                return;
+            }
+            String translationKey = key.getAsString();
+            var translations = new HashMap<String, String>();
+            languages.computeIfAbsent(namespace, ns -> readLanguages(root, ns)).forEach((language, strings) -> {
+                if (strings.get(translationKey) instanceof JsonPrimitive value && value.isString()
+                        && !value.getAsString().isBlank()) {
+                    translations.put(language, value.getAsString());
+                }
+            });
+            if (!translations.isEmpty()) {
+                names.put(id, new GunNames(Component.literal(id), Map.copyOf(translations)));
+            }
+        } catch (IOException | RuntimeException failure) {
+            LOGGER.debug("Could not read local TaCZ gun name for {}: {}", id, failure.toString());
+        }
+    }
+
+    private static Map<String, JsonObject> readLanguages(Path root, String namespace) {
+        var languages = new HashMap<String, JsonObject>();
+        Path directory = root.resolve("assets").resolve(namespace).resolve("lang");
+        if (!Files.isDirectory(directory)) {
+            return languages;
+        }
+        try {
+            directory = directory.toRealPath();
+            if (!directory.startsWith(root)) {
+                return languages;
+            }
+            try (var files = Files.list(directory)) {
+                for (Path file : files.toList()) {
+                    String filename = file.getFileName().toString();
+                    if (!filename.endsWith(".json")) {
+                        continue;
+                    }
+                    String language = filename.substring(0, filename.length() - 5);
+                    try {
+                        Path resource = GunPackModel.resource(root, "assets", namespace + ":" + language, "lang/", ".json");
+                        languages.put(language, GunPackModel.json(resource));
+                    } catch (IOException | RuntimeException failure) {
+                        LOGGER.debug("Could not read local TaCZ language {} for {}: {}", language, namespace, failure.toString());
+                    }
+                }
+            }
+        } catch (IOException | UncheckedIOException failure) {
+            LOGGER.debug("Could not list local TaCZ languages for {}: {}", namespace, failure.toString());
+        }
+        return languages;
     }
 
     private static boolean builtInGun(String id) {
@@ -440,6 +517,13 @@ final class PackDisplayAssets {
             this.loaded = loaded;
             this.usedFrame = usedFrame;
         }
+    }
+
+    private record Catalog(Map<Entry, Source> sources, Map<String, GunNames> names) {
+        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of());
+    }
+
+    private record GunNames(Component factoryName, Map<String, String> translations) {
     }
 
     private record Source(Path file, String archiveRoot) {

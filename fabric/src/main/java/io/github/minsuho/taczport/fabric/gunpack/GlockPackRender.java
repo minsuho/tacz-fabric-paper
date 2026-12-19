@@ -199,6 +199,10 @@ public final class GlockPackRender {
         }
     }
 
+    public static String ownerHudGunName(String id, Component storedName, String language) {
+        return PackDisplayAssets.ownerHudGunName(id, storedName, language);
+    }
+
     public static void endFrame() {
         PackDisplayAssets.endFrame();
         if (OBSERVER_FLASHES.isEmpty() && AUG_FLASHES.isEmpty()) {
