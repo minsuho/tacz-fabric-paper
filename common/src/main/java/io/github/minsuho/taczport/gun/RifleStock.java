@@ -9,7 +9,8 @@ public enum RifleStock {
     EMPTY("taczport:m4a1_stock_empty", null),
     M4SS(GunType.M4A1_STOCK_ID, "M4A1 기본 개머리판"),
     HK_SLIM_LINE(GunType.HK416D_STOCK_ID, "HK416D 기본 개머리판"),
-    MILITECH_B5(GunType.MK18_STOCK_ID, "Militech B5 개머리판");
+    MILITECH_B5(GunType.MK18_STOCK_ID, "Militech B5 개머리판"),
+    HEAVY_CTR("tacz:stock_heavy_ctr", "CTR 개머리판");
     private static final RifleStock[] STATES = values();
     private static final Set<String> STOCK_DEFAULT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.FN_EVOLYS_ID, GunType.G36K_ID, GunType.M16A4_ID, GunType.MCX_SPEAR_LT_ID,

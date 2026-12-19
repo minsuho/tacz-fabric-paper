@@ -68,11 +68,9 @@ public final class WorkbenchSelection {
         if (product.gun() != null && product.gun().usesModelMarker()) {
             return List.of(craft, select, product.gun().modelId);
         }
-        if (product.builtIn() == WorkbenchCrafting.HK416D_STOCK) {
-            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunType.HK416D_STOCK_ID);
-        }
-        if (product.builtIn() == WorkbenchCrafting.MILITECH_B5) {
-            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + GunType.MK18_STOCK_ID);
+        var stock = product.builtIn() == null ? null : product.builtIn().stockPart();
+        if (stock != null && stock != RifleStock.M4SS) {
+            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + stock.id);
         }
         var scope = product.builtIn() == null ? null : product.builtIn().packScopeId();
         if (scope != null) {

@@ -104,8 +104,8 @@ final class PackDisplayAssets {
     static LoadedAttachment stock(String gunId, RifleStock part, GunPackModel gun) {
         if (part != null && part.physical()) {
             var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
-            if (asset != null) {
-                return asset.attachment;
+            if (asset != null || part.id.equals(gun.displayStock())) {
+                return asset == null ? null : asset.attachment;
             }
         }
         if (gun.displayStock() == null) {
@@ -280,7 +280,7 @@ final class PackDisplayAssets {
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
                             || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || RifleStock.isPhysicalId(id)
-                            || GunPackModel.HCAR_DEFAULT_STOCK.equals(id) || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
+                            || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;

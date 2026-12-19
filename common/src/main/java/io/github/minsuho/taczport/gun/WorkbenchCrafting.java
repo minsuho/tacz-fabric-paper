@@ -73,7 +73,8 @@ public enum WorkbenchCrafting {
     VUDU(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vudu", 1, List.of()),
     AMG_10(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Vortex AMG 10 Scope", 1, List.of()),
     XM157(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "XM157 4-8x Fire Control Optic", 1, List.of()),
-    REAP_IR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "REAP-IR 2-4x Thermal Scope", 1, List.of());
+    REAP_IR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "REAP-IR 2-4x Thermal Scope", 1, List.of()),
+    HEAVY_CTR(EXP3.recipeId, EXP3.benchFallback, EXP3.title, RifleStock.HEAVY_CTR.itemName, 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -137,6 +138,9 @@ public enum WorkbenchCrafting {
     static WorkbenchCrafting forPackResult(String kind, String id) {
         if (kind.equals("attachment") && GunType.MK18_STOCK_ID.equals(id)) {
             return MILITECH_B5;
+        }
+        if (kind.equals("attachment") && RifleStock.HEAVY_CTR.id.equals(id)) {
+            return HEAVY_CTR;
         }
         if (kind.equals("attachment") && GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
             return KAR98_SCOPE;
@@ -300,8 +304,18 @@ public enum WorkbenchCrafting {
         };
     }
 
+    public RifleStock stockPart() {
+        return switch (this) {
+            case M4A1_STOCK -> RifleStock.M4SS;
+            case HK416D_STOCK -> RifleStock.HK_SLIM_LINE;
+            case MILITECH_B5 -> RifleStock.MILITECH_B5;
+            case HEAVY_CTR -> RifleStock.HEAVY_CTR;
+            default -> null;
+        };
+    }
+
     boolean requiresPackRecipe() {
-        return magazinePart() != null || packScopeId() != null || this == MILITECH_B5;
+        return magazinePart() != null || packScopeId() != null || this == MILITECH_B5 || this == HEAVY_CTR;
     }
 
     WorkbenchCrafting nextRecipe(Predicate<GunType> available) {
@@ -324,7 +338,7 @@ public enum WorkbenchCrafting {
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SCOUT, SIGHT_1P87, SIGHT_COYOTE,
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, HAMR, LPVO, VUDU, AMG_10, XM157, REAP_IR, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
-                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5 -> EXP3;
+                    SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5, HEAVY_CTR -> EXP3;
         };
     }
 

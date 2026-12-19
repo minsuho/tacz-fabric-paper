@@ -641,6 +641,7 @@ public final class GunPackCatalog {
                     && scopeSlots.values().stream().anyMatch(allowed -> allowed.contains(CONTENDER_ID));
             var stockSlots = stockSlots(externalGuns.keySet());
             boolean mk18Stock = stockSlots.getOrDefault(GunType.MK18_ID, Set.of()).contains(GunType.MK18_STOCK_ID);
+            boolean ctrStock = stockSlots.values().stream().anyMatch(parts -> parts.contains(RifleStock.HEAVY_CTR.id));
             var products = new HashMap<Resource, Product>();
             var duplicateProducts = new java.util.HashSet<Resource>();
             var recipes = new EnumMap<WorkbenchCrafting, Recipe>(WorkbenchCrafting.class);
@@ -661,7 +662,8 @@ public final class GunPackCatalog {
                             && scopeSlots.getOrDefault(Kar98Action.GUN_ID, Set.of()).contains(id))
                             || (CONTENDER_ID.equals(id) && contenderRecipe)
                             || redDotRecipes.contains(id);
-                    boolean stockRecipe = mk18Stock && GunType.MK18_STOCK_ID.equals(id);
+                    boolean stockRecipe = (mk18Stock && GunType.MK18_STOCK_ID.equals(id))
+                            || (ctrStock && RifleStock.HEAVY_CTR.id.equals(id));
                     if (!kind.equals("gun") && !kind.equals("ammo")
                             && !(kind.equals("attachment") && (scopeRecipe || stockRecipe
                                     || part != null && magazineParts.contains(part)))) {

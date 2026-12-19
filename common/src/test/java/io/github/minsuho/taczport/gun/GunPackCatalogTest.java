@@ -2993,7 +2993,7 @@ class GunPackCatalogTest {
             assertSame(RifleStock.EMPTY, RifleStock.readState(host, null, false));
             assertNull(RifleStock.readState(host, RifleStock.OEM.id, false));
             assertNull(RifleStock.readState(host, null, true));
-            for (var stock : List.of(RifleStock.M4SS, RifleStock.HK_SLIM_LINE, RifleStock.MILITECH_B5)) {
+            for (var stock : List.of(RifleStock.M4SS, RifleStock.HK_SLIM_LINE, RifleStock.MILITECH_B5, RifleStock.HEAVY_CTR)) {
                 assertFalse(GunPackCatalog.empty().allowsStock(host, stock));
                 assertNull(RifleStock.readState(host, stock.id, false));
                 assertSame(stock, RifleStock.readState(host, stock.id, true));
@@ -3127,6 +3127,48 @@ class GunPackCatalogTest {
         assertFalse(changed.hasStockSlot(changed.externalGun(GunType.MK18_ID)));
         assertFalse(changed.hasPackRecipe(WorkbenchCrafting.MILITECH_B5));
         assertTrue(changed.externalRecipes().stream().noneMatch(product -> GunType.MK18_ID.equals(product.id())));
+    }
+
+    @Test
+    void ctrRequiresDirectStockPermissionAndValidPackDefinition() throws IOException {
+        String allow = "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json";
+        String data = "data/tacz/data/attachments/stock_heavy_ctr_data.json";
+        put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1\"}");
+        put("sample", "data/tacz/data/guns/m4a1.json", "{\"allow_attachment_types\":[\"stock\"]}");
+        put("sample", allow, "[\"#tacz:stock\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/stock.json", "[\"tacz:stock_heavy_ctr\"]");
+        put("sample", "data/tacz/index/attachments/stock_heavy_ctr.json",
+                "{\"type\":\"stock\",\"data\":\"tacz:stock_heavy_ctr_data\"}");
+        put("sample", data, "{}");
+        put("sample", "data/tacz/recipes/attachments/stock_heavy_ctr.json", """
+                {"type":"tacz:gun_smith_table_crafting","materials":[{"item":{"tag":"forge:ingots/iron"},"count":18},
+                {"item":{"tag":"forge:ingots/gold"},"count":4},{"item":{"tag":"forge:leather"},"count":4}],
+                "result":{"type":"attachment","id":"tacz:stock_heavy_ctr"}}
+                """);
+        var catalog = GunPackCatalog.load(packs, ignored -> {});
+        var ctr = RifleStock.HEAVY_CTR;
+        assertTrue(catalog.allowsStock(GunType.M4A1, ctr));
+        assertFalse(catalog.allowsStock(GunType.GLOCK_17, ctr));
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.HEAVY_CTR));
+        var recipe = catalog.recipe(WorkbenchCrafting.HEAVY_CTR);
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.IRON, 18),
+                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.GOLD, 4),
+                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.LEATHER, 4)), recipe.materials());
+        assertEquals(1, recipe.resultCount());
+        assertEquals(1, recipe.resultStackLimit());
+
+        put("sample", allow, "[\"#tacz:adapter/test-stock\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/test-stock.json", "[\"#tacz:stock\"]");
+        var adapterOnly = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(adapterOnly.allowsStock(GunType.M4A1, ctr));
+        assertFalse(adapterOnly.hasPackRecipe(WorkbenchCrafting.HEAVY_CTR));
+
+        put("sample", allow, "[\"#tacz:stock\"]");
+        Files.delete(packs.resolve("sample").resolve(data));
+        var incomplete = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(incomplete.allowsStock(GunType.M4A1, ctr));
+        assertFalse(incomplete.hasPackRecipe(WorkbenchCrafting.HEAVY_CTR));
+        assertTrue(incomplete.allowsStock(GunType.M4A1, RifleStock.M4SS));
     }
 
     private void external(String namespace, int capacity) throws IOException {

@@ -43,7 +43,6 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
     private static final Set<String> M4A1_OPTIONAL = Set.of("handguard_tactical", "oem_side_cover", "oem_grip_cover");
-    static final String HCAR_DEFAULT_STOCK = "tacz:stock_heavy_ctr";
     static final String HM50B_DEFAULT_STOCK = "tacz:stock_psg";
     static final String MCX_DEFAULT_MUZZLE = "tacz:muzzle_silencer_phantom_s1";
 
@@ -335,7 +334,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     static boolean externalDefaultStock(String gunId, String stockId) {
-        return (GunType.HCAR_ID.equals(gunId) && HCAR_DEFAULT_STOCK.equals(stockId))
+        return (GunType.HCAR_ID.equals(gunId) && RifleStock.HEAVY_CTR.id.equals(stockId))
                 || (GunType.HM50B_ID.equals(gunId) && HM50B_DEFAULT_STOCK.equals(stockId));
     }
 

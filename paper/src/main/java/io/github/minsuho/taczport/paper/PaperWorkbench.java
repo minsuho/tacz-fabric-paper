@@ -2,7 +2,6 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
-import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunPackCatalog.Product;
 import io.github.minsuho.taczport.protocol.PackGunState;
@@ -332,8 +331,9 @@ final class PaperWorkbench implements Listener {
         while (slot < WorkbenchCrafting.RESULT_SLOT) {
             menu.inventory.setItem(slot++, null);
         }
-        // Legacy clients treat a brick preview as M4A1 stock. Give HK416D its own preview item.
-        Material preview = product.builtIn() == WorkbenchCrafting.HK416D_STOCK || product.builtIn() == WorkbenchCrafting.MILITECH_B5
+        // Legacy clients treat a brick preview as M4A1 stock. Use a different item for the other stocks.
+        var stock = product.builtIn() == null ? null : product.builtIn().stockPart();
+        Material preview = stock != null && product.builtIn() != WorkbenchCrafting.M4A1_STOCK
                 ? Material.NETHER_BRICK : menu.output.getType();
         ItemStack result = item(preview, definition.previewCount(), Component.text(product.previewName()));
         var meta = result.getItemMeta();
@@ -401,9 +401,7 @@ final class PaperWorkbench implements Listener {
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, HAMR, LPVO, VUDU, AMG_10, XM157, REAP_IR, C79, QMK152, MK4ERT, MK5HD, XL50, SCOUT, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1 -> GlockItems.scopeItem(product.builtIn().packScopeId());
-            case M4A1_STOCK -> guns.stockItem(RifleStock.M4SS);
-            case HK416D_STOCK -> guns.stockItem(RifleStock.HK_SLIM_LINE);
-            case MILITECH_B5 -> guns.stockItem(RifleStock.MILITECH_B5);
+            case M4A1_STOCK, HK416D_STOCK, MILITECH_B5, HEAVY_CTR -> guns.stockItem(product.builtIn().stockPart());
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
                     LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3,
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,

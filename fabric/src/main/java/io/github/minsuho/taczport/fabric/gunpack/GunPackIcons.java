@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.WorkbenchSelection;
 import io.github.minsuho.taczport.protocol.CraftClick;
@@ -64,6 +65,10 @@ public final class GunPackIcons {
         TEXTURES.clear();
     }
 
+    private static boolean usesPackStockIcon(String id) {
+        return GunType.MK18_STOCK_ID.equals(id) || RifleStock.HEAVY_CTR.id.equals(id);
+    }
+
     public static Identifier textureFor(ItemStack stack, Screen screen) {
         if (stack.isEmpty()) {
             return null;
@@ -103,8 +108,11 @@ public final class GunPackIcons {
                 }
             }
         }
-        if (stack.getCount() == 1 && stack.is(Items.BRICK) && GunType.MK18_STOCK_ID.equals(storedAttachment(stack))) {
-            return PackDisplayAssets.scopeIcon(GunType.MK18_STOCK_ID);
+        if (stack.getCount() == 1 && stack.is(Items.BRICK)) {
+            String id = storedAttachment(stack);
+            if (usesPackStockIcon(id)) {
+                return PackDisplayAssets.scopeIcon(id);
+            }
         }
         if (stack.is(Items.NETHER_BRICK) && stack.getCount() == 1) {
             String id = storedAttachment(stack);
@@ -116,7 +124,7 @@ public final class GunPackIcons {
                     part = ExtendedMagazine.Part.fromId(id);
                 }
             }
-            if (part != null || GunType.MK18_STOCK_ID.equals(id)) {
+            if (part != null || usesPackStockIcon(id)) {
                 return PackDisplayAssets.scopeIcon(id);
             }
         }
