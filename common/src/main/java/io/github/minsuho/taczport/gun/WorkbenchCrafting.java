@@ -88,14 +88,20 @@ public enum WorkbenchCrafting {
     TACTICAL_SPAS_12(EXP3, RifleStock.TACTICAL_SPAS_12),
     GRIP_MILITARY(EXP3, Foregrip.MILITARY),
     GRIP_RANGER(EXP3, Foregrip.RANGER),
-    GRIP_TALON(EXP3, Foregrip.TALON);
+    GRIP_TALON(EXP3, Foregrip.TALON),
+    GRIP_OSOVETS_BLACK(EXP3, Foregrip.OSOVETS_BLACK),
+    GRIP_RK0(EXP3, Foregrip.RK0),
+    GRIP_RK1_B25U(EXP3, Foregrip.RK1_B25U),
+    GRIP_RK6(EXP3, Foregrip.RK6),
+    GRIP_TD(EXP3, Foregrip.TD);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
             .collect(Collectors.toUnmodifiableMap(recipe -> recipe.stockPart().id, recipe -> recipe));
 
-    private static final Map<String, WorkbenchCrafting> PACK_GRIP_RECIPES = Map.of(
-            Foregrip.MILITARY.id, GRIP_MILITARY, Foregrip.RANGER.id, GRIP_RANGER, Foregrip.TALON.id, GRIP_TALON);
+    private static final Map<String, WorkbenchCrafting> PACK_GRIP_RECIPES = Arrays.stream(values())
+            .filter(recipe -> recipe.gripPart() != null)
+            .collect(Collectors.toUnmodifiableMap(recipe -> recipe.gripPart().id, recipe -> recipe));
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -357,6 +363,11 @@ public enum WorkbenchCrafting {
             case GRIP_MILITARY -> Foregrip.MILITARY;
             case GRIP_RANGER -> Foregrip.RANGER;
             case GRIP_TALON -> Foregrip.TALON;
+            case GRIP_OSOVETS_BLACK -> Foregrip.OSOVETS_BLACK;
+            case GRIP_RK0 -> Foregrip.RK0;
+            case GRIP_RK1_B25U -> Foregrip.RK1_B25U;
+            case GRIP_RK6 -> Foregrip.RK6;
+            case GRIP_TD -> Foregrip.TD;
             default -> null;
         };
     }
@@ -388,7 +399,8 @@ public enum WorkbenchCrafting {
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5, HEAVY_CTR,
                     AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR, HEAVY_SPAS_12, TACTICAL_SPAS_12,
-                    GRIP_MILITARY, GRIP_RANGER, GRIP_TALON -> EXP3;
+                    GRIP_MILITARY, GRIP_RANGER, GRIP_TALON,
+                    GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD -> EXP3;
         };
     }
 

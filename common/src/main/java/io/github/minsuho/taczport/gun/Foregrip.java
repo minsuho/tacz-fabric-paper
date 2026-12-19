@@ -5,7 +5,12 @@ import java.util.Set;
 public enum Foregrip {
     MILITARY("tacz:grip_vertical_military", "Military Vertical Grip"),
     RANGER("tacz:grip_vertical_ranger", "Ranger Vertical Grip"),
-    TALON("tacz:grip_vertical_talon", "Talon Vertical Grip");
+    TALON("tacz:grip_vertical_talon", "Talon Vertical Grip"),
+    OSOVETS_BLACK("tacz:grip_osovets_black", "P-2 Grip"),
+    RK0("tacz:grip_rk0", "RK-0 Grip"),
+    RK1_B25U("tacz:grip_rk1_b25u", "RK-1 B25U Grip"),
+    RK6("tacz:grip_rk6", "RK-6 Grip"),
+    TD("tacz:grip_td", "TD Grip");
 
     public static final Set<String> HOSTS = Set.of(
             "tacz:aa12", "tacz:ak12", "tacz:ak74m", "tacz:fn_evolys", "tacz:fn_fal", "tacz:g36k",
@@ -29,6 +34,11 @@ public enum Foregrip {
             case "tacz:grip_vertical_military" -> MILITARY;
             case "tacz:grip_vertical_ranger" -> RANGER;
             case "tacz:grip_vertical_talon" -> TALON;
+            case "tacz:grip_osovets_black" -> OSOVETS_BLACK;
+            case "tacz:grip_rk0" -> RK0;
+            case "tacz:grip_rk1_b25u" -> RK1_B25U;
+            case "tacz:grip_rk6" -> RK6;
+            case "tacz:grip_td" -> TD;
             default -> null;
         };
     }

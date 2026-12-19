@@ -3234,7 +3234,8 @@ class GunPackCatalogTest {
         put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json", "[\"#tacz:grip_vertical\"]");
         put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/hk416d.json", "[\"#tacz:grip_vertical\"]");
         put("sample", "data/tacz/tacz_tags/attachments/grip_vertical.json", """
-                ["tacz:grip_vertical_military","tacz:grip_vertical_ranger","tacz:grip_vertical_talon"]
+                ["tacz:grip_vertical_military","tacz:grip_vertical_ranger","tacz:grip_vertical_talon",
+                 "tacz:grip_osovets_black","tacz:grip_rk0","tacz:grip_rk1_b25u","tacz:grip_rk6","tacz:grip_td"]
                 """);
         for (Foregrip grip : Foregrip.values()) {
             String name = grip.id.substring("tacz:".length());
@@ -3263,10 +3264,16 @@ class GunPackCatalogTest {
 
         Files.delete(packs.resolve("sample/data/tacz/data/attachments/grip_vertical_ranger.json"));
         var withoutRanger = GunPackCatalog.load(packs, ignored -> {});
-        assertTrue(withoutRanger.allowsGrip(GunType.M4A1, Foregrip.MILITARY));
-        assertTrue(withoutRanger.allowsGrip(GunType.M4A1, Foregrip.TALON));
-        assertFalse(withoutRanger.allowsGrip(GunType.M4A1, Foregrip.RANGER));
-        assertFalse(withoutRanger.hasPackRecipe(WorkbenchCrafting.GRIP_RANGER));
+        for (Foregrip grip : Foregrip.values()) {
+            assertEquals(grip != Foregrip.RANGER, withoutRanger.allowsGrip(GunType.M4A1, grip));
+            assertEquals(grip != Foregrip.RANGER,
+                    withoutRanger.hasPackRecipe(WorkbenchCrafting.forPackResult("attachment", grip.id)));
+        }
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/grip_rk6.json"));
+        var withoutRk6 = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(withoutRk6.allowsGrip(GunType.M4A1, Foregrip.RK6));
+        assertFalse(withoutRk6.hasPackRecipe(WorkbenchCrafting.GRIP_RK6));
+        assertTrue(withoutRk6.hasPackRecipe(WorkbenchCrafting.GRIP_RK0));
 
         put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json", "[\"#tacz:adapter/test-grip\"]");
         put("sample", "data/tacz/tacz_tags/attachments/adapter/test-grip.json", "[\"#tacz:grip_vertical\"]");
