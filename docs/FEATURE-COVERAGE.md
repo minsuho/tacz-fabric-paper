@@ -104,7 +104,7 @@ The pinned JAR indexes 70 guns and 25 ammo types. Class names are the pack's cat
 | 2. Target environments and recovery | Paper #67, integrated Fabric, same Java 21 JAR on Paper 1.21.4, bounded Velocity transfer and sampled graphics-backend evidence. | Matched Vulkan/OpenGL pose matrix, transfer with a real inventory integration, differing pack combinations during transfer, and full client gameplay on Paper 1.21.4. |
 | 3. Feature checklist and upstream comparison | This document records implementations and evidence for the reviewed slices, with selected source and reference-frame comparisons. | Gap rows, equivalent upstream combat/observer runs and remaining feature combinations. |
 | 4. Pack and external compatibility | Fixed local base-pack subset and missing-resource fallbacks. | Other packs, runtime scripts, server pack sync and a validated third-party compatibility matrix. |
-| 5. Distribution checks | Public README names the upstream baseline, licenses, unofficial status, issue route and test scope. The build workflow defines artifact compatibility checks. | Full 1.0 coverage and a release-candidate installation pass. Source coverage here is a development audit. [README](../README.md) · [CI definition][port-ci] |
+| 5. Distribution checks | Public README names the upstream baseline, licenses, unofficial status, issue route and test scope. The build workflow defines artifact compatibility checks. | Full 1.0 coverage and a release-candidate installation pass. Source coverage here is a development audit. [README](../README.en.md) · [CI definition][port-ci] |
 
 ## Next three tasks
 
