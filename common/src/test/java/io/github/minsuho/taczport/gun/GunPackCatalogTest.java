@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.gun;
 
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -3483,5 +3485,30 @@ class GunPackCatalogTest {
         Path file = packs.resolve(pack).resolve(path);
         Files.createDirectories(file.getParent());
         Files.writeString(file, json);
+    }
+
+    @Test
+    void terminalMuzzlePartsKeepTheirExactDirectHostsAndExcludeVirtualParts() {
+        var ak47 = MuzzleAttachment.BAYONET_6H3;
+        var m9 = MuzzleAttachment.BAYONET_M9;
+        var barrel = MuzzleAttachment.GOLDEN_LONG_BARREL;
+        assertTrue(ak47.supportsHost("tacz:ak47"));
+        assertFalse(m9.supportsHost("tacz:ak47"));
+        for (String host : Set.of("tacz:aug", "tacz:m16a1", "tacz:m16a4", "tacz:m4a1", "tacz:mk18", "tacz:urgi")) {
+            assertTrue(m9.supportsHost(host));
+            assertFalse(ak47.supportsHost(host));
+            assertFalse(barrel.supportsHost(host));
+        }
+        assertTrue(barrel.supportsHost(GunType.GOLDEN_DEAGLE_ID));
+        for (var part : List.of(ak47, m9, barrel)) {
+            assertSame(part, MuzzleAttachment.fromId(part.id));
+            assertSame(RefitPartSlot.MUZZLE, RefitPartSlot.fromId(part.id));
+            assertSame(part, WorkbenchCrafting.forPackResult("attachment", part.id).muzzlePart());
+            for (String host : List.of("tacz:ak12", GunType.DEAGLE_ID, GunType.M1897_ID, GunType.M1866_ID)) {
+                assertFalse(part.supportsHost(host));
+            }
+        }
+        assertNull(RefitPartSlot.fromId("tacz:oem_m1897_bayonet"));
+        assertNull(RefitPartSlot.fromId("tacz:oem_barrel_cannon"));
     }
 }

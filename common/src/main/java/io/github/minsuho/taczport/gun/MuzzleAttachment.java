@@ -19,7 +19,10 @@ public enum MuzzleAttachment {
     KNIGHT_QD("tacz:muzzle_silencer_knight_qd", "Knight QD Silencer"),
     SOCOM_RC1("tacz:muzzle_silencer_socom_rc1", "SOCOM RC1 Suppressor"),
     VULTURE("tacz:muzzle_silencer_vulture", "Vulture .50 Cal Suppressor"),
-    TIMELESS50_BRAKE("tacz:muzzle_brake_timeless50", "Timeless .50 Cal Brake");
+    TIMELESS50_BRAKE("tacz:muzzle_brake_timeless50", "Timeless .50 Cal Brake"),
+    BAYONET_6H3("tacz:bayonet_6h3", "6H3 Bayonet"),
+    BAYONET_M9("tacz:bayonet_m9", "M9 Bayonet"),
+    GOLDEN_LONG_BARREL("tacz:deagle_golden_long_barrel", ".357 Golden Deagle Long Barrel");
 
     private static final Set<String> SHOTGUN_HOSTS = Set.of(
             GunType.AA12_ID, M1014Reload.GUN_ID, GunType.M1897_ID, GunType.M870_ID, GunType.SPAS_12_ID);
@@ -42,6 +45,9 @@ public enum MuzzleAttachment {
 
     private static final Set<String> VULTURE_HOSTS = Set.of(GunType.HM50B_ID, GunPackCatalog.M107_ID, GunType.M95_ID);
 
+    private static final Set<String> M9_HOSTS = Set.of(GunType.AUG_ID, "tacz:m16a1", "tacz:m16a4",
+            GunType.M4A1_ID, GunType.MK18_ID, "tacz:urgi");
+
     public static boolean hasSupportedHost(String id) {
         return id != null && (SHOTGUN_HOSTS.contains(id) || PISTOL_HOSTS.contains(id)
                 || supportsStandardSilencer(id) || GunType.GOLDEN_DEAGLE_ID.equals(id)
@@ -61,6 +67,9 @@ public enum MuzzleAttachment {
             case URSUS, KNIGHT_QD, SOCOM_RC1 -> supportsStandardSilencer(id);
             case VULTURE -> VULTURE_HOSTS.contains(id);
             case TIMELESS50_BRAKE -> GunType.TIMELESS50_ID.equals(id);
+            case BAYONET_6H3 -> "tacz:ak47".equals(id);
+            case BAYONET_M9 -> M9_HOSTS.contains(id);
+            case GOLDEN_LONG_BARREL -> GunType.GOLDEN_DEAGLE_ID.equals(id);
         };
     }
 
@@ -94,6 +103,9 @@ public enum MuzzleAttachment {
             case "tacz:muzzle_silencer_socom_rc1" -> SOCOM_RC1;
             case "tacz:muzzle_silencer_vulture" -> VULTURE;
             case "tacz:muzzle_brake_timeless50" -> TIMELESS50_BRAKE;
+            case "tacz:bayonet_6h3" -> BAYONET_6H3;
+            case "tacz:bayonet_m9" -> BAYONET_M9;
+            case "tacz:deagle_golden_long_barrel" -> GOLDEN_LONG_BARREL;
             default -> null;
         };
     }

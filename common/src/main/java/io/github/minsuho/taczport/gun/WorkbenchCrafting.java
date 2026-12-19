@@ -115,7 +115,10 @@ public enum WorkbenchCrafting {
     KNIGHT_QD(EXP3, MuzzleAttachment.KNIGHT_QD),
     SOCOM_RC1(EXP3, MuzzleAttachment.SOCOM_RC1),
     VULTURE(EXP3, MuzzleAttachment.VULTURE),
-    TIMELESS50_BRAKE(EXP3, MuzzleAttachment.TIMELESS50_BRAKE);
+    TIMELESS50_BRAKE(EXP3, MuzzleAttachment.TIMELESS50_BRAKE),
+    BAYONET_6H3(EXP3, MuzzleAttachment.BAYONET_6H3),
+    BAYONET_M9(EXP3, MuzzleAttachment.BAYONET_M9),
+    GOLDEN_LONG_BARREL(EXP3, MuzzleAttachment.GOLDEN_LONG_BARREL);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
@@ -422,6 +425,9 @@ public enum WorkbenchCrafting {
             case SOCOM_RC1 -> MuzzleAttachment.SOCOM_RC1;
             case VULTURE -> MuzzleAttachment.VULTURE;
             case TIMELESS50_BRAKE -> MuzzleAttachment.TIMELESS50_BRAKE;
+            case BAYONET_6H3 -> MuzzleAttachment.BAYONET_6H3;
+            case BAYONET_M9 -> MuzzleAttachment.BAYONET_M9;
+            case GOLDEN_LONG_BARREL -> MuzzleAttachment.GOLDEN_LONG_BARREL;
             default -> null;
         };
     }
@@ -467,7 +473,7 @@ public enum WorkbenchCrafting {
                     GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY,
                     SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH,
                     PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT, PHANTOM_S1, URSUS, KNIGHT_QD, SOCOM_RC1,
-                    VULTURE, TIMELESS50_BRAKE -> EXP3;
+                    VULTURE, TIMELESS50_BRAKE, BAYONET_6H3, BAYONET_M9, GOLDEN_LONG_BARREL -> EXP3;
         };
     }
 
