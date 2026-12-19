@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **44** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 44 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **45** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 45 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -10,7 +10,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 | Official slot type | Official indexes | Official recipes | Port crafting verified on both |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 29 |
+| `scope` | 47 | 36 | 30 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **853 direct pairs covering 44 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **897 direct pairs covering 45 part IDs**. Sixty-one guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -117,6 +117,12 @@ Each sight checks its own direct tag and the scope slot on the same 44 upstream 
 QMK152 makes one from twelve iron ingots, eight amethyst shards and ten redstone dust. Both survival environments verified distinct previews, craft tokens, quantities and item IDs for QMK152, C79 and TA31. QMK152 passed refit and exact recovery on all 44 upstream direct hosts. Persistence was verified across the earlier and expanded reconnect samples. Golden Desert Eagle, M1014, Rhino 357 and SPAS-12 rejected installation. The M4A1 kept its detach-first rule and original EXP3 data. Removing one QMK152 or C79 definition preserved saved parts and left the other optics available.
 
 Fabric reads the local optic, with 3.25× zoom, 50° model FOV and an idle height adjustment of 0.5 that reaches zero at full ADS. Upstream’s views array selects view 2 and falls back to the sole authored scope_view. The port uses the authored ocular and illuminated reticle. Both hands passed automated projection and depth checks. Local index, model, texture and icon availability was tested separately. Ocular clipping during movement was checked with CPU projection. Upstream’s separate lens composition remains unsupported. Live first-person frames and physical input remain unverified.
+
+### ELCAN crafting and two saved views
+
+The pinned recipe makes one `tacz:scope_elcan_4x` from 16 iron ingots, five amethyst shards and ten redstone dust. Its 44 official direct hosts match TA31. The port independently checks the scope slot and ELCAN’s own direct tags. Both survival server paths verified exchange, exact part recovery and reconnection on all 44 hosts. The selected 4.25× or 1.25× view follows the physical part through recovery and transfer.
+
+Both views use the single authored scope locator, with 35° and 55° hand-model FOV respectively. The scope uses the pinned 0.75-unit idle height and 0.05-second installed aiming addend. Both views use the magnified path. CPU projection tested 1,056 poses across both hands, two depth ranges and idle or moving poses. At each depth range the initial sweep found six apparent outside pixels and one inside loss and addition. Independent pixel-center and UV sampling found no exterior reticle and no loss or addition at those coordinates. The illuminated central mark kept its pixel count throughout the matrix. Live GPU output and the upstream lens compositor remain unverified.
 
 ### XL50 crafting, two saved views and rangefinder
 
@@ -344,7 +350,7 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:scope_aug_default` | `scope` | virtual or built-in | 1 / 0 | — | Integrated aim display and zoom |
 | `tacz:scope_c79` | `scope` | `tacz:attachments/scope_c79` | 44 / 44 | One crafted, refitted and recovered in both survival environments, with reconnect samples | 3.75× zoom, 36° model FOV, idle height 1.25→0. Automated reticle and ocular checks |
 | `tacz:scope_contender` | `scope` | `tacz:attachments/scope_contender` · factory on 6 | 24 / 24 | One crafted and refit, exchange, recovery and restoration on 24 hosts in both | 4.25×, model FOV 36°, both-hand projection and fallback probes |
-| `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 0 | — | Dedicated path unverified |
+| `tacz:scope_elcan_4x` | `scope` | `tacz:attachments/scope_elcan_4x` | 44 / 44 | — | 4.25× and 1.25× per-part persistence and both-hand CPU projection verified. Live GPU output and lens compositing unverified |
 | `tacz:scope_hamr` | `scope` | `tacz:attachments/scope_hamr` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_lpvo_1_6` | `scope` | `tacz:attachments/scope_lpvo_1_6` | 44 / 0 | — | Dedicated path unverified |
 | `tacz:scope_mk4ert` | `scope` | `tacz:attachments/scope_mk4ert` | 18 / 18 | 1 crafted and restored on both | 8× zoom, 25° model FOV, idle height 0.5→0. Automated ocular depth and near-plane checks |

@@ -66,7 +66,8 @@ public enum WorkbenchCrafting {
     SIGHT_T1(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "T1 Red Dot", 1, List.of()),
     SCOUT(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "Scout Scope", 1, List.of()),
     MK5HD(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "MK5HD", 1, List.of()),
-    XL50(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "XL50", 1, List.of());
+    XL50(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "XL50", 1, List.of()),
+    ELCAN(EXP3.recipeId, EXP3.benchFallback, EXP3.title, "ELCAN", 1, List.of());
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -167,6 +168,9 @@ public enum WorkbenchCrafting {
         if (kind.equals("attachment") && GunPackCatalog.ACOG_TA31_ID.equals(id)) {
             return ACOG_TA31;
         }
+        if (kind.equals("attachment") && GunPackCatalog.ELCAN_ID.equals(id)) {
+            return ELCAN;
+        }
         if (kind.equals("attachment") && GunPackCatalog.C79_ID.equals(id)) {
             return C79;
         }
@@ -245,6 +249,7 @@ public enum WorkbenchCrafting {
             case SIGHT_APM4S -> GunPackCatalog.SIGHT_APM4S_ID;
             case SIGHT_UH1 -> GunPackCatalog.SIGHT_UH1_ID;
             case ACOG_TA31 -> GunPackCatalog.ACOG_TA31_ID;
+            case ELCAN -> GunPackCatalog.ELCAN_ID;
             case C79 -> GunPackCatalog.C79_ID;
             case QMK152 -> GunPackCatalog.QMK152_ID;
             case MK4ERT -> GunPackCatalog.MK4ERT_ID;
@@ -287,7 +292,7 @@ public enum WorkbenchCrafting {
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
                     SHOTGUN_EXTENDED_MAG_1, SHOTGUN_EXTENDED_MAG_2, SHOTGUN_EXTENDED_MAG_3,
                     KAR98_SCOPE, CONTENDER_SCOPE, SIGHT_552, SIGHT_T2, SCOUT, SIGHT_1P87, SIGHT_COYOTE,
-                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
+                    SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5 -> EXP3;
         };

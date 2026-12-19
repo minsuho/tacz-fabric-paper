@@ -39,7 +39,7 @@ public record ScoutZoomRequest(UUID session, long equipment, int slot, UUID revi
     }
 
     public static int viewCount(String optic) {
-        if (GunPackCatalog.SCOUT_ID.equals(optic) || GunPackCatalog.XL50_ID.equals(optic)) {
+        if (GunPackCatalog.SCOUT_ID.equals(optic) || GunPackCatalog.XL50_ID.equals(optic) || GunPackCatalog.ELCAN_ID.equals(optic)) {
             return 2;
         }
         return GunPackCatalog.MK5HD_ID.equals(optic) ? 3 : 0;

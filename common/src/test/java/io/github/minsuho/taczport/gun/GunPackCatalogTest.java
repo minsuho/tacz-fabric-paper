@@ -2403,7 +2403,8 @@ class GunPackCatalogTest {
     @Test
     void mediumScopesRequireEachGunsDirectTagAndScopeSlot() throws IOException {
         String tags = "data/tacz/tacz_tags/attachments/";
-        var scopes = List.of(GunPackCatalog.ACOG_TA31_ID, GunPackCatalog.C79_ID, GunPackCatalog.QMK152_ID);
+        var scopes = List.of(GunPackCatalog.ACOG_TA31_ID, GunPackCatalog.C79_ID, GunPackCatalog.QMK152_ID,
+                GunPackCatalog.ELCAN_ID);
         for (String scope : scopes) {
             String name = scope.substring(5);
             put("sample", "data/tacz/index/attachments/" + name + ".json",
@@ -2433,12 +2434,45 @@ class GunPackCatalogTest {
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.ACOG_TA31_ID));
         assertTrue(mixed.allowsScope(GunType.HK416D, GunPackCatalog.C79_ID));
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.QMK152_ID));
+        assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.ELCAN_ID));
 
         put("sample", "data/tacz/data/guns/hk416d_data.json", """
                 {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
                  "fire_mode":["auto","semi"],"allow_attachment_types":["stock"]}
                 """);
         assertFalse(GunPackCatalog.load(packs, message -> {}).allowsScope(GunType.HK416D, GunPackCatalog.C79_ID));
+    }
+
+    @Test
+    void elcanRecipeUsesItsOwnDefinitionAndIngredientCounts() throws IOException {
+        String base = "data/tacz/";
+        String recipe = base + "recipes/attachments/scope_elcan_4x.json";
+        put("sample", base + "index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
+        put("sample", base + "data/guns/m4a1_data.json", """
+                {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
+                 "fire_mode":["auto","semi"],"allow_attachment_types":["scope"]}
+                """);
+        put("sample", base + "tacz_tags/attachments/allow_attachments/m4a1.json",
+                "[\"tacz:scope_elcan_4x\"]");
+        put("sample", base + "index/attachments/scope_elcan_4x.json",
+                "{\"type\":\"scope\",\"data\":\"tacz:scope_elcan_4x_data\"}");
+        put("sample", base + "data/attachments/scope_elcan_4x_data.json", "{}");
+        String definition = """
+                {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:scope_elcan_4x"},
+                 "materials":[{"item":{"tag":"forge:ingots/iron"},"count":16},
+                 {"item":{"tag":"forge:gems/amethyst"},"count":5},
+                 {"item":{"tag":"forge:dusts/redstone"},"count":10}]}
+                """;
+        put("sample", recipe, definition);
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        assertTrue(catalog.hasPackRecipe(WorkbenchCrafting.ELCAN));
+        assertTrue(catalog.allowsScope(GunType.M4A1, GunPackCatalog.ELCAN_ID));
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.IRON, 16),
+                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.AMETHYST, 5),
+                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.REDSTONE, 10)),
+                catalog.recipe(WorkbenchCrafting.ELCAN).materials());
+        put("sample", recipe, definition.replace("\"count\":10", "\"count\":8"));
+        assertFalse(GunPackCatalog.load(packs, message -> {}).hasPackRecipe(WorkbenchCrafting.ELCAN));
     }
 
     @Test

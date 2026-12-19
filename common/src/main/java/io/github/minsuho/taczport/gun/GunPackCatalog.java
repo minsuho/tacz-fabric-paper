@@ -68,6 +68,7 @@ public final class GunPackCatalog {
     public static final String SIGHT_APM4S_ID = "tacz:sight_apm4s";
     public static final String SIGHT_UH1_ID = "tacz:sight_uh1";
     public static final String ACOG_TA31_ID = "tacz:scope_acog_ta31";
+    public static final String ELCAN_ID = "tacz:scope_elcan_4x";
     public static final String C79_ID = "tacz:scope_c79";
     public static final String QMK152_ID = "tacz:scope_qmk152";
     public static final String SCOUT_ID = "tacz:scope_standard_8x";
@@ -113,7 +114,7 @@ public final class GunPackCatalog {
             "tacz:uzi", "tacz:vector45");
     private static final Set<String> PACK_RED_DOTS = Set.of(
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
-            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, MK5HD_ID, XL50_ID, SCOUT_ID, RETRO_2X_ID,
+            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, ELCAN_ID, C79_ID, QMK152_ID, MK4ERT_ID, MK5HD_ID, XL50_ID, SCOUT_ID, RETRO_2X_ID,
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
             SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
@@ -250,7 +251,7 @@ public final class GunPackCatalog {
     }
 
     public static boolean isMediumScope(String id) {
-        return ACOG_TA31_ID.equals(id) || C79_ID.equals(id) || QMK152_ID.equals(id);
+        return ACOG_TA31_ID.equals(id) || C79_ID.equals(id) || QMK152_ID.equals(id) || ELCAN_ID.equals(id);
     }
 
     public boolean allowsScope(GunType gun, String id) {
@@ -1432,6 +1433,9 @@ public final class GunPackCatalog {
             }
             if (entry == WorkbenchCrafting.QMK152) {
                 requireScopeIngredients(entry, materials, 12, 8, 10);
+            }
+            if (entry == WorkbenchCrafting.ELCAN) {
+                requireScopeIngredients(entry, materials, 16, 5, 10);
             }
             if (entry == WorkbenchCrafting.MK4ERT || entry == WorkbenchCrafting.SCOUT || entry == WorkbenchCrafting.MK5HD) {
                 int iron = switch (entry) {

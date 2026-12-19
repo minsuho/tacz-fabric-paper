@@ -430,7 +430,10 @@ public final class GlockPackRender {
         if (markers.contains(GunPackCatalog.MK5HD_ID)) {
             return GunPackCatalog.MK5HD_ID;
         }
-        return markers.contains(GunPackCatalog.XL50_ID) ? GunPackCatalog.XL50_ID : null;
+        if (markers.contains(GunPackCatalog.XL50_ID)) {
+            return GunPackCatalog.XL50_ID;
+        }
+        return markers.contains(GunPackCatalog.ELCAN_ID) ? GunPackCatalog.ELCAN_ID : null;
     }
 
     private static int selectedOpticView(ItemStack stack, View view) {
@@ -727,7 +730,18 @@ public final class GlockPackRender {
     }
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
-        accept(gunType, null, MODELS.get(gunType), snapshot, own, cue, showMuzzle, now, -1, null, false, 0);
+        var loaded = MODELS.get(gunType);
+        var player = own && (gunType == GunType.M4A1 || gunType == GunType.HK416D) ? Minecraft.getInstance().player : null;
+        boolean elcan = player != null && player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
+                CustomModelData.EMPTY).strings().contains(GunPackCatalog.ELCAN_ID);
+        accept(gunType, null, loaded, snapshot, own, cue, showMuzzle, now,
+                elcan ? player.getInventory().getSelectedSlot() : -1, null, false, 0);
+        if (elcan && loaded != null) {
+            var view = firstPersonView(player);
+            if (view != null) {
+                firstPersonAim(view, opticFor(player.getMainHandItem(), loaded), now);
+            }
+        }
     }
 
     public static void acceptPack(String id, Snapshot snapshot, LocalPlayer player, AudioCue cue, boolean showMuzzle, long now,
@@ -1027,7 +1041,8 @@ public final class GlockPackRender {
 
     private static boolean hasInstalledAimTiming(ItemStack stack) {
         var markers = stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings();
-        return markers.contains(GunPackCatalog.MK5HD_ID) || markers.contains(GunPackCatalog.XL50_ID);
+        return markers.contains(GunPackCatalog.MK5HD_ID) || markers.contains(GunPackCatalog.XL50_ID)
+                || markers.contains(GunPackCatalog.ELCAN_ID);
     }
 
     private static Kar98HandPose kar98Hand;
@@ -1684,7 +1699,11 @@ public final class GlockPackRender {
         private float seconds;
 
         boolean matches(View view) {
-            return view.slot == slot && view.snapshot.equipment() == equipment && host.equals(view.packId);
+            return view.slot == slot && view.snapshot.equipment() == equipment && host.equals(hostId(view));
+        }
+
+        private static String hostId(View view) {
+            return view.packId != null ? view.packId : view.gunType.packId;
         }
 
         void clear() {
@@ -1699,7 +1718,7 @@ public final class GlockPackRender {
             }
             boolean target = view.snapshot.aiming();
             if (host == null || !matches(view)) {
-                host = view.packId;
+                host = hostId(view);
                 slot = view.slot;
                 equipment = view.snapshot.equipment();
                 transition = view.aim;
