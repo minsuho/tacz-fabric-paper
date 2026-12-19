@@ -80,10 +80,10 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.SPAS_12_ID, GunType.M1866_ID, GunType.M870_ID -> GunType.M870_CAPACITY;
             case M1014Reload.GUN_ID -> M1014Reload.BASE_CAPACITY;
             case GunType.AI_AWP_ID, GunType.M700_ID, GunType.M95_ID -> 5;
-            case GunType.HM50B_ID, GunPackCatalog.M107_ID -> 10;
+            case GunType.HM50B_ID, GunPackCatalog.M107_ID, GunType.MK14_ID, GunType.SKS_TACTICAL_ID -> 10;
             case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
                     GunType.MCX_SPEAR_LT_ID, GunType.URGI_ID, GunType.QBZ_191_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID,
-                    GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.MK18_ID, GunType.M4A1_ID, GunType.HK416D_ID -> 30;
+                    GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.MK18_ID, GunType.M4A1_ID, GunType.HK416D_ID, GunType.AUG_ID, GunType.QBZ_95_ID -> 30;
             case GunType.RPK_ID -> 40;
             case GunType.CZ75_ID -> 16;
             case GunType.UZI_ID, GunType.TEC_9_ID -> GunType.OPEN_BOLT_AUTO_CAPACITY;
@@ -100,7 +100,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.UMP45_ID -> 25;
             case GunType.SPR15HB_ID -> 15;
             case GunType.FN_FAL_ID, GunType.HK_G3_ID, GunType.SCAR_H_ID, GunType.MP7A1_ID, GunType.VECTOR45_ID,
-                    GunType.HCAR_ID -> 20;
+                    GunType.HCAR_ID, GunType.M16A1_ID -> 20;
             case null, default -> 0;
         };
     }
@@ -137,7 +137,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.DEAGLE_ID -> 12;
             case GunType.M4A1_ID -> 60;
             case GunType.HK416D_ID, GunType.G36K_ID -> 100;
-            case GunType.QBZ_191_ID, GunType.RPK_ID -> 75;
+            case GunType.QBZ_191_ID, GunType.QBZ_95_ID, GunType.RPK_ID -> 75;
             case GunType.M249_ID, GunType.PKM_ID -> 200;
             case GunType.FN_EVOLYS_ID -> 150;
             case GunType.QR_24_ID -> 72;
@@ -177,6 +177,15 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
                 case LIGHT_LEVEL_3 -> 14;
                 default -> 0;
             };
+            case GunType.AUG_ID -> gun.ammoType == AmmoType.NATO_556
+                    && capacity == (part.level == 3 ? 50 : 30 + 5 * part.level);
+            case GunType.M16A1_ID -> gun.ammoType == AmmoType.NATO_556 && capacity == 20 + 10 * part.level;
+            case GunType.MK14_ID -> "tacz:308".equals(gun.ammoType.packId) && gun.ammoType.stackSize == 48
+                    && capacity == (part.level == 3 ? 20 : 12 + 3 * part.level);
+            case GunType.QBZ_95_ID -> "tacz:58x42".equals(gun.ammoType.packId) && gun.ammoType.stackSize == 60
+                    && capacity == (part.level == 3 ? 75 : 30 + 3 * part.level);
+            case GunType.SKS_TACTICAL_ID -> "tacz:762x39".equals(gun.ammoType.packId) && gun.ammoType.stackSize == 60
+                    && capacity == 10 + 5 * part.level;
             case GunType.M4A1_ID -> gun.ammoType == AmmoType.NATO_556 && capacity == 30 + 10 * part.level;
             case GunType.HK416D_ID -> gun.ammoType == AmmoType.NATO_556
                     && capacity == (part.level == 3 ? 100 : 30 + 10 * part.level);

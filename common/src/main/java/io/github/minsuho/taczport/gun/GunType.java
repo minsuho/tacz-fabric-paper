@@ -66,6 +66,7 @@ public final class GunType {
     public static final String UMP45_ID = "tacz:ump45";
     public static final String VECTOR45_ID = "tacz:vector45";
     public static final String MK14_ID = "tacz:mk14";
+    public static final String SKS_TACTICAL_ID = "tacz:sks_tactical";
     public static final String FN_FAL_ID = "tacz:fn_fal";
     public static final String HK_G3_ID = "tacz:hk_g3";
     public static final String MCX_SPEAR_LT_ID = "tacz:mcx_spear_lt";

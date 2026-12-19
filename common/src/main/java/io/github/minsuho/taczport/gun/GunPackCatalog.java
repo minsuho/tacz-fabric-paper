@@ -546,7 +546,8 @@ public final class GunPackCatalog {
                     GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
                     GunType.M1866_ID, GunType.HK_MK23_ID, M1014Reload.GUN_ID, GunType.M870_ID,
                     GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID,
-                    GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID, GunType.M4A1_ID, GunType.HK416D_ID)) {
+                    GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID, GunType.M4A1_ID, GunType.HK416D_ID,
+                    GunType.AUG_ID, GunType.M16A1_ID, GunType.MK14_ID, GunType.QBZ_95_ID, GunType.SKS_TACTICAL_ID)) {
                 var gun = switch (id) {
                     case GunType.GLOCK_17_ID -> GunType.GLOCK_17;
                     case GunType.B93R_ID -> GunType.B93R;
@@ -707,7 +708,7 @@ public final class GunPackCatalog {
         private ExtendedMagazine.Timing externalBaseTiming(String id) {
             try {
                 return switch (id) {
-                    case ExtendedMagazine.GUN_ID, GunType.GOLDEN_DEAGLE_ID, GunType.TIMELESS50_ID ->
+                    case ExtendedMagazine.GUN_ID, GunType.GOLDEN_DEAGLE_ID, GunType.TIMELESS50_ID, GunType.SKS_TACTICAL_ID ->
                             magazineTiming(id, gunData(id), 0);
                     case GunType.P320_ID, M107_ID, GunType.M1911_ID, GunType.M9A4_ID -> selectorReloadTiming(gunData(id));
                     default -> null;
@@ -1157,8 +1158,8 @@ public final class GunPackCatalog {
                                 new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady);
                         case GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.CZ75_ID,
                                 GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID, GunType.AA12_ID, M107_ID,
-                                GunType.M1911_ID, GunType.M9A4_ID ->
-                                selectorReloadTiming(definition);
+                                GunType.M1911_ID, GunType.M9A4_ID, GunType.AUG_ID, GunType.M16A1_ID,
+                                GunType.MK14_ID, GunType.QBZ_95_ID -> selectorReloadTiming(definition);
                         default -> magazineTiming(gun.packId, definition, part.level);
                     };
                     var burstTiming = GunType.HK_MK23_ID.equals(gun.packId) ? mk23Reload(definition, part.level, true) : null;

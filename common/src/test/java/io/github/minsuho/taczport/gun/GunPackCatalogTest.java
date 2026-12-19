@@ -1507,7 +1507,7 @@ class GunPackCatalogTest {
             assertFalse(catalog.hasMagazineSlot(gun));
             assertTrue(PackGunState.supportsReloadCancel(gun.packId));
         }
-        assertFalse(PackGunState.supportsReloadCancel(GunType.QBZ_95_ID));
+        assertTrue(PackGunState.supportsReloadCancel(GunType.QBZ_95_ID));
 
         put("sample", "data/tacz/tacz_tags/attachments/extended_mag.json",
                 "[\"tacz:extended_mag_1\",\"tacz:extended_mag_2\",\"tacz:extended_mag_3\"]");
