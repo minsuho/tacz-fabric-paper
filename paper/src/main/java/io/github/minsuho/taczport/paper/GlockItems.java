@@ -237,6 +237,7 @@ final class GlockItems {
             case GunPackCatalog.SIGHT_UH1_ID -> WorkbenchCrafting.SIGHT_UH1.resultName;
             case GunPackCatalog.ACOG_TA31_ID -> WorkbenchCrafting.ACOG_TA31.resultName;
             case GunPackCatalog.ELCAN_ID -> WorkbenchCrafting.ELCAN.resultName;
+            case GunPackCatalog.HAMR_ID -> WorkbenchCrafting.HAMR.resultName;
             case GunPackCatalog.C79_ID -> WorkbenchCrafting.C79.resultName;
             case GunPackCatalog.QMK152_ID -> WorkbenchCrafting.QMK152.resultName;
             case GunPackCatalog.MK4ERT_ID -> WorkbenchCrafting.MK4ERT.resultName;

@@ -40,7 +40,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 || AUG_DEFAULT_SCOPE.equals(id) || GunPackCatalog.KAR98_SCOPE_ID.equals(id)
                 || GunPackCatalog.ACOG_TA31_ID.equals(id) || GunPackCatalog.C79_ID.equals(id)
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id)
-                || GunPackCatalog.MK5HD_ID.equals(id) || GunPackCatalog.XL50_ID.equals(id) || GunPackCatalog.ELCAN_ID.equals(id);
+                || GunPackCatalog.MK5HD_ID.equals(id) || GunPackCatalog.XL50_ID.equals(id)
+                || GunPackCatalog.ELCAN_ID.equals(id) || GunPackCatalog.HAMR_ID.equals(id);
     }
 
     private static boolean clipsIlluminatedScope(String id) {
@@ -67,8 +68,9 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 "index/attachments/", ".json"));
         JsonObject display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/attachments/", ".json"));
-        if (GunPackCatalog.MK5HD_ID.equals(id)) {
-            return readMk5(root, gun, index, display, keepImage, textureLimit, textureOptions);
+        if (GunPackCatalog.MK5HD_ID.equals(id) || GunPackCatalog.HAMR_ID.equals(id)) {
+            return readScopeAndSight(root, gun, index, display, GunPackCatalog.MK5HD_ID.equals(id),
+                    keepImage, textureLimit, textureOptions);
         }
         boolean contender = GunPackCatalog.CONTENDER_ID.equals(id);
         boolean mauser = GunPackCatalog.KAR98_SCOPE_ID.equals(id);
@@ -298,7 +300,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     }
 
     boolean usesInstalledAimTiming() {
-        return mk5Readout != null || alternateView != null && handAimAddend != 0f;
+        return !alternateModels.isEmpty() || alternateView != null && handAimAddend != 0f;
     }
 
     private static float readNestedHandAimAddend(Path root, JsonObject index) throws IOException {
@@ -349,18 +351,21 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         return alternate && alternateView != null ? alternateView.modelFov : modelFov;
     }
 
-    private static DecodedOptic readMk5(Path root, GunPackModel gun, JsonObject index, JsonObject display,
-                                       boolean keepImage, int textureLimit, OpenOption... options) throws IOException {
+    private static DecodedOptic readScopeAndSight(Path root, GunPackModel gun, JsonObject index, JsonObject display,
+                                                boolean mk5, boolean keepImage, int textureLimit,
+                                                OpenOption... options) throws IOException {
         if (!"scope".equals(index.get("type").getAsString()) || !display.get("scope").getAsBoolean()
                 || !display.get("sight").getAsBoolean()) {
-            throw new IllegalArgumentException("Invalid MK5HD display");
+            throw new IllegalArgumentException("Expected both a scope and a sight");
         }
         var zoom = display.getAsJsonArray("zoom");
         var fov = display.getAsJsonArray("views_fov");
         var views = display.getAsJsonArray("views");
-        if (zoom.size() != 3 || fov.size() != 3 || views.size() != 3 || views.get(0).getAsInt() != 2
-                || views.get(1).getAsInt() != 2 || views.get(2).getAsInt() != 1) {
-            throw new IllegalArgumentException("Invalid MK5HD view selection");
+        int sightView = mk5 ? 2 : 1;
+        if (zoom.size() != sightView + 1 || fov.size() != zoom.size() || views.size() != zoom.size()
+                || views.get(0).getAsInt() != 2 || views.get(sightView).getAsInt() != 1
+                || (mk5 && views.get(1).getAsInt() != 2)) {
+            throw new IllegalArgumentException("Invalid combined scope and sight view selection");
         }
         var geo = GunPackModel.json(GunPackModel.resource(root, "assets", display.get("model").getAsString(),
                 "geo_models/", ".json")).getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
@@ -378,16 +383,18 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var attach = GunPackModel.bindTransform(gun.bones(), mount).translate(gun.bones().get(mount).pivot());
         float addend = readNestedHandAimAddend(root, index);
         float idleHeight = GunPackModel.number(display.get("idle_scope_height_adjust"));
-        var labels = Mk5Readout.read(display, bones);
+        var labels = mk5 ? Mk5Readout.read(display, bones) : null;
         NativeImage image = PackDisplayAssets.readImage(texture, width, height, textureLimit, options);
         try {
-            var far = mk5Model(texture, width, height, mount, attach, bones, masks, image, false,
-                    GunPackModel.number(zoom.get(1)), GunPackModel.number(fov.get(1)), idleHeight, addend, labels, List.of());
-            var close = mk5Model(texture, width, height, mount, attach, bones, masks, image, true,
-                    GunPackModel.number(zoom.get(2)), GunPackModel.number(fov.get(2)), idleHeight, addend, labels, List.of());
-            var primary = mk5Model(texture, width, height, mount, attach, bones, masks, image, false,
+            var close = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, true,
+                    GunPackModel.number(zoom.get(sightView)), GunPackModel.number(fov.get(sightView)),
+                    idleHeight, addend, labels, List.of());
+            var variants = mk5 ? List.of(scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false,
+                    GunPackModel.number(zoom.get(1)), GunPackModel.number(fov.get(1)), idleHeight, addend, labels, List.of()), close)
+                    : List.of(close);
+            var primary = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false,
                     GunPackModel.number(zoom.get(0)), GunPackModel.number(fov.get(0)), idleHeight, addend, labels,
-                    List.of(far, close));
+                    variants);
             var result = new DecodedOptic(primary, keepImage ? image : null);
             if (keepImage) {
                 image = null;
@@ -400,22 +407,22 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         }
     }
 
-    private static OpticPackModel mk5Model(Path texture, int width, int height, int mount, Matrix4f attach,
+    private static OpticPackModel scopeAndSightModel(Path texture, int width, int height, int mount, Matrix4f attach,
                                           List<GunPackModel.Bone> bones, List<GunPackModel.Bone> masks, NativeImage image,
                                           boolean reflex, float zoom, float fov, float heightOffset, float addend,
                                           Mk5Readout labels, List<OpticPackModel> variants) {
         if (zoom <= 0f || fov <= 0f || fov >= 180f) {
-            throw new IllegalArgumentException("Invalid MK5HD magnification");
+            throw new IllegalArgumentException("Invalid scope or sight magnification");
         }
         int view = GunPackModel.boneIndex(bones, reflex ? "scope_view" : "scope_view_2");
         var viewPose = new Matrix4f(attach).mul(GunPackModel.bindTransform(bones, view)).translate(bones.get(view).pivot());
         var locator = new GunPackModel.Locator(viewPose.getTranslation(new Vector3f()),
                 viewPose.getNormalizedRotation(new Quaternionf()));
-        var body = mk5Parts(bones, "scope_body", "ocular_ring");
-        var reticle = mk5Parts(bones, reflex ? "sight_division_illuminated" : "scope_division_illuminated");
+        var body = scopeParts(bones, "scope_body", "ocular_ring");
+        var reticle = scopeParts(bones, reflex ? "sight_division_illuminated" : "scope_division_illuminated");
         String ocular = reflex ? "ocular_sight" : "ocular_scope_2";
-        var mask = mk5Parts(masks, ocular).getFirst();
-        var depth = reflex ? null : mk5Parts(bones, ocular).getFirst();
+        var mask = scopeParts(masks, ocular).getFirst();
+        var depth = reflex ? null : scopeParts(bones, ocular).getFirst();
         var clip = reflex ? SightApertureClip.texturedFront(mask, reticle, width, height, image)
                 : SightApertureClip.magnified(mask, reticle, width, height, image, false);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, body, body, reticle,
@@ -423,7 +430,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 false, false, false, false, null, addend, null, clip, null, variants, labels);
     }
 
-    private static List<GunPackModel.Part> mk5Parts(List<GunPackModel.Bone> bones, String... roots) {
+    private static List<GunPackModel.Part> scopeParts(List<GunPackModel.Bone> bones, String... roots) {
         var result = new ArrayList<GunPackModel.Part>();
         for (String branch : roots) {
             int root = GunPackModel.boneIndex(bones, branch);
@@ -438,7 +445,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             }
         }
         if (result.isEmpty()) {
-            throw new IllegalArgumentException("Missing MK5HD geometry");
+            throw new IllegalArgumentException("Missing scope or sight geometry");
         }
         return List.copyOf(result);
     }
