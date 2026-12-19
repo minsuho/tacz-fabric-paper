@@ -99,9 +99,12 @@ public enum WorkbenchCrafting {
     GRIP_MAGPUL_AFG_2(EXP3, Foregrip.MAGPUL_AFG_2),
     GRIP_SE_5(EXP3, Foregrip.SE_5),
     GRIP_TROY(EXP3, Foregrip.TROY),
-    SHOTGUN_MASTIFF(EXP3, ShotgunMuzzle.MASTIFF),
-    SHOTGUN_CHOKE(EXP3, ShotgunMuzzle.CHOKE),
-    SHOTGUN_SILENCER(EXP3, ShotgunMuzzle.SILENCER);
+    SHOTGUN_MASTIFF(EXP3, MuzzleAttachment.MASTIFF),
+    SHOTGUN_CHOKE(EXP3, MuzzleAttachment.CHOKE),
+    SHOTGUN_SILENCER(EXP3, MuzzleAttachment.SILENCER),
+    MIRAGE(EXP3, MuzzleAttachment.MIRAGE),
+    PTILOPSIS(EXP3, MuzzleAttachment.PTILOPSIS),
+    WRAITH(EXP3, MuzzleAttachment.WRAITH);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
@@ -139,7 +142,7 @@ public enum WorkbenchCrafting {
         this(bench.recipeId, bench.benchFallback, bench.title, grip.itemName, 1, List.of());
     }
 
-    WorkbenchCrafting(WorkbenchCrafting bench, ShotgunMuzzle muzzle) {
+    WorkbenchCrafting(WorkbenchCrafting bench, MuzzleAttachment muzzle) {
         this(bench.recipeId, bench.benchFallback, bench.title, muzzle.itemName, 1, List.of());
     }
 
@@ -389,11 +392,14 @@ public enum WorkbenchCrafting {
         };
     }
 
-    public ShotgunMuzzle muzzlePart() {
+    public MuzzleAttachment muzzlePart() {
         return switch (this) {
-            case SHOTGUN_MASTIFF -> ShotgunMuzzle.MASTIFF;
-            case SHOTGUN_CHOKE -> ShotgunMuzzle.CHOKE;
-            case SHOTGUN_SILENCER -> ShotgunMuzzle.SILENCER;
+            case SHOTGUN_MASTIFF -> MuzzleAttachment.MASTIFF;
+            case SHOTGUN_CHOKE -> MuzzleAttachment.CHOKE;
+            case SHOTGUN_SILENCER -> MuzzleAttachment.SILENCER;
+            case MIRAGE -> MuzzleAttachment.MIRAGE;
+            case PTILOPSIS -> MuzzleAttachment.PTILOPSIS;
+            case WRAITH -> MuzzleAttachment.WRAITH;
             default -> null;
         };
     }
@@ -437,7 +443,7 @@ public enum WorkbenchCrafting {
                     GRIP_MILITARY, GRIP_RANGER, GRIP_TALON,
                     GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD,
                     GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY,
-                    SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER -> EXP3;
+                    SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH -> EXP3;
         };
     }
 
@@ -478,7 +484,8 @@ public enum WorkbenchCrafting {
         OBSERVER("minecraft:observer"),
         ENDER_EYE("minecraft:ender_eye"),
         GLOWSTONE_DUST("minecraft:glowstone_dust"),
-        SHROOMLIGHT("minecraft:shroomlight");
+        SHROOMLIGHT("minecraft:shroomlight"),
+        WOOL("minecraft:white_wool");
 
         private final String item;
 

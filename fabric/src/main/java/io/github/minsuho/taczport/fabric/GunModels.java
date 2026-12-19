@@ -4,7 +4,7 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
-import io.github.minsuho.taczport.gun.ShotgunMuzzle;
+import io.github.minsuho.taczport.gun.MuzzleAttachment;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -77,15 +77,22 @@ public final class GunModels {
         return null;
     }
 
-    public static ShotgunMuzzle muzzle(ItemStack item, String gunId) {
-        if (gunId == null || !ShotgunMuzzle.HOSTS.contains(gunId) || !matchesPack(item, gunId)) {
+    public static MuzzleAttachment muzzle(ItemStack item, String gunId) {
+        boolean ownModel = switch (gunId) {
+            case null -> false;
+            case GunType.GLOCK_17_ID -> matches(item, GunType.GLOCK_17);
+            case GunType.B93R_ID -> matches(item, GunType.B93R);
+            case GunType.DEAGLE_ID -> matches(item, GunType.DEAGLE);
+            default -> matchesPack(item, gunId);
+        };
+        if (!ownModel) {
             return null;
         }
         var model = item.get(DataComponents.CUSTOM_MODEL_DATA);
         if (model != null) {
             for (String id : model.strings()) {
-                var muzzle = ShotgunMuzzle.fromId(id);
-                if (muzzle != null) {
+                var muzzle = MuzzleAttachment.fromId(id);
+                if (muzzle != null && muzzle.supportsHost(gunId)) {
                     return muzzle;
                 }
             }

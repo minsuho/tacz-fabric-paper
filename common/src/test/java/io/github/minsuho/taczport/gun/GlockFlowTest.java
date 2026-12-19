@@ -359,11 +359,11 @@ class GlockFlowTest {
     void refitTokenTracksMuzzleAndGripIndependently() {
         GlockState rifle = GunType.M4A1.craftItem();
         var grip = Foregrip.MILITARY.id;
-        var muzzle = ShotgunMuzzle.CHOKE.id;
+        var muzzle = MuzzleAttachment.CHOKE.id;
         var session = new RefitSession(4, rifle, RifleStock.M4SS, null, grip, muzzle);
 
         assertTrue(session.accepts(4, rifle, RifleStock.M4SS, null, grip, muzzle));
-        assertFalse(session.accepts(4, rifle, RifleStock.M4SS, null, grip, ShotgunMuzzle.MASTIFF.id));
+        assertFalse(session.accepts(4, rifle, RifleStock.M4SS, null, grip, MuzzleAttachment.MASTIFF.id));
         assertFalse(session.accepts(4, rifle, RifleStock.M4SS, null, Foregrip.RANGER.id, muzzle));
         assertFalse(session.accepts(5, rifle, RifleStock.M4SS, null, grip, muzzle));
         session.used();

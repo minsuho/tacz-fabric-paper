@@ -14,7 +14,7 @@ import io.github.minsuho.taczport.gun.Foregrip;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.gun.RefitSession;
-import io.github.minsuho.taczport.gun.ShotgunMuzzle;
+import io.github.minsuho.taczport.gun.MuzzleAttachment;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
 import net.minecraft.core.component.DataComponents;
@@ -758,7 +758,7 @@ final class GlockSingleplayerItems {
         return physicalPartItem(grip.id, grip.itemName);
     }
 
-    static ItemStack muzzleItem(ShotgunMuzzle muzzle) {
+    static ItemStack muzzleItem(MuzzleAttachment muzzle) {
         return physicalPartItem(muzzle.id, muzzle.itemName);
     }
 

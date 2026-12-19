@@ -7,7 +7,7 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
-import io.github.minsuho.taczport.gun.ShotgunMuzzle;
+import io.github.minsuho.taczport.gun.MuzzleAttachment;
 import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedAttachment;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
@@ -96,8 +96,8 @@ final class PackDisplayAssets {
         return asset == null ? null : asset.optic;
     }
 
-    static LoadedAttachment muzzle(String gunId, ShotgunMuzzle part, GunPackModel gun) {
-        if (part != null && ShotgunMuzzle.HOSTS.contains(gunId)) {
+    static LoadedAttachment muzzle(String gunId, MuzzleAttachment part, GunPackModel gun) {
+        if (part != null && part.supportsHost(gunId)) {
             var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
             if (asset != null) {
                 return asset.attachment;
@@ -354,8 +354,9 @@ final class PackDisplayAssets {
                 int limit = GunType.MK18_STOCK_ID.equals(asset.entry.id) ? 1024 : 4096;
                 return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), limit, options));
             }
-            if (ShotgunMuzzle.fromId(asset.entry.id) != null) {
-                if (!ShotgunMuzzle.HOSTS.contains(asset.mountGunId)) {
+            var muzzlePart = MuzzleAttachment.fromId(asset.entry.id);
+            if (muzzlePart != null) {
+                if (!muzzlePart.supportsHost(asset.mountGunId)) {
                     return null;
                 }
                 var muzzle = AttachmentPackModel.read(root, mount, asset.entry.id, "muzzle",

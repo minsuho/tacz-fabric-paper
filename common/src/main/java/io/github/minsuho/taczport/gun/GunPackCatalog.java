@@ -232,7 +232,7 @@ public final class GunPackCatalog {
         return muzzleSlots.containsKey(gun.packId);
     }
 
-    public boolean allowsMuzzle(GunType gun, ShotgunMuzzle muzzle) {
+    public boolean allowsMuzzle(GunType gun, MuzzleAttachment muzzle) {
         return muzzle != null && muzzleSlots.getOrDefault(gun.packId, Set.of()).contains(muzzle.id);
     }
 
@@ -1437,17 +1437,20 @@ public final class GunPackCatalog {
 
         private Map<String, Set<String>> muzzleSlots(Set<String> externalGuns) {
             var parts = new HashSet<String>();
-            for (ShotgunMuzzle muzzle : ShotgunMuzzle.values()) {
+            for (MuzzleAttachment muzzle : MuzzleAttachment.values()) {
                 if (validAttachment("muzzle", muzzle.id)) {
                     parts.add(muzzle.id);
                 }
             }
             var slots = new HashMap<String, Set<String>>();
-            for (String host : ShotgunMuzzle.HOSTS) {
-                if (externalGuns.contains(host) && hasSlot(gunData(host), "muzzle")) {
-                    var allowed = allowedScopes(host, parts, true);
+            var hosts = new HashSet<>(externalGuns);
+            hosts.addAll(List.of(GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID));
+            for (String host : hosts) {
+                if (hasSlot(gunData(host), "muzzle")) {
+                    var allowed = new HashSet<>(allowedScopes(host, parts, true));
+                    allowed.removeIf(id -> !MuzzleAttachment.fromId(id).supportsHost(host));
                     if (!allowed.isEmpty()) {
-                        slots.put(host, allowed);
+                        slots.put(host, Set.copyOf(allowed));
                     }
                 }
             }
@@ -1686,7 +1689,9 @@ public final class GunPackCatalog {
         }
         boolean redDotRecipe = entry != null && isPackRedDot(entry.packScopeId());
         return switch (id(value, "tag")) {
-            case "forge:dusts/redstone" -> redDotRecipe || entry == WorkbenchCrafting.SHOTGUN_SILENCER ? Material.REDSTONE : null;
+            case "forge:dusts/redstone" -> redDotRecipe || entry == WorkbenchCrafting.SHOTGUN_SILENCER
+                    || entry == WorkbenchCrafting.MIRAGE || entry == WorkbenchCrafting.PTILOPSIS ? Material.REDSTONE : null;
+            case "minecraft:wool" -> entry == WorkbenchCrafting.WRAITH ? Material.WOOL : null;
             case "forge:dusts/glowstone" -> supportsGlowstone(entry) ? Material.GLOWSTONE_DUST : null;
             case "forge:glass" -> redDotRecipe ? Material.GLASS : null;
             case "forge:ingots/iron" -> Material.IRON;

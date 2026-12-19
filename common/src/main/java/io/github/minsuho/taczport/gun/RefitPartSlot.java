@@ -20,7 +20,7 @@ public enum RefitPartSlot {
     }
 
     public static RefitPartSlot fromId(String id) {
-        return Foregrip.fromId(id) != null ? GRIP : ShotgunMuzzle.fromId(id) != null ? MUZZLE : null;
+        return Foregrip.fromId(id) != null ? GRIP : MuzzleAttachment.fromId(id) != null ? MUZZLE : null;
     }
 
     public static RefitPartSlot fromMenuSlot(int slot) {
@@ -40,7 +40,7 @@ public enum RefitPartSlot {
 
     public boolean allows(GunPackCatalog catalog, GunType gun, String attachmentId) {
         return switch (this) {
-            case MUZZLE -> catalog.allowsMuzzle(gun, ShotgunMuzzle.fromId(attachmentId));
+            case MUZZLE -> catalog.allowsMuzzle(gun, MuzzleAttachment.fromId(attachmentId));
             case GRIP -> catalog.allowsGrip(gun, Foregrip.fromId(attachmentId));
         };
     }

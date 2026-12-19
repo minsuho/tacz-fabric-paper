@@ -3226,6 +3226,62 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void pistolMuzzleNeedsItsOwnDefinitionDirectTagAndSlot() throws IOException {
+        put("sample", "data/tacz/index/guns/deagle.json", """
+                {"data":"tacz:deagle"}
+                """);
+        put("sample", "data/tacz/data/guns/deagle.json", """
+                {"allow_attachment_types":["muzzle"]}
+                """);
+        String permission = "data/tacz/tacz_tags/attachments/allow_attachments/deagle.json";
+        put("sample", permission, """
+                ["#tacz:pistol_muzzle","#tacz:adapter/example"]
+                """);
+        put("sample", "data/tacz/tacz_tags/attachments/pistol_muzzle.json", """
+                ["tacz:muzzle_silencer_mirage","tacz:muzzle_silencer_ptilopsis","tacz:muzzle_silencer_wraith"]
+                """);
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/example.json", """
+                ["tacz:muzzle_silencer_sg","#tacz:pistol_muzzle"]
+                """);
+        for (var recipe : List.of(WorkbenchCrafting.MIRAGE, WorkbenchCrafting.PTILOPSIS, WorkbenchCrafting.WRAITH)) {
+            var muzzle = recipe.muzzlePart();
+            var path = muzzle.id.substring("tacz:".length()) + ".json";
+            put("sample", "data/tacz/index/attachments/" + path, """
+                    {"type":"muzzle","data":"%s"}
+                    """.formatted(muzzle.id));
+            put("sample", "data/tacz/data/attachments/" + path, "{}");
+            String extra = recipe == WorkbenchCrafting.WRAITH ? "minecraft:wool" : "forge:dusts/redstone";
+            put("sample", "data/tacz/recipes/attachments/" + path, """
+                    {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":10},
+                                  {"item":{"tag":"%s"},"count":2}]}
+                    """.formatted(muzzle.id, extra));
+        }
+
+        var catalog = GunPackCatalog.load(packs, ignored -> {});
+        assertEquals(List.of(new WorkbenchCrafting.Requirement(Material.IRON, 10),
+                new WorkbenchCrafting.Requirement(Material.WOOL, 2)), catalog.recipe(WorkbenchCrafting.WRAITH).materials());
+        for (var part : List.of(MuzzleAttachment.MIRAGE, MuzzleAttachment.PTILOPSIS, MuzzleAttachment.WRAITH)) {
+            assertTrue(catalog.allowsMuzzle(GunType.DEAGLE, part));
+        }
+        assertFalse(catalog.allowsMuzzle(GunType.DEAGLE, MuzzleAttachment.SILENCER));
+        assertFalse(MuzzleAttachment.MIRAGE.supportsHost(GunType.GOLDEN_DEAGLE_ID));
+
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/muzzle_silencer_ptilopsis.json"));
+        var incomplete = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(incomplete.allowsMuzzle(GunType.DEAGLE, MuzzleAttachment.PTILOPSIS));
+        assertFalse(incomplete.hasPackRecipe(WorkbenchCrafting.PTILOPSIS));
+        assertTrue(incomplete.allowsMuzzle(GunType.DEAGLE, MuzzleAttachment.WRAITH));
+
+        put("sample", permission, """
+                ["#tacz:adapter/example"]
+                """);
+        var adapterOnly = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(adapterOnly.hasMuzzleSlot(GunType.DEAGLE));
+        assertFalse(adapterOnly.hasPackRecipe(WorkbenchCrafting.MIRAGE));
+    }
+
+    @Test
     void verticalGripRequiresOwnDefinitionDirectTagAndSlot() throws IOException {
         put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1\"}");
         put("sample", "data/tacz/data/guns/m4a1.json", "{\"allow_attachment_types\":[\"grip\"]}");
