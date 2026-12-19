@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **79종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **84종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -13,16 +13,16 @@
 | `scope` | 47 | 36 | 36 |
 | `stock` | 18 | 12 | 12 |
 | `extended_mag` | 18 | 18 | 12 |
-| `muzzle` | 22 | 20 | 6 |
+| `muzzle` | 22 | 20 | 11 |
 | `grip` | 16 | 13 | 13 |
 | `laser` | 7 | 5 | 0 |
-| 합계 | 128 | 104 | 79 |
+| 합계 | 128 | 104 | 84 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **79종·1,868개** 직접 장착 조합을 대조했다. 64종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **84종·2,053개** 직접 장착 조합을 대조했다. 64종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -179,6 +179,12 @@ Mastiff는 철괴 18개와 금괴 4개, Choke는 철괴 20개와 금괴 6개, �
 Mirage는 철괴 10개와 레드스톤 가루 2개, Ptilopsis는 철괴 14개와 레드스톤 가루 2개, Wraith는 철괴 10개·가죽 4개·양털 2개로 각각 1개를 제작한다. 세 부품은 총구 슬롯과 `#tacz:pistol_muzzle`을 통해 B93R·일반 데저트 이글·Glock 17·HK Mk23·MP5A5·MP7A1·M1911·M9A4·P320·P90·TEC-9·UMP45·UZI·Vector에 직접 장착한다. 골든 데저트 이글은 거절하며 산탄총용 총구 부품과 호환을 섞지 않는다.
 
 양쪽 생존 환경에서 각각 신규 42조합과 산탄총 회귀 15조합의 교체·실물 원본 회수·저장 복원을 확인했다. 개별 정의 또는 팩 전체가 빠졌을 때의 보존과 복구도 대조했다. 동일 Java 21 Paper 1.21.4 JAR로 PDC 왕복을 확인했고 폴더·ZIP의 모델·아이콘·총구 위치는 CPU로 비교했다. 기존 총성과 총구 화염을 사용한다. 공식 소음기 음원과 전달 거리, 부품별 화염·연기·능력치 효과는 미지원이며 실제 GPU 화면과 클라이언트 입력은 미검증이다.
+
+### Pioneer·Cthulhu·Cyclone D2·T-Rex·Trident 총구 부품
+
+다섯 부품은 철괴와 금괴로 각각 1개를 제작한다. 철괴·금괴 수량은 Pioneer 14·5, Cthulhu 16·5, Cyclone D2 10·4, T-Rex 18·6, Trident 10·4다. 재료가 같은 Cyclone D2와 Trident는 레시피와 제작 요청 토큰으로 구분한다. 공식 `#tacz:muzzle` 태그와 총구 슬롯을 통해 같은 37종에 직접 장착한다.
+
+양쪽 생존 환경에서 각각 신규 185조합과 기존 총구 부품 57조합의 교체·실물 원본 회수·저장 복원을 확인했다. 개별 정의나 팩 전체가 빠졌을 때의 보존과 복구도 대조했다. MCX Spear LT에서 실물을 분리하면 가상 기본 Phantom S1의 외형이 돌아오며 가상 부품은 지급되지 않는다. 폴더·ZIP의 모델·아이콘·총구 위치는 CPU로 비교했다. 기존 총성과 총구 화염을 사용한다. 부품별 음원·화염 위치·연기·능력치 효과는 미지원이며 실제 GPU 화면과 물리 입력은 미검증이다.
 
 ### M4A1·HK416D 일반 확장 탄창
 
@@ -427,14 +433,14 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:light_extended_mag_1` | `extended_mag` | `tacz:attachments/light_extended_mag_1` | 17 / 17 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:light_extended_mag_2` | `extended_mag` | `tacz:attachments/light_extended_mag_2` | 17 / 17 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:light_extended_mag_3` | `extended_mag` | `tacz:attachments/light_extended_mag_3` | 17 / 17 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:muzzle_brake_cthulhu` | `muzzle` | `tacz:attachments/muzzle_brake_cthulhu` | 37 / 0 | — | 전용 경로 미확인 |
-| `tacz:muzzle_brake_cyclone_d2` | `muzzle` | `tacz:attachments/muzzle_brake_cyclone_d2` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_cthulhu` | `muzzle` | `tacz:attachments/muzzle_brake_cthulhu` | 37 / 37 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 부품별 효과 미지원 |
+| `tacz:muzzle_brake_cyclone_d2` | `muzzle` | `tacz:attachments/muzzle_brake_cyclone_d2` | 37 / 37 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 부품별 효과 미지원 |
 | `tacz:muzzle_brake_mastiff_sg` | `muzzle` | `tacz:attachments/muzzle_brake_mastiff_sg` | 5 / 5 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 능력치 효과 미지원 |
-| `tacz:muzzle_brake_pioneer` | `muzzle` | `tacz:attachments/muzzle_brake_pioneer` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_pioneer` | `muzzle` | `tacz:attachments/muzzle_brake_pioneer` | 37 / 37 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 부품별 효과 미지원 |
 | `tacz:muzzle_brake_timeless50` | `muzzle` | `tacz:attachments/muzzle_brake_timeless50` | 1 / 0 | — | 전용 경로 미확인 |
-| `tacz:muzzle_brake_trex` | `muzzle` | `tacz:attachments/muzzle_brake_trex` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_brake_trex` | `muzzle` | `tacz:attachments/muzzle_brake_trex` | 37 / 37 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 부품별 효과 미지원 |
 | `tacz:muzzle_choke_sg` | `muzzle` | `tacz:attachments/muzzle_choke_sg` | 5 / 5 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 능력치 효과 미지원 |
-| `tacz:muzzle_compensator_trident` | `muzzle` | `tacz:attachments/muzzle_compensator_trident` | 37 / 0 | — | 전용 경로 미확인 |
+| `tacz:muzzle_compensator_trident` | `muzzle` | `tacz:attachments/muzzle_compensator_trident` | 37 / 37 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 부품별 효과 미지원 |
 | `tacz:muzzle_silencer_knight_qd` | `muzzle` | `tacz:attachments/muzzle_silencer_knight_qd` | 39 / 0 | — | 전용 경로 미확인 |
 | `tacz:muzzle_silencer_mirage` | `muzzle` | `tacz:attachments/muzzle_silencer_mirage` | 14 / 14 | 양쪽 생존 | 실물 거래·저장·CPU 외형, 소음과 능력치 효과 미지원 |
 | `tacz:muzzle_silencer_phantom_s1` | `muzzle` | `tacz:attachments/muzzle_silencer_phantom_s1` | 40 / 0 | — | 일부 내장 외형 |

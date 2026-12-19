@@ -78,11 +78,15 @@ public final class GunModels {
     }
 
     public static MuzzleAttachment muzzle(ItemStack item, String gunId) {
+        if (!MuzzleAttachment.hasSupportedHost(gunId)) {
+            return null;
+        }
         boolean ownModel = switch (gunId) {
-            case null -> false;
             case GunType.GLOCK_17_ID -> matches(item, GunType.GLOCK_17);
             case GunType.B93R_ID -> matches(item, GunType.B93R);
             case GunType.DEAGLE_ID -> matches(item, GunType.DEAGLE);
+            case GunType.M4A1_ID -> matches(item, GunType.M4A1);
+            case GunType.HK416D_ID -> matches(item, GunType.HK416D);
             default -> matchesPack(item, gunId);
         };
         if (!ownModel) {

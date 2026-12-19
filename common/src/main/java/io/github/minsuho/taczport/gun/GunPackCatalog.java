@@ -1444,9 +1444,9 @@ public final class GunPackCatalog {
             }
             var slots = new HashMap<String, Set<String>>();
             var hosts = new HashSet<>(externalGuns);
-            hosts.addAll(List.of(GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID));
+            hosts.addAll(List.of(GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID, GunType.M4A1_ID, GunType.HK416D_ID));
             for (String host : hosts) {
-                if (hasSlot(gunData(host), "muzzle")) {
+                if (MuzzleAttachment.hasSupportedHost(host) && hasSlot(gunData(host), "muzzle")) {
                     var allowed = new HashSet<>(allowedScopes(host, parts, true));
                     allowed.removeIf(id -> !MuzzleAttachment.fromId(id).supportsHost(host));
                     if (!allowed.isEmpty()) {

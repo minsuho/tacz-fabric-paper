@@ -3226,6 +3226,52 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void equalMuzzleRecipesKeepDistinctIdsAndCheckDirectCompatibility() throws IOException {
+        for (String host : List.of("m4a1", "hk416d", "deagle")) {
+            put("sample", "data/tacz/index/guns/" + host + ".json", """
+                    {"data":"tacz:%s"}
+                    """.formatted(host));
+            put("sample", "data/tacz/data/guns/" + host + ".json", """
+                    {"allow_attachment_types":["muzzle"]}
+                    """);
+            put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/" + host + ".json", """
+                    ["#tacz:muzzle"]
+                    """);
+        }
+        put("sample", "data/tacz/tacz_tags/attachments/muzzle.json", """
+                ["tacz:muzzle_brake_cyclone_d2","tacz:muzzle_compensator_trident"]
+                """);
+        for (var entry : List.of(WorkbenchCrafting.CYCLONE_D2, WorkbenchCrafting.TRIDENT)) {
+            var id = entry.muzzlePart().id;
+            String path = id.substring("tacz:".length()) + ".json";
+            put("sample", "data/tacz/index/attachments/" + path, """
+                    {"type":"muzzle","data":"%s"}
+                    """.formatted(id));
+            put("sample", "data/tacz/data/attachments/" + path, "{}");
+            put("sample", "data/tacz/recipes/attachments/" + path, """
+                    {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":10},
+                                  {"item":{"tag":"forge:ingots/gold"},"count":4}]}
+                    """.formatted(id));
+        }
+
+        var catalog = GunPackCatalog.load(packs, ignored -> {});
+        assertEquals(catalog.recipe(WorkbenchCrafting.CYCLONE_D2), catalog.recipe(WorkbenchCrafting.TRIDENT));
+        assertSame(WorkbenchCrafting.CYCLONE_D2, WorkbenchCrafting.forPackResult("attachment", MuzzleAttachment.CYCLONE_D2.id));
+        assertSame(WorkbenchCrafting.TRIDENT, WorkbenchCrafting.forPackResult("attachment", MuzzleAttachment.TRIDENT.id));
+        assertNull(MuzzleAttachment.fromId("tacz:muzzle_silencer_phantom_s1"));
+        assertTrue(catalog.allowsMuzzle(GunType.M4A1, MuzzleAttachment.CYCLONE_D2));
+        assertTrue(catalog.allowsMuzzle(GunType.HK416D, MuzzleAttachment.TRIDENT));
+        assertFalse(catalog.allowsMuzzle(GunType.DEAGLE, MuzzleAttachment.CYCLONE_D2));
+
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/muzzle_brake_cyclone_d2.json"));
+        var withoutCyclone = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(withoutCyclone.hasPackRecipe(WorkbenchCrafting.CYCLONE_D2));
+        assertTrue(withoutCyclone.hasPackRecipe(WorkbenchCrafting.TRIDENT));
+        assertTrue(withoutCyclone.allowsMuzzle(GunType.M4A1, MuzzleAttachment.TRIDENT));
+    }
+
+    @Test
     void pistolMuzzleNeedsItsOwnDefinitionDirectTagAndSlot() throws IOException {
         put("sample", "data/tacz/index/guns/deagle.json", """
                 {"data":"tacz:deagle"}

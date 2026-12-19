@@ -8,7 +8,12 @@ public enum MuzzleAttachment {
     SILENCER("tacz:muzzle_silencer_sg", "12 Gauge Silencer"),
     MIRAGE("tacz:muzzle_silencer_mirage", "Mirage Silencer"),
     PTILOPSIS("tacz:muzzle_silencer_ptilopsis", "PO-2 \"Ptilopsis\" Silencer"),
-    WRAITH("tacz:muzzle_silencer_wraith", "Wraith Silencer");
+    WRAITH("tacz:muzzle_silencer_wraith", "Wraith Silencer"),
+    PIONEER("tacz:muzzle_brake_pioneer", "Pioneer A3 Brake"),
+    CTHULHU("tacz:muzzle_brake_cthulhu", "Cthulhu K7 Brake"),
+    CYCLONE_D2("tacz:muzzle_brake_cyclone_d2", "Cyclone D2 Brake"),
+    T_REX("tacz:muzzle_brake_trex", "T-Rex Heavy Brake"),
+    TRIDENT("tacz:muzzle_compensator_trident", "Tempest Trident Compensator");
 
     private static final Set<String> SHOTGUN_HOSTS = Set.of(
             GunType.AA12_ID, M1014Reload.GUN_ID, GunType.M1897_ID, GunType.M870_ID, GunType.SPAS_12_ID);
@@ -17,10 +22,27 @@ public enum MuzzleAttachment {
             "tacz:hk_mp5a5", "tacz:hk_mp7a1", "tacz:m1911", "tacz:m9a4", "tacz:p320",
             GunType.P90_ID, "tacz:tec_9", "tacz:ump45", "tacz:uzi", "tacz:vector45");
 
+    private static final Set<String> STANDARD_HOSTS = Set.of(
+            "tacz:ak12", "tacz:ak47", "tacz:ak74m", "tacz:aug",
+            "tacz:fn_evolys", "tacz:fn_fal", "tacz:g36k", "tacz:hcar",
+            "tacz:hk416d", "tacz:hk_g3", "tacz:hk_mp5a5", "tacz:hk_mp7a1",
+            "tacz:m16a1", "tacz:m16a4", "tacz:m249", "tacz:m4a1",
+            "tacz:m700", "tacz:mcx_spear_lt", "tacz:mk14", "tacz:mk18",
+            "tacz:p90", "tacz:pkm", "tacz:qbz_191", "tacz:qbz_95",
+            "tacz:qr_24", "tacz:rpk", "tacz:scar_h", "tacz:scar_l",
+            "tacz:scar_mk20", "tacz:sks_tactical", "tacz:spr15hb", "tacz:svd",
+            "tacz:type_81", "tacz:ump45", "tacz:urgi", "tacz:uzi",
+            "tacz:vector45");
+
+    public static boolean hasSupportedHost(String id) {
+        return id != null && (SHOTGUN_HOSTS.contains(id) || PISTOL_HOSTS.contains(id) || STANDARD_HOSTS.contains(id));
+    }
+
     public boolean supportsHost(String id) {
         return id != null && switch (this) {
             case MASTIFF, CHOKE, SILENCER -> SHOTGUN_HOSTS.contains(id);
             case MIRAGE, PTILOPSIS, WRAITH -> PISTOL_HOSTS.contains(id);
+            case PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT -> STANDARD_HOSTS.contains(id);
         };
     }
 
@@ -43,6 +65,11 @@ public enum MuzzleAttachment {
             case "tacz:muzzle_silencer_mirage" -> MIRAGE;
             case "tacz:muzzle_silencer_ptilopsis" -> PTILOPSIS;
             case "tacz:muzzle_silencer_wraith" -> WRAITH;
+            case "tacz:muzzle_brake_pioneer" -> PIONEER;
+            case "tacz:muzzle_brake_cthulhu" -> CTHULHU;
+            case "tacz:muzzle_brake_cyclone_d2" -> CYCLONE_D2;
+            case "tacz:muzzle_brake_trex" -> T_REX;
+            case "tacz:muzzle_compensator_trident" -> TRIDENT;
             default -> null;
         };
     }

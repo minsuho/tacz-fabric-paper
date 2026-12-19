@@ -104,7 +104,12 @@ public enum WorkbenchCrafting {
     SHOTGUN_SILENCER(EXP3, MuzzleAttachment.SILENCER),
     MIRAGE(EXP3, MuzzleAttachment.MIRAGE),
     PTILOPSIS(EXP3, MuzzleAttachment.PTILOPSIS),
-    WRAITH(EXP3, MuzzleAttachment.WRAITH);
+    WRAITH(EXP3, MuzzleAttachment.WRAITH),
+    PIONEER(EXP3, MuzzleAttachment.PIONEER),
+    CTHULHU(EXP3, MuzzleAttachment.CTHULHU),
+    CYCLONE_D2(EXP3, MuzzleAttachment.CYCLONE_D2),
+    T_REX(EXP3, MuzzleAttachment.T_REX),
+    TRIDENT(EXP3, MuzzleAttachment.TRIDENT);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
@@ -400,6 +405,11 @@ public enum WorkbenchCrafting {
             case MIRAGE -> MuzzleAttachment.MIRAGE;
             case PTILOPSIS -> MuzzleAttachment.PTILOPSIS;
             case WRAITH -> MuzzleAttachment.WRAITH;
+            case PIONEER -> MuzzleAttachment.PIONEER;
+            case CTHULHU -> MuzzleAttachment.CTHULHU;
+            case CYCLONE_D2 -> MuzzleAttachment.CYCLONE_D2;
+            case T_REX -> MuzzleAttachment.T_REX;
+            case TRIDENT -> MuzzleAttachment.TRIDENT;
             default -> null;
         };
     }
@@ -443,7 +453,8 @@ public enum WorkbenchCrafting {
                     GRIP_MILITARY, GRIP_RANGER, GRIP_TALON,
                     GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD,
                     GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY,
-                    SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH -> EXP3;
+                    SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH,
+                    PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT -> EXP3;
         };
     }
 
