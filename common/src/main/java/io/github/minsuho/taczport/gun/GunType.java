@@ -51,6 +51,9 @@ public final class GunType {
     static final int BELT_CAPACITY = 75;
     public static final String GOLDEN_DEAGLE_ID = "tacz:deagle_golden";
     public static final String P320_ID = "tacz:p320";
+    public static final String M1911_ID = "tacz:m1911";
+    public static final String M9A4_ID = "tacz:m9a4";
+    public static final String TIMELESS50_ID = "tacz:timeless50";
     public static final String QR_24_ID = "tacz:qr_24";
     public static final String HCAR_ID = "tacz:hcar";
     public static final String SPR15HB_ID = "tacz:spr15hb";

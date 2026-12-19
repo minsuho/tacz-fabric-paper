@@ -90,6 +90,9 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID -> GunType.BELT_CAPACITY;
             case GunType.GOLDEN_DEAGLE_ID -> 9;
             case GunType.P320_ID -> 12;
+            case GunType.M1911_ID -> 7;
+            case GunType.M9A4_ID -> 17;
+            case GunType.TIMELESS50_ID -> 8;
             case GunType.HK_MK23_ID -> GunType.HK_MK23_CAPACITY;
             case GunType.QR_24_ID -> 32;
             case GunType.UMP45_ID -> 25;
@@ -115,7 +118,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.AA12_ID, GunType.SPAS_12_ID, M1014Reload.GUN_ID, GunType.M870_ID -> SHOTGUN_PARTS;
             case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
-                    GunType.M1866_ID, GunType.HK_MK23_ID -> LIGHT_PARTS;
+                    GunType.M1866_ID, GunType.HK_MK23_ID, GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID -> LIGHT_PARTS;
             case null, default -> STANDARD_PARTS;
         };
     }
@@ -161,6 +164,14 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
                     timing == null && gun.m1014Reload != null && capacity == gun.capacity + 2 * part.level;
             case GunType.M1866_ID -> timing == null && gun.m1014Reload != null && capacity == m1866Capacity(part.level);
             case GunType.HK_MK23_ID -> timing != null && burstTiming != null && capacity == mk23Capacity(part.level);
+            case GunType.M1911_ID -> "tacz:45acp".equals(gun.ammoType.packId) && gun.ammoType.stackSize == 60 && capacity == switch (part) {
+                case LIGHT_LEVEL_1 -> 9;
+                case LIGHT_LEVEL_2 -> 12;
+                case LIGHT_LEVEL_3 -> 14;
+                default -> 0;
+            };
+            case GunType.M9A4_ID -> gun.ammoType == AmmoType.NINE_MM && capacity == 15 + 5 * part.level;
+            case GunType.TIMELESS50_ID -> gun.ammoType == AmmoType.FIFTY_AE && capacity == 7 + 2 * part.level;
             default -> true;
         };
     }

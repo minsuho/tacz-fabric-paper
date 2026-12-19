@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,170개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,179개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -123,6 +123,10 @@ Fabric은 로컬 모델과 아이콘을 읽어 3.25배 확대, 모델 FOV 50°, 
 기존 산탄총 전용 확장 탄창 세 부품에 공식 호환 장비 4종을 모두 연결했다. M1014의 관형 탄창 한도는 6·8·10·12발, M870은 5·6·7·8발이며 양쪽 모두 약실은 별도다. M1014는 D-065의 한 발씩 삽입하는 분기를 유지한다. 원작의 두 발 삽입 분기는 지원 범위 밖이다. M870의 별도 순환은 예비탄 차감 없이 관형 탄창의 한 발을 약실로 옮긴다.
 
 두 생존 환경에서 기본 및 세 단계의 빈·잔탄 장전, 교체·분리 때 관형 탄창의 탄약 반환, 약실 및 실물 부품의 이름·설명·태그 보존을 확인했다. 폴더·ZIP 모델 자동검사에서 단계에 맞는 관형 탄창과 전 단계 공용 단일 삽입 클립을 확인했다. 표시는 CPU 검사 범위이며 GPU 실화면과 물리 입력은 미검증이다.
+
+### M1911·M9A4·Timeless 50 경량 확장 탄창
+
+세 장비는 기존 경량 확장 탄창 레시피 세 가지를 쓰며 경량 계열만 장착할 수 있다. 공식 기본 및 단계별 한도는 M1911(.45 ACP) 7·9·12·14발, M9A4(9mm) 17·20·25·30발, Timeless 50(.50 AE) 8·9·11·13발이다. 약실과 SEMI 모드는 유지한다. 개조 시 탄창 속 탄약을 반환하고 약실과 실물 부품 원본을 보존한다. 두 생존 환경에서 경량 부품 제작, 교체·분리, 재고 공간 부족과 원본 회수를 확인했다. 모델과 HUD는 CPU 검사 범위다.
 
 ### M107 저격총 확장 탄창
 
@@ -356,9 +360,9 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:laser_nightstick` | `laser` | `tacz:attachments/laser_nightstick` | 32 / 0 | — | 전용 경로 미확인 |
 | `tacz:laser_peq15` | `laser` | 숨김·태그 | 22 / 0 | — | 전용 경로 미확인 |
 | `tacz:laser_peq6` | `laser` | `tacz:attachments/laser_peq6` | 1 / 0 | — | 전용 경로 미확인 |
-| `tacz:light_extended_mag_1` | `extended_mag` | `tacz:attachments/light_extended_mag_1` | 17 / 11 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:light_extended_mag_2` | `extended_mag` | `tacz:attachments/light_extended_mag_2` | 17 / 11 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:light_extended_mag_3` | `extended_mag` | `tacz:attachments/light_extended_mag_3` | 17 / 11 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:light_extended_mag_1` | `extended_mag` | `tacz:attachments/light_extended_mag_1` | 17 / 14 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:light_extended_mag_2` | `extended_mag` | `tacz:attachments/light_extended_mag_2` | 17 / 14 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:light_extended_mag_3` | `extended_mag` | `tacz:attachments/light_extended_mag_3` | 17 / 14 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:muzzle_brake_cthulhu` | `muzzle` | `tacz:attachments/muzzle_brake_cthulhu` | 37 / 0 | — | 전용 경로 미확인 |
 | `tacz:muzzle_brake_cyclone_d2` | `muzzle` | `tacz:attachments/muzzle_brake_cyclone_d2` | 37 / 0 | — | 전용 경로 미확인 |
 | `tacz:muzzle_brake_mastiff_sg` | `muzzle` | `tacz:attachments/muzzle_brake_mastiff_sg` | 5 / 0 | — | 전용 경로 미확인 |

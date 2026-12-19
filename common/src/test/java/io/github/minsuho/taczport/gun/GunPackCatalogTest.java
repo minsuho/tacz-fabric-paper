@@ -530,7 +530,7 @@ class GunPackCatalogTest {
                      "burst_data":{"continuous_shoot":false,"count":2,"bpm":%d,"min_interval":%s}}
                     """.formatted(scripted, pistol ? 7 : vector ? 20 : 25,
                     pistol ? "\"semi\"" : vector ? "\"auto\",\"burst\",\"semi\"" : "\"auto\",\"burst\"",
-                    vector ? "30,40,50" : "32,40,48", vector ? 1200 : 660, vector ? 900 : 700, vector ? "0.3" : "0.35"));
+                    pistol ? "9,12,14" : vector ? "30,40,50" : "32,40,48", vector ? 1200 : 660, vector ? 900 : 700, vector ? "0.3" : "0.35"));
             put("sample", "data/tacz/recipes/gun/" + name + ".json", """
                     {"type":"tacz:gun_smith_table_crafting",
                      "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d}],
@@ -580,7 +580,7 @@ class GunPackCatalogTest {
                     "[\"#tacz:light_extended_mag\",\"tacz:extended_mag_1\"]");
         }
         var upgraded = GunPackCatalog.load(packs, message -> fail(message));
-        assertFalse(upgraded.hasMagazineSlot(upgraded.externalGun("tacz:m1911")));
+        assertTrue(upgraded.hasMagazineSlot(upgraded.externalGun("tacz:m1911")));
         var vectorTimings = List.of(
                 new ExtendedMagazine.Timing(38, 54, 50, 64),
                 new ExtendedMagazine.Timing(42, 60, 53, 72),

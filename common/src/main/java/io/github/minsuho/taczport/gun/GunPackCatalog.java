@@ -91,8 +91,8 @@ public final class GunPackCatalog {
     public static final String SIGHT_FASTFIRE_PISTOL_ID = "tacz:sight_fastfire_pistol";
     public static final String SIGHT_PK06_PISTOL_ID = "tacz:sight_pk06_pistol";
     public static final String SIGHT_INFITAC_FMP13_ID = "tacz:sight_infitac_fmp13";
-    private static final Set<String> PISTOL_SIGHT_HOSTS = Set.of(GunType.CZ75_ID, GunType.HK_MK23_ID, "tacz:m9a4",
-            GunType.P320_ID, GunType.TEC_9_ID, "tacz:timeless50");
+    private static final Set<String> PISTOL_SIGHT_HOSTS = Set.of(GunType.CZ75_ID, GunType.HK_MK23_ID, GunType.M9A4_ID,
+            GunType.P320_ID, GunType.TEC_9_ID, GunType.TIMELESS50_ID);
     private static final Set<String> MK4ERT_HOSTS = Set.of(GunType.FN_FAL_ID, GunType.HK_G3_ID, M107_ID, GunType.MK14_ID,
             GunType.RPK_ID, GunType.SCAR_H_ID, "tacz:scar_mk20", "tacz:sks_tactical", "tacz:svd",
             GunType.AI_AWP_ID, GunType.FN_EVOLYS_ID, GunType.HM50B_ID, GunType.LONETRAIL_ID, GunType.M16A4_ID,
@@ -544,7 +544,8 @@ public final class GunPackCatalog {
                     GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID, M107_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
                     GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
-                    GunType.M1866_ID, GunType.HK_MK23_ID, M1014Reload.GUN_ID, GunType.M870_ID)) {
+                    GunType.M1866_ID, GunType.HK_MK23_ID, M1014Reload.GUN_ID, GunType.M870_ID,
+                    GunType.M1911_ID, GunType.M9A4_ID, GunType.TIMELESS50_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -691,8 +692,9 @@ public final class GunPackCatalog {
         private ExtendedMagazine.Timing externalBaseTiming(String id) {
             try {
                 return switch (id) {
-                    case ExtendedMagazine.GUN_ID, GunType.GOLDEN_DEAGLE_ID -> magazineTiming(id, gunData(id), 0);
-                    case GunType.P320_ID, M107_ID -> selectorReloadTiming(gunData(id));
+                    case ExtendedMagazine.GUN_ID, GunType.GOLDEN_DEAGLE_ID, GunType.TIMELESS50_ID ->
+                            magazineTiming(id, gunData(id), 0);
+                    case GunType.P320_ID, M107_ID, GunType.M1911_ID, GunType.M9A4_ID -> selectorReloadTiming(gunData(id));
                     default -> null;
                 };
             } catch (IllegalArgumentException | IllegalStateException failure) {
@@ -1139,7 +1141,8 @@ public final class GunPackCatalog {
                                 GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID ->
                                 new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady);
                         case GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.CZ75_ID,
-                                GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID, GunType.AA12_ID, M107_ID ->
+                                GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID, GunType.AA12_ID, M107_ID,
+                                GunType.M1911_ID, GunType.M9A4_ID ->
                                 selectorReloadTiming(definition);
                         default -> magazineTiming(gun.packId, definition, part.level);
                     };
