@@ -1517,7 +1517,8 @@ public final class GunPackCatalog {
             var slots = new HashMap<String, Set<String>>();
             for (String host : AmmoModifier.HOSTS) {
                 if (hosts.contains(host) && hasSlot(gunData(host), "extended_mag")) {
-                    var allowed = allowedScopes(host, parts, true);
+                    var allowed = new HashSet<>(allowedScopes(host, parts, true));
+                    allowed.removeIf(id -> !AmmoModifier.fromId(id).supportsHost(host));
                     if (!allowed.isEmpty()) {
                         slots.put(host, Set.copyOf(allowed));
                     }
@@ -1740,6 +1741,15 @@ public final class GunPackCatalog {
         }
         if (value.has("item")) {
             Material material = Material.of(id(value, "item"));
+            if (material == Material.END_CRYSTAL) {
+                return entry == WorkbenchCrafting.AMMO_MOD_HE ? material : null;
+            }
+            if (material == Material.COPPER_BLOCK) {
+                return entry == WorkbenchCrafting.AMMO_MOD_SLUG ? material : null;
+            }
+            if (material == Material.BLAZE_POWDER) {
+                return entry == WorkbenchCrafting.AMMO_MOD_OVERPRESSURE_RECOIL ? material : null;
+            }
             if (material == Material.CRYING_OBSIDIAN || material == Material.FIRE_CHARGE) {
                 return entry != null && entry.ammoModifier() != null ? material : null;
             }

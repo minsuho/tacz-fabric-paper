@@ -3545,8 +3545,17 @@ class GunPackCatalogTest {
             assertSame(modifier, recipe.ammoModifier());
             assertNull(recipe.magazinePart());
             assertNull(ExtendedMagazine.Part.fromId(modifier.id));
+            assertSame(modifier, AmmoModifier.fromId(modifier.id));
         }
-        assertNull(AmmoModifier.fromId("tacz:ammo_mod_he"));
+        assertEquals(18, AmmoModifier.HOSTS.stream().filter(AmmoModifier.HE::supportsHost).count());
+        assertEquals(7, AmmoModifier.HOSTS.stream().filter(AmmoModifier.SLUG::supportsHost).count());
+        assertEquals(1, AmmoModifier.HOSTS.stream().filter(AmmoModifier.OVERPRESSURE_RECOIL::supportsHost).count());
+        assertTrue(AmmoModifier.HE.supportsHost("tacz:m107"));
+        assertFalse(AmmoModifier.HE.supportsHost("tacz:db_short"));
+        assertTrue(AmmoModifier.SLUG.supportsHost("tacz:db_short"));
+        assertFalse(AmmoModifier.SLUG.supportsHost("tacz:m107"));
+        assertTrue(AmmoModifier.OVERPRESSURE_RECOIL.supportsHost("tacz:db_short"));
+        assertFalse(AmmoModifier.OVERPRESSURE_RECOIL.supportsHost("tacz:db_long"));
         var gun = new GlockState(java.util.UUID.randomUUID(), 2, true, GunType.M4A1, GunType.M4A1.defaultMode());
         var session = new RefitSession(0, gun, null, null, null, null, null, AmmoModifier.FMJ.id);
         assertTrue(session.accepts(0, gun, null, null, null, null, null, AmmoModifier.FMJ.id));
