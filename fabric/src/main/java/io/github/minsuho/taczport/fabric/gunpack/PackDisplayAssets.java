@@ -402,6 +402,9 @@ final class PackDisplayAssets {
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
         int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.Part.fromId(asset.entry.id) != null
                 || AmmoModifier.fromId(asset.entry.id) != null ? 32 : 64;
+        if (asset.entry.kind == Kind.ATTACHMENT && GunPackCatalog.LPVO_ID.equals(asset.entry.id)) {
+            base = 72;
+        }
         return new Decoded(model, null, null, readImage(texture, model == null ? base : model.textureWidth(),
                 model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
     }

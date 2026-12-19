@@ -105,10 +105,9 @@ final class PaperRefit implements Listener {
         if (optic != null) {
             addHint(optic, packOptic ? "클릭하여 조준경 해제" : "클릭하여 EXP3 해제");
         } else {
-            String label = RefitSession.NO_OPTIC;
-            if (packOptic) {
-                label = scope != null ? RefitSession.PACK_SCOPE_UNAVAILABLE
-                        : catalog.hasScopeSlot(gun.gunType()) || packGun ? RefitSession.PACK_SCOPE_HINT : RefitSession.NO_OPTIC;
+            String label = catalog.hasScopeSlot(gun.gunType()) ? RefitSession.PACK_SCOPE_HINT : RefitSession.NO_OPTIC;
+            if (scope != null) {
+                label = RefitSession.PACK_SCOPE_UNAVAILABLE;
             } else if (m4a1) {
                 label = gun.optic() ? "저장된 EXP3를 읽을 수 없습니다."
                         : catalog.hasScopeSlot(gun.gunType()) ? RefitSession.PACK_SCOPE_HINT : RefitSession.EMPTY_SLOT;

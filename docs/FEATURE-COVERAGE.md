@@ -2,11 +2,25 @@
 
 **EN** / [한국어](FEATURE-COVERAGE.ko.md)
 
-For the current workbench catalog and the newer item-by-item tests, see the [fixed default pack audit](DEFAULT-PACK-COVERAGE.md). The tables below record the historical three-gun baseline.
+For the current workbench catalog and the newer item-by-item tests, see the [fixed default pack audit](DEFAULT-PACK-COVERAGE.md). The [current HUD and menu audit](#current-hud-workbench-and-refit) precedes the historical three-gun baseline.
 
 Snapshot at port main `011bbc2f1c9c2dccba4e1a18345ae09cc73f8421`. The reference is the official TaCZ `1.2.0-hotfix-forge-mc1.20.1` JAR and source at `4a038593b980b901941f54c397afc7854f8b017a`. This audit uses prior captures, output records and saved-state checks alongside the code and [verification report](VERIFICATION.md). [Official baseline][up-release]
 
 Reference JAR SHA-256 `6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d`.
+
+## Current HUD, workbench and refit
+
+This follow-up compares the pinned Forge JAR with the port after D-232 (`d80e677`). The historical tables below cover the earlier three-gun baseline. [Current attachment and persistence coverage](ATTACHMENT-COVERAGE.md)
+
+| Feature | Pinned Forge | Current Paper and Fabric port |
+| --- | --- | --- |
+| Owner HUD | Gun, ammo and fire-mode icons, a loaded count that includes any separate chamber round, reserve and a heat bar. Pack definitions can select percentage and infinite-ammo display. Its own HUD switch, spectator exclusion and the vanilla hide path apply. | Text shows magazine, separate chamber where applicable, reserve, the approved fire mode and reload or ADS status. Inventory-fed weapons show inventory rounds and heat. The owner HUD hides on unequip, held-gun mismatch or spectator state. It follows the vanilla F1 hide path through the Fabric HUD layer before chat. |
+| Attachment workbench | Dedicated screen with categories, pages, pack and held-item filters and a selected-item preview. | The barrel-backed attachment bench cycles through 104 results by right-clicking the result slot. Left-click crafts that selection. Material slots show stock and requirements, and overflow ingredients appear in result lore. The Fabric client resolves local pack icons. The port has no dedicated catalog, filter or 3D result preview. |
+| Refit | Dedicated gun preview, per-slot compatibility choices, virtual defaults, adapters and stat diagrams. | The five ordinary positions are muzzle, grip, optic, stock and the shared magazine/ammo-modifier slot. A laser-capable host gets a sixth part position in the nine-slot menu only when the client advertises support. The five-slot menu preserves the existing laser. The port supports physical exchange and recovery and the documented virtual defaults, with adapter selection and stat diagrams still open. |
+
+Isolated JVM tests exercised the actual workbench display and selection paths on both platforms and checked all 104 IDs, quantities, result names and stale tokens. Fabric decoded and resolved each preview and crafted-item icon with both folder and ZIP packs. The LPVO uses its authored 72×72 icon. A missing Contender icon falls back to the ordinary item display. Empty optic hints now match the catalog. The HUD stops presenting cached counts after unequip or a held-item mismatch, avoids guessing semi-auto before a selector update and keeps the fixed mode visible during reload and ADS. Built-in guns use their held-item capacity markers, including the tier-three HK416D readout of 99/100 + 1.
+
+The Paper server probe negotiated both slot layouts with controlled capabilities. Actual reconnect and exchange with two earlier Fabric builds are D-232 evidence. The images in this pass are CPU diagrams. Live GPU output, physical input, on-screen readability and earlier-client reconnect onto this build remain unverified.
 
 ## At a glance
 

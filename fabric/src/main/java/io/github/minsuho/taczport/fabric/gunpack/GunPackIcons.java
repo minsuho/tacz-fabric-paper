@@ -258,7 +258,8 @@ public final class GunPackIcons {
         Icon icon = stack.is(Items.AMETHYST_SHARD) ? Icon.EXP3 : Icon.STOCK;
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom == null) {
-            return previewData(stack, screen, WorkbenchCrafting.EXP3) != null ? icon : null;
+            var preview = previewData(stack, screen, WorkbenchCrafting.EXP3);
+            return preview != null && preview.getString(2) == null ? icon : null;
         }
         String attachment = storedAttachment(stack);
         if (stack.is(Items.BRICK) && GunType.HK416D_STOCK_ID.equals(attachment)) {

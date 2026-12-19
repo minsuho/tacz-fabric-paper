@@ -65,6 +65,7 @@ public final class GlockClient {
     private int nextAim;
     private boolean desiredAim;
     private FireMode fireMode;
+    private FireMode fixedHudMode;
     private long triggerEquipment;
     private int triggerSlot;
     private int nextTriggerTick;
@@ -197,6 +198,7 @@ public final class GlockClient {
         aiming = false;
         desiredAim = false;
         fireMode = null;
+        fixedHudMode = null;
         triggerEquipment = 0;
         chargedTrigger.reset(ticks, null);
         nextAim = ticks;
@@ -439,6 +441,12 @@ public final class GlockClient {
             sequence = 0;
             desiredAim = false;
             fireMode = null;
+            if (gunType != null) {
+                fixedHudMode = gunType.hasFireSelector() ? null : gunType.defaultMode();
+            } else {
+                var modes = GunType.packModes(packGun);
+                fixedHudMode = modes.size() == 1 ? modes.getFirst() : null;
+            }
             triggerEquipment = 0;
             chargedTrigger.reset(ticks, chargeProfile);
         }
@@ -525,11 +533,13 @@ public final class GlockClient {
 
     private void drawHud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
-        if (controlsActive && own != null && hasModel(client)) {
-            String status = own.reloading() ? "장전 중" : own.aiming() ? "조준" : fireMode != null ? "장착" : "단발";
+        if (controlsActive && own != null && own.equipped() && hasModel(client) && !client.player.isSpectator()) {
+            String status = own.reloading() ? "장전 중"
+                    : own.aiming() && client.gui.screen() == null ? "조준" : "장착";
             String name = ownGunType != null ? ownGunType.displayName : client.player.getMainHandItem().getHoverName().getString();
             String limit = "";
-            if (ExtendedMagazine.usesCapacityMarker(ownPackGun)) {
+            String hudGunId = ownGunType == null ? ownPackGun : ownGunType.packId;
+            if (ExtendedMagazine.usesCapacityMarker(hudGunId)) {
                 var model = client.player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
                 for (String marker : model.strings()) {
                     if (marker.startsWith(ExtendedMagazine.CAPACITY_MARKER)) {
@@ -538,14 +548,15 @@ public final class GlockClient {
                     }
                 }
             }
-            String rounds = roundsLabel(ownPackGun, own, limit);
+            String rounds = roundsLabel(hudGunId, own, limit);
             String label = name + "  " + rounds
                     + (GunType.inventoryFed(ownPackGun) ? "" : "  |  예비 " + own.reserve()) + "  |  " + status;
             if (hudHeat != null) {
                 label += hudHeat.locked() ? "  |  과열" : "  |  발열 " + (hudHeat.amount() * 100 / MinigunHeat.MAX) + "%";
             }
-            if (fireMode != null) {
-                label += "  |  " + Component.translatable(switch (fireMode) {
+            FireMode shownMode = fireMode == null ? fixedHudMode : fireMode;
+            if (shownMode != null) {
+                label += "  |  " + Component.translatable(switch (shownMode) {
                     case AUTO -> "message.taczport.mode_auto";
                     case BURST -> "message.taczport.mode_burst";
                     case SEMI -> "message.taczport.mode_semi";
