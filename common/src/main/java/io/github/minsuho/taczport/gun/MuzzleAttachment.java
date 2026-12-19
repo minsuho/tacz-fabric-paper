@@ -17,7 +17,9 @@ public enum MuzzleAttachment {
     PHANTOM_S1("tacz:muzzle_silencer_phantom_s1", "Phantom S1 Silencer"),
     URSUS("tacz:muzzle_silencer_ursus", "Ursus Military Standard Silencer"),
     KNIGHT_QD("tacz:muzzle_silencer_knight_qd", "Knight QD Silencer"),
-    SOCOM_RC1("tacz:muzzle_silencer_socom_rc1", "SOCOM RC1 Suppressor");
+    SOCOM_RC1("tacz:muzzle_silencer_socom_rc1", "SOCOM RC1 Suppressor"),
+    VULTURE("tacz:muzzle_silencer_vulture", "Vulture .50 Cal Suppressor"),
+    TIMELESS50_BRAKE("tacz:muzzle_brake_timeless50", "Timeless .50 Cal Brake");
 
     private static final Set<String> SHOTGUN_HOSTS = Set.of(
             GunType.AA12_ID, M1014Reload.GUN_ID, GunType.M1897_ID, GunType.M870_ID, GunType.SPAS_12_ID);
@@ -38,9 +40,12 @@ public enum MuzzleAttachment {
             "tacz:type_81", "tacz:ump45", "tacz:urgi", "tacz:uzi",
             "tacz:vector45");
 
+    private static final Set<String> VULTURE_HOSTS = Set.of(GunType.HM50B_ID, GunPackCatalog.M107_ID, GunType.M95_ID);
+
     public static boolean hasSupportedHost(String id) {
         return id != null && (SHOTGUN_HOSTS.contains(id) || PISTOL_HOSTS.contains(id)
-                || supportsStandardSilencer(id) || GunType.GOLDEN_DEAGLE_ID.equals(id));
+                || supportsStandardSilencer(id) || GunType.GOLDEN_DEAGLE_ID.equals(id)
+                || VULTURE_HOSTS.contains(id) || GunType.TIMELESS50_ID.equals(id));
     }
 
     private static boolean supportsStandardSilencer(String id) {
@@ -54,6 +59,8 @@ public enum MuzzleAttachment {
             case PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT -> STANDARD_HOSTS.contains(id);
             case PHANTOM_S1 -> supportsStandardSilencer(id) || GunType.GOLDEN_DEAGLE_ID.equals(id);
             case URSUS, KNIGHT_QD, SOCOM_RC1 -> supportsStandardSilencer(id);
+            case VULTURE -> VULTURE_HOSTS.contains(id);
+            case TIMELESS50_BRAKE -> GunType.TIMELESS50_ID.equals(id);
         };
     }
 
@@ -85,6 +92,8 @@ public enum MuzzleAttachment {
             case "tacz:muzzle_silencer_ursus" -> URSUS;
             case "tacz:muzzle_silencer_knight_qd" -> KNIGHT_QD;
             case "tacz:muzzle_silencer_socom_rc1" -> SOCOM_RC1;
+            case "tacz:muzzle_silencer_vulture" -> VULTURE;
+            case "tacz:muzzle_brake_timeless50" -> TIMELESS50_BRAKE;
             default -> null;
         };
     }

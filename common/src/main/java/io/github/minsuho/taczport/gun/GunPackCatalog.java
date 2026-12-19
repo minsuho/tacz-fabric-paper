@@ -1692,7 +1692,9 @@ public final class GunPackCatalog {
             case "forge:dusts/redstone" -> redDotRecipe || entry == WorkbenchCrafting.SHOTGUN_SILENCER
                     || entry == WorkbenchCrafting.MIRAGE || entry == WorkbenchCrafting.PTILOPSIS
                     || entry == WorkbenchCrafting.PHANTOM_S1 || entry == WorkbenchCrafting.URSUS
-                    || entry == WorkbenchCrafting.KNIGHT_QD || entry == WorkbenchCrafting.SOCOM_RC1 ? Material.REDSTONE : null;
+                    || entry == WorkbenchCrafting.KNIGHT_QD || entry == WorkbenchCrafting.SOCOM_RC1
+                    || entry == WorkbenchCrafting.VULTURE || entry == WorkbenchCrafting.TIMELESS50_BRAKE
+                    ? Material.REDSTONE : null;
             case "minecraft:wool" -> entry == WorkbenchCrafting.WRAITH ? Material.WOOL : null;
             case "forge:dusts/glowstone" -> supportsGlowstone(entry) ? Material.GLOWSTONE_DUST : null;
             case "forge:glass" -> redDotRecipe ? Material.GLASS : null;

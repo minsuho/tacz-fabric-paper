@@ -3226,6 +3226,22 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void dedicatedMuzzlesRejectEachOthersHostsAndKeepSeparateProducts() {
+        for (String host : List.of(GunType.HM50B_ID, GunPackCatalog.M107_ID, GunType.M95_ID)) {
+            assertTrue(MuzzleAttachment.VULTURE.supportsHost(host));
+            assertFalse(MuzzleAttachment.TIMELESS50_BRAKE.supportsHost(host));
+        }
+        assertTrue(MuzzleAttachment.TIMELESS50_BRAKE.supportsHost(GunType.TIMELESS50_ID));
+        assertFalse(MuzzleAttachment.VULTURE.supportsHost(GunType.TIMELESS50_ID));
+        assertFalse(MuzzleAttachment.VULTURE.supportsHost(GunType.GOLDEN_DEAGLE_ID));
+        assertFalse(MuzzleAttachment.TIMELESS50_BRAKE.supportsHost(GunType.DEAGLE_ID));
+        assertSame(WorkbenchCrafting.VULTURE, WorkbenchCrafting.forPackResult("attachment", MuzzleAttachment.VULTURE.id));
+        assertSame(WorkbenchCrafting.TIMELESS50_BRAKE, WorkbenchCrafting.forPackResult("attachment", MuzzleAttachment.TIMELESS50_BRAKE.id));
+        assertSame(RefitPartSlot.MUZZLE, RefitPartSlot.fromId(MuzzleAttachment.VULTURE.id));
+        assertSame(RefitPartSlot.MUZZLE, RefitPartSlot.fromId(MuzzleAttachment.TIMELESS50_BRAKE.id));
+    }
+
+    @Test
     void standardSilencersKeepDistinctProductsAndOnlyPhantomFitsGoldenDeagle() throws IOException {
         put("sample", "data/tacz/index/guns/m4a1.json", """
                 {"data":"tacz:m4a1"}
