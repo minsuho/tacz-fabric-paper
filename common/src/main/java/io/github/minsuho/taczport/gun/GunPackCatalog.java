@@ -541,7 +541,7 @@ public final class GunPackCatalog {
                     GunType.SCAR_H_ID, GunType.SCAR_L_ID, GunType.MP5A5_ID, GunType.MP7A1_ID,
                     GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID, GunType.QR_24_ID, GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID,
-                    GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
+                    GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID, M107_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
                     GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
                     GunType.M1866_ID, GunType.HK_MK23_ID)) {
@@ -692,7 +692,7 @@ public final class GunPackCatalog {
             try {
                 return switch (id) {
                     case ExtendedMagazine.GUN_ID, GunType.GOLDEN_DEAGLE_ID -> magazineTiming(id, gunData(id), 0);
-                    case GunType.P320_ID -> selectorReloadTiming(gunData(id));
+                    case GunType.P320_ID, M107_ID -> selectorReloadTiming(gunData(id));
                     default -> null;
                 };
             } catch (IllegalArgumentException | IllegalStateException failure) {
@@ -1139,7 +1139,8 @@ public final class GunPackCatalog {
                                 GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID ->
                                 new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady);
                         case GunType.TYPE_81_ID, GunType.M16A4_ID, GunType.UMP45_ID, GunType.CZ75_ID,
-                                GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID, GunType.AA12_ID -> selectorReloadTiming(definition);
+                                GunType.QR_24_ID, GunType.P320_ID, GunType.UZI_ID, GunType.AA12_ID, M107_ID ->
+                                selectorReloadTiming(definition);
                         default -> magazineTiming(gun.packId, definition, part.level);
                     };
                     var burstTiming = GunType.HK_MK23_ID.equals(gun.packId) ? mk23Reload(definition, part.level, true) : null;

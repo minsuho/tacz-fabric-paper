@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,161개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,164개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -117,6 +117,12 @@ Fabric은 C79의 로컬 아이콘, 3.75배·모델 FOV 36°와 비조준 높이 
 QMK152는 철괴 12개·자수정 조각 8개·레드스톤 10개로 1개를 제작한다. 두 생존 환경에서 QMK152·C79·TA31의 미리보기, 제작 토큰, 재료 수량, 지급 ID를 각각 대조했다. 공식 직접 허용 44종에서 개조·원본 부품 회수를 확인했다. 기존 표본과 신규 장비별 재접속 표본으로 저장을 검증했고 골든 데저트 이글·M1014·Rhino 357·SPAS-12의 장착 거절을 확인했다. M4A1은 기존 EXP3 저장과 해제 우선 규칙을 유지한다. QMK152 또는 C79 중 한 정의가 빠져도 기존 장착품을 보존하며 나머지 조준기를 사용할 수 있다.
 
 Fabric은 로컬 모델과 아이콘을 읽어 3.25배 확대, 모델 FOV 50°, 비조준 높이 0.5에서 완전 조준 시 0을 적용한다. 원작은 views에서 2번을 고르며 모델에 둘째 관절이 없어 유일한 scope_view를 사용한다. 원본 접안부와 발광 조준선의 양손 투영 및 깊이 검사를 자동으로 확인했다. 로컬 색인·모델·텍스처·아이콘 누락은 각각 시험했다. 이동 중 접안부 경계는 CPU로 검증했다. 원작의 별도 렌즈 합성은 미지원이다. 실제 1인칭 화면과 물리 입력은 미검증이다.
+
+### M107 저격총 확장 탄창
+
+M107에 기존 저격총 전용 탄창 1~3단계를 연결해 각 부품의 공식 직접 호환 5종을 모두 지원한다. 기본·확장 탄창의 용량은 10·12·14·20발이며 약실은 별도다. 네 단계의 서버 시점은 같다. 빈 장전은 86틱에 급탄해 105틱에 완료하고, 잔탄 장전은 66틱에 급탄해 87틱에 완료한다.
+
+Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 장전 8조합씩, 탄약 반환과 부품 원본 보존, Contender 및 REAP-IR 교환, 급탄 전후 종료와 재접속을 확인했다. Fabric 모델은 네 탄창 가지를 선택한다. 기본·1단계는 기본 모션을, 2·3단계는 각 `_xmag` 모션을 공유한다. HUD와 모델 렌더 제출은 CPU로 확인했다. 실제 GPU 화면과 물리 입력은 미검증이다.
 
 ### REAP-IR 제작과 두 배율 저장
 
@@ -424,9 +430,9 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:sight_t1` | `scope` | `tacz:attachments/sight_t1` | 3 / 3 | 한 개 제작, 양쪽 생존에서 3종 장착·회수·복원 | 1.5배·모델 FOV 35°, 로컬 접안부와 조준점 자동검사 |
 | `tacz:sight_t2` | `scope` | `tacz:attachments/sight_t2` | 49 / 49 | 양쪽 생존에서 제작·교체·원본 회수와 신규 전 조합 재접속 복원 | 조준 표시·확대 |
 | `tacz:sight_uh1` | `scope` | `tacz:attachments/sight_uh1` | 49 / 49 | 양쪽에서 1개 제작·복원 | 1.75배·모델 FOV 35°, 조준선·아이콘 경계와 별도 탄수·거리. CPU 확인 |
-| `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
-| `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 4 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:sniper_extended_mag_1` | `extended_mag` | `tacz:attachments/sniper_extended_mag_1` | 5 / 5 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:sniper_extended_mag_2` | `extended_mag` | `tacz:attachments/sniper_extended_mag_2` | 5 / 5 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
+| `tacz:sniper_extended_mag_3` | `extended_mag` | `tacz:attachments/sniper_extended_mag_3` | 5 / 5 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |
 | `tacz:stock_ak12` | `stock` | `tacz:attachments/stock_ak12` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 0 | — | 전용 경로 미확인 |

@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
@@ -62,7 +63,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                     GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID, GunType.AI_AWP_ID, GunType.M700_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.HM50B_ID, GunType.M95_ID, GunType.MRAD_ID,
                     GunType.UZI_ID, GunType.TEC_9_ID, GunType.PKM_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
-                    GunType.M1866_ID, GunType.HK_MK23_ID -> true;
+                    GunType.M1866_ID, GunType.HK_MK23_ID, GunPackCatalog.M107_ID -> true;
             default -> false;
         };
     }
@@ -76,6 +77,9 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
     }
 
     static String reloadClip(String gunId, String baseClip, int tier) {
+        if (GunPackCatalog.M107_ID.equals(gunId)) {
+            return tier >= 2 ? baseClip + "_xmag" : baseClip;
+        }
         if (tier == 0 || ExtendedMagazine.acceptsPartFamily(gunId, ExtendedMagazine.Part.SNIPER_LEVEL_1)
                 || GunType.TYPE_81_ID.equals(gunId) || GunType.M16A4_ID.equals(gunId)
                 || GunType.UMP45_ID.equals(gunId) || GunType.CZ75_ID.equals(gunId) || GunType.QR_24_ID.equals(gunId)

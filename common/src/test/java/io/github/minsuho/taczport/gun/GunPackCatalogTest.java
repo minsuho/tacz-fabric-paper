@@ -1959,6 +1959,57 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void m107UsesOfficialSniperTiersAndTheSameReloadScheduleAtEveryLevel() throws IOException {
+        String dataPath = "data/tacz/data/guns/m107_data.json";
+        var definition = """
+                {"ammo":"tacz:50bmg","ammo_amount":10,"bolt":"closed_bolt","fire_mode":["semi"],"rpm":250,
+                 "allow_attachment_types":["scope","extended_mag"],"extended_mag_ammo_amount":[12,14,20],
+                 "reload":{"type":"magazine","feed":{"empty":4.30,"tactical":3.28},
+                 "cooldown":{"empty":5.25,"tactical":4.35}}}
+                """;
+        put("sample", "data/tacz/index/guns/m107.json", "{\"data\":\"tacz:m107_data\"}");
+        put("sample", dataPath, definition);
+        put("sample", "data/tacz/index/ammo/50bmg.json", "{\"stack_size\":30}");
+        String allowPath = "data/tacz/tacz_tags/attachments/allow_attachments/m107.json";
+        put("sample", allowPath, "[\"#tacz:sniper_extended_mag\",\"tacz:extended_mag_1\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/sniper_extended_mag.json", """
+                ["tacz:sniper_extended_mag_1","tacz:sniper_extended_mag_2","tacz:sniper_extended_mag_3"]
+                """);
+        for (int level = 1; level <= 3; level++) {
+            String part = "sniper_extended_mag_" + level;
+            put("sample", "data/tacz/index/attachments/" + part + ".json",
+                    "{\"type\":\"extended_mag\",\"data\":\"tacz:" + part + "_data\"}");
+            put("sample", "data/tacz/data/attachments/" + part + "_data.json", "{\"extended_mag_level\":" + level + "}");
+        }
+
+        var catalog = GunPackCatalog.load(packs, message -> fail(message));
+        var gun = catalog.resolveGun(GunPackCatalog.M107_ID, "1/tacz:50bmg/30/10/5");
+        assertNotNull(gun);
+        assertEquals(new ExtendedMagazine.Timing(66, 87, 86, 105),
+                new ExtendedMagazine.Timing(gun.tacticalFeed, gun.tacticalReady, gun.emptyFeed, gun.emptyReady));
+        assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_1));
+        var parts = List.of(ExtendedMagazine.Part.SNIPER_LEVEL_1, ExtendedMagazine.Part.SNIPER_LEVEL_2,
+                ExtendedMagazine.Part.SNIPER_LEVEL_3);
+        assertEquals(List.of(12, 14, 20), parts.stream().map(part -> catalog.extendedMagazine(gun, part).capacity()).toList());
+        for (var part : parts) {
+            var profile = catalog.extendedMagazine(gun, part);
+            assertEquals(new ExtendedMagazine.Timing(66, 87, 86, 105), profile.timing());
+            var empty = gun.craftItem().exchangeMagazine(profile);
+            var loaded = empty.load(profile.capacity());
+            assertEquals(profile.capacity() - 1, loaded.magazine());
+            assertTrue(loaded.chambered());
+            assertEquals(profile.capacity(), loaded.load(1).magazine());
+            assertTrue(loaded.exchangeMagazine(null).chambered());
+        }
+        put("sample", dataPath, definition.replace("[12,14,20]", "[12,14,19]"));
+        var wrongCapacity = GunPackCatalog.load(packs, ignored -> {});
+        assertNull(wrongCapacity.extendedMagazine(gun, ExtendedMagazine.Part.SNIPER_LEVEL_3));
+        put("sample", dataPath, definition);
+        put("sample", allowPath, "[\"tacz:extended_mag_1\"]");
+        assertFalse(GunPackCatalog.load(packs, ignored -> {}).hasMagazineSlot(gun));
+    }
+
+    @Test
     void standaloneContenderRequiresTheOfficialRecipeAndUsableScopeData() throws IOException {
         String index = "data/tacz/index/attachments/scope_contender.json";
         String recipe = "data/tacz/recipes/attachments/scope_contender.json";
