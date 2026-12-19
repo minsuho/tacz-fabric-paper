@@ -1413,9 +1413,10 @@ public final class GunPackCatalog {
             for (String host : Foregrip.HOSTS) {
                 if ((GunType.M4A1_ID.equals(host) || GunType.HK416D_ID.equals(host) || externalGuns.contains(host))
                         && hasSlot(gunData(host), "grip")) {
-                    Set<String> allowed = allowedScopes(host, parts, true);
+                    var allowed = new HashSet<>(allowedScopes(host, parts, true));
+                    allowed.removeIf(id -> !Foregrip.fromId(id).supportsHost(host));
                     if (!allowed.isEmpty()) {
-                        slots.put(host, allowed);
+                        slots.put(host, Set.copyOf(allowed));
                     }
                 }
             }

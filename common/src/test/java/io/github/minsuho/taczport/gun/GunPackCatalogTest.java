@@ -3235,7 +3235,8 @@ class GunPackCatalogTest {
         put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/hk416d.json", "[\"#tacz:grip_vertical\"]");
         put("sample", "data/tacz/tacz_tags/attachments/grip_vertical.json", """
                 ["tacz:grip_vertical_military","tacz:grip_vertical_ranger","tacz:grip_vertical_talon",
-                 "tacz:grip_osovets_black","tacz:grip_rk0","tacz:grip_rk1_b25u","tacz:grip_rk6","tacz:grip_td"]
+                 "tacz:grip_osovets_black","tacz:grip_rk0","tacz:grip_rk1_b25u","tacz:grip_rk6","tacz:grip_td",
+                 "tacz:grip_cobra","tacz:grip_magpul_afg","tacz:grip_magpul_afg_2","tacz:grip_se_5","tacz:grip_troy","tacz:grip_cqr"]
                 """);
         for (Foregrip grip : Foregrip.values()) {
             String name = grip.id.substring("tacz:".length());
@@ -3251,6 +3252,14 @@ class GunPackCatalogTest {
         }
         var catalog = GunPackCatalog.load(packs, ignored -> {});
         assertEquals(26, Foregrip.HOSTS.size());
+        assertEquals(13, Foregrip.values().length);
+        assertEquals(8, java.util.Arrays.stream(Foregrip.values())
+                .filter(grip -> grip.supportsHost(GunType.VECTOR45_ID)).count());
+        for (var grip : List.of(Foregrip.COBRA, Foregrip.MAGPUL_AFG, Foregrip.MAGPUL_AFG_2, Foregrip.SE_5, Foregrip.TROY)) {
+            assertFalse(grip.supportsHost(GunType.VECTOR45_ID));
+        }
+        assertNull(Foregrip.fromId("tacz:grip_cqr"));
+        assertNull(WorkbenchCrafting.forPackResult("attachment", "tacz:grip_cqr"));
         assertTrue(catalog.hasGripSlot(GunType.M4A1));
         assertFalse(catalog.hasGripSlot(GunType.HK416D));
         for (Foregrip grip : Foregrip.values()) {

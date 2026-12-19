@@ -103,7 +103,7 @@ final class PackDisplayAssets {
     }
 
     static LoadedAttachment grip(String gunId, Foregrip part, GunPackModel gun) {
-        if (part == null) {
+        if (part == null || !part.supportsHost(gunId)) {
             return null;
         }
         var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
@@ -346,7 +346,11 @@ final class PackDisplayAssets {
                         ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
                 return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), limit, options));
             }
-            if (Foregrip.HOSTS.contains(asset.mountGunId) && Foregrip.fromId(asset.entry.id) != null) {
+            var foregrip = Foregrip.fromId(asset.entry.id);
+            if (foregrip != null) {
+                if (!foregrip.supportsHost(asset.mountGunId)) {
+                    return null;
+                }
                 var grip = AttachmentPackModel.read(root, mount, asset.entry.id, "grip", mount.gripReplacementBones());
                 OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
                         ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];

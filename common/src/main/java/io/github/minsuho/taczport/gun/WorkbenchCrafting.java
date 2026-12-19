@@ -93,7 +93,12 @@ public enum WorkbenchCrafting {
     GRIP_RK0(EXP3, Foregrip.RK0),
     GRIP_RK1_B25U(EXP3, Foregrip.RK1_B25U),
     GRIP_RK6(EXP3, Foregrip.RK6),
-    GRIP_TD(EXP3, Foregrip.TD);
+    GRIP_TD(EXP3, Foregrip.TD),
+    GRIP_COBRA(EXP3, Foregrip.COBRA),
+    GRIP_MAGPUL_AFG(EXP3, Foregrip.MAGPUL_AFG),
+    GRIP_MAGPUL_AFG_2(EXP3, Foregrip.MAGPUL_AFG_2),
+    GRIP_SE_5(EXP3, Foregrip.SE_5),
+    GRIP_TROY(EXP3, Foregrip.TROY);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
@@ -368,6 +373,11 @@ public enum WorkbenchCrafting {
             case GRIP_RK1_B25U -> Foregrip.RK1_B25U;
             case GRIP_RK6 -> Foregrip.RK6;
             case GRIP_TD -> Foregrip.TD;
+            case GRIP_COBRA -> Foregrip.COBRA;
+            case GRIP_MAGPUL_AFG -> Foregrip.MAGPUL_AFG;
+            case GRIP_MAGPUL_AFG_2 -> Foregrip.MAGPUL_AFG_2;
+            case GRIP_SE_5 -> Foregrip.SE_5;
+            case GRIP_TROY -> Foregrip.TROY;
             default -> null;
         };
     }
@@ -400,7 +410,8 @@ public enum WorkbenchCrafting {
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5, HEAVY_CTR,
                     AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR, HEAVY_SPAS_12, TACTICAL_SPAS_12,
                     GRIP_MILITARY, GRIP_RANGER, GRIP_TALON,
-                    GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD -> EXP3;
+                    GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD,
+                    GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY -> EXP3;
         };
     }
 

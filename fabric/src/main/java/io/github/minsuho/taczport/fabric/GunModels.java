@@ -69,7 +69,7 @@ public final class GunModels {
         }
         for (String id : model.strings()) {
             Foregrip grip = Foregrip.fromId(id);
-            if (grip != null) {
+            if (grip != null && grip.supportsHost(gunId)) {
                 return grip;
             }
         }
