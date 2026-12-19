@@ -237,7 +237,7 @@ final class FabricWorkbench extends HopperMenu {
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1 -> GlockSingleplayerItems.scopeItem(product.builtIn().packScopeId());
             case SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH,
-                    PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT -> GlockSingleplayerItems.muzzleItem(product.builtIn().muzzlePart());
+                    PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT, PHANTOM_S1, URSUS, KNIGHT_QD, SOCOM_RC1 -> GlockSingleplayerItems.muzzleItem(product.builtIn().muzzlePart());
             case GRIP_MILITARY, GRIP_RANGER, GRIP_TALON,
                     GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD,
                     GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY -> GlockSingleplayerItems.gripItem(product.builtIn().gripPart());

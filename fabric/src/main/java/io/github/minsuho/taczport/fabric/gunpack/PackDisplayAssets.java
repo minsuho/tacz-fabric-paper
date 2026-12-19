@@ -102,11 +102,14 @@ final class PackDisplayAssets {
             if (asset != null) {
                 return asset.attachment;
             }
+            if (part.id.equals(gun.displayMuzzle())) {
+                return null;
+            }
         }
         if (gun.displayMuzzle() == null) {
             return null;
         }
-        var asset = find(new Asset(new Entry(gun.displayMuzzle(), Kind.ATTACHMENT), true, GunType.MCX_SPEAR_LT_ID), gun);
+        var asset = find(new Asset(new Entry(gun.displayMuzzle(), Kind.ATTACHMENT), true, gunId), gun);
         return asset == null ? null : asset.attachment;
     }
 
@@ -296,7 +299,7 @@ final class PackDisplayAssets {
                     case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
-                            || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || RifleStock.isPhysicalId(id)
+                            || RifleStock.isPhysicalId(id)
                             || RefitPartSlot.fromId(id) != null
                             || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
@@ -341,12 +344,6 @@ final class PackDisplayAssets {
 
     private static Decoded decode(Path root, Asset asset, GunPackModel mount) throws IOException {
         if (asset.mountGunId != null) {
-            if (GunPackModel.MCX_DEFAULT_MUZZLE.equals(asset.entry.id)) {
-                var attachment = AttachmentPackModel.read(root, mount, asset.entry.id, "muzzle",
-                        GunPackModel.branch(mount.bones(), "muzzle_default"));
-                return new Decoded(null, null, attachment,
-                        readImage(attachment.texture(), attachment.width(), attachment.height(), 1024));
-            }
             OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
                     ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
             if (RifleStock.isPhysicalId(asset.entry.id) || GunPackModel.externalDefaultStock(asset.mountGunId, asset.entry.id)) {

@@ -13,7 +13,11 @@ public enum MuzzleAttachment {
     CTHULHU("tacz:muzzle_brake_cthulhu", "Cthulhu K7 Brake"),
     CYCLONE_D2("tacz:muzzle_brake_cyclone_d2", "Cyclone D2 Brake"),
     T_REX("tacz:muzzle_brake_trex", "T-Rex Heavy Brake"),
-    TRIDENT("tacz:muzzle_compensator_trident", "Tempest Trident Compensator");
+    TRIDENT("tacz:muzzle_compensator_trident", "Tempest Trident Compensator"),
+    PHANTOM_S1("tacz:muzzle_silencer_phantom_s1", "Phantom S1 Silencer"),
+    URSUS("tacz:muzzle_silencer_ursus", "Ursus Military Standard Silencer"),
+    KNIGHT_QD("tacz:muzzle_silencer_knight_qd", "Knight QD Silencer"),
+    SOCOM_RC1("tacz:muzzle_silencer_socom_rc1", "SOCOM RC1 Suppressor");
 
     private static final Set<String> SHOTGUN_HOSTS = Set.of(
             GunType.AA12_ID, M1014Reload.GUN_ID, GunType.M1897_ID, GunType.M870_ID, GunType.SPAS_12_ID);
@@ -35,7 +39,12 @@ public enum MuzzleAttachment {
             "tacz:vector45");
 
     public static boolean hasSupportedHost(String id) {
-        return id != null && (SHOTGUN_HOSTS.contains(id) || PISTOL_HOSTS.contains(id) || STANDARD_HOSTS.contains(id));
+        return id != null && (SHOTGUN_HOSTS.contains(id) || PISTOL_HOSTS.contains(id)
+                || supportsStandardSilencer(id) || GunType.GOLDEN_DEAGLE_ID.equals(id));
+    }
+
+    private static boolean supportsStandardSilencer(String id) {
+        return STANDARD_HOSTS.contains(id) || GunType.AI_AWP_ID.equals(id) || GunType.MRAD_ID.equals(id);
     }
 
     public boolean supportsHost(String id) {
@@ -43,6 +52,8 @@ public enum MuzzleAttachment {
             case MASTIFF, CHOKE, SILENCER -> SHOTGUN_HOSTS.contains(id);
             case MIRAGE, PTILOPSIS, WRAITH -> PISTOL_HOSTS.contains(id);
             case PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT -> STANDARD_HOSTS.contains(id);
+            case PHANTOM_S1 -> supportsStandardSilencer(id) || GunType.GOLDEN_DEAGLE_ID.equals(id);
+            case URSUS, KNIGHT_QD, SOCOM_RC1 -> supportsStandardSilencer(id);
         };
     }
 
@@ -70,6 +81,10 @@ public enum MuzzleAttachment {
             case "tacz:muzzle_brake_cyclone_d2" -> CYCLONE_D2;
             case "tacz:muzzle_brake_trex" -> T_REX;
             case "tacz:muzzle_compensator_trident" -> TRIDENT;
+            case "tacz:muzzle_silencer_phantom_s1" -> PHANTOM_S1;
+            case "tacz:muzzle_silencer_ursus" -> URSUS;
+            case "tacz:muzzle_silencer_knight_qd" -> KNIGHT_QD;
+            case "tacz:muzzle_silencer_socom_rc1" -> SOCOM_RC1;
             default -> null;
         };
     }
