@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.AmmoModifier;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
@@ -309,7 +310,7 @@ final class PackDisplayAssets {
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
                             || RifleStock.isPhysicalId(id)
-                            || RefitPartSlot.fromId(id) != null
+                            || RefitPartSlot.fromId(id) != null || AmmoModifier.fromId(id) != null
                             || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
@@ -399,7 +400,8 @@ final class PackDisplayAssets {
         GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display, asset.entry.id) : null;
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
-        int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.Part.fromId(asset.entry.id) != null ? 32 : 64;
+        int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.Part.fromId(asset.entry.id) != null
+                || AmmoModifier.fromId(asset.entry.id) != null ? 32 : 64;
         return new Decoded(model, null, null, readImage(texture, model == null ? base : model.textureWidth(),
                 model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
     }

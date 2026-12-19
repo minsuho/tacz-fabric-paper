@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **98** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 98 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **101** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 101 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -12,17 +12,17 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 | --- | ---: | ---: | ---: |
 | `scope` | 47 | 36 | 36 |
 | `stock` | 18 | 12 | 12 |
-| `extended_mag` | 18 | 18 | 12 |
+| `extended_mag` | 18 | 18 | 15 |
 | `muzzle` | 22 | 20 | 20 |
 | `grip` | 16 | 13 | 13 |
 | `laser` | 7 | 5 | 5 |
-| Total | 128 | 104 | 98 |
+| Total | 128 | 104 | 101 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **2,331 direct pairs covering 98 part IDs**. Sixty-four guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **2,526 direct pairs covering 101 part IDs**. Sixty-four guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -206,13 +206,17 @@ The 6H3 bayonet uses eight iron ingots and four logs and fits the AK47. The M9 b
 
 Compact and Nightstick each fit 32 hosts. LoPro and NGAL each fit 22. PEQ6 fits HK Mk23. The hidden PEQ15 has no production recipe. All 109 physical refits were checked in each survival environment. SCAR-H and SCAR-L restore the default virtual side cover after removal and grant no item for it. M4A1 and MK18 have a virtual choice with no default. The Fabric client advertises the expanded refit layout through an optional channel. Older clients keep the five-slot menu and can still refit existing part types. A folder and ZIP CPU comparison used the authored laser mount, adapter and handguard branches. Beam rendering, switching, colour and stat effects are unimplemented. Live GPU and physical input are unverified.
 
+### FMJ, HP and I ammo modifiers
+
+FMJ, HP and I each fit the same 65 direct hosts. The five exclusions are M320, Minigun, P90, RPG7 and Taurus 943. FMJ uses two crying obsidian and five diamonds. HP uses three crying obsidian and eight gold ingots. I uses two crying obsidian, one fire charge and four blaze rods. Each part shares the extended-magazine slot. The port returns the original attachment and the rounds in the magazine as part of the same exchange, and retains the chambered round. Ammo modifiers use base capacity and model. Both survival environments verified 195 physical refits each. Folder and ZIP icons, the base magazine branch and the HUD were checked on the CPU. Ammo-specific gameplay effects and live GPU and physical input remain outside this verification.
+
 ### Remaining official attachment recipes
 
 The fixed pack has 128 attachment indexes and 104 attachment recipe outputs. Of 22 muzzle indexes, 20 have a recipe. The full official muzzle map has 413 direct combinations. The port supports all 20 craftable muzzle parts and their 411 direct combinations. The two other direct combinations are the recipe-less M1897 virtual bayonet and M1866 built-in barrel.
 
 | Category | Remaining recipe outputs | IDs |
 | --- | ---: | --- |
-| Ammo modifiers | 6 | `tacz:ammo_mod_fmj`, `tacz:ammo_mod_he`, `tacz:ammo_mod_hp`, `tacz:ammo_mod_i`, `tacz:ammo_mod_overpressure_recoil`, `tacz:ammo_mod_slug` |
+| Ammo modifiers | 3 | `tacz:ammo_mod_he`, `tacz:ammo_mod_overpressure_recoil`, `tacz:ammo_mod_slug` |
 
 The recipe-less muzzle IDs are `tacz:oem_barrel_cannon` for M1866 and `tacz:oem_m1897_bayonet` for M1897. They are counted in the official direct map but outside the recipe list.
 
@@ -428,10 +432,10 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 
 | Full ID | Slot | Official acquisition evidence | Official / port direct hosts | Port crafting evidence | Display and effect boundary |
 | --- | --- | --- | ---: | --- | --- |
-| `tacz:ammo_mod_fmj` | `extended_mag` | `tacz:attachments/ammo_mod_fmj` | 65 / 0 | — | Dedicated path unverified |
+| `tacz:ammo_mod_fmj` | `extended_mag` | `tacz:attachments/ammo_mod_fmj` | 65 / 65 | Both survival environments | Physical refit, persistence and icon. Base capacity and model. Ammo effects are separate. |
 | `tacz:ammo_mod_he` | `extended_mag` | `tacz:attachments/ammo_mod_he` | 18 / 0 | — | Dedicated path unverified |
-| `tacz:ammo_mod_hp` | `extended_mag` | `tacz:attachments/ammo_mod_hp` | 65 / 0 | — | Dedicated path unverified |
-| `tacz:ammo_mod_i` | `extended_mag` | `tacz:attachments/ammo_mod_i` | 65 / 0 | — | Dedicated path unverified |
+| `tacz:ammo_mod_hp` | `extended_mag` | `tacz:attachments/ammo_mod_hp` | 65 / 65 | Both survival environments | Physical refit, persistence and icon. Base capacity and model. Ammo effects are separate. |
+| `tacz:ammo_mod_i` | `extended_mag` | `tacz:attachments/ammo_mod_i` | 65 / 65 | Both survival environments | Physical refit, persistence and icon. Base capacity and model. Ammo effects are separate. |
 | `tacz:ammo_mod_overpressure_recoil` | `extended_mag` | `tacz:attachments/ammo_mod_overpressure_recoil` | 1 / 0 | — | Dedicated path unverified |
 | `tacz:ammo_mod_slug` | `extended_mag` | `tacz:attachments/ammo_mod_slug` | 7 / 0 | — | Dedicated path unverified |
 | `tacz:bayonet_6h3` | `muzzle` | `tacz:attachments/bayonet_6h3` | 1 / 1 | Both survival environments | Physical refit, persistence and CPU display. Melee and stat effects are separate. |

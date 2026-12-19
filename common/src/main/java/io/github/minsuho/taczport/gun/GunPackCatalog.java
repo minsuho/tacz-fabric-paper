@@ -124,7 +124,7 @@ public final class GunPackCatalog {
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
             SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-            List.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            List.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
 
     public record Gun(String ammoId, int capacity, String bolt, List<FireMode> modes, int rpm) {
         public Gun(String ammoId, int capacity, String bolt, List<FireMode> modes) {
@@ -163,13 +163,14 @@ public final class GunPackCatalog {
     private final Map<String, Set<String>> gripSlots;
     private final Map<String, Set<String>> muzzleSlots;
     private final Map<String, Set<String>> laserSlots;
+    private final Map<String, Set<String>> ammoModifierSlots;
 
     private GunPackCatalog(Map<String, Gun> guns, Map<String, Integer> ammo, Map<WorkbenchCrafting, Recipe> recipes,
                            Map<String, GunType> externalGuns, Map<String, AmmoType> externalAmmo, List<Product> externalRecipes,
                            Set<String> scopes, Map<String, Set<String>> scopeSlots,
                            Map<String, Map<ExtendedMagazine.Part, ExtendedMagazine>> magazines, Map<String, Set<String>> stockSlots,
                            Map<String, Set<String>> gripSlots, Map<String, Set<String>> muzzleSlots,
-                           Map<String, Set<String>> laserSlots) {
+                           Map<String, Set<String>> laserSlots, Map<String, Set<String>> ammoModifierSlots) {
         this.guns = Map.copyOf(guns);
         this.ammo = Map.copyOf(ammo);
         this.recipes = Map.copyOf(recipes);
@@ -183,6 +184,7 @@ public final class GunPackCatalog {
         this.gripSlots = Map.copyOf(gripSlots);
         this.muzzleSlots = Map.copyOf(muzzleSlots);
         this.laserSlots = Map.copyOf(laserSlots);
+        this.ammoModifierSlots = Map.copyOf(ammoModifierSlots);
     }
 
     public static GunPackCatalog empty() {
@@ -217,6 +219,14 @@ public final class GunPackCatalog {
 
     public boolean knowsScope(String id) {
         return id != null && scopes.contains(id);
+    }
+
+    public boolean hasMagazineRefitSlot(GunType gun) {
+        return hasMagazineSlot(gun) || ammoModifierSlots.containsKey(gun.packId);
+    }
+
+    public boolean allowsAmmoModifier(GunType gun, AmmoModifier modifier) {
+        return modifier != null && ammoModifierSlots.getOrDefault(gun.packId, Set.of()).contains(modifier.id);
     }
 
     public boolean hasMagazineSlot(GunType gun) {
@@ -371,7 +381,8 @@ public final class GunPackCatalog {
             String id = match.group(1) + ":" + match.group(3);
             String kind = match.group(2);
             return validId(id) && (!kind.equals(ATTACHMENT_INDEX) || supportedScope(id)
-                    || RifleStock.isPhysicalId(id) || RefitPartSlot.fromId(id) != null || ExtendedMagazine.Part.fromId(id) != null)
+                    || RifleStock.isPhysicalId(id) || RefitPartSlot.fromId(id) != null
+                    || ExtendedMagazine.Part.fromId(id) != null || AmmoModifier.fromId(id) != null)
                     ? new Resource(kind, id) : null;
         }
     }
@@ -675,10 +686,12 @@ public final class GunPackCatalog {
             var gripSlots = gripSlots(externalGuns.keySet());
             var muzzleSlots = muzzleSlots(externalGuns.keySet());
             var laserSlots = laserSlots(externalGuns.keySet());
+            var ammoModifierSlots = ammoModifierSlots(externalGuns.keySet());
             var physicalParts = new HashSet<String>();
             gripSlots.values().forEach(physicalParts::addAll);
             muzzleSlots.values().forEach(physicalParts::addAll);
             laserSlots.values().forEach(physicalParts::addAll);
+            ammoModifierSlots.values().forEach(physicalParts::addAll);
             boolean mk18Stock = stockSlots.getOrDefault(GunType.MK18_ID, Set.of()).contains(GunType.MK18_STOCK_ID);
             var directStocks = new HashSet<String>();
             stockSlots.values().forEach(directStocks::addAll);
@@ -738,7 +751,7 @@ public final class GunPackCatalog {
                 warning.accept("TaCZ pack has multiple recipes for " + key);
             }
             var sorted = products.values().stream().sorted(Comparator.comparing(Product::id)).toList();
-            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines, stockSlots, gripSlots, muzzleSlots, laserSlots);
+            return new GunPackCatalog(guns, ammo, recipes, externalGuns, externalAmmo, sorted, scopes, scopeSlots, magazines, stockSlots, gripSlots, muzzleSlots, laserSlots, ammoModifierSlots);
         }
 
         private boolean hasScopeSlot(String gunId) {
@@ -1492,6 +1505,27 @@ public final class GunPackCatalog {
             return slots;
         }
 
+        private Map<String, Set<String>> ammoModifierSlots(Set<String> externalGuns) {
+            var parts = new HashSet<String>();
+            for (AmmoModifier modifier : AmmoModifier.values()) {
+                if (validAttachment("extended_mag", modifier.id)) {
+                    parts.add(modifier.id);
+                }
+            }
+            var hosts = new HashSet<>(externalGuns);
+            hosts.addAll(List.of(GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID, GunType.M4A1_ID, GunType.HK416D_ID));
+            var slots = new HashMap<String, Set<String>>();
+            for (String host : AmmoModifier.HOSTS) {
+                if (hosts.contains(host) && hasSlot(gunData(host), "extended_mag")) {
+                    var allowed = allowedScopes(host, parts, true);
+                    if (!allowed.isEmpty()) {
+                        slots.put(host, Set.copyOf(allowed));
+                    }
+                }
+            }
+            return slots;
+        }
+
         private boolean validStock(String stock) {
             return validAttachment("stock", stock);
         }
@@ -1706,6 +1740,9 @@ public final class GunPackCatalog {
         }
         if (value.has("item")) {
             Material material = Material.of(id(value, "item"));
+            if (material == Material.CRYING_OBSIDIAN || material == Material.FIRE_CHARGE) {
+                return entry != null && entry.ammoModifier() != null ? material : null;
+            }
             if (material == Material.OBSERVER || material == Material.ENDER_EYE) {
                 return entry == WorkbenchCrafting.SIGHT_UH1 || entry == WorkbenchCrafting.XL50
                         || entry == WorkbenchCrafting.XM157 ? material : null;

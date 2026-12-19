@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **98종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **101종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -12,17 +12,17 @@
 | --- | ---: | ---: | ---: |
 | `scope` | 47 | 36 | 36 |
 | `stock` | 18 | 12 | 12 |
-| `extended_mag` | 18 | 18 | 12 |
+| `extended_mag` | 18 | 18 | 15 |
 | `muzzle` | 22 | 20 | 20 |
 | `grip` | 16 | 13 | 13 |
 | `laser` | 7 | 5 | 5 |
-| 합계 | 128 | 104 | 98 |
+| 합계 | 128 | 104 | 101 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **98종·2,331개** 직접 장착 조합을 대조했다. 64종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **101종·2,526개** 직접 장착 조합을 대조했다. 64종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -206,13 +206,17 @@ Vulture는 철괴 16개·가죽 6개·레드스톤 가루 2개, Timeless 50 전�
 
 Compact·Nightstick은 각각 32종, LoPro·NGAL은 각각 22종에 직접 장착하며 PEQ6는 HK Mk23에만 장착한다. 숨김 PEQ15는 제작 목록에서 제외했다. 두 생존 환경에서 각각 109조합의 교환·원본 회수·저장 복원을 확인했다. SCAR-H/L은 실물 회수 후 가상 기본 옆 덮개를 복원하며 덮개 아이템을 지급하지 않는다. M4A1·MK18은 가상 후보에 기본값이 없다. 새 클라이언트는 선택형 채널로 확장 개조 창을 알리고, 이전 클라이언트는 기존 다섯 칸에서 다른 부품을 계속 다룰 수 있다. 폴더·ZIP CPU 검사로 모델 장착점·어댑터·핸드가드 가지를 대조했다. 광선·점등 전환·색 변경·능력치 효과는 미구현이다. GPU 실화면과 물리 입력은 미검증이다.
 
+### FMJ·HP·I 탄약 개조 부품
+
+FMJ·HP·I는 각각 같은 65종에 직접 장착한다. 제외 장비는 M320·Minigun·P90·RPG7·Taurus 943이다. FMJ는 우는 흑요석 2개·다이아몬드 5개, HP는 우는 흑요석 3개·금괴 8개, I는 우는 흑요석 2개·화염구 1개·블레이즈 막대 4개로 제작한다. 세 부품은 확장 탄창 슬롯을 공유한다. 교체할 때 장착했던 실물 원본과 탄창 속 탄을 반환하며 약실 탄은 유지한다. 탄약 개조 부품은 기본 용량과 모델을 사용한다. 두 생존 환경에서 각각 195조합을 확인했다. 폴더·ZIP 아이콘과 기본 탄창 가지·HUD는 CPU로 대조했다. 탄약별 게임 효과, GPU 실화면 및 물리 입력은 이번 검증 범위 밖이다.
+
 ### 남은 공식 부착물 제작 목록
 
 고정 팩 부착물 색인 128종 중 104종에 제작 레시피가 있다. 총구 색인 22종 중 제작형은 20종이다. 공식 총구 직접 호환은 413조합이다. 제품은 제작형 총구 20종 전체와 이에 해당하는 411조합을 지원한다. 나머지 2조합은 레시피가 없는 M1897 가상 총검과 M1866 내장 총열이다.
 
 | 분류 | 남은 제작품 | ID |
 | --- | ---: | --- |
-| 탄약 개조 | 6 | `tacz:ammo_mod_fmj`, `tacz:ammo_mod_he`, `tacz:ammo_mod_hp`, `tacz:ammo_mod_i`, `tacz:ammo_mod_overpressure_recoil`, `tacz:ammo_mod_slug` |
+| 탄약 개조 | 3 | `tacz:ammo_mod_he`, `tacz:ammo_mod_overpressure_recoil`, `tacz:ammo_mod_slug` |
 
 레시피 없는 총구 ID는 M1866의 `tacz:oem_barrel_cannon`과 M1897의 `tacz:oem_m1897_bayonet`이다. 공식 직접 호환 집계에는 포함하고 제작 목록에서는 제외했다.
 
@@ -428,10 +432,10 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 
 | 전체 ID | 슬롯 | 공식 획득 근거 | 공식 직접 / 포팅 직접 | 포팅판 제작 검증 | 표시·효과 범위 |
 | --- | --- | --- | ---: | --- | --- |
-| `tacz:ammo_mod_fmj` | `extended_mag` | `tacz:attachments/ammo_mod_fmj` | 65 / 0 | — | 전용 경로 미확인 |
+| `tacz:ammo_mod_fmj` | `extended_mag` | `tacz:attachments/ammo_mod_fmj` | 65 / 65 | 양쪽 생존 | 실물 거래·저장·아이콘. 기본 탄창 용량·외형 유지. 탄약 효과는 별도 |
 | `tacz:ammo_mod_he` | `extended_mag` | `tacz:attachments/ammo_mod_he` | 18 / 0 | — | 전용 경로 미확인 |
-| `tacz:ammo_mod_hp` | `extended_mag` | `tacz:attachments/ammo_mod_hp` | 65 / 0 | — | 전용 경로 미확인 |
-| `tacz:ammo_mod_i` | `extended_mag` | `tacz:attachments/ammo_mod_i` | 65 / 0 | — | 전용 경로 미확인 |
+| `tacz:ammo_mod_hp` | `extended_mag` | `tacz:attachments/ammo_mod_hp` | 65 / 65 | 양쪽 생존 | 실물 거래·저장·아이콘. 기본 탄창 용량·외형 유지. 탄약 효과는 별도 |
+| `tacz:ammo_mod_i` | `extended_mag` | `tacz:attachments/ammo_mod_i` | 65 / 65 | 양쪽 생존 | 실물 거래·저장·아이콘. 기본 탄창 용량·외형 유지. 탄약 효과는 별도 |
 | `tacz:ammo_mod_overpressure_recoil` | `extended_mag` | `tacz:attachments/ammo_mod_overpressure_recoil` | 1 / 0 | — | 전용 경로 미확인 |
 | `tacz:ammo_mod_slug` | `extended_mag` | `tacz:attachments/ammo_mod_slug` | 7 / 0 | — | 전용 경로 미확인 |
 | `tacz:bayonet_6h3` | `muzzle` | `tacz:attachments/bayonet_6h3` | 1 / 1 | 양쪽 생존 | 실물 거래·저장·CPU 외형. 근접 공격과 능력치 효과는 별도 |

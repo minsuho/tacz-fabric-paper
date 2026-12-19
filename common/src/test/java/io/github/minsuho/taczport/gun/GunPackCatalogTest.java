@@ -3533,4 +3533,28 @@ class GunPackCatalogTest {
         assertFalse(session.accepts(0, gun, null, null, null, null, LaserAttachment.NGAL.id));
     }
 
+    @Test
+    void ammoModifiersRemainPhysicalPartsWithoutProvidingAMagazineProfile() {
+        assertEquals(65, AmmoModifier.HOSTS.size());
+        for (String excluded : List.of("tacz:m320", "tacz:minigun", "tacz:p90", "tacz:rpg7", "tacz:taurus943")) {
+            assertFalse(AmmoModifier.HOSTS.contains(excluded));
+        }
+        assertTrue(AmmoModifier.HOSTS.contains(GunType.M4A1_ID));
+        for (var modifier : AmmoModifier.values()) {
+            var recipe = WorkbenchCrafting.forPackResult("attachment", modifier.id);
+            assertSame(modifier, recipe.ammoModifier());
+            assertNull(recipe.magazinePart());
+            assertNull(ExtendedMagazine.Part.fromId(modifier.id));
+        }
+        assertNull(AmmoModifier.fromId("tacz:ammo_mod_he"));
+        var gun = new GlockState(java.util.UUID.randomUUID(), 2, true, GunType.M4A1, GunType.M4A1.defaultMode());
+        var session = new RefitSession(0, gun, null, null, null, null, null, AmmoModifier.FMJ.id);
+        assertTrue(session.accepts(0, gun, null, null, null, null, null, AmmoModifier.FMJ.id));
+        assertFalse(session.accepts(0, gun, null, null, null, null, null, AmmoModifier.HP.id));
+        var exchanged = gun.exchangeMagazine(null);
+        assertEquals(0, exchanged.magazine());
+        assertEquals(gun.gunType().capacity, exchanged.capacity());
+        assertTrue(exchanged.chambered());
+    }
+
 }

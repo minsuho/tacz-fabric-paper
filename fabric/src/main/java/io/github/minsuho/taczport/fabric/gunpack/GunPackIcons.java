@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.AmmoModifier;
 import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
@@ -126,7 +127,7 @@ public final class GunPackIcons {
                     part = ExtendedMagazine.Part.fromId(id);
                 }
             }
-            if (part != null || RefitPartSlot.fromId(id) != null || usesPackStockIcon(id)) {
+            if (part != null || RefitPartSlot.fromId(id) != null || AmmoModifier.fromId(id) != null || usesPackStockIcon(id)) {
                 return PackDisplayAssets.scopeIcon(id);
             }
         }

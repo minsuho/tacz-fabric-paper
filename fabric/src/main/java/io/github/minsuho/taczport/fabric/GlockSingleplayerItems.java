@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.AmmoModifier;
 import io.github.minsuho.taczport.gun.GlockState;
 import io.github.minsuho.taczport.gun.MinigunHeat;
 import io.github.minsuho.taczport.fabric.mixin.CustomDataAccessor;
@@ -52,6 +53,8 @@ final class GlockSingleplayerItems {
     private static final String PACK_SCOPE_ITEM = "taczport_pack_scope_item";
     private static final String SCOUT_ZOOM = "taczport_" + ScoutZoomRequest.ITEM_KEY;
     private static final String MAGAZINE_ITEM = "taczport_extended_magazine_item";
+    private static final String AMMO_MODIFIER_ID = "taczport_ammo_modifier";
+    private static final String AMMO_MODIFIER_ITEM = "taczport_ammo_modifier_item";
     private static final String MAGAZINE_ID = "taczport_extended_magazine_id";
     private static final String MAGAZINE_CAPACITY = "taczport_extended_magazine_capacity";
     private static final String OPTIC = "taczport_m4a1_optic";
@@ -155,6 +158,9 @@ final class GlockSingleplayerItems {
         ExtendedMagazine extension = null;
         if (root.contains(MAGAZINE_ID) || root.contains(MAGAZINE_ITEM) || root.contains(MAGAZINE_CAPACITY)) {
             var part = ExtendedMagazine.Part.fromId(root.getStringOr(MAGAZINE_ID, ""));
+            if (root.contains(AMMO_MODIFIER_ID) || root.contains(AMMO_MODIFIER_ITEM)) {
+                return null;
+            }
             extension = catalog.extendedMagazine(gunType, part);
             if (extension == null
                     || root.getIntOr(MAGAZINE_CAPACITY, 0) != extension.capacity()
@@ -375,11 +381,57 @@ final class GlockSingleplayerItems {
         });
     }
 
-    static String exchangeMagazine(ServerPlayer player, GlockState gun, ExtendedMagazine offered, int slot) {
+    static ItemStack ammoModifierItem(AmmoModifier modifier) {
+        return physicalPartItem(modifier.id, modifier.itemName);
+    }
+
+    static AmmoModifier ammoModifierPart(ItemStack item) {
+        if (!item.is(Items.NETHER_BRICK) || item.getCount() != 1) {
+            return null;
+        }
+        var data = item.get(DataComponents.CUSTOM_DATA);
+        return data == null ? null : AmmoModifier.fromId(data.copyTag().getStringOr(ATTACHMENT, ""));
+    }
+
+    static String ammoModifierId(ItemStack rifle) {
+        var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return data.getString(AMMO_MODIFIER_ID)
+                .orElse(data.contains(AMMO_MODIFIER_ID) || data.contains(AMMO_MODIFIER_ITEM) ? "" : null);
+    }
+
+    static ItemStack installedAmmoModifier(ServerPlayer player, ItemStack held, String id) {
+        if (AmmoModifier.fromId(id) == null) {
+            return ItemStack.EMPTY;
+        }
+        var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        var saved = data.get(AMMO_MODIFIER_ITEM);
+        if (saved == null) {
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved)
+                .result().filter(part -> isAttachment(part, Items.NETHER_BRICK, id)).orElse(ItemStack.EMPTY);
+    }
+
+    private static void writeAmmoModifier(ItemStack held, AmmoModifier modifier, Tag payload) {
+        CustomData.update(DataComponents.CUSTOM_DATA, held, data -> {
+            if (modifier == null) {
+                data.remove(AMMO_MODIFIER_ID);
+                data.remove(AMMO_MODIFIER_ITEM);
+            } else {
+                data.putString(AMMO_MODIFIER_ID, modifier.id);
+                data.put(AMMO_MODIFIER_ITEM, payload);
+            }
+        });
+    }
+
+    static String exchangeMagazine(ServerPlayer player, GlockState gun, ExtendedMagazine offered,
+                                   AmmoModifier modifier, int slot) {
         var inventory = player.getInventory();
         var held = player.getMainHandItem();
-        var previous = installedMagazine(player, held, gun.extendedMagazine());
-        if (gun.extendedMagazine() != null && previous.isEmpty()) {
+        String current = ammoModifierId(held);
+        var previous = current == null ? installedMagazine(player, held, gun.extendedMagazine())
+                : installedAmmoModifier(player, held, current);
+        if ((gun.extendedMagazine() != null || current != null) && previous.isEmpty()) {
             return RefitSession.MAGAZINE_INVALID;
         }
         boolean detach = slot < 0;
@@ -395,6 +447,7 @@ final class GlockSingleplayerItems {
         var updated = held.copy();
         write(updated, gun.exchangeMagazine(offered));
         writeMagazine(updated, offered, incoming);
+        writeAmmoModifier(updated, modifier, incoming);
         var before = List.copyOf(inventory.getNonEquipmentItems());
         var storage = new ArrayList<>(before);
         storage.set(inventory.getSelectedSlot(), updated);

@@ -66,7 +66,8 @@ public final class FabricRefitMenu extends AbstractContainerMenu {
         var held = player.getMainHandItem();
         return new RefitSession(player.getInventory().getSelectedSlot(), gun,
                 GlockSingleplayerItems.stockState(held, gun.gunType()), GlockSingleplayerItems.packScope(held), GlockSingleplayerItems.packPart(held, RefitPartSlot.GRIP),
-                GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE), GlockSingleplayerItems.packPart(held, RefitPartSlot.LASER));
+                GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE), GlockSingleplayerItems.packPart(held, RefitPartSlot.LASER),
+                GlockSingleplayerItems.ammoModifierId(held));
     }
 
     private void updateSlots(ServerPlayer player, GlockState gun) {
@@ -123,13 +124,16 @@ public final class FabricRefitMenu extends AbstractContainerMenu {
         optic.set(DataComponents.CUSTOM_MODEL_DATA,
                 new CustomModelData(List.of(), List.of(), List.of(RefitClick.MARKER + session.token()), List.of()));
         getSlot(RefitSession.OPTIC_SLOT).set(optic);
-        if (catalog.hasMagazineSlot(gun.gunType())) {
-            var part = GlockSingleplayerItems.installedMagazine(player, held, gun.extendedMagazine());
+        if (catalog.hasMagazineRefitSlot(gun.gunType())) {
+            String modifier = GlockSingleplayerItems.ammoModifierId(held);
+            var part = modifier == null ? GlockSingleplayerItems.installedMagazine(player, held, gun.extendedMagazine())
+                    : GlockSingleplayerItems.installedAmmoModifier(player, held, modifier);
             if (part.isEmpty()) {
                 part = tile(Items.STAINED_GLASS_PANE.lightGray(),
-                        Component.literal(gun.extendedMagazine() == null ? "인벤토리에서 확장 탄창을 클릭하세요" : RefitSession.MAGAZINE_INVALID));
+                        Component.literal(gun.extendedMagazine() == null && modifier == null
+                                ? "인벤토리에서 확장 탄창 또는 탄약 개조 부품을 클릭하세요" : RefitSession.MAGAZINE_INVALID));
             } else {
-                addHint(part, "클릭하여 확장 탄창 해제");
+                addHint(part, "클릭하여 탄창 슬롯 부품 해제");
             }
             addHint(part, "현재 탄창 한도 " + gun.capacity());
             getSlot(RefitSession.MAGAZINE_SLOT).set(part);
@@ -180,19 +184,23 @@ public final class FabricRefitMenu extends AbstractContainerMenu {
         String grip = GlockSingleplayerItems.packPart(held, RefitPartSlot.GRIP);
         String muzzle = GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE);
         String laser = GlockSingleplayerItems.packPart(held, RefitPartSlot.LASER);
-        if (!session.accepts(inventory.getSelectedSlot(), gun, stock, scope, grip, muzzle, laser)) {
+        String currentModifier = GlockSingleplayerItems.ammoModifierId(held);
+        if (!session.accepts(inventory.getSelectedSlot(), gun, stock, scope, grip, muzzle, laser, currentModifier)) {
             return;
         }
         var selected = getSlot(slot);
         boolean detachMagazine = slot == RefitSession.MAGAZINE_SLOT;
-        var offered = selected.container == inventory ? GlockSingleplayerItems.magazinePart(selected.getItem()) : null;
-        if (detachMagazine || offered != null) {
-            var profile = detachMagazine ? gun.extendedMagazine() : catalog.extendedMagazine(gun.gunType(), offered);
-            if (profile == null) {
+        var sourceItem = selected.container == inventory ? selected.getItem() : ItemStack.EMPTY;
+        var offered = GlockSingleplayerItems.magazinePart(sourceItem);
+        var modifier = GlockSingleplayerItems.ammoModifierPart(sourceItem);
+        if (detachMagazine || offered != null || modifier != null) {
+            var profile = catalog.extendedMagazine(gun.gunType(), offered);
+            if (detachMagazine ? !catalog.hasMagazineRefitSlot(gun.gunType()) || (gun.extendedMagazine() == null && currentModifier == null)
+                    : profile == null && !catalog.allowsAmmoModifier(gun.gunType(), modifier)) {
                 return;
             }
             String error = GlockSingleplayer.magazineExchangeBlocked(player, gun.id()) ? RefitSession.MAGAZINE_RELOADING
-                    : GlockSingleplayerItems.exchangeMagazine(player, gun, detachMagazine ? null : profile,
+                    : GlockSingleplayerItems.exchangeMagazine(player, gun, profile, modifier,
                             detachMagazine ? -1 : selected.getContainerSlot());
             if (error != null) {
                 player.sendSystemMessage(Component.literal(error), true);

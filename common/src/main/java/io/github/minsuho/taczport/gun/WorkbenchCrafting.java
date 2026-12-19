@@ -123,7 +123,10 @@ public enum WorkbenchCrafting {
     LASER_NIGHTSTICK(EXP3, LaserAttachment.NIGHTSTICK),
     LASER_LOPRO(EXP3, LaserAttachment.LOPRO),
     LASER_NGAL(EXP3, LaserAttachment.NGAL),
-    LASER_PEQ6(EXP3, LaserAttachment.PEQ6);
+    LASER_PEQ6(EXP3, LaserAttachment.PEQ6),
+    AMMO_MOD_FMJ(EXP3, AmmoModifier.FMJ),
+    AMMO_MOD_HP(EXP3, AmmoModifier.HP),
+    AMMO_MOD_I(EXP3, AmmoModifier.I);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
@@ -155,6 +158,10 @@ public enum WorkbenchCrafting {
 
     WorkbenchCrafting(WorkbenchCrafting bench, RifleStock stock) {
         this(bench.recipeId, bench.benchFallback, bench.title, stock.itemName, 1, List.of());
+    }
+
+    WorkbenchCrafting(WorkbenchCrafting bench, AmmoModifier modifier) {
+        this(bench.recipeId, bench.benchFallback, bench.title, modifier.itemName, 1, List.of());
     }
 
     WorkbenchCrafting(WorkbenchCrafting bench, LaserAttachment laser) {
@@ -452,7 +459,20 @@ public enum WorkbenchCrafting {
         };
     }
 
+    public AmmoModifier ammoModifier() {
+        return switch (this) {
+            case AMMO_MOD_FMJ -> AmmoModifier.FMJ;
+            case AMMO_MOD_HP -> AmmoModifier.HP;
+            case AMMO_MOD_I -> AmmoModifier.I;
+            default -> null;
+        };
+    }
+
     String physicalPartId() {
+        var modifier = ammoModifier();
+        if (modifier != null) {
+            return modifier.id;
+        }
         var laser = laserPart();
         if (laser != null) {
             return laser.id;
@@ -498,7 +518,8 @@ public enum WorkbenchCrafting {
                     SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER, MIRAGE, PTILOPSIS, WRAITH,
                     PIONEER, CTHULHU, CYCLONE_D2, T_REX, TRIDENT, PHANTOM_S1, URSUS, KNIGHT_QD, SOCOM_RC1,
                     VULTURE, TIMELESS50_BRAKE, BAYONET_6H3, BAYONET_M9, GOLDEN_LONG_BARREL,
-                    LASER_COMPACT, LASER_NIGHTSTICK, LASER_LOPRO, LASER_NGAL, LASER_PEQ6 -> EXP3;
+                    LASER_COMPACT, LASER_NIGHTSTICK, LASER_LOPRO, LASER_NGAL, LASER_PEQ6,
+                    AMMO_MOD_FMJ, AMMO_MOD_HP, AMMO_MOD_I -> EXP3;
         };
     }
 
@@ -540,7 +561,9 @@ public enum WorkbenchCrafting {
         ENDER_EYE("minecraft:ender_eye"),
         GLOWSTONE_DUST("minecraft:glowstone_dust"),
         SHROOMLIGHT("minecraft:shroomlight"),
-        WOOL("minecraft:white_wool");
+        WOOL("minecraft:white_wool"),
+        CRYING_OBSIDIAN("minecraft:crying_obsidian"),
+        FIRE_CHARGE("minecraft:fire_charge");
 
         private final String item;
 
@@ -565,6 +588,8 @@ public enum WorkbenchCrafting {
                 case "minecraft:redstone" -> REDSTONE;
                 case "minecraft:glowstone_dust" -> GLOWSTONE_DUST;
                 case "minecraft:shroomlight" -> SHROOMLIGHT;
+                case "minecraft:crying_obsidian" -> CRYING_OBSIDIAN;
+                case "minecraft:fire_charge" -> FIRE_CHARGE;
                 case "minecraft:copper_ingot" -> COPPER;
                 case "minecraft:gunpowder" -> GUNPOWDER;
                 case "minecraft:lapis_lazuli" -> LAPIS;

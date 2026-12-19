@@ -246,6 +246,7 @@ final class FabricWorkbench extends HopperMenu {
                     GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY -> GlockSingleplayerItems.gripItem(product.builtIn().gripPart());
             case M4A1_STOCK, HK416D_STOCK, MILITECH_B5, HEAVY_CTR,
                     AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR, HEAVY_SPAS_12, TACTICAL_SPAS_12 -> GlockSingleplayerItems.stockItem(product.builtIn().stockPart());
+            case AMMO_MOD_FMJ, AMMO_MOD_HP, AMMO_MOD_I -> GlockSingleplayerItems.ammoModifierItem(product.builtIn().ammoModifier());
             case EXTENDED_MAG_1, EXTENDED_MAG_2, EXTENDED_MAG_3,
                     LIGHT_EXTENDED_MAG_1, LIGHT_EXTENDED_MAG_2, LIGHT_EXTENDED_MAG_3,
                     SNIPER_EXTENDED_MAG_1, SNIPER_EXTENDED_MAG_2, SNIPER_EXTENDED_MAG_3,
