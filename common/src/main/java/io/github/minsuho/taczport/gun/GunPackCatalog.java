@@ -72,6 +72,7 @@ public final class GunPackCatalog {
     public static final String QMK152_ID = "tacz:scope_qmk152";
     public static final String SCOUT_ID = "tacz:scope_standard_8x";
     public static final String MK4ERT_ID = "tacz:scope_mk4ert";
+    public static final String MK5HD_ID = "tacz:scope_mk5hd";
     public static final String RETRO_2X_ID = "tacz:scope_retro_2x";
     public static final String M1866_SCOPE_ID = "tacz:scope_1866_4x";
     public static final String SPRINGFIELD_SCOPE_ID = "tacz:scope_1873_6x";
@@ -111,7 +112,7 @@ public final class GunPackCatalog {
             "tacz:uzi", "tacz:vector45");
     private static final Set<String> PACK_RED_DOTS = Set.of(
             SIGHT_552_ID, SIGHT_T2_ID, SIGHT_1P87_ID, SIGHT_COYOTE_ID, SIGHT_OKP7_ID, SIGHT_SRS_02_ID,
-            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, SCOUT_ID, RETRO_2X_ID,
+            SIGHT_APM4S_ID, SIGHT_UH1_ID, ACOG_TA31_ID, C79_ID, QMK152_ID, MK4ERT_ID, MK5HD_ID, SCOUT_ID, RETRO_2X_ID,
             M1866_SCOPE_ID, SPRINGFIELD_SCOPE_ID, SIGHT_RMR_ID, SIGHT_SRO_ID, SIGHT_ACRO_PISTOL_ID, SIGHT_DELTAPOINT_PISTOL_ID,
             SIGHT_FASTFIRE_PISTOL_ID, SIGHT_PK06_PISTOL_ID, SIGHT_INFITAC_FMP13_ID, SIGHT_T1_ID);
     private static final GunPackCatalog EMPTY = new GunPackCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
@@ -1221,7 +1222,7 @@ public final class GunPackCatalog {
                 }
                 return;
             }
-            if (MK4ERT_ID.equals(id) || SCOUT_ID.equals(id)) {
+            if (MK4ERT_ID.equals(id) || MK5HD_ID.equals(id) || SCOUT_ID.equals(id)) {
                 for (String host : MK4ERT_HOSTS) {
                     addDirectScope(scopeSlots, externalGuns, host, id);
                 }
@@ -1430,10 +1431,15 @@ public final class GunPackCatalog {
             if (entry == WorkbenchCrafting.QMK152) {
                 requireScopeIngredients(entry, materials, 12, 8, 10);
             }
-            if (entry == WorkbenchCrafting.MK4ERT || entry == WorkbenchCrafting.SCOUT) {
-                int iron = entry == WorkbenchCrafting.SCOUT ? 18 : 16;
+            if (entry == WorkbenchCrafting.MK4ERT || entry == WorkbenchCrafting.SCOUT || entry == WorkbenchCrafting.MK5HD) {
+                int iron = switch (entry) {
+                    case MK5HD -> 24;
+                    case SCOUT -> 18;
+                    default -> 16;
+                };
+                int amethyst = entry == WorkbenchCrafting.MK5HD ? 10 : 8;
                 require(materials.size() == 4 && materials.containsAll(List.of(new Requirement(Material.IRON, iron),
-                                new Requirement(Material.AMETHYST, 8), new Requirement(Material.GLOWSTONE_DUST, 8),
+                                new Requirement(Material.AMETHYST, amethyst), new Requirement(Material.GLOWSTONE_DUST, 8),
                                 new Requirement(Material.REDSTONE, 8))), entry.resultName + " recipe differs from the official ingredients");
             }
             if (entry == WorkbenchCrafting.RETRO_2X) {
@@ -1474,7 +1480,7 @@ public final class GunPackCatalog {
     }
 
     private static boolean supportsGlowstone(WorkbenchCrafting entry) {
-        return entry == WorkbenchCrafting.MK4ERT || entry == WorkbenchCrafting.SCOUT
+        return entry == WorkbenchCrafting.MK4ERT || entry == WorkbenchCrafting.MK5HD || entry == WorkbenchCrafting.SCOUT
                 || entry == WorkbenchCrafting.SIGHT_INFITAC_FMP13;
     }
 

@@ -249,6 +249,7 @@ final class GlockSingleplayerItems {
             case GunPackCatalog.C79_ID -> WorkbenchCrafting.C79.resultName;
             case GunPackCatalog.QMK152_ID -> WorkbenchCrafting.QMK152.resultName;
             case GunPackCatalog.MK4ERT_ID -> WorkbenchCrafting.MK4ERT.resultName;
+            case GunPackCatalog.MK5HD_ID -> WorkbenchCrafting.MK5HD.resultName;
             case GunPackCatalog.SCOUT_ID -> WorkbenchCrafting.SCOUT.resultName;
             case GunPackCatalog.RETRO_2X_ID -> WorkbenchCrafting.RETRO_2X.resultName;
             case GunPackCatalog.M1866_SCOPE_ID -> WorkbenchCrafting.M1866_SCOPE.resultName;
@@ -516,13 +517,13 @@ final class GlockSingleplayerItems {
                 List.copyOf(strings), model.colors()));
     }
 
-    private static int scoutSelection(ItemStack scope) {
-        return ScoutZoomRequest.savedSelection(scope.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+    private static int scopeSelection(String id, ItemStack scope) {
+        return ScoutZoomRequest.savedSelection(id, scope.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                 .copyTag().getIntOr(SCOUT_ZOOM, 0));
     }
 
     private static ItemStack attachedScout(ServerPlayer player, ItemStack held, GunType gun, GunPackCatalog catalog) {
-        return catalog.allowsScope(gun, GunPackCatalog.SCOUT_ID) && GunPackCatalog.SCOUT_ID.equals(packScope(held))
+        return ScoutZoomRequest.viewCount(packScope(held)) > 0 && catalog.allowsScope(gun, packScope(held))
                 ? installedPackScope(player, held, gun, catalog) : ItemStack.EMPTY;
     }
 
@@ -533,28 +534,30 @@ final class GlockSingleplayerItems {
         }
         var model = held.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
         var previous = Marker.read(model.strings());
-        int selection = scoutSelection(part);
+        String id = packScope(held);
+        int selection = scopeSelection(id, part);
         if (previous != null && previous.selection() == selection) {
             return;
         }
         var updated = held.copy();
         var data = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        writePackScope(updated, GunPackCatalog.SCOUT_ID, data.get(PACK_SCOPE_ITEM), Marker.create(selection));
+        writePackScope(updated, id, data.get(PACK_SCOPE_ITEM), Marker.create(selection));
         player.getInventory().setItem(player.getInventory().getSelectedSlot(), updated);
     }
 
     static void selectScoutZoom(ServerPlayer player, GunType gun, GunPackCatalog catalog, ScoutZoomRequest request) {
         var held = player.getMainHandItem();
+        String id = packScope(held);
         var part = attachedScout(player, held, gun, catalog);
         var model = held.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
-        if (part.isEmpty() || !request.changes(Marker.read(model.strings()), scoutSelection(part))) {
+        if (part.isEmpty() || !request.changes(Marker.read(model.strings()), scopeSelection(id, part), id)) {
             return;
         }
         CustomData.update(DataComponents.CUSTOM_DATA, part, data -> data.putInt(SCOUT_ZOOM, request.selection()));
         ItemStack.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), part)
                 .result().ifPresent(saved -> {
                     var updated = held.copy();
-                    writePackScope(updated, GunPackCatalog.SCOUT_ID, saved, Marker.create(request.selection()));
+                    writePackScope(updated, id, saved, Marker.create(request.selection()));
                     player.getInventory().setItem(player.getInventory().getSelectedSlot(), updated);
                 });
     }
@@ -587,7 +590,7 @@ final class GlockSingleplayerItems {
         }
         var updated = held.copy();
         writePackScope(updated, id, saved.get(),
-                GunPackCatalog.SCOUT_ID.equals(id) ? Marker.create(scoutSelection(source)) : null);
+                ScoutZoomRequest.viewCount(id) > 0 ? Marker.create(scopeSelection(id, source)) : null);
         inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setItem(slot, previous);
         inventory.setChanged();

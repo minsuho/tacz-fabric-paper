@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.protocol;
 
+import io.github.minsuho.taczport.gun.GunPackCatalog;
+
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.UUID;
@@ -24,16 +26,31 @@ public record ScoutZoomRequest(UUID session, long equipment, int slot, UUID revi
         }
         var buffer = ByteBuffer.wrap(bytes);
         var request = new ScoutZoomRequest(getUuid(buffer), buffer.getLong(), buffer.get(), getUuid(buffer), buffer.get());
-        return request.slot >= 0 && request.slot <= 8 && request.selection >= 0 && request.selection <= 1 ? request : null;
+        return request.slot >= 0 && request.slot <= 8 && request.selection >= 0 && request.selection <= 2 ? request : null;
     }
 
     public boolean changes(Marker current, int savedSelection) {
+        return changes(current, savedSelection, GunPackCatalog.SCOUT_ID);
+    }
+
+    public boolean changes(Marker current, int savedSelection, String optic) {
         return current != null && revision.equals(current.revision) && current.selection == savedSelection
-                && (selection == 0 || selection == 1) && selection != savedSelection;
+                && selection >= 0 && selection < viewCount(optic) && selection != savedSelection;
+    }
+
+    public static int viewCount(String optic) {
+        if (GunPackCatalog.SCOUT_ID.equals(optic)) {
+            return 2;
+        }
+        return GunPackCatalog.MK5HD_ID.equals(optic) ? 3 : 0;
     }
 
     public static int savedSelection(int value) {
-        return value == 1 ? 1 : 0;
+        return savedSelection(GunPackCatalog.SCOUT_ID, value);
+    }
+
+    public static int savedSelection(String optic, int value) {
+        return value >= 0 && value < viewCount(optic) ? value : 0;
     }
 
     private static void putUuid(ByteBuffer buffer, UUID uuid) {
@@ -67,7 +84,7 @@ public record ScoutZoomRequest(UUID session, long equipment, int slot, UUID revi
                 return null;
             }
             char selection = value.charAt(value.length() - 1);
-            if (selection != '0' && selection != '1') {
+            if (selection < '0' || selection > '2') {
                 return null;
             }
             try {
@@ -79,8 +96,12 @@ public record ScoutZoomRequest(UUID session, long equipment, int slot, UUID revi
         }
 
         public static boolean alternate(List<String> strings) {
+            return selection(strings) == 1;
+        }
+
+        public static int selection(List<String> strings) {
             String value = find(strings);
-            return value != null && value.charAt(value.length() - 1) == '1';
+            return value == null ? 0 : value.charAt(value.length() - 1) - '0';
         }
 
         private static String find(List<String> strings) {

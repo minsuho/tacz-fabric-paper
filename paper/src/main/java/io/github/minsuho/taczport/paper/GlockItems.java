@@ -239,6 +239,7 @@ final class GlockItems {
             case GunPackCatalog.C79_ID -> WorkbenchCrafting.C79.resultName;
             case GunPackCatalog.QMK152_ID -> WorkbenchCrafting.QMK152.resultName;
             case GunPackCatalog.MK4ERT_ID -> WorkbenchCrafting.MK4ERT.resultName;
+            case GunPackCatalog.MK5HD_ID -> WorkbenchCrafting.MK5HD.resultName;
             case GunPackCatalog.SCOUT_ID -> WorkbenchCrafting.SCOUT.resultName;
             case GunPackCatalog.RETRO_2X_ID -> WorkbenchCrafting.RETRO_2X.resultName;
             case GunPackCatalog.M1866_SCOPE_ID -> WorkbenchCrafting.M1866_SCOPE.resultName;
@@ -463,13 +464,13 @@ final class GlockItems {
         held.setItemMeta(meta);
     }
 
-    private static int scoutSelection(ItemStack scope) {
-        return ScoutZoomRequest.savedSelection(scope.getPersistentDataContainer()
+    private static int scopeSelection(String id, ItemStack scope) {
+        return ScoutZoomRequest.savedSelection(id, scope.getPersistentDataContainer()
                 .getOrDefault(SCOUT_ZOOM, PersistentDataType.INTEGER, 0));
     }
 
     private ItemStack attachedScout(ItemStack held, GunType gun, GunPackCatalog catalog) {
-        return catalog.allowsScope(gun, GunPackCatalog.SCOUT_ID) && GunPackCatalog.SCOUT_ID.equals(packScope(held))
+        return ScoutZoomRequest.viewCount(packScope(held)) > 0 && catalog.allowsScope(gun, packScope(held))
                 ? installedPackScope(held, gun, catalog) : null;
     }
 
@@ -480,12 +481,13 @@ final class GlockItems {
         }
         var model = held.getItemMeta().getCustomModelDataComponent();
         var previous = Marker.read(model.getStrings());
-        int selection = scoutSelection(part);
+        String id = packScope(held);
+        int selection = scopeSelection(id, part);
         if (previous != null && previous.selection() == selection) {
             return;
         }
         var updated = held.clone();
-        writePackScope(updated, GunPackCatalog.SCOUT_ID,
+        writePackScope(updated, id,
                 held.getPersistentDataContainer().get(PACK_SCOPE_ITEM, PersistentDataType.BYTE_ARRAY),
                 Marker.create(selection));
         inventory.setItemInMainHand(updated);
@@ -493,9 +495,10 @@ final class GlockItems {
 
     void selectScoutZoom(PlayerInventory inventory, GunType gun, GunPackCatalog catalog, ScoutZoomRequest request) {
         var held = inventory.getItemInMainHand();
+        String id = packScope(held);
         var part = attachedScout(held, gun, catalog);
         if (part == null || !request.changes(Marker.read(held.getItemMeta().getCustomModelDataComponent().getStrings()),
-                scoutSelection(part))) {
+                scopeSelection(id, part), id)) {
             return;
         }
         var meta = part.getItemMeta();
@@ -504,7 +507,7 @@ final class GlockItems {
         byte[] saved = part.serializeAsBytes();
         if (saved.length <= MAX_ATTACHMENT_BYTES) {
             var updated = held.clone();
-            writePackScope(updated, GunPackCatalog.SCOUT_ID, saved, Marker.create(request.selection()));
+            writePackScope(updated, id, saved, Marker.create(request.selection()));
             inventory.setItemInMainHand(updated);
         }
     }
@@ -533,7 +536,7 @@ final class GlockItems {
             return false;
         }
         var updated = held.clone();
-        writePackScope(updated, id, saved, GunPackCatalog.SCOUT_ID.equals(id) ? Marker.create(scoutSelection(source)) : null);
+        writePackScope(updated, id, saved, ScoutZoomRequest.viewCount(id) > 0 ? Marker.create(scopeSelection(id, source)) : null);
         inventory.setItemInMainHand(updated);
         inventory.setItem(slot, previous);
         return true;

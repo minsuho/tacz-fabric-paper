@@ -29,10 +29,14 @@ record Uh1Display(Text ammo, Text range, int maxDistance, int refreshTicks) {
 
     record Text(Matrix4f anchor, float scale, int color, int packedLight) {
         private static Text read(JsonObject text, List<GunPackModel.Bone> bones, String name, String placeholder) {
+            return read(text, bones, name, placeholder, "right");
+        }
+
+        static Text read(JsonObject text, List<GunPackModel.Bone> bones, String name, String placeholder, String align) {
             var config = text.getAsJsonObject(name);
             if (config == null || !placeholder.equals(config.get("text").getAsString())
-                    || !"right".equals(config.get("align").getAsString()) || config.get("shadow").getAsBoolean()) {
-                throw new IllegalArgumentException("Unsupported UH-1 text format for " + name);
+                    || !align.equals(config.get("align").getAsString()) || config.get("shadow").getAsBoolean()) {
+                throw new IllegalArgumentException("Unsupported optic text format for " + name);
             }
             int index = GunPackModel.boneIndex(bones, name);
             int color = Integer.parseInt(config.get("color").getAsString().substring(1), 16);
@@ -47,12 +51,18 @@ record Uh1Display(Text ammo, Text range, int maxDistance, int refreshTicks) {
         }
 
         void submit(PoseStack poses, SubmitNodeCollector collector, Label label, boolean mirrored) {
+            submit(poses, collector, label, mirrored, -label.width(), .11f);
+        }
+
+        void submit(PoseStack poses, SubmitNodeCollector collector, Label label, boolean mirrored, float x, float depth) {
             poses.pushPose();
             poses.mulPose(anchor);
             // Keep the authored screen position and depth-test the text ahead of the ocular.
-            poses.last().pose().scaleLocal(.11f);
+            if (depth != 1f) {
+                poses.last().pose().scaleLocal(depth);
+            }
             poses.scale(mirrored ? -scale : scale, -scale, scale);
-            collector.submitText(poses, -label.width(), -label.lineHeight() * .5f, label.text(), false,
+            collector.submitText(poses, x, -label.lineHeight() * .5f, label.text(), false,
                     Font.DisplayMode.NORMAL, packedLight, color, 0, 0);
             poses.popPose();
         }

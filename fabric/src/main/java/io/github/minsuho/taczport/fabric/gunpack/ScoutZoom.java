@@ -4,30 +4,32 @@ package io.github.minsuho.taczport.fabric.gunpack;
 final class ScoutZoom {
     private long equipment;
     private int slot = -1;
-    private boolean alternate;
+    private int selection;
+    private String optic;
 
-    void track(long equipment, int slot) {
-        if (this.equipment != equipment || this.slot != slot) {
-            alternate = false;
+    void track(long equipment, int slot, String optic) {
+        if (this.equipment != equipment || this.slot != slot || !optic.equals(this.optic)) {
+            selection = 0;
             this.equipment = equipment;
             this.slot = slot;
+            this.optic = optic;
         }
     }
 
-    void toggle() {
-        alternate = !alternate;
+    void advance(int views) {
+        selection = (selection + 1) % views;
     }
 
     boolean alternate() {
-        return alternate;
+        return selection != 0;
     }
 
-    boolean alternate(long equipment, int slot) {
-        return alternate && this.equipment == equipment && this.slot == slot;
+    int selection(long equipment, int slot, String optic) {
+        return this.equipment == equipment && this.slot == slot && optic.equals(this.optic) ? selection : 0;
     }
 
     void clear() {
-        alternate = false;
+        selection = 0;
         slot = -1;
     }
 }

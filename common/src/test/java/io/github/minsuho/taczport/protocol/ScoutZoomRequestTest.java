@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.protocol;
 
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -22,7 +23,23 @@ class ScoutZoomRequestTest {
         assertNull(ScoutZoomRequest.decode(Arrays.copyOf(request.encode(), ScoutZoomRequest.BYTES + 1)));
         assertNull(ScoutZoomRequest.decode(new ScoutZoomRequest(SESSION, 15, 9, revision, 1).encode()));
         assertNull(ScoutZoomRequest.decode(new ScoutZoomRequest(SESSION, 15, 0, revision, -1).encode()));
-        assertNull(ScoutZoomRequest.decode(new ScoutZoomRequest(SESSION, 15, 0, revision, 2).encode()));
+        var thirdView = new ScoutZoomRequest(SESSION, 15, 0, revision, 2);
+        assertEquals(thirdView, ScoutZoomRequest.decode(thirdView.encode()));
+        assertNull(ScoutZoomRequest.decode(new ScoutZoomRequest(SESSION, 15, 0, revision, 3).encode()));
+    }
+
+    @Test
+    void thirdViewIsOnlyValidOnTheMatchingMk5hdAttachment() {
+        var alternate = Marker.create(1);
+        var request = new ScoutZoomRequest(SESSION, 15, 0, alternate.revision(), 2);
+        assertTrue(request.changes(alternate, 1, GunPackCatalog.MK5HD_ID));
+        assertFalse(request.changes(alternate, 1, GunPackCatalog.SCOUT_ID));
+        assertFalse(request.changes(alternate, 1, GunPackCatalog.MK4ERT_ID));
+        assertFalse(request.changes(Marker.create(1), 1, GunPackCatalog.MK5HD_ID));
+        var third = Marker.create(2);
+        assertEquals(third, Marker.read(List.of(third.value())));
+        assertEquals(2, Marker.selection(List.of(third.value())));
+        assertEquals(2, ScoutZoomRequest.savedSelection(GunPackCatalog.MK5HD_ID, 2));
     }
 
     @Test
