@@ -111,7 +111,8 @@ public final class GlockProtocol {
 
     private static Snapshot snapshot(byte[] bytes, GunType gunType) {
         int limit = switch (gunType.packId) {
-            case GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID -> ExtendedMagazine.maxCapacity(gunType.packId);
+            case GunType.GLOCK_17_ID, GunType.B93R_ID, GunType.DEAGLE_ID, GunType.M4A1_ID, GunType.HK416D_ID ->
+                    ExtendedMagazine.maxCapacity(gunType.packId);
             default -> gunType.capacity;
         };
         return snapshot(bytes, limit);

@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,188 direct pairs covering 51 part IDs**. Sixty-two guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,194 direct pairs covering 51 part IDs**. Sixty-two guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -123,6 +123,10 @@ Fabric reads the local optic, with 3.25× zoom, 50° model FOV and an idle heigh
 All four official hosts now accept the three existing shotgun extension parts. The M1014 holds 6, 8, 10 or 12 rounds in the tube, and the M870 holds 5, 6, 7 or 8. Each has a separate chamber. The M1014 retains the port's single-shell branch (D-065). The original two-shell branch remains outside this support. The M870 keeps its independent cycle, which moves one round from tube to chamber without consuming reserve.
 
 Both survival environments verified base and all three extension levels in empty and tactical reloads. Refit returns the rounds in the tube, keeps the chambered round and restores the original part with its metadata. Folder and ZIP model checks use each tier's tube geometry and the same single-shell clips across tiers. Display evidence is CPU-based. Live GPU output and physical input remain unverified.
+
+### M4A1 and HK416D standard extended magazines
+
+The built-in M4A1 and HK416D use the three standard extensions and share the existing 5.56 ammunition. The M4A1 holds 40/50/60 with an extension, while HK416D holds 40/50/100. Both keep their separate chamber, AUTO and SEMI modes, storage IDs, scope and stock fields and the existing request and state formats. The current client accepts magazine counts up to 60 and 100, respectively. The previous Fabric client accepts up to the base limit of 30. Both survival environments covered 16 reload combinations and 12 exchanges or removals. Following shutdown on either side of feed and pack restoration, the tier-3 HK416D retained 99 rounds in the magazine, one chambered round, 84 rounds in reserve, its mode and its attachments.
 
 ### Glock 17, B93R and Desert Eagle light magazines
 
@@ -341,9 +345,9 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:bayonet_6h3` | `muzzle` | `tacz:attachments/bayonet_6h3` | 1 / 0 | — | Dedicated path unverified |
 | `tacz:bayonet_m9` | `muzzle` | `tacz:attachments/bayonet_m9` | 6 / 0 | — | Dedicated path unverified |
 | `tacz:deagle_golden_long_barrel` | `muzzle` | `tacz:attachments/deagle_golden_long_barrel` | 1 / 0 | — | Dedicated path unverified |
-| `tacz:extended_mag_1` | `extended_mag` | `tacz:attachments/extended_mag_1` | 29 / 22 | 1 crafted and restored on both | Host-specific tier and reload |
-| `tacz:extended_mag_2` | `extended_mag` | `tacz:attachments/extended_mag_2` | 29 / 22 | 1 crafted and restored on both | Host-specific tier and reload |
-| `tacz:extended_mag_3` | `extended_mag` | `tacz:attachments/extended_mag_3` | 29 / 22 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:extended_mag_1` | `extended_mag` | `tacz:attachments/extended_mag_1` | 29 / 24 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:extended_mag_2` | `extended_mag` | `tacz:attachments/extended_mag_2` | 29 / 24 | 1 crafted and restored on both | Host-specific tier and reload |
+| `tacz:extended_mag_3` | `extended_mag` | `tacz:attachments/extended_mag_3` | 29 / 24 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:grip_cobra` | `grip` | `tacz:attachments/grip_cobra` | 25 / 0 | — | Dedicated path unverified |
 | `tacz:grip_cqr` | `grip` | hidden, tagged | 25 / 0 | — | Dedicated path unverified |
 | `tacz:grip_magpul_afg` | `grip` | `tacz:attachments/grip_magpul_afg` | 25 / 0 | — | Dedicated path unverified |

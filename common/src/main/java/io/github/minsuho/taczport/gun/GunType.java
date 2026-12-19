@@ -9,11 +9,13 @@ public final class GunType {
     public static final String GLOCK_17_ID = "tacz:glock_17";
     public static final String DEAGLE_ID = "tacz:deagle";
     public static final String B93R_ID = "tacz:b93r";
+    public static final String M4A1_ID = "tacz:m4a1";
+    public static final String HK416D_ID = "tacz:hk416d";
 
     public static final GunType GLOCK_17 = new GunType(Kind.GLOCK_17, 1, "glock17", GLOCK_17_ID, "Glock 17", AmmoType.NINE_MM, 17, 7, 3, 21, 30, 33, 38, 0);
     public static final GunType DEAGLE = new GunType(Kind.DEAGLE, 2, "deagle", DEAGLE_ID, "Desert Eagle", AmmoType.FIFTY_AE, 7, 7, 4, 24, 33, 34, 40, 0);
-    public static final GunType M4A1 = new GunType(Kind.M4A1, 3, "m4a1", "tacz:m4a1", "M4A1", AmmoType.NATO_556, 30, 6, 2, 28, 38, 38, 44, 800);
-    public static final GunType HK416D = new GunType(Kind.HK416D, 4, "hk416d", "tacz:hk416d", "HK416D", AmmoType.NATO_556, 30, 10, 2, 26, 40, 38, 46, 943);
+    public static final GunType M4A1 = new GunType(Kind.M4A1, 3, "m4a1", M4A1_ID, "M4A1", AmmoType.NATO_556, 30, 6, 2, 28, 38, 38, 44, 800);
+    public static final GunType HK416D = new GunType(Kind.HK416D, 4, "hk416d", HK416D_ID, "HK416D", AmmoType.NATO_556, 30, 10, 2, 26, 40, 38, 46, 943);
     public static final GunType B93R = new GunType(Kind.B93R, 5, "b93r", B93R_ID, "B93R", AmmoType.NINE_MM, 20, 7, 2, 24, 36, 31, 42, 0);
 
     public static final String M4A1_OPTIC_ID = "tacz:sight_exp3";
