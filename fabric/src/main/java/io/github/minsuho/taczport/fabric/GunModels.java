@@ -60,7 +60,7 @@ public final class GunModels {
         boolean m4a1 = GunType.M4A1.packId.equals(gunId);
         boolean matchesHost = m4a1 ? matches(item, GunType.M4A1)
                 : GunType.HK416D.packId.equals(gunId) ? matches(item, GunType.HK416D)
-                : GunType.MK18_ID.equals(gunId) && matchesPack(item, gunId);
+                : (GunType.MK18_ID.equals(gunId) || RifleStock.usesPlainSlot(gunId)) && matchesPack(item, gunId);
         if (!matchesHost) {
             return null;
         }

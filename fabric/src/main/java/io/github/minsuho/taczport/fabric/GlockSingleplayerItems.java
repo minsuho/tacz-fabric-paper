@@ -632,14 +632,14 @@ final class GlockSingleplayerItems {
     }
 
     private static String stockKey(GunType gunType) {
-        if (GunType.MK18_ID.equals(gunType.packId)) {
+        if (gunType.external()) {
             return PACK_STOCK;
         }
         return gunType == GunType.HK416D ? HK416D_STOCK : STOCK;
     }
 
     private static String stockItemKey(GunType gunType) {
-        if (GunType.MK18_ID.equals(gunType.packId)) {
+        if (gunType.external()) {
             return PACK_STOCK_ITEM;
         }
         return gunType == GunType.HK416D ? HK416D_STOCK_ITEM : STOCK_ITEM;

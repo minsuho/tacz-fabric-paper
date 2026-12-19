@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import com.google.gson.JsonPrimitive;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -7,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 record AttachmentPackModel(Path texture, int width, int height, int mount, Set<Integer> replacedBones,
-                           List<GunPackModel.Part> parts) {
+                           List<GunPackModel.Part> parts, boolean stockAdapter) {
     static AttachmentPackModel read(Path directory, GunPackModel gun, String id, String type,
                                     Set<Integer> replacedBones) throws IOException {
         Path root = directory.toRealPath();
@@ -40,11 +42,10 @@ record AttachmentPackModel(Path texture, int width, int height, int mount, Set<I
         }
 
         int mount = GunPackModel.boneIndex(gun.bones(), type + "_pos");
-        if ("stock".equals(type) && mount < 0) {
-            throw new IllegalArgumentException("Missing stock mount");
-        }
         Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
         boolean keepMuzzle = "muzzle".equals(type) && display.has("show_muzzle") && display.get("show_muzzle").getAsBoolean();
-        return new AttachmentPackModel(texture, width, height, mount, keepMuzzle ? Set.of() : replacedBones, List.copyOf(parts));
+        boolean stockAdapter = "stock".equals(type) && new JsonPrimitive("ar_stock_adapter").equals(display.get("adapter"));
+        return new AttachmentPackModel(texture, width, height, mount, keepMuzzle ? Set.of() : replacedBones,
+                List.copyOf(parts), stockAdapter);
     }
 }

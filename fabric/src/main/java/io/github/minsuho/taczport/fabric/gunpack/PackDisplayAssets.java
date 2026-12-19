@@ -323,7 +323,9 @@ final class PackDisplayAssets {
                         readImage(attachment.texture(), attachment.width(), attachment.height(), 1024));
             }
             if (RifleStock.isPhysicalId(asset.entry.id)) {
-                var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", mount.oemStockBones());
+                var replaced = RifleStock.usesPlainSlot(asset.mountGunId)
+                        ? GunPackModel.branch(mount.bones(), "stock_default") : mount.oemStockBones();
+                var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", replaced);
                 int limit = GunType.MK18_STOCK_ID.equals(asset.entry.id) ? 1024 : 4096;
                 OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
                         ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];

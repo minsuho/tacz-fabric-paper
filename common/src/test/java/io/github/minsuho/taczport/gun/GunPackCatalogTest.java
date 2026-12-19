@@ -2977,6 +2977,30 @@ class GunPackCatalogTest {
     }
 
     @Test
+    void plainStockSlotsRequireAnOriginalItemAndNeverRecoverAFactoryStock() {
+        var hosts = List.of("tacz:ak12", "tacz:fn_evolys", "tacz:g36k", "tacz:m16a4", "tacz:mcx_spear_lt",
+                "tacz:mk14", "tacz:qbz_191", "tacz:qr_24", "tacz:scar_h", "tacz:scar_l", "tacz:scar_mk20",
+                "tacz:spr15hb", "tacz:tec_9");
+        assertEquals(16, RifleStock.DIRECT_HOSTS.size());
+        for (String id : hosts) {
+            var host = GunType.external(id, AmmoType.NATO_556, 10, 300);
+            assertTrue(RifleStock.usesPlainSlot(id));
+            assertNull(RifleStock.factoryPart(host));
+            assertSame(RifleStock.EMPTY, RifleStock.readState(host, null, false));
+            assertNull(RifleStock.readState(host, RifleStock.OEM.id, false));
+            assertNull(RifleStock.readState(host, null, true));
+            for (var stock : List.of(RifleStock.M4SS, RifleStock.HK_SLIM_LINE, RifleStock.MILITECH_B5)) {
+                assertFalse(GunPackCatalog.empty().allowsStock(host, stock));
+                assertNull(RifleStock.readState(host, stock.id, false));
+                assertSame(stock, RifleStock.readState(host, stock.id, true));
+                assertSame(RifleStock.EMPTY, RifleStock.afterRemoval(host, stock));
+            }
+        }
+        assertFalse(RifleStock.usesPlainSlot(GunType.M4A1_ID));
+        assertFalse(RifleStock.usesPlainSlot(GunType.M16A1_ID));
+    }
+
+    @Test
     void mk18CraftsWithValidatedStockAndKeepsExistingMagazineRules() throws IOException {
         put("sample", "data/tacz/index/guns/mk18.json", "{\"data\":\"tacz:mk18_load_test\"}");
         put("sample", "data/tacz/data/guns/mk18_load_test.json", """

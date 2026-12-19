@@ -1364,13 +1364,18 @@ public final class GunPackCatalog {
                 }
             }
             var slots = new HashMap<String, Set<String>>();
-            for (String host : List.of(GunType.M4A1.packId, GunType.HK416D.packId, GunType.MK18_ID)) {
-                if ((!host.equals(GunType.MK18_ID) || externalGuns.contains(host))
-                        && hasSlot(gunData(host), "stock")) {
-                    var allowed = allowedScopes(host, parts, true);
-                    if (!allowed.isEmpty()) {
-                        slots.put(host, Set.copyOf(allowed));
-                    }
+            for (String host : RifleStock.DIRECT_HOSTS) {
+                if (!GunType.M4A1_ID.equals(host) && !GunType.HK416D_ID.equals(host) && !externalGuns.contains(host)) {
+                    continue;
+                }
+                var gun = gunData(host);
+                if (!hasSlot(gun, "stock") || (RifleStock.usesPlainSlot(host)
+                        && gun.get("builtin_attachments") instanceof JsonObject builtin && builtin.has("stock"))) {
+                    continue;
+                }
+                var allowed = allowedScopes(host, parts, true);
+                if (!allowed.isEmpty()) {
+                    slots.put(host, Set.copyOf(allowed));
                 }
             }
             return slots;

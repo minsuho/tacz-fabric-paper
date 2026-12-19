@@ -69,6 +69,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -1540,6 +1541,9 @@ public final class GlockPackRender {
         var bones = frame.model.bones();
         var rig = frame.model.magazineRig();
         boolean hideMount = frame.optic == null ? frame.model.scopeRequiredForMount() : frame.optic.model().hideScopeMount();
+        var replacedStock = frame.stock == null ? (frame.emptyStock ? frame.model.oemStockBones() : Set.<Integer>of())
+                : frame.stock.model().replacedBones();
+        boolean showStockAdapter = frame.stock != null && frame.stock.model().stockAdapter();
         int tier = firstPerson ? frame.magazineTier : 0;
         Matrix4f extraAnchor = rig != null && firstPerson && rig.additional() >= 0 && rig.magazine() >= 0
                 && frame.clip.bones().containsKey("additional_magazine") ? transforms[rig.additional()] : null;
@@ -1564,7 +1568,7 @@ public final class GlockPackRender {
                 continue;
             }
             if ((frame.optic != null && bone.ironSight()) || (hideMount && frame.model.scopeMountBones().contains(i))
-                    || ((frame.stock != null || frame.emptyStock) && frame.model.oemStockBones().contains(i))
+                    || replacedStock.contains(i) || (!showStockAdapter && frame.model.stockAdapterBones().contains(i))
                     || (frame.oemMuzzle != null && frame.oemMuzzle.model().replacedBones().contains(i))) {
                 continue;
             }

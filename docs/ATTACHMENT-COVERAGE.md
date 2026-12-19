@@ -22,7 +22,7 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,215 direct pairs covering 51 part IDs**. Sixty-two guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,254 direct pairs covering 51 part IDs**. Sixty-two guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -131,6 +131,10 @@ These five guns complete the 29 official direct hosts for each standard extended
 ### M4A1, HK416D and MK18 stock exchanges
 
 M4A1, HK416D and MK18 each accept the three craftable stocks: M4SS, HK Slim Line and Militech B5. The first recovery of an ID-only factory stock returns one standard item. Swaps and later recovery retain the installed item, including its name, lore and tags. M4A1 retains its empty slot and virtual stock choices. An empty HK416D slot leaves the receiver visible, and MK18 returns to its virtual tactical stock. Both survival environments checked all nine pairs through the server refit path and reloaded each rifle with its third-stage magazine and a cross-mounted stock. Folder and ZIP stock geometry matched in CPU checks. Missing attachment assets use the base model. GPU first-person output remains unverified. Stock-specific numeric modifiers are outside current support.
+
+### Three physical stocks on thirteen additional guns
+
+AK-12, FN EVOLYS, G36K, M16A4, MCX Spear LT, Mk14, QBZ-191, QR-24, SCAR-H, SCAR-L, SCAR Mk20, SPR-15 HB and TEC-9 accept M4SS, HK Slim Line and Militech B5. These 39 direct pairs use an empty stock slot until a physical item is mounted. The default mesh does not yield a part. Both survival environments verified mounting, exchange, exact item recovery and the existing nine pairs through the game server. CPU checks covered both folder and ZIP resources, the stock_default branch, the matching adapter and base fallback when the attachment display is unavailable. GPU output remains unverified. Stock-specific numeric effects are outside current support.
 
 ### M4A1 and HK416D standard extended magazines
 
@@ -463,9 +467,9 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | Dedicated path unverified |
 | `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 0 | — | Dedicated path unverified |
 | `tacz:stock_heavy_spas_12` | `stock` | `tacz:attachments/stock_heavy_spas_12` | 1 / 0 | — | Dedicated path unverified |
-| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · factory on 1 | 27 / 3 | 1 crafted and 3 refit hosts on both | Fitted mesh · modifier effects open |
-| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · factory on 1 | 27 / 3 | 1 crafted and 3 refit hosts on both | Fitted mesh · modifier effects open |
-| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · factory on 1 | 27 / 3 | 1 crafted and 3 refit hosts on both | Fitted mesh · modifier effects open |
+| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · factory on 1 | 27 / 16 | 1 crafted and 16 refit hosts on both | Fitted mesh · modifier effects open |
+| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · factory on 1 | 27 / 16 | 1 crafted and 16 refit hosts on both | Fitted mesh · modifier effects open |
+| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · factory on 1 | 27 / 16 | 1 crafted and 16 refit hosts on both | Fitted mesh · modifier effects open |
 | `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 0 | — | Dedicated path unverified |
 | `tacz:stock_psg` | `stock` | virtual or built-in | 5 / 0 | — | Dedicated path unverified |
 | `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 0 | — | Dedicated path unverified |

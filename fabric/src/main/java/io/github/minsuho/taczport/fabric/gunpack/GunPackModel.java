@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.M1014Reload;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.protocol.Kar98Motion.Clip;
@@ -34,7 +35,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
-                    Set<Integer> oemStockBones, MagazineRig magazineRig, MuzzleDisplay packMuzzle,
+                    Set<Integer> oemStockBones, Set<Integer> stockAdapterBones, MagazineRig magazineRig, MuzzleDisplay packMuzzle,
                     String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
                     Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
@@ -104,7 +105,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         Set<String> hiddenRounds = (GunType.M1866_ID.equals(packId) || M1014Reload.GUN_ID.equals(packId)
                 || GunType.M870_ID.equals(packId)) ? Set.of("bullet", "bullet_in_barrel", "bullet_in_mag")
                 : magazineRig ? Set.of("bullet_in_barrel") : HIDDEN;
-        List<Bone> bones = bones(geometry, hiddenParts, hiddenRounds);
+        boolean plainStock = RifleStock.usesPlainSlot(packId);
+        List<Bone> bones = bones(geometry, hiddenParts, hiddenRounds, plainStock);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)
                 : json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
                         .getAsJsonObject("animations");
@@ -265,6 +267,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
                 foregrip, muzzleFlash, gunType == GunType.M4A1 || GunType.MK18_ID.equals(packId)
                         ? branch(bones, "oem_stock_tactical") : Set.of(),
+                plainStock ? branch(bones, "ar_stock_adapter") : Set.of(),
                 magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
                 displayScope, scopeRequiredForMount || OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope)
@@ -495,10 +498,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     static List<Bone> bones(JsonArray array, Set<String> hiddenParts) {
-        return bones(array, hiddenParts, HIDDEN);
+        return bones(array, hiddenParts, HIDDEN, false);
     }
 
-    private static List<Bone> bones(JsonArray array, Set<String> hiddenParts, Set<String> permanentlyHidden) {
+    private static List<Bone> bones(JsonArray array, Set<String> hiddenParts, Set<String> permanentlyHidden, boolean plainStock) {
         Map<String, JsonObject> byName = new LinkedHashMap<>();
         Map<String, Integer> indices = new LinkedHashMap<>();
         List<Bone> result = new ArrayList<>();
@@ -521,8 +524,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 }
                 String name = entry.getKey();
                 boolean arm = name.equals("lefthand_pos") || name.equals("righthand_pos");
-                boolean hidden = permanentlyHidden.contains(name) || hiddenParts.contains(name)
-                        || (parent >= 0 && result.get(parent).hidden);
+                // Keep the stock adapter mesh available under the otherwise hidden adapter group.
+                boolean stockAdapter = plainStock && "ar_stock_adapter".equals(name);
+                boolean hidden = permanentlyHidden.contains(name) || (!stockAdapter
+                        && (hiddenParts.contains(name) || (parent >= 0 && result.get(parent).hidden)));
                 boolean ironSight = name.equals("sight") || name.equals("sight_illuminated")
                         || (parent >= 0 && result.get(parent).ironSight);
                 List<Quad> quads = new ArrayList<>();
