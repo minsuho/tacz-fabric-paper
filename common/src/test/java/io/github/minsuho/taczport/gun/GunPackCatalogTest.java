@@ -2404,7 +2404,7 @@ class GunPackCatalogTest {
     void mediumScopesRequireEachGunsDirectTagAndScopeSlot() throws IOException {
         String tags = "data/tacz/tacz_tags/attachments/";
         var scopes = List.of(GunPackCatalog.ACOG_TA31_ID, GunPackCatalog.C79_ID, GunPackCatalog.QMK152_ID,
-                GunPackCatalog.ELCAN_ID, GunPackCatalog.HAMR_ID);
+                GunPackCatalog.ELCAN_ID, GunPackCatalog.HAMR_ID, GunPackCatalog.LPVO_ID);
         for (String scope : scopes) {
             String name = scope.substring(5);
             put("sample", "data/tacz/index/attachments/" + name + ".json",
@@ -2436,6 +2436,7 @@ class GunPackCatalogTest {
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.QMK152_ID));
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.ELCAN_ID));
         assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.HAMR_ID));
+        assertFalse(mixed.allowsScope(GunType.HK416D, GunPackCatalog.LPVO_ID));
 
         put("sample", "data/tacz/data/guns/hk416d_data.json", """
                 {"ammo":"tacz:556x45","ammo_amount":30,"bolt":"closed_bolt",
@@ -2446,15 +2447,21 @@ class GunPackCatalogTest {
 
     @Test
     void elcanRecipeUsesItsOwnDefinitionAndIngredientCounts() throws IOException {
-        verifiesMediumScopeRecipe(WorkbenchCrafting.ELCAN, 16, 5);
+        verifiesMediumScopeRecipe(WorkbenchCrafting.ELCAN, 16, 5, 10, 0);
     }
 
     @Test
     void hamrRecipeUsesItsOwnDefinitionAndIngredientCounts() throws IOException {
-        verifiesMediumScopeRecipe(WorkbenchCrafting.HAMR, 18, 4);
+        verifiesMediumScopeRecipe(WorkbenchCrafting.HAMR, 18, 4, 10, 0);
     }
 
-    private void verifiesMediumScopeRecipe(WorkbenchCrafting scope, int iron, int amethyst) throws IOException {
+    @Test
+    void lpvoRecipeUsesItsOwnDefinitionAndIngredientCounts() throws IOException {
+        verifiesMediumScopeRecipe(WorkbenchCrafting.LPVO, 14, 4, 6, 8);
+    }
+
+    private void verifiesMediumScopeRecipe(WorkbenchCrafting scope, int iron, int amethyst, int redstone, int glowstone)
+            throws IOException {
         String base = "data/tacz/";
         String id = scope.packScopeId();
         String name = id.substring("tacz:".length());
@@ -2469,21 +2476,25 @@ class GunPackCatalogTest {
         put("sample", base + "index/attachments/" + name + ".json",
                 "{\"type\":\"scope\",\"data\":\"" + id + "_data\"}");
         put("sample", base + "data/attachments/" + name + "_data.json", "{}");
+        String extra = glowstone == 0 ? "" : ",{\"item\":{\"tag\":\"forge:dusts/glowstone\"},\"count\":" + glowstone + "}";
         String definition = """
                 {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"%s"},
                  "materials":[{"item":{"tag":"forge:ingots/iron"},"count":%d},
                  {"item":{"tag":"forge:gems/amethyst"},"count":%d},
-                 {"item":{"tag":"forge:dusts/redstone"},"count":10}]}
-                """.formatted(id, iron, amethyst);
+                 {"item":{"tag":"forge:dusts/redstone"},"count":%d}%s]}
+                """.formatted(id, iron, amethyst, redstone, extra);
         put("sample", recipe, definition);
         var catalog = GunPackCatalog.load(packs, message -> fail(message));
         assertTrue(catalog.hasPackRecipe(scope));
         assertTrue(catalog.allowsScope(GunType.M4A1, id));
-        assertEquals(List.of(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.IRON, iron),
+        var expected = new ArrayList<>(List.of(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.IRON, iron),
                 new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.AMETHYST, amethyst),
-                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.REDSTONE, 10)),
-                catalog.recipe(scope).materials());
-        put("sample", recipe, definition.replace("\"count\":10", "\"count\":8"));
+                new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.REDSTONE, redstone)));
+        if (glowstone != 0) {
+            expected.add(new WorkbenchCrafting.Requirement(WorkbenchCrafting.Material.GLOWSTONE_DUST, glowstone));
+        }
+        assertEquals(expected, catalog.recipe(scope).materials());
+        put("sample", recipe, definition.replace("\"count\":" + redstone, "\"count\":" + (redstone + 1)));
         assertFalse(GunPackCatalog.load(packs, message -> {}).hasPackRecipe(scope));
     }
 

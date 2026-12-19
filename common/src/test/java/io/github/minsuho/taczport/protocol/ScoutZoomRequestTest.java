@@ -29,23 +29,27 @@ class ScoutZoomRequestTest {
     }
 
     @Test
-    void thirdViewIsOnlyValidOnTheMatchingMk5hdAttachment() {
+    void thirdViewRequiresTheMatchingAttachmentAndThreeViewDefinition() {
         var alternate = Marker.create(1);
         var request = new ScoutZoomRequest(SESSION, 15, 0, alternate.revision(), 2);
         assertTrue(request.changes(alternate, 1, GunPackCatalog.MK5HD_ID));
+        assertTrue(request.changes(alternate, 1, GunPackCatalog.LPVO_ID));
         assertFalse(request.changes(alternate, 1, GunPackCatalog.SCOUT_ID));
         assertFalse(request.changes(alternate, 1, GunPackCatalog.ELCAN_ID));
         assertFalse(request.changes(alternate, 1, GunPackCatalog.HAMR_ID));
+        assertFalse(request.changes(alternate, 1, GunPackCatalog.XL50_ID));
         assertEquals(1, ScoutZoomRequest.savedSelection(GunPackCatalog.HAMR_ID, 1));
         assertEquals(0, ScoutZoomRequest.savedSelection(GunPackCatalog.HAMR_ID, 2));
         assertEquals(1, ScoutZoomRequest.savedSelection(GunPackCatalog.ELCAN_ID, 1));
         assertEquals(0, ScoutZoomRequest.savedSelection(GunPackCatalog.ELCAN_ID, 2));
         assertFalse(request.changes(alternate, 1, GunPackCatalog.MK4ERT_ID));
         assertFalse(request.changes(Marker.create(1), 1, GunPackCatalog.MK5HD_ID));
+        assertFalse(request.changes(Marker.create(1), 1, GunPackCatalog.LPVO_ID));
         var third = Marker.create(2);
         assertEquals(third, Marker.read(List.of(third.value())));
         assertEquals(2, Marker.selection(List.of(third.value())));
         assertEquals(2, ScoutZoomRequest.savedSelection(GunPackCatalog.MK5HD_ID, 2));
+        assertEquals(2, ScoutZoomRequest.savedSelection(GunPackCatalog.LPVO_ID, 2));
     }
 
     @Test

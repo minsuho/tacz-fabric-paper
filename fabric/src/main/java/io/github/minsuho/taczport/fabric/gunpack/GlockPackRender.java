@@ -436,7 +436,10 @@ public final class GlockPackRender {
         if (markers.contains(GunPackCatalog.ELCAN_ID)) {
             return GunPackCatalog.ELCAN_ID;
         }
-        return markers.contains(GunPackCatalog.HAMR_ID) ? GunPackCatalog.HAMR_ID : null;
+        if (markers.contains(GunPackCatalog.HAMR_ID)) {
+            return GunPackCatalog.HAMR_ID;
+        }
+        return markers.contains(GunPackCatalog.LPVO_ID) ? GunPackCatalog.LPVO_ID : null;
     }
 
     private static int selectedOpticView(ItemStack stack, View view) {
@@ -1044,7 +1047,8 @@ public final class GlockPackRender {
     private static boolean hasInstalledAimTiming(ItemStack stack) {
         var markers = stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings();
         return markers.contains(GunPackCatalog.MK5HD_ID) || markers.contains(GunPackCatalog.XL50_ID)
-                || markers.contains(GunPackCatalog.ELCAN_ID) || markers.contains(GunPackCatalog.HAMR_ID);
+                || markers.contains(GunPackCatalog.ELCAN_ID) || markers.contains(GunPackCatalog.HAMR_ID)
+                || markers.contains(GunPackCatalog.LPVO_ID);
     }
 
     private static Kar98HandPose kar98Hand;

@@ -43,7 +43,7 @@ public record ScoutZoomRequest(UUID session, long equipment, int slot, UUID revi
                 || GunPackCatalog.ELCAN_ID.equals(optic) || GunPackCatalog.HAMR_ID.equals(optic)) {
             return 2;
         }
-        return GunPackCatalog.MK5HD_ID.equals(optic) ? 3 : 0;
+        return GunPackCatalog.MK5HD_ID.equals(optic) || GunPackCatalog.LPVO_ID.equals(optic) ? 3 : 0;
     }
 
     public static int savedSelection(int value) {
