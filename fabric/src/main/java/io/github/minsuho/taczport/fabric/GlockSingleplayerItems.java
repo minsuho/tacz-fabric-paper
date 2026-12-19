@@ -12,7 +12,9 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
+import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.gun.RefitSession;
+import io.github.minsuho.taczport.gun.ShotgunMuzzle;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
 import net.minecraft.core.component.DataComponents;
@@ -39,6 +41,8 @@ final class GlockSingleplayerItems {
     private static final String PACK_AMMO = "taczport_pack_ammo";
     private static final String PACK_GRIP = "taczport_pack_grip";
     private static final String PACK_GRIP_ITEM = "taczport_pack_grip_item";
+    private static final String PACK_MUZZLE = "taczport_pack_muzzle";
+    private static final String PACK_MUZZLE_ITEM = "taczport_pack_muzzle_item";
     private static final String PACK_STOCK = "taczport_pack_stock";
     private static final String PACK_STOCK_ITEM = "taczport_pack_stock_item";
     private static final String PACK_SCOPE = "taczport_pack_scope";
@@ -751,23 +755,40 @@ final class GlockSingleplayerItems {
     }
 
     static ItemStack gripItem(Foregrip grip) {
+        return physicalPartItem(grip.id, grip.itemName);
+    }
+
+    static ItemStack muzzleItem(ShotgunMuzzle muzzle) {
+        return physicalPartItem(muzzle.id, muzzle.itemName);
+    }
+
+    private static ItemStack physicalPartItem(String id, String name) {
         var item = new ItemStack(Items.NETHER_BRICK);
-        item.set(DataComponents.CUSTOM_NAME, Component.literal(grip.itemName));
+        item.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         item.set(DataComponents.MAX_STACK_SIZE, 1);
-        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, grip.id));
+        CustomData.update(DataComponents.CUSTOM_DATA, item, tag -> tag.putString(ATTACHMENT, id));
         return item;
     }
 
-    static String packGrip(ItemStack rifle) {
-        var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return data.getString(PACK_GRIP).orElseGet(() -> data.contains(PACK_GRIP) || data.contains(PACK_GRIP_ITEM) ? "" : null);
+    private static String partKey(RefitPartSlot partSlot) {
+        return partSlot == RefitPartSlot.GRIP ? PACK_GRIP : PACK_MUZZLE;
     }
 
-    static ItemStack installedGrip(ServerPlayer player, ItemStack rifle, String id) {
-        if (Foregrip.fromId(id) == null) {
+    private static String partItemKey(RefitPartSlot partSlot) {
+        return partSlot == RefitPartSlot.GRIP ? PACK_GRIP_ITEM : PACK_MUZZLE_ITEM;
+    }
+
+    static String packPart(ItemStack rifle, RefitPartSlot partSlot) {
+        var data = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        var key = partKey(partSlot);
+        return data.getString(key).orElseGet(() -> data.contains(key) || data.contains(partItemKey(partSlot)) ? "" : null);
+    }
+
+    static ItemStack installedPart(ServerPlayer player, ItemStack rifle, RefitPartSlot partSlot, String id) {
+        if (RefitPartSlot.fromId(id) != partSlot) {
             return ItemStack.EMPTY;
         }
-        var saved = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().get(PACK_GRIP_ITEM);
+        var saved = rifle.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().get(partItemKey(partSlot));
         if (saved == null) {
             return ItemStack.EMPTY;
         }
@@ -775,29 +796,33 @@ final class GlockSingleplayerItems {
                 .result().filter(item -> isAttachment(item, Items.NETHER_BRICK, id)).orElse(ItemStack.EMPTY);
     }
 
-    private static void writeGrip(ItemStack rifle, String id, Tag source) {
+    private static void writePart(ItemStack rifle, RefitPartSlot partSlot, String id, Tag source) {
+        var key = partKey(partSlot);
+        var itemKey = partItemKey(partSlot);
         CustomData.update(DataComponents.CUSTOM_DATA, rifle, data -> {
             if (id == null) {
-                data.remove(PACK_GRIP);
-                data.remove(PACK_GRIP_ITEM);
+                data.remove(key);
+                data.remove(itemKey);
             } else {
-                data.putString(PACK_GRIP, id);
-                data.put(PACK_GRIP_ITEM, source);
+                data.putString(key, id);
+                data.put(itemKey, source);
             }
         });
-        writePartMarker(rifle, id, value -> Foregrip.fromId(value) != null);
+        writePartMarker(rifle, id, value -> RefitPartSlot.fromId(value) == partSlot);
     }
 
-    static boolean installGrip(ServerPlayer player, GunType gun, String current, GunPackCatalog catalog, int slot) {
+    static boolean installPhysicalPart(ServerPlayer player, GunType gun, GunPackCatalog catalog, int slot) {
         var inventory = player.getInventory();
         var source = inventory.getItem(slot);
         var data = source.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        var part = Foregrip.fromId(data.copyTag().getStringOr(ATTACHMENT, ""));
-        if (!catalog.allowsGrip(gun, part) || !isAttachment(source, Items.NETHER_BRICK, part.id)) {
+        String id = data.copyTag().getStringOr(ATTACHMENT, "");
+        var partSlot = RefitPartSlot.fromId(id);
+        if (partSlot == null || !partSlot.allows(catalog, gun, id) || !isAttachment(source, Items.NETHER_BRICK, id)) {
             return false;
         }
         var held = player.getMainHandItem();
-        var previous = installedGrip(player, held, current);
+        String current = packPart(held, partSlot);
+        var previous = installedPart(player, held, partSlot, current);
         if (current != null && previous.isEmpty()) {
             return false;
         }
@@ -807,29 +832,29 @@ final class GlockSingleplayerItems {
             return false;
         }
         var updated = held.copy();
-        writeGrip(updated, part.id, saved.get());
+        writePart(updated, partSlot, id, saved.get());
         inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setItem(slot, previous);
         inventory.setChanged();
         return true;
     }
 
-    static String removeGrip(ServerPlayer player, String current) {
+    static String removePhysicalPart(ServerPlayer player, RefitPartSlot partSlot, String current) {
         if (current == null) {
-            return RefitSession.GRIP_HINT;
+            return partSlot.hint;
         }
         var held = player.getMainHandItem();
-        var previous = installedGrip(player, held, current);
+        var previous = installedPart(player, held, partSlot, current);
         if (previous.isEmpty()) {
-            return RefitSession.GRIP_INVALID;
+            return partSlot.invalid;
         }
         var inventory = player.getInventory();
         int slot = inventory.getFreeSlot();
         if (slot < 0) {
-            return RefitSession.GRIP_NO_SPACE;
+            return partSlot.noSpace;
         }
         var updated = held.copy();
-        writeGrip(updated, null, null);
+        writePart(updated, partSlot, null, null);
         inventory.setItem(inventory.getSelectedSlot(), updated);
         inventory.setItem(slot, previous);
         inventory.setChanged();

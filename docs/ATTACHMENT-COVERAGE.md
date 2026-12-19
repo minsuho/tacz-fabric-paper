@@ -2,7 +2,7 @@
 
 **EN** / [한국어](ATTACHMENT-COVERAGE.ko.md)
 
-This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **73** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 73 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
+This audit compares 128 attachment indexes, 104 official recipe results and 70 guns in the pinned TaCZ `1.2.0-hotfix-forge-mc1.20.1` pack with public main `bcfb8dc`. The port workbench offers **76** attachments, including standalone Contender, 552, T2, 1P87, Coyote, OKP-7, SRS-02, APM4s, UH-1, TA31, C79, QMK152, MK4ERT, MK5HD, XL50, ELCAN, HAMR, LPVO, Vudu, AMG 10, XM157, REAP-IR, Scout, Retro and the M1866 and Springfield scopes, RMR, SRO and the pistol versions of ACRO, DeltaPoint, FastFire and PK-06, the InfiTac FMP13 and the T1. All 73 passed crafting, refit and restoration on both survival servers across the test passes. `tacz:misc/blood_strike_1` is a Minecraft painting recipe excluded from the attachment totals.
 
 [Compatibility for all 70 guns](ATTACHMENT-COMPATIBILITY.tsv) · [Default pack audit](DEFAULT-PACK-COVERAGE.md) · [Earlier visual and runtime evidence](VERIFICATION.md)
 
@@ -13,16 +13,16 @@ This audit compares 128 attachment indexes, 104 official recipe results and 70 g
 | `scope` | 47 | 36 | 36 |
 | `stock` | 18 | 12 | 12 |
 | `extended_mag` | 18 | 18 | 12 |
-| `muzzle` | 22 | 20 | 0 |
+| `muzzle` | 22 | 20 | 3 |
 | `grip` | 16 | 13 | 13 |
 | `laser` | 7 | 5 | 0 |
-| Total | 128 | 104 | 73 |
+| Total | 128 | 104 | 76 |
 
 ## Official eligibility and port refit
 
 The Forge JAR’s `AbstractGunItem.allowAttachment`, `SlotAdapterHelper` and `AllowAttachmentTagMatcher` were compared with the pack’s `allow_attachment_types` and nested tags. **2,856 pairs** match both a native host slot and a direct allow rule. Selecting a scope adapter makes 941 pairs eligible, including 343 outside the direct set. The six adapters have separate indexes. The TSV separates selected-adapter rules, factory payloads, virtual built-ins and per-host effect overrides. These are pack and code-derived counts.
 
-The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,811 direct pairs covering 73 part IDs**. Sixty-two guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
+The product’s `GunPackCatalog` and the Paper and Fabric refit paths expose **1,826 direct pairs covering 76 part IDs**. Sixty-four guns can open refit and have an accepted part. The official `tacz:scope_contender` recipe makes one from ten iron ingots and two amethyst shards. All six guns that receive it at crafting also accept it in refit, and all 24 official direct hosts accept it. Both survival environments verified first recovery, exchange and reinstallation on AI AWP, M700, HM50B, M95 and LoneTrail separately from the existing M107. Including three factory stocks, nine guns receive an item attachment at crafting. The Desert Eagle, MP5A5, MP7A1, M16A4, MK18, MRAD, SPR-15 HB, Taurus 500, UMP45 and Vector have the official scope slot and direct scope_lowsight tag. MRAD starts with an empty optic slot and MK18 retains its factory B5. Both survival refit tests used server console or integrated server hooks. The 4.25× view, 36° model FOV, both-hand projection and depth were checked with CPU probes.
 
 ## The 24 entries without recipes
 
@@ -167,6 +167,12 @@ Paper 26.4 non-operator survival and Fabric 26.4 integrated survival each verifi
 All five physical grips fit the 25 guns that use the general grip tag. Vector45 uses the vertical grip tag and accepts the eight previously supported grips. CQR is hidden and has no official workbench recipe. The iron ingot and leather counts are 10 and 6 for SI, 9 and 4 for Magpul AFG, 10 and 4 for Talon AFG1 and SE-5, and 8 and 3 for TROY. Talon AFG1, SE-5, P-2 and TD share their ingredients, with distinct selections, craft tokens, outputs and saved IDs. Talon AFG1 and the existing Talon vertical grip are separate parts.
 
 Both survival environments verified exchange, exact recovery and restoration for 125 new and 208 existing combinations each. Vector45 denied the five new grips and retained the existing eight. Checks also covered individual definitions missing, pack removal and recovery, and a legacy client connection. The same Java 21 JAR passed 333 Paper 1.21.4 PDC round trips. CPU checks compared folder and ZIP models, icons and both-hand positions. SCAR-H/L restore the default cover and M4A1/MK18 have no default selection. Live GPU output and input, laser and stat effects, and a virtual selection UI are outside this coverage.
+
+### Shotgun muzzle devices
+
+Mastiff uses 18 iron ingots and 4 gold ingots. Choke uses 20 iron ingots and 6 gold ingots. The shotgun silencer uses 18 iron ingots, 5 leather and 2 redstone dust. Each official recipe yields one part. All three fit AA-12, M1014, M1897, M870 and SPAS-12 directly through the muzzle slot and `#tacz:muzzle_shotgun`.
+
+Both survival environments verified 15 combinations each and recovered the original items. M1897 has an optional built-in bayonet with an empty default muzzle slot. Removing a real part gives back only that item. In Fabric, the model attaches at `muzzle_pos`. A visible real part replaces the SPAS-12 default muzzle mesh, which returns on removal or missing resources. Folder and ZIP models, icons and muzzle anchors were compared on the CPU. Existing shot sounds, muzzle flash and shell accounting still apply. Attachment-specific sound suppression, flash offsets and visibility, smoke and stat modifiers are unsupported. Live GPU rendering was unverified.
 
 ### M4A1 and HK416D standard extended magazines
 
@@ -417,17 +423,17 @@ Official direct counts are hosts that match both the slot and tag rule. Port dir
 | `tacz:light_extended_mag_3` | `extended_mag` | `tacz:attachments/light_extended_mag_3` | 17 / 17 | 1 crafted and restored on both | Host-specific tier and reload |
 | `tacz:muzzle_brake_cthulhu` | `muzzle` | `tacz:attachments/muzzle_brake_cthulhu` | 37 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_brake_cyclone_d2` | `muzzle` | `tacz:attachments/muzzle_brake_cyclone_d2` | 37 / 0 | — | Dedicated path unverified |
-| `tacz:muzzle_brake_mastiff_sg` | `muzzle` | `tacz:attachments/muzzle_brake_mastiff_sg` | 5 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_brake_mastiff_sg` | `muzzle` | `tacz:attachments/muzzle_brake_mastiff_sg` | 5 / 5 | Both survival environments | Physical refit, persistence and CPU display. Stat effects unsupported. |
 | `tacz:muzzle_brake_pioneer` | `muzzle` | `tacz:attachments/muzzle_brake_pioneer` | 37 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_brake_timeless50` | `muzzle` | `tacz:attachments/muzzle_brake_timeless50` | 1 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_brake_trex` | `muzzle` | `tacz:attachments/muzzle_brake_trex` | 37 / 0 | — | Dedicated path unverified |
-| `tacz:muzzle_choke_sg` | `muzzle` | `tacz:attachments/muzzle_choke_sg` | 5 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_choke_sg` | `muzzle` | `tacz:attachments/muzzle_choke_sg` | 5 / 5 | Both survival environments | Physical refit, persistence and CPU display. Stat effects unsupported. |
 | `tacz:muzzle_compensator_trident` | `muzzle` | `tacz:attachments/muzzle_compensator_trident` | 37 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_silencer_knight_qd` | `muzzle` | `tacz:attachments/muzzle_silencer_knight_qd` | 39 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_silencer_mirage` | `muzzle` | `tacz:attachments/muzzle_silencer_mirage` | 14 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_silencer_phantom_s1` | `muzzle` | `tacz:attachments/muzzle_silencer_phantom_s1` | 40 / 0 | — | Selected built-in appearance |
 | `tacz:muzzle_silencer_ptilopsis` | `muzzle` | `tacz:attachments/muzzle_silencer_ptilopsis` | 14 / 0 | — | Dedicated path unverified |
-| `tacz:muzzle_silencer_sg` | `muzzle` | `tacz:attachments/muzzle_silencer_sg` | 5 / 0 | — | Dedicated path unverified |
+| `tacz:muzzle_silencer_sg` | `muzzle` | `tacz:attachments/muzzle_silencer_sg` | 5 / 5 | Both survival environments | Physical refit, persistence and CPU display. Stat effects unsupported. |
 | `tacz:muzzle_silencer_socom_rc1` | `muzzle` | `tacz:attachments/muzzle_silencer_socom_rc1` | 39 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_silencer_ursus` | `muzzle` | `tacz:attachments/muzzle_silencer_ursus` | 39 / 0 | — | Dedicated path unverified |
 | `tacz:muzzle_silencer_vulture` | `muzzle` | `tacz:attachments/muzzle_silencer_vulture` | 3 / 0 | — | Dedicated path unverified |

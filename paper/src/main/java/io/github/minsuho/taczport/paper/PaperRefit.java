@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.RefitSession;
+import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -57,7 +58,8 @@ final class PaperRefit implements Listener {
     private RefitSession session(Player player, GlockState gun) {
         var inventory = player.getInventory();
         var held = inventory.getItemInMainHand();
-        return new RefitSession(inventory.getHeldItemSlot(), gun, items.stockState(held, gun.gunType()), items.packScope(held), items.packGrip(held));
+        return new RefitSession(inventory.getHeldItemSlot(), gun, items.stockState(held, gun.gunType()), items.packScope(held), items.packPart(held, RefitPartSlot.GRIP),
+                items.packPart(held, RefitPartSlot.MUZZLE));
     }
 
     private void updateSlots(Menu holder, Player player, GlockState gun, GunPackCatalog catalog) {
@@ -80,16 +82,18 @@ final class PaperRefit implements Listener {
             }
         }
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
-        if (catalog.hasGripSlot(gun.gunType())) {
-            String grip = items.packGrip(held);
-            var part = items.installedGrip(held, grip);
-            if (part == null) {
-                part = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE,
-                        Component.text(grip == null ? RefitSession.GRIP_HINT : RefitSession.GRIP_INVALID));
-            } else {
-                addHint(part, RefitSession.GRIP_REMOVE);
+        for (RefitPartSlot partSlot : RefitPartSlot.values()) {
+            if (!partSlot.available(catalog, gun.gunType())) {
+                continue;
             }
-            holder.inventory.setItem(RefitSession.GRIP_SLOT, part);
+            String partId = items.packPart(held, partSlot);
+            var part = items.installedPart(held, partSlot, partId);
+            if (part == null) {
+                part = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE, Component.text(partId == null ? partSlot.hint : partSlot.invalid));
+            } else {
+                addHint(part, partSlot.removeHint);
+            }
+            holder.inventory.setItem(partSlot.menuSlot, part);
         }
         boolean packGun = gun.gunType().external();
         String scope = items.packScope(held);
@@ -159,8 +163,9 @@ final class PaperRefit implements Listener {
         var held = inventory.getItemInMainHand();
         var stock = items.stockState(held, gun.gunType());
         String scope = items.packScope(held);
-        String grip = items.packGrip(held);
-        if (!menu.session.accepts(inventory.getHeldItemSlot(), gun, stock, scope, grip)) {
+        String grip = items.packPart(held, RefitPartSlot.GRIP);
+        String muzzle = items.packPart(held, RefitPartSlot.MUZZLE);
+        if (!menu.session.accepts(inventory.getHeldItemSlot(), gun, stock, scope, grip, muzzle)) {
             return;
         }
         int clicked = request.slot();
@@ -181,11 +186,13 @@ final class PaperRefit implements Listener {
             completeExchange(player, menu, catalog);
             return;
         }
-        if (clicked == RefitSession.GRIP_SLOT) {
-            if (!catalog.hasGripSlot(gun.gunType())) {
+        var partSlot = RefitPartSlot.fromMenuSlot(clicked);
+        if (partSlot != null) {
+            if (!partSlot.available(catalog, gun.gunType())) {
                 return;
             }
-            String error = items.removeGrip(inventory, grip);
+            String error = items.removePhysicalPart(inventory, partSlot,
+                    partSlot == RefitPartSlot.GRIP ? grip : muzzle);
             if (error != null) {
                 player.sendActionBar(Component.text(error));
                 return;
@@ -218,7 +225,7 @@ final class PaperRefit implements Listener {
             exchanged = exchanged || (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && items.installStock(inventory, gun.gunType(), stock, catalog, slot));
-            exchanged = exchanged || items.installGrip(inventory, gun.gunType(), grip, catalog, slot);
+            exchanged = exchanged || items.installPhysicalPart(inventory, gun.gunType(), catalog, slot);
             if (!exchanged) {
                 return;
             }

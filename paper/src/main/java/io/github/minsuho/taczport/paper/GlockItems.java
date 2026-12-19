@@ -11,7 +11,9 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
+import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.gun.RefitSession;
+import io.github.minsuho.taczport.gun.ShotgunMuzzle;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
 import net.kyori.adventure.text.Component;
@@ -41,6 +43,8 @@ final class GlockItems {
     private static final NamespacedKey PACK_AMMO = key("pack_ammo");
     private static final NamespacedKey PACK_GRIP = key("pack_grip");
     private static final NamespacedKey PACK_GRIP_ITEM = key("pack_grip_item");
+    private static final NamespacedKey PACK_MUZZLE = key("pack_muzzle");
+    private static final NamespacedKey PACK_MUZZLE_ITEM = key("pack_muzzle_item");
     private static final NamespacedKey PACK_STOCK = key("pack_stock");
     private static final NamespacedKey PACK_STOCK_ITEM = key("pack_stock_item");
     private static final NamespacedKey PACK_SCOPE = key("pack_scope");
@@ -735,52 +739,73 @@ final class GlockItems {
     }
 
     ItemStack gripItem(Foregrip grip) {
+        return physicalPartItem(grip.id, grip.itemName);
+    }
+
+    ItemStack muzzleItem(ShotgunMuzzle muzzle) {
+        return physicalPartItem(muzzle.id, muzzle.itemName);
+    }
+
+    private ItemStack physicalPartItem(String id, String name) {
         var item = new ItemStack(Material.NETHER_BRICK);
         var meta = item.getItemMeta();
-        meta.displayName(Component.text(grip.itemName));
+        meta.displayName(Component.text(name));
         meta.setMaxStackSize(1);
-        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, grip.id);
+        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, id);
         item.setItemMeta(meta);
         return item;
     }
 
-    String packGrip(ItemStack rifle) {
-        var data = rifle.getPersistentDataContainer();
-        return data.has(PACK_GRIP, PersistentDataType.STRING) ? data.get(PACK_GRIP, PersistentDataType.STRING)
-                : data.has(PACK_GRIP) || data.has(PACK_GRIP_ITEM) ? "" : null;
+    private static NamespacedKey partKey(RefitPartSlot partSlot) {
+        return partSlot == RefitPartSlot.GRIP ? PACK_GRIP : PACK_MUZZLE;
     }
 
-    ItemStack installedGrip(ItemStack rifle, String id) {
-        if (Foregrip.fromId(id) == null) {
+    private static NamespacedKey partItemKey(RefitPartSlot partSlot) {
+        return partSlot == RefitPartSlot.GRIP ? PACK_GRIP_ITEM : PACK_MUZZLE_ITEM;
+    }
+
+    String packPart(ItemStack rifle, RefitPartSlot partSlot) {
+        var data = rifle.getPersistentDataContainer();
+        var key = partKey(partSlot);
+        return data.has(key, PersistentDataType.STRING) ? data.get(key, PersistentDataType.STRING)
+                : data.has(key) || data.has(partItemKey(partSlot)) ? "" : null;
+    }
+
+    ItemStack installedPart(ItemStack rifle, RefitPartSlot partSlot, String id) {
+        if (RefitPartSlot.fromId(id) != partSlot) {
             return null;
         }
-        ItemStack saved = readAttachment(rifle, PACK_GRIP_ITEM);
+        ItemStack saved = readAttachment(rifle, partItemKey(partSlot));
         return isAttachment(saved, Material.NETHER_BRICK, id) ? saved : null;
     }
 
-    private static void writeGrip(ItemStack rifle, String id, byte[] source) {
+    private static void writePart(ItemStack rifle, RefitPartSlot partSlot, String id, byte[] source) {
+        var key = partKey(partSlot);
+        var itemKey = partItemKey(partSlot);
         var meta = rifle.getItemMeta();
         var data = meta.getPersistentDataContainer();
         if (id == null) {
-            data.remove(PACK_GRIP);
-            data.remove(PACK_GRIP_ITEM);
+            data.remove(key);
+            data.remove(itemKey);
         } else {
-            data.set(PACK_GRIP, PersistentDataType.STRING, id);
-            data.set(PACK_GRIP_ITEM, PersistentDataType.BYTE_ARRAY, source);
+            data.set(key, PersistentDataType.STRING, id);
+            data.set(itemKey, PersistentDataType.BYTE_ARRAY, source);
         }
-        writePartMarker(meta, id, value -> Foregrip.fromId(value) != null);
+        writePartMarker(meta, id, value -> RefitPartSlot.fromId(value) == partSlot);
         rifle.setItemMeta(meta);
     }
 
-    boolean installGrip(PlayerInventory inventory, GunType gun, String current, GunPackCatalog catalog, int slot) {
+    boolean installPhysicalPart(PlayerInventory inventory, GunType gun, GunPackCatalog catalog, int slot) {
         ItemStack source = inventory.getItem(slot);
         var data = source == null ? null : source.getPersistentDataContainer();
-        var part = Foregrip.fromId(data == null ? null : data.get(ATTACHMENT, PersistentDataType.STRING));
-        if (!catalog.allowsGrip(gun, part) || !isAttachment(source, Material.NETHER_BRICK, part.id)) {
+        String id = data == null ? null : data.get(ATTACHMENT, PersistentDataType.STRING);
+        var partSlot = RefitPartSlot.fromId(id);
+        if (partSlot == null || !partSlot.allows(catalog, gun, id) || !isAttachment(source, Material.NETHER_BRICK, id)) {
             return false;
         }
         ItemStack held = inventory.getItemInMainHand();
-        ItemStack previous = installedGrip(held, current);
+        String current = packPart(held, partSlot);
+        ItemStack previous = installedPart(held, partSlot, current);
         if (current != null && previous == null) {
             return false;
         }
@@ -789,27 +814,27 @@ final class GlockItems {
             return false;
         }
         ItemStack updated = held.clone();
-        writeGrip(updated, part.id, payload);
+        writePart(updated, partSlot, id, payload);
         inventory.setItemInMainHand(updated);
         inventory.setItem(slot, previous);
         return true;
     }
 
-    String removeGrip(PlayerInventory inventory, String current) {
+    String removePhysicalPart(PlayerInventory inventory, RefitPartSlot partSlot, String current) {
         if (current == null) {
-            return RefitSession.GRIP_HINT;
+            return partSlot.hint;
         }
         ItemStack held = inventory.getItemInMainHand();
-        ItemStack previous = installedGrip(held, current);
+        ItemStack previous = installedPart(held, partSlot, current);
         if (previous == null) {
-            return RefitSession.GRIP_INVALID;
+            return partSlot.invalid;
         }
         int slot = inventory.firstEmpty();
         if (slot < 0) {
-            return RefitSession.GRIP_NO_SPACE;
+            return partSlot.noSpace;
         }
         ItemStack updated = held.clone();
-        writeGrip(updated, null, null);
+        writePart(updated, partSlot, null, null);
         inventory.setItemInMainHand(updated);
         inventory.setItem(slot, previous);
         return null;

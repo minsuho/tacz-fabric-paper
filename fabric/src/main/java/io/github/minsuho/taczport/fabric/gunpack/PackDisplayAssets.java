@@ -7,6 +7,8 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
+import io.github.minsuho.taczport.gun.ShotgunMuzzle;
+import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedAttachment;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -94,7 +96,13 @@ final class PackDisplayAssets {
         return asset == null ? null : asset.optic;
     }
 
-    static LoadedAttachment muzzle(GunPackModel gun) {
+    static LoadedAttachment muzzle(String gunId, ShotgunMuzzle part, GunPackModel gun) {
+        if (part != null && ShotgunMuzzle.HOSTS.contains(gunId)) {
+            var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
+            if (asset != null) {
+                return asset.attachment;
+            }
+        }
         if (gun.displayMuzzle() == null) {
             return null;
         }
@@ -289,7 +297,7 @@ final class PackDisplayAssets {
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
                             || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || RifleStock.isPhysicalId(id)
-                            || Foregrip.fromId(id) != null
+                            || RefitPartSlot.fromId(id) != null
                             || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
@@ -339,12 +347,20 @@ final class PackDisplayAssets {
                 return new Decoded(null, null, attachment,
                         readImage(attachment.texture(), attachment.width(), attachment.height(), 1024));
             }
+            OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
+                    ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
             if (RifleStock.isPhysicalId(asset.entry.id) || GunPackModel.externalDefaultStock(asset.mountGunId, asset.entry.id)) {
                 var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", mount.stockReplacementBones());
                 int limit = GunType.MK18_STOCK_ID.equals(asset.entry.id) ? 1024 : 4096;
-                OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
-                        ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
                 return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), limit, options));
+            }
+            if (ShotgunMuzzle.fromId(asset.entry.id) != null) {
+                if (!ShotgunMuzzle.HOSTS.contains(asset.mountGunId)) {
+                    return null;
+                }
+                var muzzle = AttachmentPackModel.read(root, mount, asset.entry.id, "muzzle",
+                        GunPackModel.branch(mount.bones(), "muzzle_default"));
+                return new Decoded(null, null, muzzle, readImage(muzzle.texture(), muzzle.width(), muzzle.height(), 1024, options));
             }
             var foregrip = Foregrip.fromId(asset.entry.id);
             if (foregrip != null) {
@@ -352,8 +368,6 @@ final class PackDisplayAssets {
                     return null;
                 }
                 var grip = AttachmentPackModel.read(root, mount, asset.entry.id, "grip", mount.gripReplacementBones());
-                OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
-                        ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
                 return new Decoded(null, null, grip, readImage(grip.texture(), grip.width(), grip.height(), 1024, options));
             }
             if (OpticPackModel.usesOcularAtlas(asset.entry.id)) {

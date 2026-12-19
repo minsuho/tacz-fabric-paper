@@ -98,15 +98,18 @@ public enum WorkbenchCrafting {
     GRIP_MAGPUL_AFG(EXP3, Foregrip.MAGPUL_AFG),
     GRIP_MAGPUL_AFG_2(EXP3, Foregrip.MAGPUL_AFG_2),
     GRIP_SE_5(EXP3, Foregrip.SE_5),
-    GRIP_TROY(EXP3, Foregrip.TROY);
+    GRIP_TROY(EXP3, Foregrip.TROY),
+    SHOTGUN_MASTIFF(EXP3, ShotgunMuzzle.MASTIFF),
+    SHOTGUN_CHOKE(EXP3, ShotgunMuzzle.CHOKE),
+    SHOTGUN_SILENCER(EXP3, ShotgunMuzzle.SILENCER);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
             .collect(Collectors.toUnmodifiableMap(recipe -> recipe.stockPart().id, recipe -> recipe));
 
-    private static final Map<String, WorkbenchCrafting> PACK_GRIP_RECIPES = Arrays.stream(values())
-            .filter(recipe -> recipe.gripPart() != null)
-            .collect(Collectors.toUnmodifiableMap(recipe -> recipe.gripPart().id, recipe -> recipe));
+    private static final Map<String, WorkbenchCrafting> PACK_PHYSICAL_RECIPES = Arrays.stream(values())
+            .filter(recipe -> recipe.physicalPartId() != null)
+            .collect(Collectors.toUnmodifiableMap(WorkbenchCrafting::physicalPartId, recipe -> recipe));
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -134,6 +137,10 @@ public enum WorkbenchCrafting {
 
     WorkbenchCrafting(WorkbenchCrafting bench, Foregrip grip) {
         this(bench.recipeId, bench.benchFallback, bench.title, grip.itemName, 1, List.of());
+    }
+
+    WorkbenchCrafting(WorkbenchCrafting bench, ShotgunMuzzle muzzle) {
+        this(bench.recipeId, bench.benchFallback, bench.title, muzzle.itemName, 1, List.of());
     }
 
     WorkbenchCrafting(WorkbenchCrafting bench, ExtendedMagazine.Part part) {
@@ -180,8 +187,8 @@ public enum WorkbenchCrafting {
         if (stock != null) {
             return stock;
         }
-        if (kind.equals("attachment") && PACK_GRIP_RECIPES.containsKey(id)) {
-            return PACK_GRIP_RECIPES.get(id);
+        if (kind.equals("attachment") && PACK_PHYSICAL_RECIPES.containsKey(id)) {
+            return PACK_PHYSICAL_RECIPES.get(id);
         }
         if (kind.equals("attachment") && GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
             return KAR98_SCOPE;
@@ -382,8 +389,26 @@ public enum WorkbenchCrafting {
         };
     }
 
+    public ShotgunMuzzle muzzlePart() {
+        return switch (this) {
+            case SHOTGUN_MASTIFF -> ShotgunMuzzle.MASTIFF;
+            case SHOTGUN_CHOKE -> ShotgunMuzzle.CHOKE;
+            case SHOTGUN_SILENCER -> ShotgunMuzzle.SILENCER;
+            default -> null;
+        };
+    }
+
+    String physicalPartId() {
+        var grip = gripPart();
+        if (grip != null) {
+            return grip.id;
+        }
+        var muzzle = muzzlePart();
+        return muzzle == null ? null : muzzle.id;
+    }
+
     boolean requiresPackRecipe() {
-        return magazinePart() != null || packScopeId() != null || gripPart() != null
+        return magazinePart() != null || packScopeId() != null || physicalPartId() != null
                 || (stockPart() != null && this != M4A1_STOCK && this != HK416D_STOCK);
     }
 
@@ -411,7 +436,8 @@ public enum WorkbenchCrafting {
                     AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR, HEAVY_SPAS_12, TACTICAL_SPAS_12,
                     GRIP_MILITARY, GRIP_RANGER, GRIP_TALON,
                     GRIP_OSOVETS_BLACK, GRIP_RK0, GRIP_RK1_B25U, GRIP_RK6, GRIP_TD,
-                    GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY -> EXP3;
+                    GRIP_COBRA, GRIP_MAGPUL_AFG, GRIP_MAGPUL_AFG_2, GRIP_SE_5, GRIP_TROY,
+                    SHOTGUN_MASTIFF, SHOTGUN_CHOKE, SHOTGUN_SILENCER -> EXP3;
         };
     }
 

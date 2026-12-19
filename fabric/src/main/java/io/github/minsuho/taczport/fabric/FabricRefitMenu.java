@@ -5,6 +5,7 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.RefitSession;
+import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -53,7 +54,8 @@ public final class FabricRefitMenu extends HopperMenu {
     private static RefitSession session(ServerPlayer player, GlockState gun) {
         var held = player.getMainHandItem();
         return new RefitSession(player.getInventory().getSelectedSlot(), gun,
-                GlockSingleplayerItems.stockState(held, gun.gunType()), GlockSingleplayerItems.packScope(held), GlockSingleplayerItems.packGrip(held));
+                GlockSingleplayerItems.stockState(held, gun.gunType()), GlockSingleplayerItems.packScope(held), GlockSingleplayerItems.packPart(held, RefitPartSlot.GRIP),
+                GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE));
     }
 
     private void updateSlots(ServerPlayer player, GlockState gun) {
@@ -76,16 +78,18 @@ public final class FabricRefitMenu extends HopperMenu {
             }
         }
         getSlot(RefitSession.STOCK_SLOT).set(stock);
-        if (catalog.hasGripSlot(gun.gunType())) {
-            String grip = GlockSingleplayerItems.packGrip(held);
-            var part = GlockSingleplayerItems.installedGrip(player, held, grip);
-            if (part.isEmpty()) {
-                part = tile(Items.STAINED_GLASS_PANE.lightGray(),
-                        Component.literal(grip == null ? RefitSession.GRIP_HINT : RefitSession.GRIP_INVALID));
-            } else {
-                addHint(part, RefitSession.GRIP_REMOVE);
+        for (RefitPartSlot partSlot : RefitPartSlot.values()) {
+            if (!partSlot.available(catalog, gun.gunType())) {
+                continue;
             }
-            getSlot(RefitSession.GRIP_SLOT).set(part);
+            String partId = GlockSingleplayerItems.packPart(held, partSlot);
+            var part = GlockSingleplayerItems.installedPart(player, held, partSlot, partId);
+            if (part.isEmpty()) {
+                part = tile(Items.STAINED_GLASS_PANE.lightGray(), Component.literal(partId == null ? partSlot.hint : partSlot.invalid));
+            } else {
+                addHint(part, partSlot.removeHint);
+            }
+            getSlot(partSlot.menuSlot).set(part);
         }
         boolean packGun = gun.gunType().external();
         String scope = GlockSingleplayerItems.packScope(held);
@@ -157,8 +161,9 @@ public final class FabricRefitMenu extends HopperMenu {
         var held = player.getMainHandItem();
         var stock = GlockSingleplayerItems.stockState(held, gun.gunType());
         String scope = GlockSingleplayerItems.packScope(held);
-        String grip = GlockSingleplayerItems.packGrip(held);
-        if (!session.accepts(inventory.getSelectedSlot(), gun, stock, scope, grip)) {
+        String grip = GlockSingleplayerItems.packPart(held, RefitPartSlot.GRIP);
+        String muzzle = GlockSingleplayerItems.packPart(held, RefitPartSlot.MUZZLE);
+        if (!session.accepts(inventory.getSelectedSlot(), gun, stock, scope, grip, muzzle)) {
             return;
         }
         var selected = getSlot(slot);
@@ -179,11 +184,13 @@ public final class FabricRefitMenu extends HopperMenu {
             completeExchange(player);
             return;
         }
-        if (slot == RefitSession.GRIP_SLOT) {
-            if (!catalog.hasGripSlot(gun.gunType())) {
+        var partSlot = RefitPartSlot.fromMenuSlot(slot);
+        if (partSlot != null) {
+            if (!partSlot.available(catalog, gun.gunType())) {
                 return;
             }
-            String error = GlockSingleplayerItems.removeGrip(player, grip);
+            String error = GlockSingleplayerItems.removePhysicalPart(player, partSlot,
+                    partSlot == RefitPartSlot.GRIP ? grip : muzzle);
             if (error != null) {
                 player.sendSystemMessage(Component.literal(error), true);
                 return;
@@ -218,7 +225,7 @@ public final class FabricRefitMenu extends HopperMenu {
             exchanged = exchanged || (gun.gunType() == GunType.M4A1 && GlockSingleplayerItems.installOptic(player, gun, sourceSlot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && GlockSingleplayerItems.installStock(player, gun.gunType(), stock, catalog, sourceSlot));
-            exchanged = exchanged || GlockSingleplayerItems.installGrip(player, gun.gunType(), grip, catalog, sourceSlot);
+            exchanged = exchanged || GlockSingleplayerItems.installPhysicalPart(player, gun.gunType(), catalog, sourceSlot);
             if (!exchanged) {
                 return;
             }

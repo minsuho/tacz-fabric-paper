@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
+import io.github.minsuho.taczport.gun.ShotgunMuzzle;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -71,6 +72,22 @@ public final class GunModels {
             Foregrip grip = Foregrip.fromId(id);
             if (grip != null && grip.supportsHost(gunId)) {
                 return grip;
+            }
+        }
+        return null;
+    }
+
+    public static ShotgunMuzzle muzzle(ItemStack item, String gunId) {
+        if (gunId == null || !ShotgunMuzzle.HOSTS.contains(gunId) || !matchesPack(item, gunId)) {
+            return null;
+        }
+        var model = item.get(DataComponents.CUSTOM_MODEL_DATA);
+        if (model != null) {
+            for (String id : model.strings()) {
+                var muzzle = ShotgunMuzzle.fromId(id);
+                if (muzzle != null) {
+                    return muzzle;
+                }
             }
         }
         return null;

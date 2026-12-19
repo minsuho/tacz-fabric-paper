@@ -959,7 +959,8 @@ public final class GlockPackRender {
         }
         return new Pose(view.gunType, active, loaded.textureId(), clip, idle, progress, aim, leftHanded, muzzle,
                 sight, stock, state == RifleStock.EMPTY, tier, view.snapshot.magazine() > 0, view.packFlash,
-                PackDisplayAssets.muzzle(active), PackDisplayAssets.grip(gunId, GunModels.grip(stack, gunId), active));
+                PackDisplayAssets.muzzle(gunId, GunModels.muzzle(stack, gunId), active),
+                PackDisplayAssets.grip(gunId, GunModels.grip(stack, gunId), active));
     }
 
     static String m1866LoopClip(String previous, int remaining) {
@@ -990,7 +991,7 @@ public final class GlockPackRender {
         int tier = magazine == null ? 0 : magazine.displayedTier(MagazineRig.equippedTier(id, stack));
         return new Pose(null, loaded.model(), loaded.textureId(), idle, idle, 0f, 0f, leftHanded, false,
                 opticFor(stack, loaded), PackDisplayAssets.stock(id, GunModels.stock(stack, id), loaded.model()), false, tier,
-                false, null, PackDisplayAssets.muzzle(loaded.model()),
+                false, null, PackDisplayAssets.muzzle(id, GunModels.muzzle(stack, id), loaded.model()),
                 PackDisplayAssets.grip(id, GunModels.grip(stack, id), loaded.model()));
     }
 
