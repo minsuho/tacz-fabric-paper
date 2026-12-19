@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **47종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **48종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -10,7 +10,7 @@
 
 | 공식 슬롯 분류 | 공식 색인 | 공식 제작 | 포팅판 제작·양쪽 확인 |
 | --- | ---: | ---: | ---: |
-| `scope` | 47 | 36 | 32 |
+| `scope` | 47 | 36 | 33 |
 | `stock` | 18 | 12 | 3 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **47종·985개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **48종·1,029개** 직접 장착 조합을 대조했다. 61종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -117,6 +117,12 @@ Fabric은 C79의 로컬 아이콘, 3.75배·모델 FOV 36°와 비조준 높이 
 QMK152는 철괴 12개·자수정 조각 8개·레드스톤 10개로 1개를 제작한다. 두 생존 환경에서 QMK152·C79·TA31의 미리보기, 제작 토큰, 재료 수량, 지급 ID를 각각 대조했다. 공식 직접 허용 44종에서 개조·원본 부품 회수를 확인했다. 기존 표본과 신규 장비별 재접속 표본으로 저장을 검증했고 골든 데저트 이글·M1014·Rhino 357·SPAS-12의 장착 거절을 확인했다. M4A1은 기존 EXP3 저장과 해제 우선 규칙을 유지한다. QMK152 또는 C79 중 한 정의가 빠져도 기존 장착품을 보존하며 나머지 조준기를 사용할 수 있다.
 
 Fabric은 로컬 모델과 아이콘을 읽어 3.25배 확대, 모델 FOV 50°, 비조준 높이 0.5에서 완전 조준 시 0을 적용한다. 원작은 views에서 2번을 고르며 모델에 둘째 관절이 없어 유일한 scope_view를 사용한다. 원본 접안부와 발광 조준선의 양손 투영 및 깊이 검사를 자동으로 확인했다. 로컬 색인·모델·텍스처·아이콘 누락은 각각 시험했다. 이동 중 접안부 경계는 CPU로 검증했다. 원작의 별도 렌즈 합성은 미지원이다. 실제 1인칭 화면과 물리 입력은 미검증이다.
+
+### Vudu 제작과 분리된 두 조준 보기
+
+Vudu는 철괴 14개·자수정 조각 4개·발광석 가루 8개·레드스톤 가루 6개로 한 개를 제작한다. LPVO와 재료가 같으며 제작대는 부착물 ID와 선택 토큰으로 두 레시피를 구분한다. 공식 직접 호환 44종은 LPVO와 같고 Vudu 자체의 직접 허용 태그와 scope 슬롯을 검사한다. 두 생존 환경의 서버 경로에서 44종 모두 교체·원본 회수·재접속을 확인했다.
+
+6.5배 확대경은 수평 조준 위치와 손 모델 시야각 30°, 1.35배 반사식 조준기는 기울어진 조준 위치와 60°를 사용한다. 각 보기의 원본 접안면과 조준선을 사용한다. 비조준 높이 0.75 모델 단위와 장착 조준 시간 가산 0.015초를 적용하고 선택값은 실물 부품에 저장한다. 양손·두 깊이 범위의 CPU 1,056표본에서 접안면 밖 잔여는 없었다. 픽셀 중심과 UV를 다시 검사해 겉보기 차이를 앞 테두리 깊이와 기하·텍셀 경계 샘플 차이로 구분했다. 표본의 중앙 표시 픽셀 수는 일치했다. 실제 GPU 출력과 Forge의 전체 렌즈 합성은 미검증이다.
 
 ### LPVO 제작과 한 조준 위치를 공유하는 세 배율
 
@@ -372,7 +378,7 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:scope_reap_ir` | `scope` | `tacz:attachments/scope_reap_ir` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:scope_retro_2x` | `scope` | `tacz:attachments/scope_retro_2x` | 1 / 1 | M16A1에서 양쪽 교체·회수·복원 | 3.25배·모델 FOV 45°, 양손 투영·깊이 자동검사 |
 | `tacz:scope_standard_8x` | `scope` | `tacz:attachments/scope_standard_8x` | 19 / 19 | 양쪽 생존에서 19종 교체·회수·복원 | 4.5배·10배 / 모델 FOV 40°·25°, 부품별 배율 저장과 접안부 자동검사 |
-| `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 0 | — | 전용 경로 미확인 |
+| `tacz:scope_vudu` | `scope` | `tacz:attachments/scope_vudu` | 44 / 44 | — | 6.5·1.35배 실물 저장 및 양손 CPU 표시 확인. 실제 GPU와 렌즈 합성 미검증 |
 | `tacz:scope_xl50` | `scope` | `tacz:attachments/scope_xl50` | 18 / 18 | — | 6·10배 실물 저장, 양손 CPU·거리계 확인. 열화상 미구현 |
 | `tacz:scope_xm157` | `scope` | `tacz:attachments/scope_xm157` | 44 / 0 | — | 전용 경로 미확인 |
 | `tacz:shotgun_extended_mag_1` | `extended_mag` | `tacz:attachments/shotgun_extended_mag_1` | 4 / 2 | 양쪽에서 1개 제작·복원 | 호스트별 탄창 단계·장전 |

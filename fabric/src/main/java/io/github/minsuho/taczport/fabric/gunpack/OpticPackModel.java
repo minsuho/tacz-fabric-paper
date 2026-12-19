@@ -41,7 +41,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 || GunPackCatalog.ACOG_TA31_ID.equals(id) || GunPackCatalog.C79_ID.equals(id)
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id)
                 || GunPackCatalog.MK5HD_ID.equals(id) || GunPackCatalog.XL50_ID.equals(id)
-                || GunPackCatalog.ELCAN_ID.equals(id) || GunPackCatalog.HAMR_ID.equals(id) || GunPackCatalog.LPVO_ID.equals(id);
+                || GunPackCatalog.ELCAN_ID.equals(id) || GunPackCatalog.HAMR_ID.equals(id) || GunPackCatalog.LPVO_ID.equals(id)
+                || GunPackCatalog.VUDU_ID.equals(id);
     }
 
     private static boolean clipsIlluminatedScope(String id) {
@@ -68,8 +69,8 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 "index/attachments/", ".json"));
         JsonObject display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/attachments/", ".json"));
-        if (GunPackCatalog.MK5HD_ID.equals(id) || GunPackCatalog.HAMR_ID.equals(id)) {
-            return readScopeAndSight(root, gun, index, display, GunPackCatalog.MK5HD_ID.equals(id),
+        if (GunPackCatalog.MK5HD_ID.equals(id) || GunPackCatalog.HAMR_ID.equals(id) || GunPackCatalog.VUDU_ID.equals(id)) {
+            return readScopeAndSight(root, gun, index, display, id,
                     keepImage, textureLimit, textureOptions);
         }
         boolean contender = GunPackCatalog.CONTENDER_ID.equals(id);
@@ -346,8 +347,10 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     }
 
     private static DecodedOptic readScopeAndSight(Path root, GunPackModel gun, JsonObject index, JsonObject display,
-                                                boolean mk5, boolean keepImage, int textureLimit,
+                                                String id, boolean keepImage, int textureLimit,
                                                 OpenOption... options) throws IOException {
+        boolean mk5 = GunPackCatalog.MK5HD_ID.equals(id);
+        boolean vudu = GunPackCatalog.VUDU_ID.equals(id);
         if (!"scope".equals(index.get("type").getAsString()) || !display.get("scope").getAsBoolean()
                 || !display.get("sight").getAsBoolean()) {
             throw new IllegalArgumentException("Expected both a scope and a sight");
@@ -380,13 +383,13 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var labels = mk5 ? Mk5Readout.read(display, bones) : null;
         NativeImage image = PackDisplayAssets.readImage(texture, width, height, textureLimit, options);
         try {
-            var close = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, true,
+            var close = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, true, vudu,
                     GunPackModel.number(zoom.get(sightView)), GunPackModel.number(fov.get(sightView)),
                     idleHeight, addend, labels, List.of());
-            var variants = mk5 ? List.of(scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false,
+            var variants = mk5 ? List.of(scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false, false,
                     GunPackModel.number(zoom.get(1)), GunPackModel.number(fov.get(1)), idleHeight, addend, labels, List.of()), close)
                     : List.of(close);
-            var primary = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false,
+            var primary = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false, vudu,
                     GunPackModel.number(zoom.get(0)), GunPackModel.number(fov.get(0)), idleHeight, addend, labels,
                     variants);
             var result = new DecodedOptic(primary, keepImage ? image : null);
@@ -403,7 +406,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
 
     private static OpticPackModel scopeAndSightModel(Path texture, int width, int height, int mount, Matrix4f attach,
                                           List<GunPackModel.Bone> bones, List<GunPackModel.Bone> masks, NativeImage image,
-                                          boolean reflex, float zoom, float fov, float heightOffset, float addend,
+                                          boolean reflex, boolean vudu, float zoom, float fov, float heightOffset, float addend,
                                           Mk5Readout labels, List<OpticPackModel> variants) {
         if (zoom <= 0f || fov <= 0f || fov >= 180f) {
             throw new IllegalArgumentException("Invalid scope or sight magnification");
@@ -413,11 +416,20 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var locator = new GunPackModel.Locator(viewPose.getTranslation(new Vector3f()),
                 viewPose.getNormalizedRotation(new Quaternionf()));
         var body = scopeParts(bones, "scope_body", "ocular_ring");
-        var reticle = scopeParts(bones, reflex ? "sight_division_illuminated" : "scope_division_illuminated");
+        String division = vudu ? (reflex ? "division_2_illuminated" : "division_illuminated")
+                : (reflex ? "sight_division_illuminated" : "scope_division_illuminated");
+        var reticle = scopeParts(bones, division);
+        if (vudu && !reflex) {
+            // Keep the atlas scale and centre dot. The four surrounding plates belong to the lens compositor.
+            reticle = reticle.stream().map(part -> new GunPackModel.Part(part.quads().stream()
+                    .filter(quad -> Math.min(quad.v(), quad.v2()) >= 64f || Math.min(quad.v(), quad.v2()) < 16f)
+                    .toList(), part.transform())).toList();
+        }
         String ocular = reflex ? "ocular_sight" : "ocular_scope_2";
         var mask = scopeParts(masks, ocular).getFirst();
         var depth = reflex ? null : scopeParts(bones, ocular).getFirst();
         var clip = reflex ? SightApertureClip.texturedFront(mask, reticle, width, height, image)
+                : vudu ? SightApertureClip.offsetTexturedFront(mask, reticle, width, height, image, true)
                 : SightApertureClip.magnified(mask, reticle, width, height, image, false);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, body, body, reticle,
                 null, depth, false, heightOffset, 1f, reflex ? 1f : .025f,

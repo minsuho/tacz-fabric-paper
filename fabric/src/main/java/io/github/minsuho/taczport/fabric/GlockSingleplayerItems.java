@@ -249,6 +249,7 @@ final class GlockSingleplayerItems {
             case GunPackCatalog.ELCAN_ID -> WorkbenchCrafting.ELCAN.resultName;
             case GunPackCatalog.HAMR_ID -> WorkbenchCrafting.HAMR.resultName;
             case GunPackCatalog.LPVO_ID -> WorkbenchCrafting.LPVO.resultName;
+            case GunPackCatalog.VUDU_ID -> WorkbenchCrafting.VUDU.resultName;
             case GunPackCatalog.C79_ID -> WorkbenchCrafting.C79.resultName;
             case GunPackCatalog.QMK152_ID -> WorkbenchCrafting.QMK152.resultName;
             case GunPackCatalog.MK4ERT_ID -> WorkbenchCrafting.MK4ERT.resultName;
