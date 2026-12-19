@@ -85,11 +85,17 @@ public enum WorkbenchCrafting {
     SBA3(EXP3, RifleStock.SBA3),
     TACTICAL_AR(EXP3, RifleStock.TACTICAL_AR),
     HEAVY_SPAS_12(EXP3, RifleStock.HEAVY_SPAS_12),
-    TACTICAL_SPAS_12(EXP3, RifleStock.TACTICAL_SPAS_12);
+    TACTICAL_SPAS_12(EXP3, RifleStock.TACTICAL_SPAS_12),
+    GRIP_MILITARY(EXP3, Foregrip.MILITARY),
+    GRIP_RANGER(EXP3, Foregrip.RANGER),
+    GRIP_TALON(EXP3, Foregrip.TALON);
 
     private static final Map<String, WorkbenchCrafting> PACK_STOCK_RECIPES = Arrays.stream(values())
             .filter(recipe -> recipe.stockPart() != null && recipe.requiresPackRecipe())
             .collect(Collectors.toUnmodifiableMap(recipe -> recipe.stockPart().id, recipe -> recipe));
+
+    private static final Map<String, WorkbenchCrafting> PACK_GRIP_RECIPES = Map.of(
+            Foregrip.MILITARY.id, GRIP_MILITARY, Foregrip.RANGER.id, GRIP_RANGER, Foregrip.TALON.id, GRIP_TALON);
 
     public static final int RESULT_SLOT = 4;
     static final int STORAGE_SLOTS = 36;
@@ -113,6 +119,10 @@ public enum WorkbenchCrafting {
 
     WorkbenchCrafting(WorkbenchCrafting bench, RifleStock stock) {
         this(bench.recipeId, bench.benchFallback, bench.title, stock.itemName, 1, List.of());
+    }
+
+    WorkbenchCrafting(WorkbenchCrafting bench, Foregrip grip) {
+        this(bench.recipeId, bench.benchFallback, bench.title, grip.itemName, 1, List.of());
     }
 
     WorkbenchCrafting(WorkbenchCrafting bench, ExtendedMagazine.Part part) {
@@ -158,6 +168,9 @@ public enum WorkbenchCrafting {
         var stock = kind.equals("attachment") ? PACK_STOCK_RECIPES.get(id) : null;
         if (stock != null) {
             return stock;
+        }
+        if (kind.equals("attachment") && PACK_GRIP_RECIPES.containsKey(id)) {
+            return PACK_GRIP_RECIPES.get(id);
         }
         if (kind.equals("attachment") && GunPackCatalog.KAR98_SCOPE_ID.equals(id)) {
             return KAR98_SCOPE;
@@ -339,8 +352,17 @@ public enum WorkbenchCrafting {
         };
     }
 
+    public Foregrip gripPart() {
+        return switch (this) {
+            case GRIP_MILITARY -> Foregrip.MILITARY;
+            case GRIP_RANGER -> Foregrip.RANGER;
+            case GRIP_TALON -> Foregrip.TALON;
+            default -> null;
+        };
+    }
+
     boolean requiresPackRecipe() {
-        return magazinePart() != null || packScopeId() != null
+        return magazinePart() != null || packScopeId() != null || gripPart() != null
                 || (stockPart() != null && this != M4A1_STOCK && this != HK416D_STOCK);
     }
 
@@ -365,7 +387,8 @@ public enum WorkbenchCrafting {
                     SIGHT_OKP7, SIGHT_SRS_02, SIGHT_APM4S, SIGHT_UH1, ACOG_TA31, ELCAN, HAMR, LPVO, VUDU, AMG_10, XM157, REAP_IR, C79, QMK152, MK4ERT, MK5HD, XL50, RETRO_2X,
                     M1866_SCOPE, SPRINGFIELD_SCOPE, SIGHT_RMR, SIGHT_SRO, SIGHT_ACRO_PISTOL, SIGHT_DELTAPOINT_PISTOL,
                     SIGHT_FASTFIRE_PISTOL, SIGHT_PK06_PISTOL, SIGHT_INFITAC_FMP13, SIGHT_T1, MILITECH_B5, HEAVY_CTR,
-                    AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR, HEAVY_SPAS_12, TACTICAL_SPAS_12 -> EXP3;
+                    AK12_STOCK, CARBON_BONE_C5, MOE, RIPSTOCK, SBA3, TACTICAL_AR, HEAVY_SPAS_12, TACTICAL_SPAS_12,
+                    GRIP_MILITARY, GRIP_RANGER, GRIP_TALON -> EXP3;
         };
     }
 

@@ -6,6 +6,7 @@ import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
+import io.github.minsuho.taczport.gun.Foregrip;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedAttachment;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -98,6 +99,14 @@ final class PackDisplayAssets {
             return null;
         }
         var asset = find(new Asset(new Entry(gun.displayMuzzle(), Kind.ATTACHMENT), true, GunType.MCX_SPEAR_LT_ID), gun);
+        return asset == null ? null : asset.attachment;
+    }
+
+    static LoadedAttachment grip(String gunId, Foregrip part, GunPackModel gun) {
+        if (part == null) {
+            return null;
+        }
+        var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
         return asset == null ? null : asset.attachment;
     }
 
@@ -280,6 +289,7 @@ final class PackDisplayAssets {
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
                             || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || RifleStock.isPhysicalId(id)
+                            || Foregrip.fromId(id) != null
                             || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
@@ -335,6 +345,12 @@ final class PackDisplayAssets {
                 OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
                         ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
                 return new Decoded(null, null, stock, readImage(stock.texture(), stock.width(), stock.height(), limit, options));
+            }
+            if (Foregrip.HOSTS.contains(asset.mountGunId) && Foregrip.fromId(asset.entry.id) != null) {
+                var grip = AttachmentPackModel.read(root, mount, asset.entry.id, "grip", mount.gripReplacementBones());
+                OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
+                        ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
+                return new Decoded(null, null, grip, readImage(grip.texture(), grip.width(), grip.height(), 1024, options));
             }
             if (OpticPackModel.usesOcularAtlas(asset.entry.id)) {
                 var optic = OpticPackModel.readWithImage(root, mount, asset.entry.id);

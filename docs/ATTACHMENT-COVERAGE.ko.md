@@ -2,7 +2,7 @@
 
 **한국어** / [EN](ATTACHMENT-COVERAGE.md)
 
-고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **60종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
+고정 TaCZ `1.2.0-hotfix-forge-mc1.20.1`의 부착물 색인 128종, 공식 레시피 결과 104종, 총기 70종을 공개 main `bcfb8dc`와 대조했다. Contender·552·T2·1P87·Coyote·OKP-7·SRS-02·APM4s·UH-1·TA31·C79·QMK152·MK4ERT·MK5HD·XL50·ELCAN·HAMR·LPVO·Vudu·AMG 10·XM157·REAP-IR·Scout·Retro·M1866·Springfield 전용 조준경·RMR·SRO·권총형 ACRO·DeltaPoint·FastFire·PK-06 및 InfiTac FMP13·T1 단독 제작을 포함해 포팅판 부착물 제작대에는 **63종**이 있으며 양쪽 생존에서 제작·개조·복원을 확인했다. `tacz:misc/blood_strike_1`은 마인크래프트 그림 레시피여서 집계에서 제외했다.
 
 [70개 장비 전체 호환표](ATTACHMENT-COMPATIBILITY.tsv) · [기본팩 대조표](DEFAULT-PACK-COVERAGE.ko.md) · [이전 화면과 실행 검증](VERIFICATION.ko.md)
 
@@ -14,15 +14,15 @@
 | `stock` | 18 | 12 | 12 |
 | `extended_mag` | 18 | 18 | 12 |
 | `muzzle` | 22 | 20 | 0 |
-| `grip` | 16 | 13 | 0 |
+| `grip` | 16 | 13 | 3 |
 | `laser` | 7 | 5 | 0 |
-| 합계 | 128 | 104 | 60 |
+| 합계 | 128 | 104 | 63 |
 
 ## 공식 허용과 포팅판 개조
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **60종·1,478개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **63종·1,556개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -149,6 +149,12 @@ AK-12, Carbon Bone C5, MOE, RipStock, SBA3, Tactical AR(Magpul CTR) 개머리판
 ### SPAS-12 전용 실물 개머리판
 
 SPAS-12 중형 개머리판은 철괴 18개·금괴 2개·가죽 4개, 전술 개머리판은 철괴 16개·가죽 3개로 실물 1개를 제작한다. 두 색인의 builtin_attachment와 hidden은 그대로 두고, 공식 stock 슬롯과 #tacz:spas_12_stock 직접 허용이 있는 SPAS-12만 장착을 지원한다. Forge의 개조 화면은 인벤토리 실물과 가상 선택을 다른 요청으로 처리하며, 실제 아이템의 VirtualOemAttachment 표식으로만 가상품 회수를 차단한다. SPAS-12에는 default_attached나 display_attachment가 없으므로 빈 슬롯에서 실물을 지급하지 않는다. 기본 외형은 조준기가 없으면 접힌 가지, 조준기 모델이 있으면 펼친 가지를 사용한다. 실물을 장착하면 기본 가지 두 개를 숨기고 전용 모델 하나를 표시한다. 전용품에는 AR 개머리판 어댑터 표시가 없다. Paper 26.4 비운영자 생존과 Fabric 26.4 내장 서버 생존에서 전용 2조합, 공용 270조합 및 SPAS-12의 SEMI·BURST와 조준기 유무를 각각 검증했다. 전용품 두 개의 저장 복원과 재접속, 개별 정의 및 전체 판정 팩 누락·복구, 구형 Fabric의 Paper 접속을 확인했다. 폴더·ZIP 모델·아이콘과 누락 폴백은 CPU로 대조했다. GPU 실화면, 능력치 효과, 가상 선택 UI는 범위 밖이다.
+
+### 수직 손잡이 Military·Ranger·Talon
+
+각 부품은 공식 부착물 제작대에서 실물 한 개를 제작한다. 철괴와 가죽 수량은 Military 14·5, Ranger 18·6, Talon 11·4다. 26종은 모두 공식 grip 슬롯과 직접 허용을 갖는다. Vector는 #tacz:grip_vertical, 나머지 25종은 #tacz:grip을 사용한다. Paper 26.4 비운영자 생존과 Fabric 26.4 싱글 생존에서 각각 78조합의 장착·교환·원본 회수를 확인했다. 재접속과 팩 복구는 장비별 장착 표본 26개씩을 대조했다. Java 21 Paper 1.21.4에서는 78조합의 PDC 왕복을 확인했다.
+
+SCAR-H/L의 가상 덮개는 실물을 회수한 뒤 다시 표시된다. M4A1·MK18의 가상 후보는 기본 선택이 없다. 네 장비에서 빈 슬롯으로 실물을 받지 않는다. Fabric은 원본 grip_pos와 해당 핸드가드 가지를 사용하며, 폴더·ZIP 모델과 아이콘 및 양손 위치를 CPU로 대조했다. 실제 GPU 화면, Ranger 레이저와 능력치 효과, 가상 선택 UI는 검증 범위 밖이다.
 
 ### M4A1·HK416D 일반 확장 탄창
 
@@ -385,9 +391,9 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:grip_se_5` | `grip` | `tacz:attachments/grip_se_5` | 25 / 0 | — | 전용 경로 미확인 |
 | `tacz:grip_td` | `grip` | `tacz:attachments/grip_td` | 26 / 0 | — | 전용 경로 미확인 |
 | `tacz:grip_troy` | `grip` | `tacz:attachments/grip_troy` | 25 / 0 | — | 전용 경로 미확인 |
-| `tacz:grip_vertical_military` | `grip` | `tacz:attachments/grip_vertical_military` | 26 / 0 | — | 전용 경로 미확인 |
-| `tacz:grip_vertical_ranger` | `grip` | `tacz:attachments/grip_vertical_ranger` | 26 / 0 | — | 전용 경로 미확인 |
-| `tacz:grip_vertical_talon` | `grip` | `tacz:attachments/grip_vertical_talon` | 26 / 0 | — | 전용 경로 미확인 |
+| `tacz:grip_vertical_military` | `grip` | `tacz:attachments/grip_vertical_military` | 26 / 26 | 제작대·직접 개조 | 양쪽 생존 제작·교환·회수, 폴더·ZIP 표시 CPU 검사 |
+| `tacz:grip_vertical_ranger` | `grip` | `tacz:attachments/grip_vertical_ranger` | 26 / 26 | 제작대·직접 개조 | 양쪽 생존 제작·교환·회수, 폴더·ZIP 표시 CPU 검사 |
+| `tacz:grip_vertical_talon` | `grip` | `tacz:attachments/grip_vertical_talon` | 26 / 26 | 제작대·직접 개조 | 양쪽 생존 제작·교환·회수, 폴더·ZIP 표시 CPU 검사 |
 | `tacz:laser_compact` | `laser` | `tacz:attachments/laser_compact` | 32 / 0 | — | 전용 경로 미확인 |
 | `tacz:laser_lopro` | `laser` | `tacz:attachments/laser_lopro` | 22 / 0 | — | 전용 경로 미확인 |
 | `tacz:laser_ngal` | `laser` | `tacz:attachments/laser_ngal` | 22 / 0 | — | 전용 경로 미확인 |

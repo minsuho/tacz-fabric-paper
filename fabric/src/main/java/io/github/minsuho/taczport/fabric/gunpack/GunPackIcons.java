@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.Foregrip;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.RifleStock;
@@ -125,7 +126,7 @@ public final class GunPackIcons {
                     part = ExtendedMagazine.Part.fromId(id);
                 }
             }
-            if (part != null || usesPackStockIcon(id)) {
+            if (part != null || Foregrip.fromId(id) != null || usesPackStockIcon(id)) {
                 return PackDisplayAssets.scopeIcon(id);
             }
         }

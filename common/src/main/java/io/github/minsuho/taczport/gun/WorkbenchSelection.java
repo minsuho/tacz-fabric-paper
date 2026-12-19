@@ -72,6 +72,10 @@ public final class WorkbenchSelection {
         if (stock != null && stock != RifleStock.M4SS) {
             return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + stock.id);
         }
+        var grip = product.builtIn() == null ? null : product.builtIn().gripPart();
+        if (grip != null) {
+            return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + grip.id);
+        }
         var scope = product.builtIn() == null ? null : product.builtIn().packScopeId();
         if (scope != null) {
             return List.of(craft, select, ATTACHMENT_PREVIEW_MARKER + scope);

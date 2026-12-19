@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
+import io.github.minsuho.taczport.gun.Foregrip;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -51,6 +52,25 @@ public final class GunModels {
         for (String id : item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()) {
             if (GunPackCatalog.isPackRedDot(id)) {
                 return id;
+            }
+        }
+        return null;
+    }
+
+    public static Foregrip grip(ItemStack item, String gunId) {
+        if (gunId == null || !Foregrip.HOSTS.contains(gunId)) {
+            return null;
+        }
+        boolean ownedModel = GunType.M4A1_ID.equals(gunId) ? matches(item, GunType.M4A1)
+                : GunType.HK416D_ID.equals(gunId) ? matches(item, GunType.HK416D) : matchesPack(item, gunId);
+        var model = item.get(DataComponents.CUSTOM_MODEL_DATA);
+        if (!ownedModel || model == null) {
+            return null;
+        }
+        for (String id : model.strings()) {
+            Foregrip grip = Foregrip.fromId(id);
+            if (grip != null) {
+                return grip;
             }
         }
         return null;

@@ -8,6 +8,7 @@ import com.google.gson.JsonPrimitive;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
+import io.github.minsuho.taczport.gun.Foregrip;
 import io.github.minsuho.taczport.gun.M1014Reload;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.protocol.Kar98Motion.Clip;
@@ -39,11 +40,12 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     String displayStock,
                     MagazineRig magazineRig, MuzzleDisplay packMuzzle,
                     String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
-                    Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk) {
+                    Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk,
+                    Set<Integer> gripReplacementBones, Set<Integer> unequippedGripHiddenBones) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
-    private static final Set<String> M4A1_OPTIONAL = Set.of("handguard_tactical", "oem_side_cover", "oem_grip_cover");
+    private static final Set<String> M4A1_OPTIONAL = Set.of("oem_side_cover", "oem_grip_cover");
     static final String HM50B_DEFAULT_STOCK = "tacz:stock_psg";
     static final String MCX_DEFAULT_MUZZLE = "tacz:muzzle_silencer_phantom_s1";
 
@@ -99,13 +101,16 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             hiddenParts = Set.of("sight_folded");
         }
         if (GunType.SCAR_H_ID.equals(packId) || GunType.SCAR_L_ID.equals(packId)) {
-            hiddenParts = hasOemDefault(definition, "laser", "tacz:oem_side_cover")
-                    ? Set.of("ar_stock_adapter", "oem_grip_cover", "sight_folded")
-                    : Set.of("attachment_adapter", "sight_folded");
+            hiddenParts = new HashSet<>(Set.of("ar_stock_adapter", "sight_folded"));
+            if (!hasOemDefault(definition, "laser", "tacz:oem_side_cover")) {
+                hiddenParts.add("oem_side_cover");
+            }
+            if (!hasOemDefault(definition, "grip", "tacz:oem_grip_cover")) {
+                hiddenParts.add("oem_grip_cover");
+            }
         }
         if (GunType.MCX_SPEAR_LT_ID.equals(packId) || GunType.URGI_ID.equals(packId)) {
             hiddenParts = new HashSet<>(hiddenParts);
-            hiddenParts.add("handguard_tactical");
             hiddenParts.add("sight_folded");
             if (GunType.MCX_SPEAR_LT_ID.equals(packId)) {
                 hiddenParts.add("attachment_adapter");
@@ -269,6 +274,21 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 com.mojang.logging.LogUtils.getLogger().debug("P90 scoped walk tracks unavailable in pack: {}", unavailable.toString());
             }
         }
+        Set<Integer> gripReplacement = Set.of();
+        Set<Integer> unequippedGripHidden = Set.of();
+        if (Foregrip.HOSTS.contains(packId)) {
+            boolean gripCover = hasOemDefault(definition, "grip", "tacz:oem_grip_cover");
+            boolean laserCover = hasOemDefault(definition, "laser", "tacz:oem_side_cover");
+            var replaced = new HashSet<>(branch(bones, "grip_default"));
+            if (gripCover) {
+                replaced.addAll(branch(bones, "oem_grip_cover"));
+            }
+            if (!gripCover && !laserCover) {
+                replaced.addAll(branch(bones, "handguard_default"));
+                unequippedGripHidden = branch(bones, "handguard_tactical");
+            }
+            gripReplacement = Set.copyOf(replaced);
+        }
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, idle,
@@ -283,7 +303,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 displayScope, scopeRequiredForMount || OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope)
                         ? branch(bones, "mount") : Set.of(), scopeRequiredForMount,
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
-                        ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk);
+                        ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, gripReplacement, unequippedGripHidden);
     }
 
     private static void addOptionalClip(JsonObject animations, Map<String, PackAnimation> clips, String name) {

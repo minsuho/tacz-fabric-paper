@@ -57,7 +57,7 @@ final class PaperRefit implements Listener {
     private RefitSession session(Player player, GlockState gun) {
         var inventory = player.getInventory();
         var held = inventory.getItemInMainHand();
-        return new RefitSession(inventory.getHeldItemSlot(), gun, items.stockState(held, gun.gunType()), items.packScope(held));
+        return new RefitSession(inventory.getHeldItemSlot(), gun, items.stockState(held, gun.gunType()), items.packScope(held), items.packGrip(held));
     }
 
     private void updateSlots(Menu holder, Player player, GlockState gun, GunPackCatalog catalog) {
@@ -80,6 +80,17 @@ final class PaperRefit implements Listener {
             }
         }
         holder.inventory.setItem(RefitSession.STOCK_SLOT, stock);
+        if (catalog.hasGripSlot(gun.gunType())) {
+            String grip = items.packGrip(held);
+            var part = items.installedGrip(held, grip);
+            if (part == null) {
+                part = tile(Material.LIGHT_GRAY_STAINED_GLASS_PANE,
+                        Component.text(grip == null ? RefitSession.GRIP_HINT : RefitSession.GRIP_INVALID));
+            } else {
+                addHint(part, RefitSession.GRIP_REMOVE);
+            }
+            holder.inventory.setItem(RefitSession.GRIP_SLOT, part);
+        }
         boolean packGun = gun.gunType().external();
         String scope = items.packScope(held);
         boolean packOptic = packGun || scope != null || GunPackCatalog.builtInPistolSightHost(gun.gunType());
@@ -148,7 +159,8 @@ final class PaperRefit implements Listener {
         var held = inventory.getItemInMainHand();
         var stock = items.stockState(held, gun.gunType());
         String scope = items.packScope(held);
-        if (!menu.session.accepts(inventory.getHeldItemSlot(), gun, stock, scope)) {
+        String grip = items.packGrip(held);
+        if (!menu.session.accepts(inventory.getHeldItemSlot(), gun, stock, scope, grip)) {
             return;
         }
         int clicked = request.slot();
@@ -162,6 +174,18 @@ final class PaperRefit implements Listener {
             }
             String error = glock.magazineExchangeBlocked(player, gun.id()) ? RefitSession.MAGAZINE_RELOADING
                     : items.exchangeMagazine(player, gun, detachMagazine ? null : profile, sourceSlot);
+            if (error != null) {
+                player.sendActionBar(Component.text(error));
+                return;
+            }
+            completeExchange(player, menu, catalog);
+            return;
+        }
+        if (clicked == RefitSession.GRIP_SLOT) {
+            if (!catalog.hasGripSlot(gun.gunType())) {
+                return;
+            }
+            String error = items.removeGrip(inventory, grip);
             if (error != null) {
                 player.sendActionBar(Component.text(error));
                 return;
@@ -194,6 +218,7 @@ final class PaperRefit implements Listener {
             exchanged = exchanged || (gun.gunType() == GunType.M4A1 && items.installOptic(inventory, gun, slot));
             exchanged = exchanged || (catalog.hasStockSlot(gun.gunType())
                     && items.installStock(inventory, gun.gunType(), stock, catalog, slot));
+            exchanged = exchanged || items.installGrip(inventory, gun.gunType(), grip, catalog, slot);
             if (!exchanged) {
                 return;
             }

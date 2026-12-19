@@ -9,6 +9,7 @@ import io.github.minsuho.taczport.gun.WorkbenchCrafting;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
+import io.github.minsuho.taczport.gun.Foregrip;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
@@ -38,6 +39,8 @@ final class GlockItems {
     private static final NamespacedKey PACK_GUN = key("pack_gun");
     private static final NamespacedKey PACK_RULES = key("pack_rules");
     private static final NamespacedKey PACK_AMMO = key("pack_ammo");
+    private static final NamespacedKey PACK_GRIP = key("pack_grip");
+    private static final NamespacedKey PACK_GRIP_ITEM = key("pack_grip_item");
     private static final NamespacedKey PACK_STOCK = key("pack_stock");
     private static final NamespacedKey PACK_STOCK_ITEM = key("pack_stock_item");
     private static final NamespacedKey PACK_SCOPE = key("pack_scope");
@@ -667,16 +670,16 @@ final class GlockItems {
         } else {
             data.set(itemKey, PersistentDataType.BYTE_ARRAY, source);
         }
-        writeStockMarker(meta, id);
+        writePartMarker(meta, id, value -> RifleStock.fromId(value) != null);
         rifle.setItemMeta(meta);
     }
 
-    private static void writeStockMarker(ItemMeta meta, String stockId) {
+    private static void writePartMarker(ItemMeta meta, String partId, java.util.function.Predicate<String> sameSlot) {
         var model = meta.getCustomModelDataComponent();
         var strings = new ArrayList<>(model.getStrings());
-        strings.removeIf(id -> RifleStock.fromId(id) != null);
-        if (stockId != null) {
-            strings.add(stockId);
+        strings.removeIf(sameSlot);
+        if (partId != null) {
+            strings.add(partId);
         }
         model.setStrings(strings);
         meta.setCustomModelDataComponent(model);
@@ -728,6 +731,87 @@ final class GlockItems {
             inventory.setItem(destination, previous);
         }
         inventory.setItemInMainHand(updated);
+        return null;
+    }
+
+    ItemStack gripItem(Foregrip grip) {
+        var item = new ItemStack(Material.NETHER_BRICK);
+        var meta = item.getItemMeta();
+        meta.displayName(Component.text(grip.itemName));
+        meta.setMaxStackSize(1);
+        meta.getPersistentDataContainer().set(ATTACHMENT, PersistentDataType.STRING, grip.id);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    String packGrip(ItemStack rifle) {
+        var data = rifle.getPersistentDataContainer();
+        return data.has(PACK_GRIP, PersistentDataType.STRING) ? data.get(PACK_GRIP, PersistentDataType.STRING)
+                : data.has(PACK_GRIP) || data.has(PACK_GRIP_ITEM) ? "" : null;
+    }
+
+    ItemStack installedGrip(ItemStack rifle, String id) {
+        if (Foregrip.fromId(id) == null) {
+            return null;
+        }
+        ItemStack saved = readAttachment(rifle, PACK_GRIP_ITEM);
+        return isAttachment(saved, Material.NETHER_BRICK, id) ? saved : null;
+    }
+
+    private static void writeGrip(ItemStack rifle, String id, byte[] source) {
+        var meta = rifle.getItemMeta();
+        var data = meta.getPersistentDataContainer();
+        if (id == null) {
+            data.remove(PACK_GRIP);
+            data.remove(PACK_GRIP_ITEM);
+        } else {
+            data.set(PACK_GRIP, PersistentDataType.STRING, id);
+            data.set(PACK_GRIP_ITEM, PersistentDataType.BYTE_ARRAY, source);
+        }
+        writePartMarker(meta, id, value -> Foregrip.fromId(value) != null);
+        rifle.setItemMeta(meta);
+    }
+
+    boolean installGrip(PlayerInventory inventory, GunType gun, String current, GunPackCatalog catalog, int slot) {
+        ItemStack source = inventory.getItem(slot);
+        var data = source == null ? null : source.getPersistentDataContainer();
+        var part = Foregrip.fromId(data == null ? null : data.get(ATTACHMENT, PersistentDataType.STRING));
+        if (!catalog.allowsGrip(gun, part) || !isAttachment(source, Material.NETHER_BRICK, part.id)) {
+            return false;
+        }
+        ItemStack held = inventory.getItemInMainHand();
+        ItemStack previous = installedGrip(held, current);
+        if (current != null && previous == null) {
+            return false;
+        }
+        byte[] payload = source.serializeAsBytes();
+        if (payload.length > MAX_ATTACHMENT_BYTES) {
+            return false;
+        }
+        ItemStack updated = held.clone();
+        writeGrip(updated, part.id, payload);
+        inventory.setItemInMainHand(updated);
+        inventory.setItem(slot, previous);
+        return true;
+    }
+
+    String removeGrip(PlayerInventory inventory, String current) {
+        if (current == null) {
+            return RefitSession.GRIP_HINT;
+        }
+        ItemStack held = inventory.getItemInMainHand();
+        ItemStack previous = installedGrip(held, current);
+        if (previous == null) {
+            return RefitSession.GRIP_INVALID;
+        }
+        int slot = inventory.firstEmpty();
+        if (slot < 0) {
+            return RefitSession.GRIP_NO_SPACE;
+        }
+        ItemStack updated = held.clone();
+        writeGrip(updated, null, null);
+        inventory.setItemInMainHand(updated);
+        inventory.setItem(slot, previous);
         return null;
     }
 

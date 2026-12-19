@@ -3225,6 +3225,56 @@ class GunPackCatalogTest {
         }
     }
 
+    @Test
+    void verticalGripRequiresOwnDefinitionDirectTagAndSlot() throws IOException {
+        put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1\"}");
+        put("sample", "data/tacz/data/guns/m4a1.json", "{\"allow_attachment_types\":[\"grip\"]}");
+        put("sample", "data/tacz/index/guns/hk416d.json", "{\"data\":\"tacz:hk416d\"}");
+        put("sample", "data/tacz/data/guns/hk416d.json", "{\"allow_attachment_types\":[\"scope\"]}");
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json", "[\"#tacz:grip_vertical\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/hk416d.json", "[\"#tacz:grip_vertical\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/grip_vertical.json", """
+                ["tacz:grip_vertical_military","tacz:grip_vertical_ranger","tacz:grip_vertical_talon"]
+                """);
+        for (Foregrip grip : Foregrip.values()) {
+            String name = grip.id.substring("tacz:".length());
+            put("sample", "data/tacz/index/attachments/" + name + ".json",
+                    "{\"type\":\"grip\",\"data\":\"" + grip.id + "\"}");
+            put("sample", "data/tacz/data/attachments/" + name + ".json", "{}");
+            put("sample", "data/tacz/recipes/attachments/" + name + ".json", """
+                    {"type":"tacz:gun_smith_table_crafting",
+                     "materials":[{"item":{"item":"minecraft:iron_ingot"},"count":14},
+                                  {"item":{"item":"minecraft:leather"},"count":5}],
+                     "result":{"type":"attachment","id":"%s"}}
+                    """.formatted(grip.id));
+        }
+        var catalog = GunPackCatalog.load(packs, ignored -> {});
+        assertEquals(26, Foregrip.HOSTS.size());
+        assertTrue(catalog.hasGripSlot(GunType.M4A1));
+        assertFalse(catalog.hasGripSlot(GunType.HK416D));
+        for (Foregrip grip : Foregrip.values()) {
+            assertTrue(catalog.allowsGrip(GunType.M4A1, grip));
+            assertFalse(catalog.allowsGrip(GunType.HK416D, grip));
+            assertFalse(catalog.allowsGrip(GunType.GLOCK_17, grip));
+            var recipe = WorkbenchCrafting.forPackResult("attachment", grip.id);
+            assertSame(grip, recipe.gripPart());
+            assertTrue(catalog.hasPackRecipe(recipe));
+        }
+
+        Files.delete(packs.resolve("sample/data/tacz/data/attachments/grip_vertical_ranger.json"));
+        var withoutRanger = GunPackCatalog.load(packs, ignored -> {});
+        assertTrue(withoutRanger.allowsGrip(GunType.M4A1, Foregrip.MILITARY));
+        assertTrue(withoutRanger.allowsGrip(GunType.M4A1, Foregrip.TALON));
+        assertFalse(withoutRanger.allowsGrip(GunType.M4A1, Foregrip.RANGER));
+        assertFalse(withoutRanger.hasPackRecipe(WorkbenchCrafting.GRIP_RANGER));
+
+        put("sample", "data/tacz/tacz_tags/attachments/allow_attachments/m4a1.json", "[\"#tacz:adapter/test-grip\"]");
+        put("sample", "data/tacz/tacz_tags/attachments/adapter/test-grip.json", "[\"#tacz:grip_vertical\"]");
+        var adapterOnly = GunPackCatalog.load(packs, ignored -> {});
+        assertFalse(adapterOnly.hasGripSlot(GunType.M4A1));
+        assertFalse(adapterOnly.hasPackRecipe(WorkbenchCrafting.GRIP_MILITARY));
+    }
+
     private void external(String namespace, int capacity) throws IOException {
         put(namespace, "data/" + namespace + "/index/guns/trainer.json",
                 "{\"data\":\"" + namespace + ":trainer\"}");

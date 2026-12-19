@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class RefitSession {
+    public static final int GRIP_SLOT = 1;
     public static final int OPTIC_SLOT = 2;
     public static final int STOCK_SLOT = 3;
     public static final int MAGAZINE_SLOT = 4;
@@ -19,6 +20,11 @@ public final class RefitSession {
     public static final String MAGAZINE_OVERFLOW_FAILED = "반환할 탄약을 떨어뜨릴 수 없어 교환을 취소했습니다.";
     public static final String MAGAZINE_RELOADING = "장전이 끝난 뒤 확장 탄창을 교환하세요.";
 
+    public static final String GRIP_HINT = "인벤토리에서 호환 손잡이를 클릭하세요";
+    public static final String GRIP_REMOVE = "클릭하여 손잡이 해제";
+    public static final String GRIP_INVALID = "저장된 손잡이를 확인할 수 없어 장착 상태를 유지했습니다.";
+    public static final String GRIP_NO_SPACE = "손잡이를 돌려받을 빈 인벤토리 칸이 필요합니다.";
+
     private final int slot;
     private final UUID token = UUID.randomUUID();
     private final UUID gunId;
@@ -26,6 +32,7 @@ public final class RefitSession {
     private final boolean installed;
     private final RifleStock stock;
     private final String scope;
+    private final String grip;
     private final ExtendedMagazine magazine;
     private boolean used;
     private boolean invalidated;
@@ -35,12 +42,17 @@ public final class RefitSession {
     }
 
     public RefitSession(int slot, GlockState gun, RifleStock stock, String scope) {
+        this(slot, gun, stock, scope, null);
+    }
+
+    public RefitSession(int slot, GlockState gun, RifleStock stock, String scope, String grip) {
         this.slot = slot;
         gunId = gun.id();
         gunType = gun.gunType();
         installed = gun.optic();
         this.stock = stock;
         this.scope = scope;
+        this.grip = grip;
         magazine = gun.extendedMagazine();
     }
 
@@ -53,13 +65,18 @@ public final class RefitSession {
     }
 
     public boolean accepts(int selected, GlockState gun, RifleStock stock, String scope) {
+        return accepts(selected, gun, stock, scope, null);
+    }
+
+    public boolean accepts(int selected, GlockState gun, RifleStock stock, String scope, String grip) {
         return !used && sameGun(selected, gun) && gun.optic() == installed && this.stock == stock
-                && Objects.equals(this.scope, scope) && Objects.equals(magazine, gun.extendedMagazine());
+                && Objects.equals(this.scope, scope) && Objects.equals(this.grip, grip)
+                && Objects.equals(magazine, gun.extendedMagazine());
     }
 
     public static boolean supports(GlockState gun, GunPackCatalog catalog) {
         return gun != null && (catalog.hasStockSlot(gun.gunType()) || catalog.hasScopeSlot(gun.gunType())
-                || catalog.hasMagazineSlot(gun.gunType()));
+                || catalog.hasMagazineSlot(gun.gunType()) || catalog.hasGripSlot(gun.gunType()));
     }
 
     public static String stockHint() {
