@@ -1369,8 +1369,12 @@ public final class GunPackCatalog {
                     continue;
                 }
                 var gun = gunData(host);
-                if (!hasSlot(gun, "stock") || (RifleStock.usesPlainSlot(host)
-                        && gun.get("builtin_attachments") instanceof JsonObject builtin && builtin.has("stock"))) {
+                if (!hasSlot(gun, "stock")) {
+                    continue;
+                }
+                boolean builtinStock = gun.get("builtin_attachments") instanceof JsonObject builtin
+                        && builtin.get("stock") instanceof JsonObject;
+                if (RifleStock.usesPlainSlot(host) && builtinStock != RifleStock.hasBuiltinStockOptions(host)) {
                     continue;
                 }
                 var allowed = allowedScopes(host, parts, true);

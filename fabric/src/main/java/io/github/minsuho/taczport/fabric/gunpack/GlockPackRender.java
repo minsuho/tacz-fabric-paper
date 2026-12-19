@@ -1541,7 +1541,7 @@ public final class GlockPackRender {
         var bones = frame.model.bones();
         var rig = frame.model.magazineRig();
         boolean hideMount = frame.optic == null ? frame.model.scopeRequiredForMount() : frame.optic.model().hideScopeMount();
-        var replacedStock = frame.stock == null ? (frame.emptyStock ? frame.model.oemStockBones() : Set.<Integer>of())
+        var replacedStock = frame.stock == null ? (frame.emptyStock ? frame.model.stockReplacementBones() : Set.<Integer>of())
                 : frame.stock.model().replacedBones();
         boolean showStockAdapter = frame.stock != null && frame.stock.model().stockAdapter();
         int tier = firstPerson ? frame.magazineTier : 0;

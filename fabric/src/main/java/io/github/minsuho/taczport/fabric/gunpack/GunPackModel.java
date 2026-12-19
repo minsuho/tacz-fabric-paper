@@ -35,13 +35,16 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
-                    Set<Integer> oemStockBones, Set<Integer> stockAdapterBones, MagazineRig magazineRig, MuzzleDisplay packMuzzle,
+                    Set<Integer> stockReplacementBones, Set<Integer> stockAdapterBones, String displayStock,
+                    MagazineRig magazineRig, MuzzleDisplay packMuzzle,
                     String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
                     Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
     private static final Set<String> M4A1_OPTIONAL = Set.of("handguard_tactical", "oem_side_cover", "oem_grip_cover");
+    static final String HCAR_DEFAULT_STOCK = "tacz:stock_heavy_ctr";
+    static final String HM50B_DEFAULT_STOCK = "tacz:stock_psg";
     static final String MCX_DEFAULT_MUZZLE = "tacz:muzzle_silencer_phantom_s1";
 
     static GunPackModel read(Path directory, GunType gunType) throws IOException {
@@ -71,14 +74,20 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         boolean magazineRig = MagazineRig.supports(packId);
         var geometry = geo.getAsJsonArray("bones");
         Set<String> hiddenParts = gunType == GunType.M4A1 ? M4A1_OPTIONAL : Set.of();
-        if (GunType.HK_G3_ID.equals(packId) || GunType.URGI_ID.equals(packId) || GunType.MK18_ID.equals(packId)
-                || GunType.DB_SHORT_ID.equals(packId)) {
+        String builtinStock = RifleStock.hasBuiltinStockOptions(packId) ? builtinStockDisplay(definition) : null;
+        String selectedStockBone = switch (builtinStock == null ? "" : builtinStock) {
+            case "tacz:oem_stock_tactical" -> "oem_stock_tactical";
+            case "tacz:oem_stock_heavy" -> "oem_stock_heavy";
+            case "tacz:oem_stock_light" -> "oem_stock_light";
+            case "tacz:oem_stock_unfolded" -> "oem_stock_unfolded";
+            default -> null;
+        };
+        if (RifleStock.hasBuiltinStockOptions(packId)) {
+            hiddenParts = selectedStockBone == null ? Set.of("attachment_adapter")
+                    : oemStock(geometry, selectedStockBone);
+        } else if (GunType.MK18_ID.equals(packId) || GunType.DB_SHORT_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_tactical");
-        } else if (GunType.RPK_ID.equals(packId)) {
-            hiddenParts = oemStock(geometry, definition, "oem_stock_heavy");
-        } else if (GunType.VECTOR45_ID.equals(packId)) {
-            hiddenParts = oemStock(geometry, definition, "oem_stock_light");
-        } else if (GunType.MP5A5_ID.equals(packId) || GunType.MP7A1_ID.equals(packId) || GunType.UZI_ID.equals(packId)) {
+        } else if (GunType.MP7A1_ID.equals(packId) || GunType.UZI_ID.equals(packId)) {
             hiddenParts = oemStock(geometry, definition, "oem_stock_unfolded");
         } else if (GunType.usesPreciseTubeReload(packId)) {
             hiddenParts = Set.of("attachment_adapter");
@@ -265,9 +274,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 width, height, aim, zoom, modelFov, aimFov, idle,
                 iron < 0 ? idle : locator(bones, iron), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
-                foregrip, muzzleFlash, gunType == GunType.M4A1 || GunType.MK18_ID.equals(packId)
-                        ? branch(bones, "oem_stock_tactical") : Set.of(),
+                foregrip, muzzleFlash, stockReplacementBones(bones, packId, selectedStockBone),
                 plainStock ? branch(bones, "ar_stock_adapter") : Set.of(),
+                externalDefaultStock(packId, builtinStock) ? builtinStock : null,
                 magazineRig ? MagazineRig.read(bones) : null,
                 external ? MuzzleDisplay.read(display, geo.getAsJsonArray("bones"), muzzleFlash, bones) : null,
                 displayScope, scopeRequiredForMount || OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope)
@@ -290,27 +299,65 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
     }
 
     private static Set<String> oemStock(JsonArray geometry, JsonObject definition, String branch) {
-        if (hasOemDefault(definition, "stock", "tacz:" + branch)) {
-            boolean hasDefault = false;
-            var hidden = new java.util.HashSet<String>();
-            for (JsonElement element : geometry) {
-                var bone = element.getAsJsonObject();
-                if (!new JsonPrimitive("attachment_adapter").equals(bone.get("parent"))) {
-                    continue;
-                }
-                String name = bone.get("name").getAsString();
-                if (name.equals(branch)) {
-                    hasDefault = true;
-                } else {
-                    hidden.add(name);
-                }
+        return hasOemDefault(definition, "stock", "tacz:" + branch)
+                ? oemStock(geometry, branch) : Set.of("attachment_adapter");
+    }
+
+    private static Set<String> oemStock(JsonArray geometry, String branch) {
+        boolean hasDefault = false;
+        var hidden = new HashSet<String>();
+        for (JsonElement element : geometry) {
+            var bone = element.getAsJsonObject();
+            if (!new JsonPrimitive("attachment_adapter").equals(bone.get("parent"))) {
+                continue;
             }
-            if (hasDefault) {
-                hidden.add("stock_default");
-                return hidden;
+            String name = bone.get("name").getAsString();
+            if (name.equals(branch)) {
+                hasDefault = true;
+            } else {
+                hidden.add(name);
             }
         }
+        if (hasDefault) {
+            hidden.add("stock_default");
+            return hidden;
+        }
         return Set.of("attachment_adapter");
+    }
+
+    private static String builtinStockDisplay(JsonObject definition) {
+        if (!(definition.get("builtin_attachments") instanceof JsonObject options)
+                || !(options.get("stock") instanceof JsonObject stock)) {
+            return null;
+        }
+        var display = stock.has("display_attachment") ? stock.get("display_attachment") : stock.get("default_attached");
+        return display instanceof JsonPrimitive id && id.isString() ? id.getAsString() : null;
+    }
+
+    static boolean externalDefaultStock(String gunId, String stockId) {
+        return (GunType.HCAR_ID.equals(gunId) && HCAR_DEFAULT_STOCK.equals(stockId))
+                || (GunType.HM50B_ID.equals(gunId) && HM50B_DEFAULT_STOCK.equals(stockId));
+    }
+
+    private static Set<Integer> stockReplacementBones(List<Bone> bones, String gunId, String selectedStockBone) {
+        if (GunType.M4A1_ID.equals(gunId) || GunType.MK18_ID.equals(gunId)) {
+            return branch(bones, "oem_stock_tactical");
+        }
+        if (!RifleStock.usesPlainSlot(gunId)) {
+            return Set.of();
+        }
+        int selected = selectedStockBone == null ? -1 : findBone(bones, selectedStockBone);
+        if (selected >= 0 && !bones.get(selected).hidden()) {
+            return branch(bones, selectedStockBone);
+        }
+        if (GunType.SPAS_12_ID.equals(gunId)) {
+            // The original folding stock is split between the two sight branches.
+            var replaced = new HashSet<>(branch(bones, "stock_default"));
+            replaced.addAll(branch(bones, "stock_folded_spas12"));
+            replaced.addAll(branch(bones, "stock_extended_spas12"));
+            return Set.copyOf(replaced);
+        }
+        return branch(bones, "stock_default");
     }
 
     private static String displayScope(String gunId, JsonObject definition) {

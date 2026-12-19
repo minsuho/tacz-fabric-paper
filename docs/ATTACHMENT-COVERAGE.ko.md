@@ -22,7 +22,7 @@
 
 Forge 원본 JAR의 `AbstractGunItem.allowAttachment`, `SlotAdapterHelper`, `AllowAttachmentTagMatcher`와 팩의 `allow_attachment_types` 및 중첩 태그를 대조했다. 호스트 기본 슬롯과 직접 허용 태그가 모두 맞는 조합은 **2,856개**다. 조준 어댑터를 선택했을 때 허용되는 조합은 941개이며, 그중 343개는 직접 허용에 없다. 어댑터 6개는 별도 색인이다. TSV는 어댑터 선택, 제작 동봉, 가상 내장, 장비별 효과 재정의를 구분한다. 이 집계는 팩 데이터와 호출 경로 분석이다.
 
-제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,254개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
+제품의 `GunPackCatalog`와 Paper·Fabric 개조 경로에서 **51종·1,287개** 직접 장착 조합을 대조했다. 62종 모두 개조 메뉴를 열 수 있고 직접 장착 가능한 부품이 있다. `tacz:scope_contender`는 철괴 10개와 자수정 조각 2개로 1개를 단독 제작한다. 제작 동봉 6종은 모두 직접 재장착을 지원하며 직접 허용은 공식 범위 전체인 총 24종이다. AI AWP·M700·HM50B·M95·LoneTrail의 최초 회수·교체·재장착은 기존 M107과 구분해 양쪽 생존에서 확인했다. 개머리판 3종의 제작 동봉을 더하면 부품이 동봉되는 장비는 총 9종이다. 추가된 데저트 이글·MP5A5·MP7A1·M16A4·MK18·MRAD·SPR-15 HB·Taurus 500·UMP45·Vector의 공식 scope 슬롯과 #tacz:scope_lowsight를 확인했다. MRAD의 기본 슬롯은 비어 있고 MK18은 제작 동봉 B5를 유지한다. 두 생존의 개조 시험은 서버 콘솔과 내장 서버를 사용했다. 4.25배·모델 시야각 36° 및 양손 표시·깊이는 CPU 자동검사 범위다.
 
 ## 레시피가 없는 24종
 
@@ -135,6 +135,8 @@ M4A1·HK416D·MK18은 제작 가능한 M4SS·HK Slim Line·Militech B5 개머리
 ### 실물 개머리판 3종 직접 장착 13종 확대
 
 AK-12·FN EVOLYS·G36K·M16A4·MCX Spear LT·Mk14·QBZ-191·QR-24·SCAR-H·SCAR-L·SCAR Mk20·SPR-15 HB·TEC-9에 M4SS·HK Slim Line·Militech B5 직접 장착 39조합을 연결했다. 맨 처음 슬롯은 비어 있으며 기본 외형을 회수해도 부품이 나오지 않는다. Paper와 Fabric 내장 서버에서 장착·교체·원본 회수와 기존 9조합을 확인했다. 폴더와 ZIP에서 stock_default 가지, 해당 어댑터, 모델 누락 시 기본 외형 복귀를 CPU로 대조했다. GPU 실화면은 미검증이며 개머리판별 수치 효과는 지원하지 않는다.
+
+AK-47·AK-74M·HCAR·HK G3·MP5A5·HM50B·RPK·SKS Tactical·SPAS-12·URGI·Vector의 공식 직접 장착 33조합을 추가했다. Paper 26.4 비운영자 생존과 Fabric 26.4 내장 서버 생존에서 신규 33조합과 기존 48조합의 장착·교체·원본 회수를 확인했다. 두 환경에서 장비별 장착 표본 27개씩의 재접속·개별 정의 및 전체 판정 팩 누락·복구를 대조하고 Paper에 구형 Fabric으로 재접속했다. Forge는 기본값이 지정된 9종의 제작 초기 표시를 따르며, AK-74M과 SPAS-12는 후보 중 임의 부품을 선택하지 않는다. 포팅판은 실물 회수 뒤 7종의 모델 내 기본 가지, HCAR의 CTR와 HM50B의 PSG 표시, AK-74M·SPAS-12의 기본 총기 형상을 복원한다. 가상 표시는 저장 슬롯에 부품을 만들거나 회수 시 지급하지 않는다. 세 실물은 각각 공식 27종, 총 81조합을 지원한다. 동일한 장착 정점과 모델 누락 시 기본 표시를 폴더·ZIP에서 CPU로 확인했다. GPU 실화면과 수치 효과는 검증 범위 밖이다.
 
 ### M4A1·HK416D 일반 확장 탄창
 
@@ -467,9 +469,9 @@ Paper 26.4와 Fabric 26.4 생존 시험에서 4.5배·10배로 설정한 Scout �
 | `tacz:stock_carbon_bone_c5` | `stock` | `tacz:attachments/stock_carbon_bone_c5` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_heavy_ctr` | `stock` | `tacz:attachments/stock_heavy_ctr` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_heavy_spas_12` | `stock` | `tacz:attachments/stock_heavy_spas_12` | 1 / 0 | — | 전용 경로 미확인 |
-| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · 1종 동봉 | 27 / 16 | 양쪽에서 1개 제작·16종 개조 | 부착 모델 · 수치 효과 별도 |
-| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · 1종 동봉 | 27 / 16 | 양쪽에서 1개 제작·16종 개조 | 부착 모델 · 수치 효과 별도 |
-| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · 1종 동봉 | 27 / 16 | 양쪽에서 1개 제작·16종 개조 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_hk_slim_line` | `stock` | `tacz:attachments/stock_hk_slim_line` · 1종 동봉 | 27 / 27 | 양쪽에서 1개 제작·27종 개조 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_m4ss` | `stock` | `tacz:attachments/stock_m4ss` · 1종 동봉 | 27 / 27 | 양쪽에서 1개 제작·27종 개조 | 부착 모델 · 수치 효과 별도 |
+| `tacz:stock_militech_b5` | `stock` | `tacz:attachments/stock_militech_b5` · 1종 동봉 | 27 / 27 | 양쪽에서 1개 제작·27종 개조 | 부착 모델 · 수치 효과 별도 |
 | `tacz:stock_moe` | `stock` | `tacz:attachments/stock_moe` | 27 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_psg` | `stock` | 가상·내장 | 5 / 0 | — | 전용 경로 미확인 |
 | `tacz:stock_ripstock` | `stock` | `tacz:attachments/stock_ripstock` | 27 / 0 | — | 전용 경로 미확인 |

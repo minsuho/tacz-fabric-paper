@@ -1,6 +1,8 @@
 package io.github.minsuho.taczport.gun;
 
-import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public enum RifleStock {
     OEM("tacz:oem_stock_tactical", null),
@@ -9,10 +11,16 @@ public enum RifleStock {
     HK_SLIM_LINE(GunType.HK416D_STOCK_ID, "HK416D 기본 개머리판"),
     MILITECH_B5(GunType.MK18_STOCK_ID, "Militech B5 개머리판");
     private static final RifleStock[] STATES = values();
-    static final List<String> DIRECT_HOSTS = List.of(GunType.M4A1_ID, GunType.HK416D_ID, GunType.MK18_ID,
+    private static final Set<String> STOCK_DEFAULT_HOSTS = Set.of(
             GunType.AK12_ID, GunType.FN_EVOLYS_ID, GunType.G36K_ID, GunType.M16A4_ID, GunType.MCX_SPEAR_LT_ID,
             GunType.MK14_ID, GunType.QBZ_191_ID, GunType.QR_24_ID, GunType.SCAR_H_ID, GunType.SCAR_L_ID,
             "tacz:scar_mk20", GunType.SPR15HB_ID, GunType.TEC_9_ID);
+    private static final Set<String> BUILTIN_STOCK_HOSTS = Set.of(GunType.AK47_ID, GunType.AK74M_ID, GunType.HCAR_ID,
+            GunType.HK_G3_ID, GunType.MP5A5_ID, GunType.HM50B_ID, GunType.RPK_ID, "tacz:sks_tactical",
+            GunType.SPAS_12_ID, GunType.URGI_ID, GunType.VECTOR45_ID);
+    static final Set<String> DIRECT_HOSTS = Stream.concat(Stream.of(GunType.M4A1_ID, GunType.HK416D_ID, GunType.MK18_ID),
+                    Stream.concat(STOCK_DEFAULT_HOSTS.stream(), BUILTIN_STOCK_HOSTS.stream()))
+            .collect(Collectors.toUnmodifiableSet());
     public static final String NO_SPACE = "개머리판을 돌려받을 빈 인벤토리 칸이 필요합니다.";
     public static final String INVALID = "저장된 개머리판을 읽을 수 없습니다.";
 
@@ -26,8 +34,11 @@ public enum RifleStock {
     }
 
     public static boolean usesPlainSlot(String gunId) {
-        return gunId != null && DIRECT_HOSTS.contains(gunId) && !GunType.M4A1_ID.equals(gunId)
-                && !GunType.HK416D_ID.equals(gunId) && !GunType.MK18_ID.equals(gunId);
+        return gunId != null && (STOCK_DEFAULT_HOSTS.contains(gunId) || BUILTIN_STOCK_HOSTS.contains(gunId));
+    }
+
+    public static boolean hasBuiltinStockOptions(String gunId) {
+        return gunId != null && BUILTIN_STOCK_HOSTS.contains(gunId);
     }
 
     public static RifleStock factoryPart(GunType gunType) {

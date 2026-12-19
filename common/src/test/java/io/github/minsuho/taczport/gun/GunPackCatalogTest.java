@@ -2981,8 +2981,12 @@ class GunPackCatalogTest {
         var hosts = List.of("tacz:ak12", "tacz:fn_evolys", "tacz:g36k", "tacz:m16a4", "tacz:mcx_spear_lt",
                 "tacz:mk14", "tacz:qbz_191", "tacz:qr_24", "tacz:scar_h", "tacz:scar_l", "tacz:scar_mk20",
                 "tacz:spr15hb", "tacz:tec_9");
-        assertEquals(16, RifleStock.DIRECT_HOSTS.size());
-        for (String id : hosts) {
+        var builtinHosts = List.of("tacz:ak47", "tacz:ak74m", "tacz:hcar", "tacz:hk_g3", "tacz:hk_mp5a5",
+                "tacz:hm50b", "tacz:rpk", "tacz:sks_tactical", "tacz:spas_12", "tacz:urgi", "tacz:vector45");
+        assertTrue(builtinHosts.stream().allMatch(RifleStock::hasBuiltinStockOptions));
+        assertTrue(hosts.stream().noneMatch(RifleStock::hasBuiltinStockOptions));
+        assertEquals(27, RifleStock.DIRECT_HOSTS.size());
+        for (String id : java.util.stream.Stream.concat(hosts.stream(), builtinHosts.stream()).toList()) {
             var host = GunType.external(id, AmmoType.NATO_556, 10, 300);
             assertTrue(RifleStock.usesPlainSlot(id));
             assertNull(RifleStock.factoryPart(host));

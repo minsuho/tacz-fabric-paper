@@ -102,11 +102,17 @@ final class PackDisplayAssets {
     }
 
     static LoadedAttachment stock(String gunId, RifleStock part, GunPackModel gun) {
-        if (part == null || !part.physical()) {
+        if (part != null && part.physical()) {
+            var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
+            if (asset != null) {
+                return asset.attachment;
+            }
+        }
+        if (gun.displayStock() == null) {
             return null;
         }
-        var asset = find(new Asset(new Entry(part.id, Kind.ATTACHMENT), true, gunId), gun);
-        return asset == null ? null : asset.attachment;
+        var fallback = find(new Asset(new Entry(gun.displayStock(), Kind.ATTACHMENT), true, gunId), gun);
+        return fallback == null ? null : fallback.attachment;
     }
 
     private static Loaded find(Asset asset, GunPackModel mount) {
@@ -274,6 +280,7 @@ final class PackDisplayAssets {
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
                             || GunPackModel.MCX_DEFAULT_MUZZLE.equals(id) || RifleStock.isPhysicalId(id)
+                            || GunPackModel.HCAR_DEFAULT_STOCK.equals(id) || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
                             ? Kind.ATTACHMENT : null;
                     default -> null;
@@ -322,10 +329,8 @@ final class PackDisplayAssets {
                 return new Decoded(null, null, attachment,
                         readImage(attachment.texture(), attachment.width(), attachment.height(), 1024));
             }
-            if (RifleStock.isPhysicalId(asset.entry.id)) {
-                var replaced = RifleStock.usesPlainSlot(asset.mountGunId)
-                        ? GunPackModel.branch(mount.bones(), "stock_default") : mount.oemStockBones();
-                var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", replaced);
+            if (RifleStock.isPhysicalId(asset.entry.id) || GunPackModel.externalDefaultStock(asset.mountGunId, asset.entry.id)) {
+                var stock = AttachmentPackModel.read(root, mount, asset.entry.id, "stock", mount.stockReplacementBones());
                 int limit = GunType.MK18_STOCK_ID.equals(asset.entry.id) ? 1024 : 4096;
                 OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
                         ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
