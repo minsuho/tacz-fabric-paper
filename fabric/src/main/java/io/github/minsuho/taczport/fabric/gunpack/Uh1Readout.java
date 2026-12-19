@@ -17,6 +17,7 @@ final class Uh1Readout {
     private long equipment;
     private int rounds = -1;
     private int waitTicks;
+    private Uh1Display display;
     private String rangeText;
     private Uh1Display.Label ammo;
     private Uh1Display.Label range;
@@ -26,6 +27,7 @@ final class Uh1Readout {
         equipment = 0;
         rounds = -1;
         waitTicks = 0;
+        display = null;
         rangeText = null;
         ammo = null;
         range = null;
@@ -33,27 +35,29 @@ final class Uh1Readout {
 
     void tick(Minecraft client, LocalPlayer player, long currentEquipment, int loadedRounds,
               float aim, Uh1Display display) {
-        if (level != client.level || equipment != currentEquipment) {
+        if (level != client.level || equipment != currentEquipment || this.display != display) {
             clear();
             level = client.level;
             equipment = currentEquipment;
+            this.display = display;
         }
-        if (rounds != loadedRounds) {
+        if (!display.rangeOnly() && rounds != loadedRounds) {
             rounds = loadedRounds;
             ammo = Uh1Display.Label.of(client.font, Integer.toString(rounds));
         }
         // Sample only the local active scope, at the pack's two-tick cadence, outside the render path.
         if (aim < .9f) {
             waitTicks = 0;
-            setRange(client, "--- m");
+            setRange(client, display.rangeOnly() ? "---m" : "--- m");
         } else if (waitTicks == 0 || --waitTicks == 0) {
             waitTicks = display.refreshTicks();
-            setRange(client, formatDistance(distance(level, player, display.maxDistance()), display.maxDistance()));
+            String value = formatDistance(distance(level, player, display.maxDistance(), display.rangeOnly()), display.maxDistance());
+            setRange(client, display.rangeOnly() ? value.replace(" ", "") : value);
         }
     }
 
-    boolean matches(Level currentLevel, long currentEquipment) {
-        return ammo != null && range != null && level == currentLevel && equipment == currentEquipment;
+    boolean matches(Level currentLevel, long currentEquipment, Uh1Display display) {
+        return range != null && level == currentLevel && equipment == currentEquipment && this.display == display;
     }
 
     Uh1Display.Label ammo() {
@@ -79,7 +83,7 @@ final class Uh1Readout {
         return "0".repeat(Integer.toString(maxDistance).length() - value.length()) + value + " m";
     }
 
-    private static double distance(ClientLevel level, LocalPlayer player, int maxDistance) {
+    private static double distance(ClientLevel level, LocalPlayer player, int maxDistance, boolean exactHitbox) {
         Vec3 start = player.getEyePosition();
         Vec3 end = start.add(player.getViewVector(1f).scale(maxDistance));
         var context = new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
@@ -90,7 +94,8 @@ final class Uh1Readout {
         for (var target : level.getEntities(player, new AABB(start, end).inflate(.25, 8, .25),
                 entity -> entity.isPickable() && !entity.isSpectator() && entity.isAlive()
                         && !entity.isPassengerOfSameVehicle(player) && level.hasChunkAt(entity.blockPosition()))) {
-            var hit = target.getBoundingBox().inflate(.25, 8, .25).clip(start, end).orElse(null);
+            var bounds = target.getBoundingBox();
+            var hit = (exactHitbox ? bounds : bounds.inflate(.25, 8, .25)).clip(start, end).orElse(null);
             if (hit != null) {
                 nearest = Math.min(nearest, start.distanceToSqr(hit));
             }

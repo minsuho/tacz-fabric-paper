@@ -427,7 +427,10 @@ public final class GlockPackRender {
         if (markers.contains(GunPackCatalog.SCOUT_ID)) {
             return GunPackCatalog.SCOUT_ID;
         }
-        return markers.contains(GunPackCatalog.MK5HD_ID) ? GunPackCatalog.MK5HD_ID : null;
+        if (markers.contains(GunPackCatalog.MK5HD_ID)) {
+            return GunPackCatalog.MK5HD_ID;
+        }
+        return markers.contains(GunPackCatalog.XL50_ID) ? GunPackCatalog.XL50_ID : null;
     }
 
     private static int selectedOpticView(ItemStack stack, View view) {
@@ -450,7 +453,7 @@ public final class GlockPackRender {
         }
         LoadedOptic sight = opticFor(player.getMainHandItem(), loaded);
         long now = System.nanoTime();
-        float aim = sight != null && sight.model().mk5Readout() != null
+        float aim = sight != null && sight.model().usesInstalledAimTiming()
                 ? firstPersonAim(view, sight, now) : aimProgress(view, now);
         float zoom = Mth.lerp(aim, 1f,
                 sight == null ? loaded.model().ironZoom() : sight.model().zoom(selectedOpticView(player.getMainHandItem(), view)));
@@ -715,7 +718,8 @@ public final class GlockPackRender {
             if (sight != null && sight.model().uh1() != null) {
                 var snapshot = view.snapshot;
                 UH1_READOUT.tick(client, player, snapshot.equipment(), snapshot.magazine() + (snapshot.chambered() ? 1 : 0),
-                        aimProgress(view, now), sight.model().uh1());
+                        sight.model().usesInstalledAimTiming() ? firstPersonAim(view, sight, now) : aimProgress(view, now),
+                        sight.model().uh1());
                 return;
             }
         }
@@ -755,8 +759,7 @@ public final class GlockPackRender {
         Loaded loaded = PackDisplayAssets.model(id);
         accept(null, id, loaded, snapshot, true, cue, showMuzzle, now,
                 slot, clip, burstMode, tubeCapacity);
-        if (usesOpticAim(id) || player.getMainHandItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
-                CustomModelData.EMPTY).strings().contains(GunPackCatalog.MK5HD_ID)) {
+        if (usesOpticAim(id) || hasInstalledAimTiming(player.getMainHandItem())) {
             var view = firstPersonView(player);
             if (view != null && loaded != null) {
                 firstPersonAim(view, opticFor(player.getMainHandItem(), loaded), now);
@@ -1013,13 +1016,18 @@ public final class GlockPackRender {
     }
 
     private static float firstPersonAim(View view, LoadedOptic sight, long now) {
-        if (!usesOpticAim(view.packId) && (sight == null || sight.model().mk5Readout() == null)) {
+        if (!usesOpticAim(view.packId) && (sight == null || !sight.model().usesInstalledAimTiming())) {
             return aimProgress(view, now);
         }
         // Forge does not put the SVD's displayed PSO-1 in the installed-attachment ADS cache.
-        float addend = sight != null && (sight.model().mk5Readout() != null || view.packId.equals(sight.model().handAimHost()))
+        float addend = sight != null && (sight.model().usesInstalledAimTiming() || view.packId.equals(sight.model().handAimHost()))
                 ? sight.model().handAimAddend() : 0f;
         return OPTIC_AIM.sample(view, addend, now);
+    }
+
+    private static boolean hasInstalledAimTiming(ItemStack stack) {
+        var markers = stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings();
+        return markers.contains(GunPackCatalog.MK5HD_ID) || markers.contains(GunPackCatalog.XL50_ID);
     }
 
     private static Kar98HandPose kar98Hand;
@@ -1131,8 +1139,7 @@ public final class GlockPackRender {
             return 1f;
         }
         long now = System.nanoTime();
-        boolean timedOptic = usesOpticAim(view.packId) || renderedStack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
-                CustomModelData.EMPTY).strings().contains(GunPackCatalog.MK5HD_ID);
+        boolean timedOptic = usesOpticAim(view.packId) || hasInstalledAimTiming(renderedStack);
         float aim = timedOptic ? firstPersonAim(view, opticFor(player.getMainHandItem(), view.model()), now)
                 : aimProgress(view, now);
         return Mth.lerp(aim, .72f, .28f) * (1f - .55f * shotKick(view, now));
@@ -1192,7 +1199,7 @@ public final class GlockPackRender {
             placeFirstPerson(frame, poses);
         }
         var uh1 = view != null && frame.optic != null && frame.optic.model().uh1() != null
-                && UH1_READOUT.matches(player.level(), view.snapshot.equipment()) ? UH1_READOUT : null;
+                && UH1_READOUT.matches(player.level(), view.snapshot.equipment(), frame.optic.model().uh1()) ? UH1_READOUT : null;
         submitGun(frame, transforms, poses, collector, light, OverlayTexture.NO_OVERLAY, !frame.leftHanded, true, uh1);
         if (view != null && frame.optic != null && frame.optic.model().mk5Readout() != null) {
             var optic = frame.optic.model();
@@ -1408,7 +1415,9 @@ public final class GlockPackRender {
             if (throughSight) {
                 float reticleScale = aperture != null ? .26f : sight.reticleDepthScale();
                 if (uh1 != null) {
-                    sight.uh1().ammo().submit(poses, collector, uh1.ammo(), mirrored);
+                    if (!sight.uh1().rangeOnly()) {
+                        sight.uh1().ammo().submit(poses, collector, uh1.ammo(), mirrored);
+                    }
                     sight.uh1().range().submit(poses, collector, uh1.range(), mirrored);
                 }
                 if (aperture != null) {

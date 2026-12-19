@@ -2486,6 +2486,11 @@ class GunPackCatalogTest {
         verifiesPrecisionScope(WorkbenchCrafting.MK5HD, "scope_mk5hd", 24, 10);
     }
 
+    @Test
+    void validatesXl50DirectScopeAndAllEightIngredients() throws IOException {
+        verifiesPrecisionScope(WorkbenchCrafting.XL50, "scope_xl50", 24, 12);
+    }
+
     private void verifiesPrecisionScope(WorkbenchCrafting entry, String optic, int iron, int amethyst) throws IOException {
         put("sample", "data/tacz/index/guns/m4a1.json", "{\"data\":\"tacz:m4a1_data\"}");
         put("sample", "data/tacz/data/guns/m4a1_data.json", """
@@ -2511,6 +2516,19 @@ class GunPackCatalogTest {
                  {"item":{"tag":"forge:gems/amethyst"},"count":%d},{"item":{"tag":"forge:dusts/glowstone"},"count":8},
                  {"item":{"tag":"forge:dusts/redstone"},"count":8}]}
                 """.formatted(optic, iron, amethyst);
+        if (entry == WorkbenchCrafting.XL50) {
+            definition = """
+                    {"type":"tacz:gun_smith_table_crafting","result":{"type":"attachment","id":"tacz:scope_xl50"},
+                     "materials":[{"item":{"tag":"forge:ingots/iron"},"count":24},
+                     {"item":{"tag":"forge:ingots/copper"},"count":16},
+                     {"item":{"tag":"forge:gems/amethyst"},"count":12},
+                     {"item":{"tag":"forge:dusts/redstone"},"count":24},
+                     {"item":{"tag":"forge:dusts/glowstone"},"count":16},
+                     {"item":{"item":"minecraft:shroomlight"},"count":8},
+                     {"item":{"item":"minecraft:observer"},"count":2},
+                     {"item":{"item":"minecraft:ender_eye"},"count":1}]}
+                    """;
+        }
         put("sample", path, definition);
         var catalog = GunPackCatalog.load(packs, message -> fail(message));
         assertTrue(catalog.hasPackRecipe(entry));
@@ -2520,6 +2538,15 @@ class GunPackCatalogTest {
         var inventory = recipe.materials().stream().map(material -> new WorkbenchCrafting.Stack(
                 WorkbenchCrafting.Material.of(material.material().item()), material.count(), false)).toList();
         assertEquals(WorkbenchCrafting.Status.READY, recipe.plan(inventory).status());
+        if (entry == WorkbenchCrafting.XL50) {
+            assertEquals(4, recipe.extraMaterials().size());
+            for (int slot = 0; slot < inventory.size(); slot++) {
+                var reduced = new ArrayList<>(inventory);
+                var stack = reduced.get(slot);
+                reduced.set(slot, new WorkbenchCrafting.Stack(stack.material(), stack.count() - 1, false));
+                assertEquals(WorkbenchCrafting.Status.MISSING_MATERIALS, recipe.plan(reduced).status());
+            }
+        }
         put("sample", path, definition.replace("forge:dusts/glowstone", "forge:dusts/gunpowder"));
         assertFalse(GunPackCatalog.load(packs, message -> {}).hasPackRecipe(entry));
         put("sample", allowed, "[\"tacz:sight_exp3\",\"#tacz:adapter/rail_mid\"]");

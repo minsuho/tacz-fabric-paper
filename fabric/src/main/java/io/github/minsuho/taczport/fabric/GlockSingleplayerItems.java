@@ -250,6 +250,7 @@ final class GlockSingleplayerItems {
             case GunPackCatalog.QMK152_ID -> WorkbenchCrafting.QMK152.resultName;
             case GunPackCatalog.MK4ERT_ID -> WorkbenchCrafting.MK4ERT.resultName;
             case GunPackCatalog.MK5HD_ID -> WorkbenchCrafting.MK5HD.resultName;
+            case GunPackCatalog.XL50_ID -> WorkbenchCrafting.XL50.resultName;
             case GunPackCatalog.SCOUT_ID -> WorkbenchCrafting.SCOUT.resultName;
             case GunPackCatalog.RETRO_2X_ID -> WorkbenchCrafting.RETRO_2X.resultName;
             case GunPackCatalog.M1866_SCOPE_ID -> WorkbenchCrafting.M1866_SCOPE.resultName;
