@@ -86,6 +86,69 @@ class M870ActionTest {
     }
 
     @Test
+    void officialTubeExtensionsKeepSingleShellSettlementAndTheirOwnCapacities() throws IOException {
+        put("index/ammo/12g", "{\"stack_size\":36}");
+        put("index/guns/m1014", "{\"data\":\"tacz:m1014_data\"}");
+        put("index/guns/m870", "{\"data\":\"tacz:m870_data\"}");
+        put("data/guns/m1014_data", """
+                {"ammo":"tacz:12g","ammo_amount":6,"bolt":"closed_bolt","rpm":200,"fire_mode":["semi"],
+                 "extended_mag_ammo_amount":[8,10,12],"allow_attachment_types":["extended_mag"],
+                 "script":"tacz:m1014_gun_logic","script_param":{"intro_empty":1.8,"intro":0.5,
+                 "loop":0.67,"ending":0.36,"intro_empty_feed":1,"loop_feed":0.33}}
+                """);
+        put("data/guns/m870_data", """
+                {"ammo":"tacz:12g","ammo_amount":5,"bolt":"manual_action","rpm":180,"fire_mode":["semi"],
+                 "draw_time":0.25,"extended_mag_ammo_amount":[6,7,8],"allow_attachment_types":["extended_mag"],
+                 "script":"tacz:m870_unload_gun_logic","script_param":{"bolt_time":0.55,"bolt_feed_time":0.3,
+                 "intro_empty":2.13,"intro":0.37,"loop":0.67,"ending":0.17,"intro_empty_feed":1.35,"loop_feed":0.25}}
+                """);
+        for (String host : new String[]{"m1014", "m870"}) {
+            put("tacz_tags/attachments/allow_attachments/" + host, "[\"#tacz:shotgun_extended_mag\",\"tacz:extended_mag_1\"]");
+        }
+        put("tacz_tags/attachments/shotgun_extended_mag", """
+                ["tacz:shotgun_extended_mag_1","tacz:shotgun_extended_mag_2","tacz:shotgun_extended_mag_3"]
+                """);
+        for (int level = 1; level <= 3; level++) {
+            String part = "shotgun_extended_mag_" + level;
+            put("index/attachments/" + part, "{\"type\":\"extended_mag\",\"data\":\"tacz:" + part + "_data\"}");
+            put("data/attachments/" + part + "_data", "{\"extended_mag_level\":" + level + "}");
+        }
+        var catalog = GunPackCatalog.load(pack, message -> fail(message));
+        for (String id : new String[]{M1014Reload.GUN_ID, GunType.M870_ID}) {
+            var gun = catalog.externalGun(id);
+            assertNull(catalog.extendedMagazine(gun, ExtendedMagazine.Part.LEVEL_1));
+            boolean m1014 = id.equals(M1014Reload.GUN_ID);
+            for (int level = 1; level <= 3; level++) {
+                var part = ExtendedMagazine.Part.fromId("tacz:shotgun_extended_mag_" + level);
+                var extension = catalog.extendedMagazine(gun, part);
+                int capacity = m1014 ? 6 + 2 * level : 5 + level;
+                assertEquals(capacity, extension.capacity());
+                assertNull(extension.timing());
+                var state = gun.craftItem().exchangeMagazine(extension);
+                var window = new GlockActionWindow(0, gun);
+                window.beginReload(10, state);
+                int consumed = 0;
+                for (long tick = 11; tick <= 250; tick++) {
+                    var step = window.takeM1014Step(tick, state, () -> true);
+                    if (step == M1014Reload.Step.CHAMBER || step == M1014Reload.Step.INSERT) {
+                        assertEquals(1, state.roundsToFeed(step));
+                        state = state.feed(1, step);
+                        consumed++;
+                    }
+                }
+                assertEquals(capacity + 1, consumed);
+                assertEquals(capacity, state.magazine());
+                assertTrue(state.chambered());
+                assertTrue(state.exchangeMagazine(null).chambered());
+            }
+        }
+        var legacy = catalog.externalGun(GunType.M870_ID);
+        put("tacz_tags/attachments/allow_attachments/m870", "[\"#tacz:extended_mag\"]");
+        var missingTag = GunPackCatalog.load(pack, ignored -> {});
+        assertFalse(missingTag.hasMagazineSlot(missingTag.resolveGun(legacy.packId, legacy.packRules)));
+    }
+
+    @Test
     void m870MotionDoesNotExtendTheLegacyDecoder() {
         var snapshot = new GlockProtocol.Snapshot(UUID.randomUUID(), 1, 24, 5, 0, false, false, true,
                 GlockProtocol.Effect.RELOAD);
@@ -93,6 +156,12 @@ class M870ActionTest {
         assertEquals(packet, Kar98Motion.decodeM870(packet.encode()));
         assertNull(Kar98Motion.decode(packet.encode()));
         assertNull(Kar98Motion.decodeM870(new Kar98Motion(Kar98Motion.Clip.CLIP_RELOAD, snapshot).encode()));
+        for (int count : new int[]{8, 9}) {
+            var extended = new GlockProtocol.Snapshot(snapshot.session(), 1, 24, count, 0, true, false, true,
+                    GlockProtocol.Effect.NONE);
+            var loop = new Kar98Motion(Kar98Motion.Clip.LOOP, extended);
+            assertEquals(count == 8 ? loop : null, Kar98Motion.decodeM870(loop.encode()));
+        }
     }
 
     @Test
@@ -264,13 +333,13 @@ class M870ActionTest {
     }
 
     @Test
-    void spas12MotionAndStateExtendOnlyTheSpas12WireLimit() {
+    void expandedTubeMotionLimitsPreserveTheM1897WireLimit() {
         for (int count : new int[]{5, 6, 8, 9}) {
             var snapshot = new GlockProtocol.Snapshot(UUID.randomUUID(), 1, 24, count, 0, true, false, true,
                     GlockProtocol.Effect.NONE);
             var motion = new Kar98Motion(Kar98Motion.Clip.LOOP, snapshot);
             assertEquals(count <= 8, Kar98Motion.decodeSpas12(motion.encode()) != null);
-            assertEquals(count <= 5, Kar98Motion.decodeM870(motion.encode()) != null);
+            assertEquals(count <= 8, Kar98Motion.decodeM870(motion.encode()) != null);
             var spas = new PackGunState(GunType.SPAS_12_ID, snapshot);
             var m1897 = new PackGunState(GunType.M1897_ID, snapshot);
             assertEquals(count <= 8, PackGunState.decode(spas.encode()) != null);

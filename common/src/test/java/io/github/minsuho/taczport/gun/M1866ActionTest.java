@@ -147,7 +147,7 @@ class M1866ActionTest {
             var motion = new Kar98Motion(Kar98Motion.Clip.LOOP, sample);
             assertEquals(rounds <= 11 ? state : null, PackGunState.decode(state.encode()));
             assertEquals(rounds <= 11 ? motion : null, Kar98Motion.decodeM1866(motion.encode()));
-            assertEquals(rounds <= 5 ? motion : null, Kar98Motion.decodeM870(motion.encode()));
+            assertEquals(rounds <= 8 ? motion : null, Kar98Motion.decodeM870(motion.encode()));
             var m1897 = new PackGunState(GunType.M1897_ID, sample);
             assertEquals(rounds <= 5 ? m1897 : null, PackGunState.decode(m1897.encode()));
         }

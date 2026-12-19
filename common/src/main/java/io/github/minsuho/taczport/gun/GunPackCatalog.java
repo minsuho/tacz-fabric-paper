@@ -544,7 +544,7 @@ public final class GunPackCatalog {
                     GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID, M107_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
                     GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
-                    GunType.M1866_ID, GunType.HK_MK23_ID)) {
+                    GunType.M1866_ID, GunType.HK_MK23_ID, M1014Reload.GUN_ID, GunType.M870_ID)) {
                 var gun = externalGuns.get(id);
                 if (gun != null) {
                     var profiles = magazines(gun);
@@ -1133,7 +1133,7 @@ public final class GunPackCatalog {
                             gun.capacity + 1, ExtendedMagazine.maxCapacity(gun.packId));
                     var timing = switch (gun.packId) {
                         // These stages use the gun's existing single-shell schedule.
-                        case GunType.SPAS_12_ID, GunType.M1866_ID -> null;
+                        case GunType.SPAS_12_ID, GunType.M1866_ID, M1014Reload.GUN_ID, GunType.M870_ID -> null;
                         case GunType.HK_MK23_ID -> mk23Reload(definition, part.level, false);
                         case GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
                                 GunType.M249_ID, GunType.PKM_ID, GunType.FN_EVOLYS_ID ->

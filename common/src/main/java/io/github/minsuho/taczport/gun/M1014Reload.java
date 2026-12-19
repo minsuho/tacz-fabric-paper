@@ -5,6 +5,7 @@ import java.util.function.BooleanSupplier;
 /** Transient schedule for the single-shell branch of the M1014 pack reload. */
 public final class M1014Reload {
     public static final String GUN_ID = "tacz:m1014";
+    public static final int BASE_CAPACITY = 6;
 
     public record Timing(int emptyIntro, int tacticalIntro, int loop, int ending, int chamberFeed, int loopFeed,
                          int burstEmptyIntro, int burstChamberFeed, int emptyEnding, int emptyEndingFeed) {

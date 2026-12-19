@@ -101,7 +101,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 hiddenParts.add("attachment_adapter");
             }
         }
-        Set<String> hiddenRounds = GunType.M1866_ID.equals(packId) ? Set.of("bullet", "bullet_in_barrel", "bullet_in_mag")
+        Set<String> hiddenRounds = (GunType.M1866_ID.equals(packId) || M1014Reload.GUN_ID.equals(packId)
+                || GunType.M870_ID.equals(packId)) ? Set.of("bullet", "bullet_in_barrel", "bullet_in_mag")
                 : magazineRig ? Set.of("bullet_in_barrel") : HIDDEN;
         List<Bone> bones = bones(geometry, hiddenParts, hiddenRounds);
         JsonObject animations = external ? OptionalDisplay.animations(root, display)

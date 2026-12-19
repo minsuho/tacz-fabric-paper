@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.M1014Reload;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
@@ -63,7 +64,8 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                     GunType.HCAR_ID, GunType.SPR15HB_ID, GunType.MK18_ID, GunType.AI_AWP_ID, GunType.M700_ID,
                     GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.HM50B_ID, GunType.M95_ID, GunType.MRAD_ID,
                     GunType.UZI_ID, GunType.TEC_9_ID, GunType.PKM_ID, GunType.AA12_ID, GunType.SPAS_12_ID,
-                    GunType.M1866_ID, GunType.HK_MK23_ID, GunPackCatalog.M107_ID -> true;
+                    GunType.M1866_ID, GunType.HK_MK23_ID, GunPackCatalog.M107_ID, M1014Reload.GUN_ID,
+                    GunType.M870_ID -> true;
             default -> false;
         };
     }
@@ -85,6 +87,7 @@ record MagazineRig(int[] tiers, int available, int magazine, int additional, int
                 || GunType.UMP45_ID.equals(gunId) || GunType.CZ75_ID.equals(gunId) || GunType.QR_24_ID.equals(gunId)
                 || GunType.P320_ID.equals(gunId) || GunType.UZI_ID.equals(gunId) || GunType.PKM_ID.equals(gunId)
                 || GunType.AA12_ID.equals(gunId) || GunType.SPAS_12_ID.equals(gunId) || GunType.M1866_ID.equals(gunId)
+                || M1014Reload.GUN_ID.equals(gunId) || GunType.M870_ID.equals(gunId)
                 || (GunType.MP7A1_ID.equals(gunId) && tier < 3)) {
             return baseClip;
         }

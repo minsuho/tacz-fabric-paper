@@ -77,7 +77,8 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (id) {
             case GUN_ID -> BASE_CAPACITY;
             case GunType.AA12_ID -> GunType.AA12_CAPACITY;
-            case GunType.SPAS_12_ID, GunType.M1866_ID -> GunType.M870_CAPACITY;
+            case GunType.SPAS_12_ID, GunType.M1866_ID, GunType.M870_ID -> GunType.M870_CAPACITY;
+            case M1014Reload.GUN_ID -> M1014Reload.BASE_CAPACITY;
             case GunType.AI_AWP_ID, GunType.M700_ID, GunType.M95_ID -> 5;
             case GunType.HM50B_ID, GunPackCatalog.M107_ID -> 10;
             case GunType.AK12_ID, GunType.AK74M_ID, GunType.AK47_ID, GunType.G36K_ID,
@@ -111,7 +112,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
         return switch (gunId) {
             case GunType.AI_AWP_ID, GunType.M700_ID, GunType.HM50B_ID, GunType.M95_ID,
                     GunPackCatalog.M107_ID -> SNIPER_PARTS;
-            case GunType.AA12_ID, GunType.SPAS_12_ID -> SHOTGUN_PARTS;
+            case GunType.AA12_ID, GunType.SPAS_12_ID, M1014Reload.GUN_ID, GunType.M870_ID -> SHOTGUN_PARTS;
             case GunType.MP5A5_ID, GunType.MP7A1_ID, GunType.UMP45_ID, GunType.VECTOR45_ID,
                     GunType.CZ75_ID, GunType.GOLDEN_DEAGLE_ID, GunType.P320_ID, GunType.UZI_ID, GunType.TEC_9_ID,
                     GunType.M1866_ID, GunType.HK_MK23_ID -> LIGHT_PARTS;
@@ -122,7 +123,7 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
     public static int maxCapacity(String gunId) {
         return switch (gunId) {
             case GunType.AA12_ID -> GunType.AA12_CAPACITY * (LEVEL_COUNT + 1);
-            case GunType.SPAS_12_ID -> GunType.M870_CAPACITY + LEVEL_COUNT;
+            case GunType.SPAS_12_ID, GunType.M870_ID -> GunType.M870_CAPACITY + LEVEL_COUNT;
             case GunType.M1866_ID -> m1866Capacity(LEVEL_COUNT);
             case GunType.HK_MK23_ID -> mk23Capacity(LEVEL_COUNT);
             case GunType.G36K_ID -> 100;
@@ -154,7 +155,10 @@ public record ExtendedMagazine(String gunId, Part part, int capacity, Timing tim
             case GunType.FN_EVOLYS_ID -> capacity == GunType.BELT_CAPACITY + 25 * part.level;
             case GunPackCatalog.M107_ID -> capacity == (part.level == 3 ? 20 : 10 + 2 * part.level);
             case GunType.AA12_ID -> capacity == GunType.AA12_CAPACITY * (part.level + 1);
-            case GunType.SPAS_12_ID -> timing == null && gun.m1014Reload != null && capacity == gun.capacity + part.level;
+            case GunType.SPAS_12_ID, GunType.M870_ID ->
+                    timing == null && gun.m1014Reload != null && capacity == gun.capacity + part.level;
+            case M1014Reload.GUN_ID ->
+                    timing == null && gun.m1014Reload != null && capacity == gun.capacity + 2 * part.level;
             case GunType.M1866_ID -> timing == null && gun.m1014Reload != null && capacity == m1866Capacity(part.level);
             case GunType.HK_MK23_ID -> timing != null && burstTiming != null && capacity == mk23Capacity(part.level);
             default -> true;

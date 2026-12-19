@@ -325,8 +325,9 @@ class OpenBoltAutoTest {
             assertEquals(shotgunParts.contains(part), ExtendedMagazine.acceptsPartFamily(gun.packId, part));
         }
         for (var part : shotgunParts) {
-            assertFalse(ExtendedMagazine.acceptsPartFamily("tacz:m1014", part));
-            assertFalse(ExtendedMagazine.acceptsPartFamily("tacz:m870", part));
+            assertTrue(ExtendedMagazine.acceptsPartFamily(M1014Reload.GUN_ID, part));
+            assertTrue(ExtendedMagazine.acceptsPartFamily(GunType.M870_ID, part));
+            assertFalse(ExtendedMagazine.acceptsPartFamily(GunType.M1897_ID, part));
             assertFalse(ExtendedMagazine.acceptsPartFamily(GunType.UZI_ID, part));
             assertFalse(ExtendedMagazine.acceptsPartFamily(GunType.PKM_ID, part));
             assertFalse(ExtendedMagazine.acceptsPartFamily(GunType.AI_AWP_ID, part));

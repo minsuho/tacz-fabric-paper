@@ -45,7 +45,7 @@ public record Kar98Motion(Clip clip, GlockProtocol.Snapshot snapshot) {
     }
 
     public static Kar98Motion decodeM870(byte[] bytes) {
-        return decode(bytes, true, GunType.M870_CAPACITY, false);
+        return decode(bytes, true, ExtendedMagazine.maxCapacity(GunType.M870_ID), false);
     }
 
     public static Kar98Motion decodeSpas12(byte[] bytes) {
