@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.fabric;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
+import io.github.minsuho.taczport.fabric.gunpack.GunPackIcons;
 import io.github.minsuho.taczport.gun.ChargedTrigger;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
@@ -585,7 +586,11 @@ public final class GlockClient {
                     case SEMI -> "message.taczport.mode_semi";
                 }).getString();
             }
-            ownerHudLine.draw(graphics, client.font, name, details);
+            boolean empty = GunType.inventoryFed(hudGunId) ? own.reserve() == 0
+                    : own.magazine() == 0 && (!own.chambered() || GunType.usesOpenBoltMagazine(hudGunId)
+                            || GunType.RHINO_357_ID.equals(hudGunId));
+            var icons = GunPackIcons.ownerHud(hudGunId, shownMode, empty || (hudHeat != null && hudHeat.locked()));
+            ownerHudLine.draw(graphics, client.font, name, details, icons);
         }
         if (client.hitResult instanceof EntityHitResult hit) {
             Observed observed = observers.get(hit.getEntity().getId());

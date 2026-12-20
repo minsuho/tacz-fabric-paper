@@ -4,6 +4,7 @@ import io.github.minsuho.taczport.fabric.GunModels;
 import io.github.minsuho.taczport.fabric.mixin.CustomDataAccessor;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.AmmoModifier;
 import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.gun.GunType;
@@ -40,6 +41,12 @@ public final class GunPackIcons {
 
     private GunPackIcons() {
     }
+
+    public static HudIcons ownerHud(String gun, FireMode mode, boolean empty) {
+        return PackDisplayAssets.hud(gun, mode, empty);
+    }
+
+    public record HudIcons(Identifier gun, Identifier ammo, Identifier mode, boolean redGun) {}
 
     static void load(Minecraft client, Path directory) {
         for (Icon icon : Icon.values()) {

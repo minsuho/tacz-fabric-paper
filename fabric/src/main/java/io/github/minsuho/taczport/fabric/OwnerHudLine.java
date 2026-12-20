@@ -1,7 +1,9 @@
 package io.github.minsuho.taczport.fabric;
 
+import io.github.minsuho.taczport.fabric.gunpack.GunPackIcons.HudIcons;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -34,7 +36,7 @@ final class OwnerHudLine {
     private int left;
     private int right;
 
-    void draw(GuiGraphicsExtractor graphics, Font font, String name, String details) {
+    void draw(GuiGraphicsExtractor graphics, Font font, String name, String details, HudIcons icons) {
         int available = graphics.guiWidth() - 2 * MARGIN - 1; // Include the text shadow.
         if (available <= 0) {
             return;
@@ -44,29 +46,33 @@ final class OwnerHudLine {
             int nameWidth = available - font.width("…  " + details);
             String prefix = nameWidth > 0 ? namePrefix(font, name, nameWidth) : "";
             if (font.width(prefix) == 0) {
-                drawWrapped(graphics, font, name, details, available);
+                int textTop = drawWrapped(graphics, font, name, details, available);
+                drawIcons(graphics, icons, textTop);
                 return;
             }
             label = prefix + "…  " + details;
         }
         var line = Language.getInstance().getVisualOrder(FormattedText.of(label));
         var bounds = bounds(font, line, MARGIN);
-        int y = findY(graphics, bounds, 0);
-        graphics.text(font, line, MARGIN, Math.max(-Math.min(0, bounds.top()), y), 0xFFFFFFFF);
+        int y = findY(graphics, bounds, graphics.guiHeight() - BOTTOM_OFFSET);
+        y = Math.max(-Math.min(0, bounds.top()), y);
+        graphics.text(font, line, MARGIN, y, 0xFFFFFFFF);
+        drawIcons(graphics, icons, y + bounds.top());
     }
 
-    private void drawWrapped(GuiGraphicsExtractor graphics, Font font, String name, String details, int available) {
+    private int drawWrapped(GuiGraphicsExtractor graphics, Font font, String name, String details, int available) {
         float scale = 1;
         var wrapped = wrap(font, name, details, available, scale);
         var bounds = wrapped.screenBounds(scale);
-        int y = findY(graphics, bounds, wrapped.lastBaseline());
+        int y = findY(graphics, bounds, graphics.guiHeight() - BOTTOM_OFFSET - wrapped.lastBaseline());
         int standardStep = font.lineHeight + 1;
         if (y < 0 && wrapped.tallest() > standardStep) {
             // Fit unusually tall glyphs into the usual HUD line height if the full block has no free space.
             scale = (float) standardStep / wrapped.tallest();
             wrapped = wrap(font, name, details, (int) (available / scale), scale);
             bounds = wrapped.screenBounds(scale);
-            y = findY(graphics, bounds, (int) Math.ceil(wrapped.lastBaseline() * scale));
+            y = findY(graphics, bounds, graphics.guiHeight() - BOTTOM_OFFSET
+                    - (int) Math.ceil(wrapped.lastBaseline() * scale));
         }
         y = Math.max(-Math.min(0, bounds.top()), y);
         var pose = graphics.pose();
@@ -78,6 +84,31 @@ final class OwnerHudLine {
             }
         } finally {
             pose.popMatrix();
+        }
+        return y + bounds.top();
+    }
+
+    private void drawIcons(GuiGraphicsExtractor graphics, HudIcons icons, int textTop) {
+        if (icons == null || textTop < 16) {
+            return;
+        }
+        int width = icons.mode() != null ? 69 : icons.ammo() != null ? 55 : 39;
+        if (graphics.guiWidth() < 2 * MARGIN + width) {
+            return;
+        }
+        int y = findY(graphics, new ScreenRectangle(MARGIN, 0, width, 13), textTop - 16);
+        if (y < 0) {
+            return;
+        }
+        if (icons.gun() != null) {
+            graphics.blit(GuiPipeline.TEXTURED, icons.gun(), MARGIN, y, 0, 0, 39, 13, 39, 13,
+                    icons.redGun() ? 0xFFFF4D4D : 0xFFFFFFFF);
+        }
+        if (icons.ammo() != null) {
+            graphics.blit(icons.ammo(), MARGIN + 43, y, MARGIN + 55, y + 12, 0, 1, 0, 1);
+        }
+        if (icons.mode() != null) {
+            graphics.blit(icons.mode(), MARGIN + 59, y + 1, MARGIN + 69, y + 11, 0, 1, 0, 1);
         }
     }
 
@@ -136,10 +167,10 @@ final class OwnerHudLine {
         return bounds != null ? bounds : new ScreenRectangle(x, 0, 0, font.lineHeight + 1);
     }
 
-    private int findY(GuiGraphicsExtractor graphics, ScreenRectangle bounds, int extraHeight) {
+    private int findY(GuiGraphicsExtractor graphics, ScreenRectangle bounds, int anchorY) {
         int minimumY = -Math.min(0, bounds.top());
         int maximumY = graphics.guiHeight() - bounds.bottom();
-        preferredY = Math.min(maximumY, Math.max(minimumY, graphics.guiHeight() - BOTTOM_OFFSET - extraHeight));
+        preferredY = Math.min(maximumY, Math.max(minimumY, anchorY));
         if (preferredY < minimumY) {
             return -1;
         }

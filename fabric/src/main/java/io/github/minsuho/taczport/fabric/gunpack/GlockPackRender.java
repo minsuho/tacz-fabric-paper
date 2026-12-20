@@ -326,18 +326,9 @@ public final class GlockPackRender {
     }
 
     static int checkPng(BufferedInputStream stream, int width, int height, boolean allowScaledAtlas) throws IOException {
-        stream.mark(24);
-        byte[] bytes = stream.readNBytes(24);
-        stream.reset();
-        if (bytes.length != 24) {
-            throw new IOException("Truncated TaCZ texture");
-        }
-        ByteBuffer info = ByteBuffer.wrap(bytes);
-        if (info.getLong() != 0x89504e470d0a1a0aL || info.getInt() != 13 || info.getInt() != 0x49484452) {
-            throw new IOException("Invalid TaCZ PNG header");
-        }
-        int pixelsWide = info.getInt();
-        int pixelsHigh = info.getInt();
+        var size = pngSize(stream);
+        int pixelsWide = size.width();
+        int pixelsHigh = size.height();
         if (pixelsWide == width && pixelsHigh == height) {
             return 1;
         }
@@ -348,6 +339,22 @@ public final class GlockPackRender {
         }
         throw new IOException("TaCZ texture dimensions do not match its geometry");
     }
+
+    static PngSize pngSize(BufferedInputStream stream) throws IOException {
+        stream.mark(24);
+        byte[] bytes = stream.readNBytes(24);
+        stream.reset();
+        if (bytes.length != 24) {
+            throw new IOException("Truncated TaCZ texture");
+        }
+        ByteBuffer info = ByteBuffer.wrap(bytes);
+        if (info.getLong() != 0x89504e470d0a1a0aL || info.getInt() != 13 || info.getInt() != 0x49484452) {
+            throw new IOException("Invalid TaCZ PNG header");
+        }
+        return new PngSize(info.getInt(), info.getInt());
+    }
+
+    record PngSize(int width, int height) {}
 
     private static final ScoutZoom SCOUT_ZOOM = new ScoutZoom();
 

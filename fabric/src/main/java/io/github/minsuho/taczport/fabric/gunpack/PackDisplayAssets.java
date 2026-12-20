@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.AmmoModifier;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
@@ -36,6 +37,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -47,6 +49,11 @@ final class PackDisplayAssets {
     private static final int PENDING_PER_KIND = 2;
     private static final int MODEL_LIMIT = 48;
     private static final int ICON_LIMIT = 160;
+    private static final int HUD_SOURCE_LIMIT = 2048;
+    private static final int HUD_TEXTURE_LIMIT = 192;
+    private static final Asset HUD_SEMI = modeAsset("semi");
+    private static final Asset HUD_AUTO = modeAsset("auto");
+    private static final Asset HUD_BURST = modeAsset("burst");
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
@@ -98,6 +105,30 @@ final class PackDisplayAssets {
     static Identifier icon(String id, boolean ammo) {
         var asset = find(new Asset(new Entry(id, ammo ? Kind.AMMO : Kind.GUN), false, null), null);
         return asset == null ? null : asset.textureId;
+    }
+
+    static GunPackIcons.HudIcons hud(String id, FireMode mode, boolean empty) {
+        var gun = catalog.getNow(Catalog.EMPTY).hudGuns.get(id);
+        Identifier alternate = gun == null || !empty ? null : hudTexture(gun.empty);
+        Identifier weapon = alternate != null || gun == null ? alternate : hudTexture(gun.normal);
+        Identifier ammo = gun == null ? null : hudTexture(gun.ammo);
+        Identifier modeIcon = hudTexture(switch (mode) {
+            case SEMI -> HUD_SEMI;
+            case AUTO -> HUD_AUTO;
+            case BURST -> HUD_BURST;
+            case null -> null;
+        });
+        return weapon == null && ammo == null && modeIcon == null ? null
+                : new GunPackIcons.HudIcons(weapon, ammo, modeIcon, empty && alternate == null);
+    }
+
+    private static Asset modeAsset(String mode) {
+        return new Asset(new Entry("tacz:hud/fire_mode_" + mode, Kind.HUD_MODE), false, null);
+    }
+
+    private static Identifier hudTexture(Asset asset) {
+        var loaded = asset == null ? null : find(asset, null);
+        return loaded == null ? null : loaded.textureId;
     }
 
     static Loaded model(String id) {
@@ -301,16 +332,17 @@ final class PackDisplayAssets {
         var entries = new HashMap<Entry, Source>();
         var duplicates = new HashSet<Entry>();
         var names = new HashMap<String, GunNames>();
+        var hudGuns = new HashMap<String, HudGun>();
         if (Files.isDirectory(directory)) {
             try {
-                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names);
+                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names, hudGuns);
             } catch (IOException | UncheckedIOException failure) {
                 LOGGER.warn("Could not index TaCZ display directory: {}", failure.toString());
             }
         }
         Path archives = directory.resolveSibling("gunpack-zips");
         if (!Files.isDirectory(archives)) {
-            return new Catalog(Map.copyOf(entries), Map.copyOf(names));
+            return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns));
         }
         try (var children = Files.list(archives)) {
             for (Path file : children.filter(Files::isRegularFile).sorted().toList()) {
@@ -319,7 +351,7 @@ final class PackDisplayAssets {
                 }
                 try (var archive = FileSystems.newFileSystem(file, Map.of())) {
                     for (String root : new String[]{"/", OFFICIAL}) {
-                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names);
+                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names, hudGuns);
                     }
                 } catch (IOException | RuntimeException failure) {
                     LOGGER.warn("Could not index TaCZ display archive {}: {}", file.getFileName(), failure.toString());
@@ -328,11 +360,19 @@ final class PackDisplayAssets {
         } catch (IOException | UncheckedIOException failure) {
             LOGGER.warn("Could not index TaCZ display archive directory: {}", failure.toString());
         }
-        return new Catalog(Map.copyOf(entries), Map.copyOf(names));
+        return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns));
     }
 
     private static void scan(Path root, Source source, Map<Entry, Source> entries, Set<Entry> duplicates,
-                             Map<String, GunNames> names) throws IOException {
+                             Map<String, GunNames> names, Map<String, HudGun> hudGuns) throws IOException {
+        for (var mode : List.of(HUD_SEMI, HUD_AUTO, HUD_BURST)) {
+            try {
+                GunPackModel.resource(root, "assets", mode.entry.id, "textures/", ".png");
+                entries.putIfAbsent(mode.entry, source.withTexture(mode.entry.id));
+            } catch (IOException absent) {
+                // Extracted default packs may omit the Forge jar's shared HUD assets.
+            }
+        }
         Path data = root.resolve("data");
         if (!Files.isDirectory(data)) {
             return;
@@ -351,7 +391,7 @@ final class PackDisplayAssets {
                 }
                 String id = path.getName(0) + ":" + name.substring(0, name.length() - 5);
                 Kind category = switch (kind) {
-                    case "guns" -> builtInGun(id) ? null : Kind.GUN;
+                    case "guns" -> builtInGun(id) ? Kind.BUILTIN_GUN : Kind.GUN;
                     case "ammo" -> Kind.AMMO;
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
@@ -375,12 +415,56 @@ final class PackDisplayAssets {
                     if (category == Kind.GUN) {
                         names.remove(id);
                     }
+                    if (category == Kind.GUN || category == Kind.BUILTIN_GUN) {
+                        hudGuns.remove(id);
+                        entries.remove(new Entry(id, Kind.HUD_GUN));
+                        entries.remove(new Entry(id, Kind.HUD_EMPTY));
+                    }
                     LOGGER.warn("Duplicate local TaCZ display index {} {}", kind, id);
-                } else if (category == Kind.GUN) {
-                    indexGunNames(root, id, path.getName(0).toString(), languages, names);
+                } else if (category == Kind.GUN || category == Kind.BUILTIN_GUN) {
+                    if (category == Kind.GUN) {
+                        indexGunNames(root, id, path.getName(0).toString(), languages, names);
+                    }
+                    hudGuns.put(id, indexHudGun(root, id, source, entries));
                 }
             }
         }
+    }
+
+    private static HudGun indexHudGun(Path root, String id, Source source, Map<Entry, Source> entries) {
+        Asset normal = null;
+        Asset empty = null;
+        Asset ammo = null;
+        try {
+            var index = GunPackModel.json(GunPackModel.resource(root, "data", id, "index/guns/", ".json"));
+            try {
+                var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
+                        "display/guns/", ".json"));
+                normal = indexHudTexture(id, Kind.HUD_GUN, display.get("hud"), source, entries);
+                empty = indexHudTexture(id, Kind.HUD_EMPTY, display.get("hud_empty"), source, entries);
+            } catch (IOException | RuntimeException failure) {
+                LOGGER.debug("Could not read local TaCZ HUD display for {}: {}", id, failure.toString());
+            }
+            var data = GunPackModel.json(GunPackModel.resource(root, "data", index.get("data").getAsString(),
+                    "data/guns/", ".json"));
+            if (data.get("ammo") instanceof JsonPrimitive value && value.isString()
+                    && GunPackCatalog.validId(value.getAsString())) {
+                ammo = new Asset(new Entry(value.getAsString(), Kind.AMMO), false, null);
+            }
+        } catch (IOException | RuntimeException failure) {
+            LOGGER.debug("Could not read local TaCZ HUD gun index or ammo for {}: {}", id, failure.toString());
+        }
+        return new HudGun(normal, empty, ammo);
+    }
+
+    private static Asset indexHudTexture(String id, Kind kind, com.google.gson.JsonElement value, Source source,
+                                         Map<Entry, Source> entries) {
+        if (!(value instanceof JsonPrimitive name) || !name.isString() || !GunPackCatalog.validId(name.getAsString())) {
+            return null;
+        }
+        var entry = new Entry(id, kind);
+        entries.put(entry, source.withTexture(name.getAsString()));
+        return new Asset(entry, false, null);
     }
 
     private static void indexGunNames(Path root, String id, String namespace,
@@ -450,10 +534,10 @@ final class PackDisplayAssets {
     private static Decoded decode(Source source, Asset asset, GunPackModel mount) {
         try {
             if (source.archiveRoot == null) {
-                return decode(source.file.toRealPath(), asset, mount);
+                return decode(source.file.toRealPath(), source, asset, mount);
             }
             try (var archive = FileSystems.newFileSystem(source.file, Map.of())) {
-                return decode(archive.getPath(source.archiveRoot).toRealPath(), asset, mount);
+                return decode(archive.getPath(source.archiveRoot).toRealPath(), source, asset, mount);
             }
         } catch (IOException | RuntimeException failure) {
             LOGGER.warn("Could not load TaCZ pack {}: {}", asset, failure.toString());
@@ -461,7 +545,10 @@ final class PackDisplayAssets {
         }
     }
 
-    private static Decoded decode(Path root, Asset asset, GunPackModel mount) throws IOException {
+    private static Decoded decode(Path root, Source source, Asset asset, GunPackModel mount) throws IOException {
+        if (source.hudTexture != null) {
+            return new Decoded(null, null, null, readHudTexture(root, source.hudTexture));
+        }
         if (asset.mountGunId != null) {
             OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
                     ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
@@ -528,6 +615,35 @@ final class PackDisplayAssets {
                 asset.held ? HeldPackItem.flat(ammo) : null);
     }
 
+    private static NativeImage readHudTexture(Path root, String id) throws IOException {
+        Path texture = GunPackModel.resource(root, "assets", id, "textures/", ".png");
+        OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
+                ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
+        try (var stream = new BufferedInputStream(Files.newInputStream(texture, options))) {
+            var size = GlockPackRender.pngSize(stream);
+            int largest = Math.max(size.width(), size.height());
+            if (size.width() <= 0 || size.height() <= 0 || largest > HUD_SOURCE_LIMIT) {
+                throw new IOException("TaCZ HUD texture has invalid dimensions");
+            }
+            var image = NativeImage.read(stream);
+            if (largest <= HUD_TEXTURE_LIMIT) {
+                return image;
+            }
+            try (image) {
+                int width = Math.max(1, size.width() * HUD_TEXTURE_LIMIT / largest);
+                int height = Math.max(1, size.height() * HUD_TEXTURE_LIMIT / largest);
+                var thumbnail = new NativeImage(image.format(), width, height, false);
+                try {
+                    image.resizeSubRectTo(0, 0, size.width(), size.height(), thumbnail);
+                    return thumbnail;
+                } catch (RuntimeException failure) {
+                    thumbnail.close();
+                    throw failure;
+                }
+            }
+        }
+    }
+
     static NativeImage readImage(Path texture, int width, int height, int limit) throws IOException {
         return readImage(texture, width, height, limit, new OpenOption[0]);
     }
@@ -561,18 +677,28 @@ final class PackDisplayAssets {
         }
     }
 
-    private record Catalog(Map<Entry, Source> sources, Map<String, GunNames> names) {
-        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of());
+    private record Catalog(Map<Entry, Source> sources, Map<String, GunNames> names, Map<String, HudGun> hudGuns) {
+        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of());
     }
+
+    private record HudGun(Asset normal, Asset empty, Asset ammo) {}
 
     private record GunNames(Component factoryName, Map<String, String> translations) {
     }
 
-    private record Source(Path file, String archiveRoot) {
+    private record Source(Path file, String archiveRoot, String hudTexture) {
+        private Source(Path file, String archiveRoot) {
+            this(file, archiveRoot, null);
+        }
+
+        private Source withTexture(String id) {
+            return new Source(file, archiveRoot, id);
+        }
     }
 
     private enum Kind {
-        GUN("guns/"), AMMO("ammo/"), ATTACHMENT("attachments/");
+        GUN("guns/"), AMMO("ammo/"), ATTACHMENT("attachments/"), BUILTIN_GUN("guns/"),
+        HUD_GUN("hud/gun"), HUD_EMPTY("hud/empty"), HUD_MODE("hud/mode");
 
         private final String folder;
 
