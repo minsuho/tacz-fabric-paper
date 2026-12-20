@@ -610,7 +610,7 @@ public final class GlockSingleplayer {
                             && entity.isAlive() && entity.isPickable(),
                     eye.distanceToSqr(end));
             if (entityHit != null) {
-                entityHit.getEntity().hurtServer(level, player.damageSources().playerAttack(player), 4f);
+                GunHits.damage(level, player, entityHit.getEntity(), player.damageSources().playerAttack(player), 4f);
             }
             if (entityHit != null || blockHit.getType() != HitResult.Type.MISS) {
                 Vec3 impact = entityHit == null ? end : entityHit.getLocation();

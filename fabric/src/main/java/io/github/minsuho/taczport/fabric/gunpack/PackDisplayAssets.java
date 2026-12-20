@@ -57,7 +57,10 @@ final class PackDisplayAssets {
     private static final Asset HUD_HEAT_BASE = sharedHudAsset("heat_base");
     private static final Asset HUD_CROSSHAIR = new Asset(new Entry("tacz:crosshair/normal/dot_1", Kind.HUD_SHARED),
             false, null);
-    private static final List<Asset> SHARED_HUD = List.of(HUD_SEMI, HUD_AUTO, HUD_BURST, HUD_HEAT_BASE, HUD_CROSSHAIR);
+    private static final Asset HUD_HIT_MARKER = new Asset(new Entry("tacz:crosshair/hit/hit_marker", Kind.HUD_SHARED),
+            false, null);
+    private static final List<Asset> SHARED_HUD =
+            List.of(HUD_SEMI, HUD_AUTO, HUD_BURST, HUD_HEAT_BASE, HUD_CROSSHAIR, HUD_HIT_MARKER);
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
@@ -138,6 +141,10 @@ final class PackDisplayAssets {
 
     static Identifier crosshair() {
         return hudTexture(HUD_CROSSHAIR);
+    }
+
+    static Identifier hitMarker() {
+        return hudTexture(HUD_HIT_MARKER);
     }
 
     static Identifier heatBase() {

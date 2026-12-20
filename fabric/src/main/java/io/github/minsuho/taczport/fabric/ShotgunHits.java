@@ -53,7 +53,7 @@ final class ShotgunHits {
                 int cooldown = target.damageCooldownTime;
                 target.damageCooldownTime = 0;
                 try {
-                    target.hurtServer(level, source, profile.damagePerPellet(eye.distanceTo(stop), mode));
+                    GunHits.damage(level, shooter, target, source, profile.damagePerPellet(eye.distanceTo(stop), mode));
                 } finally {
                     if (target.damageCooldownTime == 0) {
                         target.damageCooldownTime = cooldown;

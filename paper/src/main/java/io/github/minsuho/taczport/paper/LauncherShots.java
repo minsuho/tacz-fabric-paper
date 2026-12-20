@@ -29,9 +29,11 @@ import java.util.ArrayDeque;
 
 final class LauncherShots implements Listener {
     private final ArrayDeque<Flight> active = new ArrayDeque<>();
+    private final GunHits gunHits;
     private Blast blast;
 
-    LauncherShots(JavaPlugin plugin) {
+    LauncherShots(JavaPlugin plugin, GunHits gunHits) {
+        this.gunHits = gunHits;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
@@ -115,7 +117,7 @@ final class LauncherShots implements Listener {
             boolean hitApplied = false;
             if (direct != null && canHit(flight.owner, direct)) {
                 double health = direct.getHealth() + direct.getAbsorptionAmount();
-                direct.damage(flight.profile.directDamage,
+                gunHits.damage(flight.owner, direct, flight.profile.directDamage,
                         DamageSource.builder(DamageType.THROWN).withDirectEntity(source).withCausingEntity(flight.owner).build());
                 hitApplied = direct.getHealth() + direct.getAbsorptionAmount() < health;
             }

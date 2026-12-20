@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.protocol.HitFeedback;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.M4A1Impact;
 import io.github.minsuho.taczport.protocol.M1014ReloadState;
@@ -26,6 +27,18 @@ import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
+    }
+
+    record HitFeedbackPayload(HitFeedback feedback) implements CustomPacketPayload {
+        static final Type<HitFeedbackPayload> TYPE = new Type<>(Identifier.parse(HitFeedback.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, HitFeedbackPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.feedback().encode()),
+                buffer -> new HitFeedbackPayload(HitFeedback.decode(readBytes(buffer, 1))));
+
+        @Override
+        public Type<HitFeedbackPayload> type() {
+            return TYPE;
+        }
     }
 
     record PackObserverShotPayload(PackObserverShot shot) implements CustomPacketPayload {

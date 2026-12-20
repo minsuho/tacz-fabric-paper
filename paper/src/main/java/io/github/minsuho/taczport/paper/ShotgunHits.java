@@ -18,7 +18,7 @@ final class ShotgunHits {
     private ShotgunHits() {
     }
 
-    static void fire(Player shooter, ShotgunPellets profile, FireMode mode, boolean aiming) {
+    static void fire(Player shooter, ShotgunPellets profile, FireMode mode, boolean aiming, GunHits gunHits) {
         var eye = shooter.getEyeLocation();
         var world = eye.getWorld();
         var look = eye.getDirection();
@@ -69,7 +69,7 @@ final class ShotgunHits {
                     int cooldown = target.getNoDamageTicks();
                     target.setNoDamageTicks(0);
                     try {
-                        target.damage(profile.damagePerPellet(at.distance(origin), mode), source);
+                        gunHits.damage(shooter, target, profile.damagePerPellet(at.distance(origin), mode), source);
                     } finally {
                         if (target.getNoDamageTicks() == 0) {
                             target.setNoDamageTicks(cooldown);

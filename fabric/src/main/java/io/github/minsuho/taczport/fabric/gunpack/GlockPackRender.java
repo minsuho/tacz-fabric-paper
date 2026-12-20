@@ -23,6 +23,7 @@ import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import io.github.minsuho.taczport.protocol.HitFeedback;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -141,6 +142,8 @@ public final class GlockPackRender {
     private static final List<AugFlash> AUG_FLASHES = new ArrayList<>();
     private static final Map<GunType, Loaded> MODELS = new HashMap<>();
     private static LoadedOptic optic;
+    private static long lastHudHit = Long.MIN_VALUE;
+    private static long lastHudKill = Long.MIN_VALUE;
 
     private GlockPackRender() {
     }
@@ -535,7 +538,7 @@ public final class GlockPackRender {
 
     public static boolean drawHudCrosshair(Minecraft client, GuiGraphicsExtractor graphics) {
         var player = client.player;
-        if (player == null || client.getCameraEntity() != player || !client.options.getCameraType().isFirstPerson()
+        if (player == null || client.getCameraEntity() != player
                 || client.gameMode == null || client.gameMode.getPlayerMode() == GameType.SPECTATOR || player.isSpectator()) {
             return false;
         }
@@ -543,12 +546,21 @@ public final class GlockPackRender {
         if (view == null) {
             return false;
         }
-        if (client.gui.hud.isHidden() || view.snapshot.reloading() || RefitClient.isRefitScreen(client.gui.screen())) {
+        boolean firstPerson = client.options.getCameraType().isFirstPerson();
+        if (client.gui.hud.isHidden()) {
+            return firstPerson;
+        }
+        long now = System.nanoTime();
+        drawHitMarker(graphics, now);
+        if (!firstPerson) {
+            return false;
+        }
+        if (view.snapshot.reloading() || RefitClient.isRefitScreen(client.gui.screen())) {
             return true;
         }
         String id = view.packId != null ? view.packId : view.gunType.packId;
         ItemStack held = player.getMainHandItem();
-        float aim = firstPersonAim(view, opticFor(held, view.model()), System.nanoTime());
+        float aim = firstPersonAim(view, opticFor(held, view.model()), now);
         if (aim > .9f && !PackDisplayAssets.hudKeepsCrosshairWhenAimed(id)) {
             return true;
         }
@@ -568,6 +580,41 @@ public final class GlockPackRender {
         graphics.blit(GuiPipeline.TEXTURED, dot, graphics.guiWidth() / 2 - 8, graphics.guiHeight() / 2 - 8,
                 0, 0, 16, 16, 16, 16, 0xE6FFFFFF);
         return true;
+    }
+
+    public static void markHit(HitFeedback feedback, long now) {
+        if (feedback == HitFeedback.KILL) {
+            lastHudKill = now;
+        } else {
+            lastHudHit = now;
+        }
+    }
+
+    private static void drawHitMarker(GuiGraphicsExtractor graphics, long now) {
+        Identifier texture = PackDisplayAssets.hitMarker();
+        if (texture == null) {
+            return;
+        }
+        long killAge = now - lastHudKill;
+        boolean kill = lastHudKill != Long.MIN_VALUE && killAge >= 0 && killAge < 300_000_000L;
+        long age = kill ? killAge : now - lastHudHit;
+        if ((!kill && lastHudHit == Long.MIN_VALUE) || age < 0 || age >= 300_000_000L) {
+            return;
+        }
+        float fraction = (age / 1_000_000L) / 300f;
+        float offset = 4f + (kill ? 4f * fraction : 0f);
+        float x = graphics.guiWidth() / 2f - 8;
+        float y = graphics.guiHeight() / 2f - 8;
+        int tint = Math.round(255f * (1f - fraction)) << 24 | 0xFFFFFF;
+        graphics.nextStratum();
+        graphics.blit(GuiPipeline.TEXTURED, texture, (int) (x - offset), (int) (y - offset),
+                0, 0, 8, 8, 16, 16, tint);
+        graphics.blit(GuiPipeline.TEXTURED, texture, (int) (x + 8 + offset), (int) (y - offset),
+                8, 0, 8, 8, 16, 16, tint);
+        graphics.blit(GuiPipeline.TEXTURED, texture, (int) (x - offset), (int) (y + 8 + offset),
+                0, 8, 8, 8, 16, 16, tint);
+        graphics.blit(GuiPipeline.TEXTURED, texture, (int) (x + 8 + offset), (int) (y + 8 + offset),
+                8, 8, 8, 8, 16, 16, tint);
     }
 
     private static View firstPersonView(LocalPlayer player) {
@@ -720,6 +767,8 @@ public final class GlockPackRender {
         p90WalkRendered = false;
         clearScoutZoom();
         VIEWS.clear();
+        lastHudHit = Long.MIN_VALUE;
+        lastHudKill = Long.MIN_VALUE;
         OBSERVER_FLASHES.clear();
         AUG_FLASHES.clear();
         UH1_READOUT.clear();

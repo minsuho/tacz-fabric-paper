@@ -69,6 +69,7 @@ final class GlockService implements Listener {
     private final JavaPlugin plugin;
     private final UUID serverSession;
     private final LauncherShots launcherShots;
+    private final GunHits gunHits;
     private final GlockItems items = new GlockItems();
     private final CompletableFuture<GunPackCatalog> packs;
     private final Map<UUID, PlayerState> players = new HashMap<>();
@@ -80,7 +81,8 @@ final class GlockService implements Listener {
     GlockService(JavaPlugin plugin, UUID serverSession, CompletableFuture<GunPackCatalog> packs) {
         this.packs = packs;
         this.plugin = plugin;
-        launcherShots = new LauncherShots(plugin);
+        gunHits = new GunHits(plugin);
+        launcherShots = new LauncherShots(plugin, gunHits);
         this.serverSession = serverSession;
         var messenger = plugin.getServer().getMessenger();
         messenger.registerIncomingPluginChannel(plugin, GlockProtocol.ACTION_CHANNEL,
@@ -447,7 +449,7 @@ final class GlockService implements Listener {
         if (launcher != null) {
             launcherShots.launch(player, launcher);
         } else if (pellets != null) {
-            ShotgunHits.fire(player, pellets, gun.fireMode(), state.window.aiming());
+            ShotgunHits.fire(player, pellets, gun.fireMode(), state.window.aiming(), gunHits);
         } else {
             traceShot(player, gun.gunType());
         }
@@ -467,7 +469,7 @@ final class GlockService implements Listener {
             Player previous = shotSource;
             shotSource = player;
             try {
-                target.damage(4.0, player);
+                gunHits.damage(player, target, 4.0, null);
             } finally {
                 shotSource = previous;
             }

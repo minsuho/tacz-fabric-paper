@@ -101,7 +101,7 @@ final class LauncherShots {
 
         var sources = level.damageSources();
         boolean hitApplied = direct != null
-                && direct.hurtServer(level, sources.source(DamageTypes.THROWN, owner), profile.directDamage);
+                && GunHits.damage(level, owner, direct, sources.source(DamageTypes.THROWN, owner), profile.directDamage);
         // 26.4 tracks hurt cooldown separately from Entity invulnerability time.
         int immunity = hitApplied && direct.isAlive() ? direct.damageCooldownTime : 0;
         if (immunity != 0) {
