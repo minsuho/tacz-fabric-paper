@@ -22,7 +22,6 @@ import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
 
 final class PackDisplayAssets {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
@@ -50,8 +50,9 @@ final class PackDisplayAssets {
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
+    private static final AtomicLong CATALOG_GENERATION = new AtomicLong();
     private static CompletableFuture<Catalog> catalog = CompletableFuture.completedFuture(Catalog.EMPTY);
-    private static Path directory;
+    private static volatile Path directory;
     private static int models;
     private static int icons;
     private static long frame;
@@ -62,16 +63,25 @@ final class PackDisplayAssets {
     static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PackDisplayAssets::upload);
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
-                Identifier.parse("taczport:local_display"), (ResourceManagerReloadListener) resources -> {
+                Identifier.parse("taczport:local_display"), (resources, prepare, barrier, apply) -> {
                     Path root = directory;
-                    if (root != null) {
-                        close(Minecraft.getInstance());
-                        start(root);
+                    if (root == null) {
+                        return barrier.wait(null);
                     }
+                    long generation = CATALOG_GENERATION.incrementAndGet();
+                    return CompletableFuture.supplyAsync(() -> discover(root), prepare)
+                            .thenCompose(barrier::wait)
+                            .thenAcceptAsync(reloaded -> {
+                                if (generation == CATALOG_GENERATION.get() && root.equals(directory)) {
+                                    clearAssets(Minecraft.getInstance());
+                                    catalog = CompletableFuture.completedFuture(reloaded);
+                                }
+                            }, apply);
                 });
     }
 
     static void start(Path directory) {
+        CATALOG_GENERATION.incrementAndGet();
         PackDisplayAssets.directory = directory;
         catalog = CompletableFuture.supplyAsync(() -> discover(directory));
     }
@@ -261,6 +271,13 @@ final class PackDisplayAssets {
     }
 
     static void close(Minecraft client) {
+        CATALOG_GENERATION.incrementAndGet();
+        directory = null;
+        catalog = CompletableFuture.completedFuture(Catalog.EMPTY);
+        clearAssets(client);
+    }
+
+    private static void clearAssets(Minecraft client) {
         for (var pending : PENDING.values()) {
             pending.thenAccept(decoded -> {
                 if (decoded != null) {
@@ -278,8 +295,6 @@ final class PackDisplayAssets {
         models = 0;
         icons = 0;
         frame = 0;
-        directory = null;
-        catalog = CompletableFuture.completedFuture(Catalog.EMPTY);
     }
 
     private static Catalog discover(Path directory) {
