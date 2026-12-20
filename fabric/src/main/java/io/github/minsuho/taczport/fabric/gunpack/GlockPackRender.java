@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import io.github.minsuho.taczport.fabric.GunModels;
+import io.github.minsuho.taczport.fabric.RefitClient;
 import io.github.minsuho.taczport.fabric.gunpack.PackDisplayAssets.Loaded;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
@@ -27,6 +28,8 @@ import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.player.LocalPlayer;
@@ -51,6 +54,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -529,13 +533,41 @@ public final class GlockPackRender {
         return GunModels.hasM4A1Optic(gun) ? optic : null;
     }
 
-    public static boolean showsOpticReticle(LocalPlayer player) {
-        View view = firstPersonView(player);
-        if (view == null || player.isSpectator()) {
+    public static boolean drawHudCrosshair(Minecraft client, GuiGraphicsExtractor graphics) {
+        var player = client.player;
+        if (player == null || client.getCameraEntity() != player || !client.options.getCameraType().isFirstPerson()
+                || client.gameMode == null || client.gameMode.getPlayerMode() == GameType.SPECTATOR || player.isSpectator()) {
             return false;
         }
-        LoadedOptic sight = opticFor(player.getMainHandItem(), view.model());
-        return sight != null && firstPersonAim(view, sight, System.nanoTime()) >= RETICLE_AIM_PROGRESS;
+        View view = firstPersonView(player);
+        if (view == null) {
+            return false;
+        }
+        if (client.gui.hud.isHidden() || view.snapshot.reloading() || RefitClient.isRefitScreen(client.gui.screen())) {
+            return true;
+        }
+        String id = view.packId != null ? view.packId : view.gunType.packId;
+        ItemStack held = player.getMainHandItem();
+        float aim = firstPersonAim(view, opticFor(held, view.model()), System.nanoTime());
+        if (aim > .9f && !PackDisplayAssets.hudKeepsCrosshairWhenAimed(id)) {
+            return true;
+        }
+        if (aim == 1f && GunType.SPAS_12_ID.equals(id)) {
+            // The SPAS-12 state machine overrides its display flag at full ADS with a scope installed.
+            for (String marker : held.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()) {
+                if (GunPackCatalog.supportedScope(marker)) {
+                    return true;
+                }
+            }
+        }
+        Identifier dot = PackDisplayAssets.crosshair();
+        if (dot == null) {
+            return false;
+        }
+        graphics.nextStratum();
+        graphics.blit(GuiPipeline.TEXTURED, dot, graphics.guiWidth() / 2 - 8, graphics.guiHeight() / 2 - 8,
+                0, 0, 16, 16, 16, 16, 0xE6FFFFFF);
+        return true;
     }
 
     private static View firstPersonView(LocalPlayer player) {
@@ -733,10 +765,11 @@ public final class GlockPackRender {
 
     public static void accept(GunType gunType, Snapshot snapshot, boolean own, AudioCue cue, boolean showMuzzle, long now) {
         var loaded = MODELS.get(gunType);
-        var player = own && (gunType == GunType.M4A1 || gunType == GunType.HK416D) ? Minecraft.getInstance().player : null;
-        boolean timedOptic = player != null && hasInstalledAimTiming(player.getMainHandItem());
+        var player = own ? Minecraft.getInstance().player : null;
+        boolean timedOptic = player != null && (gunType == GunType.M4A1 || gunType == GunType.HK416D)
+                && hasInstalledAimTiming(player.getMainHandItem());
         accept(gunType, null, loaded, snapshot, own, cue, showMuzzle, now,
-                timedOptic ? player.getInventory().getSelectedSlot() : -1, null, false, 0);
+                player == null ? -1 : player.getInventory().getSelectedSlot(), null, false, 0);
         if (timedOptic && loaded != null) {
             var view = firstPersonView(player);
             if (view != null) {

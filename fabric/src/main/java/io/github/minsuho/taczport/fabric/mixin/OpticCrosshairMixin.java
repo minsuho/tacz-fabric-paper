@@ -13,9 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class OpticCrosshairMixin {
     @Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
     private void taczport$useOpticReticle(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.getCameraEntity() == client.player && client.options.getCameraType().isFirstPerson()
-                && GlockPackRender.showsOpticReticle(client.player)) {
+        if (GlockPackRender.drawHudCrosshair(Minecraft.getInstance(), graphics)) {
             ci.cancel();
         }
     }

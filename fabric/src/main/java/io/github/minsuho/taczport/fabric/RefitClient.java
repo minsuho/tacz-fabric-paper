@@ -4,6 +4,8 @@ import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.RefitClick;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -23,19 +25,17 @@ public final class RefitClient {
     }
 
     public static boolean click(AbstractContainerMenu menu, int slot, int button, ContainerInput input) {
-        boolean hopper = menu instanceof HopperMenu;
-        if (!hopper && (!(menu instanceof ChestMenu) || menu.getType() != MenuType.GENERIC_9x1)) {
+        if (!supportsMenu(menu)) {
             return false;
         }
-        if (hopper && WorkbenchClient.click(menu, slot, button, input)) {
+        if (menu instanceof HopperMenu && WorkbenchClient.click(menu, slot, button, input)) {
             return true;
         }
         if (!ClientPlayNetworking.canSend(PortPayloads.RefitClickPayload.TYPE)) {
             return false;
         }
-        var model = menu.getSlot(RefitSession.OPTIC_SLOT).getItem().get(DataComponents.CUSTOM_MODEL_DATA);
-        String marker = model == null ? null : model.getString(0);
-        if (marker == null || !marker.startsWith(RefitClick.MARKER)) {
+        String marker = refitMarker(menu);
+        if (marker == null) {
             return false;
         }
         if (input == ContainerInput.PICKUP && button == 0 && slot >= 0 && slot < menu.slots.size()
@@ -49,6 +49,21 @@ public final class RefitClient {
             }
         }
         return true;
+    }
+
+    public static boolean isRefitScreen(Screen screen) {
+        return screen instanceof AbstractContainerScreen<?> container && supportsMenu(container.getMenu())
+                && refitMarker(container.getMenu()) != null;
+    }
+
+    private static boolean supportsMenu(AbstractContainerMenu menu) {
+        return menu instanceof HopperMenu || menu instanceof ChestMenu && menu.getType() == MenuType.GENERIC_9x1;
+    }
+
+    private static String refitMarker(AbstractContainerMenu menu) {
+        var model = menu.getSlot(RefitSession.OPTIC_SLOT).getItem().get(DataComponents.CUSTOM_MODEL_DATA);
+        String marker = model == null ? null : model.getString(0);
+        return marker != null && marker.startsWith(RefitClick.MARKER) ? marker : null;
     }
 
     static boolean available() {

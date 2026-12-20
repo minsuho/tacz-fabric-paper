@@ -55,7 +55,9 @@ final class PackDisplayAssets {
     private static final Asset HUD_AUTO = sharedHudAsset("fire_mode_auto");
     private static final Asset HUD_BURST = sharedHudAsset("fire_mode_burst");
     private static final Asset HUD_HEAT_BASE = sharedHudAsset("heat_base");
-    private static final List<Asset> SHARED_HUD = List.of(HUD_SEMI, HUD_AUTO, HUD_BURST, HUD_HEAT_BASE);
+    private static final Asset HUD_CROSSHAIR = new Asset(new Entry("tacz:crosshair/normal/dot_1", Kind.HUD_SHARED),
+            false, null);
+    private static final List<Asset> SHARED_HUD = List.of(HUD_SEMI, HUD_AUTO, HUD_BURST, HUD_HEAT_BASE, HUD_CROSSHAIR);
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
@@ -127,6 +129,15 @@ final class PackDisplayAssets {
     static boolean hudUsesPercent(String id) {
         var gun = catalog.getNow(Catalog.EMPTY).hudGuns.get(id);
         return gun != null && gun.percent;
+    }
+
+    static boolean hudKeepsCrosshairWhenAimed(String id) {
+        var gun = catalog.getNow(Catalog.EMPTY).hudGuns.get(id);
+        return gun != null && gun.showCrosshair;
+    }
+
+    static Identifier crosshair() {
+        return hudTexture(HUD_CROSSHAIR);
     }
 
     static Identifier heatBase() {
@@ -447,6 +458,7 @@ final class PackDisplayAssets {
         Asset empty = null;
         Asset ammo = null;
         boolean percent = false;
+        boolean showCrosshair = false;
         try {
             var index = GunPackModel.json(GunPackModel.resource(root, "data", id, "index/guns/", ".json"));
             try {
@@ -456,6 +468,8 @@ final class PackDisplayAssets {
                 empty = indexHudTexture(id, Kind.HUD_EMPTY, display.get("hud_empty"), source, entries);
                 percent = display.get("ammo_count_style") instanceof JsonPrimitive style
                         && style.isString() && style.getAsString().equals("percent");
+                showCrosshair = display.get("show_crosshair") instanceof JsonPrimitive force
+                        && force.isBoolean() && force.getAsBoolean();
             } catch (IOException | RuntimeException failure) {
                 LOGGER.debug("Could not read local TaCZ HUD display for {}: {}", id, failure.toString());
             }
@@ -468,7 +482,7 @@ final class PackDisplayAssets {
         } catch (IOException | RuntimeException failure) {
             LOGGER.debug("Could not read local TaCZ HUD gun index or ammo for {}: {}", id, failure.toString());
         }
-        return new HudGun(normal, empty, ammo, percent);
+        return new HudGun(normal, empty, ammo, percent, showCrosshair);
     }
 
     private static Asset indexHudTexture(String id, Kind kind, com.google.gson.JsonElement value, Source source,
@@ -698,7 +712,7 @@ final class PackDisplayAssets {
         private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of());
     }
 
-    private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent) {}
+    private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent, boolean showCrosshair) {}
 
     private record GunNames(Component factoryName, Map<String, String> translations) {
     }
