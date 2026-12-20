@@ -537,10 +537,10 @@ public final class GlockPackRender {
                 && (view.slot < 0 || view.slot == player.getInventory().getSelectedSlot()) ? view : null;
     }
 
-    public static void extractObserverPose(AvatarRenderState state, boolean offHandEmpty) {
+    public static void extractObserverPose(AvatarRenderState state) {
         View view = VIEWS.get(state.id);
         Pose frame = null;
-        if (offHandEmpty && !state.isSpectator && !state.isFallFlying
+        if (!state.isSpectator && !state.isFallFlying
                 && state.swimAmount == 0f && !state.hasPose(net.minecraft.world.entity.Pose.SLEEPING)) {
             frame = observerFrame(view, state.getMainHandItemStack(), state.mainArm == HumanoidArm.LEFT);
         }
@@ -1186,7 +1186,7 @@ public final class GlockPackRender {
             }
             frame = idlePackPose(PackDisplayAssets.model(held), left, player.getMainHandItem());
         }
-        if (frame == null || (frame.gunType == null && (player.isSpectator() || !player.getOffhandItem().isEmpty()))) {
+        if (frame == null || (frame.gunType == null && player.isSpectator())) {
             return false;
         }
 

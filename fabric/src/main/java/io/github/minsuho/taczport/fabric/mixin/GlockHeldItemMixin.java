@@ -28,16 +28,21 @@ abstract class GlockHeldItemMixin extends ItemInHandLayer<AvatarRenderState, Pla
     private void taczport$submitGlock(AvatarRenderState state, ItemStackRenderState item, ItemStack stack,
                                      HumanoidArm arm, PoseStack poses, SubmitNodeCollector collector, int light,
                                      CallbackInfo ci) {
-        if (arm != state.mainArm) {
+        GlockObserverPose pose = GlockObserverPose.get(state);
+        if (pose == null) {
             return;
         }
-        GlockObserverPose pose = GlockObserverPose.get(state);
-        if (pose != null) {
-            poses.pushPose();
-            getParentModel().root().translateAndRotate(poses);
-            GlockPackRender.submitObserver(pose, poses, collector, light, state.id, stack);
-            poses.popPose();
-            ci.cancel();
+        if (arm != state.mainArm) {
+            // Both arms belong to the active gun pose, so suppress the logical offhand item.
+            if (!stack.isEmpty()) {
+                ci.cancel();
+            }
+            return;
         }
+        poses.pushPose();
+        getParentModel().root().translateAndRotate(poses);
+        GlockPackRender.submitObserver(pose, poses, collector, light, state.id, stack);
+        poses.popPose();
+        ci.cancel();
     }
 }

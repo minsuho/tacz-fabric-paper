@@ -14,6 +14,6 @@ abstract class GlockAvatarPoseMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
             at = @At("TAIL"))
     private void taczport$extractHeldPose(Avatar player, AvatarRenderState state, float partialTick, CallbackInfo ci) {
-        GlockPackRender.extractObserverPose(state, player.getOffhandItem().isEmpty());
+        GlockPackRender.extractObserverPose(state);
     }
 }
