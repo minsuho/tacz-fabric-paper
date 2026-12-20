@@ -154,7 +154,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         if (width < 1 || height < 1 || width > 1024 || height > 1024) {
             throw new IOException("Invalid held item texture dimensions");
         }
-        boolean standardSight = !ammo && GunPackCatalog.isStandardSight(id)
+        boolean standardSight = !ammo && GunPackCatalog.usesStandardSightReticle(id)
                 && display.has("sight") && display.get("sight").getAsBoolean()
                 && (!display.has("scope") || !display.get("scope").getAsBoolean());
         var hidden = Set.of("division", "division_2", "division_3", "division_4");
