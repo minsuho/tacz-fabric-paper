@@ -36,8 +36,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAssets.Loaded> {
-    private static final HeldPackItem RENDERER = new HeldPackItem(false);
-    private static final HeldPackItem FIRST_PERSON = new HeldPackItem(true);
+    private static final HeldPackItem RENDERER = new HeldPackItem(View.PLAIN);
+    private static final HeldPackItem FIRST_PERSON = new HeldPackItem(View.FIRST_PERSON);
+    private static final HeldPackItem THIRD_PERSON = new HeldPackItem(View.THIRD_PERSON);
     private static final Function<Identifier, RenderType> HELD_EMISSIVE = heldEmissive(
             "taczport_held_emissive_cutout", EntityRenderPipelineVariant.CUTOUT);
     private static final Function<Identifier, RenderType> HELD_EMISSIVE_CULL = heldEmissive(
@@ -54,10 +55,12 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             new Vector3f(.5f, -.5f, -.5f * MODEL_UNIT), new Vector3f(.5f, .5f, -.5f * MODEL_UNIT)
     };
 
-    private final boolean firstPerson;
+    private enum View { PLAIN, FIRST_PERSON, THIRD_PERSON }
 
-    private HeldPackItem(boolean firstPerson) {
-        this.firstPerson = firstPerson;
+    private final View view;
+
+    private HeldPackItem(View view) {
+        this.view = view;
     }
 
     public static boolean append(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context) {
@@ -96,7 +99,13 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             layer.setExtents(mesh.extents());
         }
         boolean specialInHand = mesh.sight() != null || mesh.scope() != null || mesh.unattachedRange() != null;
-        layer.setupSpecialModel(poseContext.firstPerson() && specialInHand ? FIRST_PERSON : RENDERER, asset);
+        var renderer = switch (poseContext) {
+            case FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND -> specialInHand ? FIRST_PERSON : RENDERER;
+            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND ->
+                    mesh.scope() != null && !mesh.scope().emissive().isEmpty() ? THIRD_PERSON : RENDERER;
+            default -> RENDERER;
+        };
+        layer.setupSpecialModel(renderer, asset);
     }
 
     @Override
@@ -108,17 +117,19 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                     (pose, vertices) -> slot(pose, vertices, light, overlay));
             return;
         }
+        boolean firstPerson = view == View.FIRST_PERSON;
         var sight = firstPerson ? mesh.sight() : null;
-        var scope = firstPerson ? mesh.scope() : null;
-        var body = scope != null ? scope.body() : sight != null ? sight.body() : mesh.parts();
+        var scope = view != View.PLAIN ? mesh.scope() : null;
+        var body = scope != null ? (firstPerson ? scope.body() : scope.bodyWithoutEmissive())
+                : sight != null ? sight.body() : mesh.parts();
         // Forge's loose scope cutout culls backs. Keep the other held passes on their existing cutout.
-        boolean cull = scope != null && scope.cullBackFaces();
+        boolean cull = firstPerson && scope != null && scope.cullBackFaces();
         var layer = cull ? RenderTypes.entityCutoutCull(asset.textureId()) : RenderTypes.entityCutout(asset.textureId());
-        var bodyClip = scope == null ? null : scope.bodyClip();
-        var view = sight != null || bodyClip != null ? RenderSystem.getModelViewStack() : null;
-        float cameraZx = view == null ? 0f : view.m02();
-        float cameraZy = view == null ? 0f : view.m12();
-        float cameraZz = view == null ? 0f : view.m22();
+        var bodyClip = firstPerson && scope != null ? scope.bodyClip() : null;
+        var modelView = sight != null || bodyClip != null ? RenderSystem.getModelViewStack() : null;
+        float cameraZx = modelView == null ? 0f : modelView.m02();
+        float cameraZy = modelView == null ? 0f : modelView.m12();
+        float cameraZz = modelView == null ? 0f : modelView.m22();
         collector.submitCustomGeometry(poses, layer, (pose, vertices) -> {
             GlockPackRender.attachmentMesh(body, mesh.width(), mesh.height(), pose, vertices, light, overlay, true);
             if (bodyClip != null) {
@@ -140,7 +151,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                     (pose, vertices) -> sight.clip().render(pose, vertices, overlay, true, 1f,
                             cameraZx, cameraZy, cameraZz));
         }
-        if (scope != null && scope.caption() != null) {
+        if (firstPerson && scope != null && scope.caption() != null) {
             var label = Uh1Display.Label.of(Minecraft.getInstance().font, "AMMO");
             scope.caption().submit(poses, collector, label, true, -label.width() * .5f, 1f);
         } else if (firstPerson && mesh.unattachedRange() != null) {
@@ -315,6 +326,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 // The scope division stays hidden at zero aim; separate illuminated parts still draw.
                 var body = new ArrayList<>(parts);
                 body.removeAll(emissive);
+                var bodyWithoutEmissive = emissive.isEmpty() ? List.<GunPackModel.Part>of() : List.copyOf(body);
                 if (mixed) {
                     body.remove(reflexOcular);
                 }
@@ -333,7 +345,8 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 var caption = text != null && text.has("custom_text_ammo")
                         && GunPackModel.findBone(bones, "custom_text_ammo") >= 0
                         ? Uh1Display.Text.read(text, bones, "custom_text_ammo", "AMMO", "center") : null;
-                scope = new HeldScope(List.copyOf(body), List.copyOf(emissive), expandedClosedOcular, bodyClip, caption);
+                scope = new HeldScope(List.copyOf(body), bodyWithoutEmissive, List.copyOf(emissive),
+                        expandedClosedOcular, bodyClip, caption);
             }
             var mesh = new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed,
                     () -> extents, sight, scope, range);
@@ -449,7 +462,8 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
     private record HeldRange(Uh1Display.Text text, String label) {
     }
 
-    private record HeldScope(List<GunPackModel.Part> body, List<GunPackModel.Part> emissive, boolean cullBackFaces,
-                             SightApertureClip bodyClip, Uh1Display.Text caption) {
+    private record HeldScope(List<GunPackModel.Part> body, List<GunPackModel.Part> bodyWithoutEmissive,
+                             List<GunPackModel.Part> emissive, boolean cullBackFaces, SightApertureClip bodyClip,
+                             Uh1Display.Text caption) {
     }
 }

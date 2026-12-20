@@ -89,6 +89,10 @@ Loose first-person ELCAN, HAMR, LPVO and Vudu optics use the closed magnified oc
 
 Loose AMG 10, XM157 and REAP-IR optics use the closed magnified ocular and Forge's back-face culling. The AMG 10 upper reticle draws through its own ocular. The XM157 objective glows and its loose range display submits `--- M` at the authored position and depth. Saved zoom selects the installed view. The 33 previously checked optics and these three cover all 36 scope recipe IDs. The 47-entry scope index also contains seven built-ins and four variants without recipes. For the XM157 `--- M`, MK5HD `AMMO`, and UH-1 control `--- m`, glyph placement, alignment, alpha, and final visibility agreed across 240 CPU poses covering both hands and both ends of each optic. Back-face culling, ocular stencil, or housing depth hid the marks in the tested poses. Folder and ZIP submissions also matched in 240 pairs. Live GPU output has not been verified. REAP-IR thermal compositing and XM157 impact prediction are separate work.
 
+The pack definitions and Forge render calls establish when all 36 craftable optics draw their loose effects. At zero aim progress, the 22 magnified oculars stay closed. Four combination optics still submit their auxiliary reticles, and 14 reflex-only optics submit their reticles through their respective oculars. XM157 uses the combination branch with no separate auxiliary ocular. Live ranging and thermal masks require an aimed, installed optic. The original magnified scene compositor has not been verified on the GPU.
+
+The M1866 scope, Springfield 1873 scope, TA31, HAMR, MK4ERT, MK5HD, QMK152, Scout, XM157, and FMP13 now restore full brightness on the relevant parts when held loose in third person. Of 432 paired folder and ZIP render submissions, only the 40 affected third-person hand poses changed lighting. Position and UV data stayed identical. FMP13 retains the port's existing ocular geometry. Forge's ocular visibility after a first-person draw is recorded separately.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |
