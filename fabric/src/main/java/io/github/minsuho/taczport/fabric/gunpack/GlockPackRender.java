@@ -147,6 +147,8 @@ public final class GlockPackRender {
     private static long lastHudHeadshot = Long.MIN_VALUE;
     private static Inspect inspect;
     private static Inspect lastInspectPose;
+    private static long lastInspectPoseFrame;
+    private static boolean inspectStoppedByAim;
     private static Inspect pendingInspectCamera;
     private static boolean inspectCameraThisFrame;
     private static final Quaternionf INSPECT_CAMERA_SAMPLE = new Quaternionf();
@@ -570,6 +572,10 @@ public final class GlockPackRender {
         if (view == null || player.isSpectator() || !player.isAlive() || client.getCameraEntity() != player
                 || client.gui.screen() != null
                 || view.snapshot.reloading() || busy || view.snapshot.aiming() || client.options.keyUse.isDown()) {
+            if (inspect != null && view != null && inspect.matches(view)
+                    && (view.snapshot.aiming() || client.options.keyUse.isDown())) {
+                inspectStoppedByAim = true;
+            }
             inspect = null;
             return;
         }
@@ -611,19 +617,31 @@ public final class GlockPackRender {
             boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
             var predecessor = followsInspect ? last.clip : "draw".equals(view.clip) ? action : null;
             float stoppedFor = predecessor == null ? 0f
-                    : Math.max(0f, elapsed(now, followsInspect ? last.started : view.started) - predecessor.duration());
+                    : Math.max(0f, elapsed(now, followsInspect ? last.started : view.started)
+                            - (followsInspect ? last.visualEnd : predecessor.duration()));
+            if (followsInspect && inspectStoppedByAim && lastInspectPoseFrame >= last.started) {
+                // A real stop keeps the clip's endpoint but does not update the runner's frame clock.
+                stoppedFor = elapsed(now, lastInspectPoseFrame);
+            }
             // Forge's stopped runner keeps its last update time. A long idle consumes the whole transition.
             if (stoppedFor >= InspectPose.ENTER_SECONDS) {
                 predecessor = null;
             }
+            float visualEnd = "inspect_empty".equals(name) && loaded.model().kar98EmptyInspectEnd() > 0f
+                    ? loaded.model().kar98EmptyInspectEnd() : clip.duration();
             inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,
-                    loaded.model().inspectAudio().track(name, now, clip.duration()), predecessor, stoppedFor);
+                    loaded.model().inspectAudio().track(name, now, clip.duration()), predecessor, stoppedFor, visualEnd);
             lastInspectPose = inspect;
+            lastInspectPoseFrame = Long.MIN_VALUE;
+            inspectStoppedByAim = false;
             inspect.advanceAudio(client, player, now);
         }
     }
 
     public static void beginInspectCameraFrame(Minecraft client) {
+        if (inspect != null && !client.options.getCameraType().isFirstPerson()) {
+            lastInspectPoseFrame = Long.MIN_VALUE;
+        }
         var previous = pendingInspectCamera;
         pendingInspectCamera = null;
         inspectCameraThisFrame = false;
@@ -657,7 +675,8 @@ public final class GlockPackRender {
         return inspectCameraThisFrame;
     }
 
-    private static void captureInspectCamera(Inspect current, float seconds) {
+    private static void captureInspectCamera(Inspect current, float seconds, long now) {
+        lastInspectPoseFrame = now;
         if (InspectPose.camera(current.clip, current.predecessor, seconds, current.transition(seconds), INSPECT_CAMERA_SAMPLE)) {
             pendingInspectCamera = current;
         }
@@ -674,6 +693,18 @@ public final class GlockPackRender {
         var current = inspect;
         return current != null && current.matches(view) && current.model == loaded
                 && elapsed(now, current.started) < current.clip.duration() ? current : null;
+    }
+
+    private static Inspect visualInspect(View view, Loaded loaded, long now) {
+        // Kar98's empty clip declares more time than its final visual channel or event.
+        // Keep the existing inspect and audio clocks for HUD, input and playback.
+        var current = activeInspect(view, loaded, now);
+        if (current == null || elapsed(now, current.started) <= current.visualEnd) {
+            return current;
+        }
+        // Forge submits the terminal pose on the first render that crosses the track boundary.
+        return lastInspectPoseFrame >= current.started
+                && elapsed(lastInspectPoseFrame, current.started) < current.visualEnd ? current : null;
     }
 
     private static void advanceInspectFrameAudio(Inspect current, Minecraft client, View view, Loaded loaded, long now) {
@@ -928,6 +959,8 @@ public final class GlockPackRender {
     public static void clear() {
         inspect = null;
         lastInspectPose = null;
+        lastInspectPoseFrame = Long.MIN_VALUE;
+        inspectStoppedByAim = false;
         pendingInspectCamera = null;
         inspectCameraThisFrame = false;
         kar98Hand = null;
@@ -1068,6 +1101,10 @@ public final class GlockPackRender {
                 || previous.snapshot.chambered() != snapshot.chambered());
         if (own && inspect != null && (changed || !inspect.matches(previous) || snapshot.effect() == Effect.SHOT || eventClip != null
                 || snapshot.reloading() || snapshot.aiming())) {
+            if (!changed && inspect.matches(previous) && snapshot.aiming() && !snapshot.reloading()
+                    && snapshot.effect() != Effect.SHOT && eventClip == null) {
+                inspectStoppedByAim = true;
+            }
             inspect = null;
         }
         if (own && gunType != null && shot) {
@@ -1223,12 +1260,12 @@ public final class GlockPackRender {
                 name = extendedClip;
             }
         }
-        var localInspect = firstPerson ? activeInspect(view, loaded, now) : null;
+        var localInspect = firstPerson ? visualInspect(view, loaded, now) : null;
         PackAnimation clip = IDLE.equals(name) ? idle : active.clips().getOrDefault(name, idle);
         if (localInspect != null) {
             name = localInspect.name;
             clip = localInspect.clip;
-            progress = elapsed(now, localInspect.started);
+            progress = Math.min(elapsed(now, localInspect.started), localInspect.visualEnd);
         }
         if (progress >= clip.duration() && clip != idle && ("charge_in".equals(name) || view.snapshot.reloading()
                 && (name.startsWith("reload_intro") || name.startsWith("reload_empty_intro") || name.startsWith("reload_loop")))) {
@@ -1477,7 +1514,7 @@ public final class GlockPackRender {
             return false;
         }
 
-        var localInspect = loaded == null ? null : activeInspect(view, loaded, now);
+        var localInspect = loaded == null ? null : visualInspect(view, loaded, now);
         Matrix4f[] transforms = localInspect == null ? transforms(frame)
                 : transforms(frame, localInspect.predecessor, localInspect.transition(frame.seconds));
         poses.pushPose();
@@ -1531,7 +1568,7 @@ public final class GlockPackRender {
         }
         poses.popPose();
         if (localInspect != null) {
-            captureInspectCamera(localInspect, frame.seconds);
+            captureInspectCamera(localInspect, frame.seconds, now);
         }
         return true;
     }
@@ -2088,7 +2125,7 @@ public final class GlockPackRender {
     }
 
     private record Inspect(int entity, long equipment, int slot, Loaded model, String name, PackAnimation clip, long started,
-                           InspectAudio.Track audio, PackAnimation predecessor, float stoppedFor) {
+                           InspectAudio.Track audio, PackAnimation predecessor, float stoppedFor, float visualEnd) {
         boolean matches(View view) {
             return view.snapshot.entityId() == entity && view.snapshot.equipment() == equipment && view.slot == slot;
         }

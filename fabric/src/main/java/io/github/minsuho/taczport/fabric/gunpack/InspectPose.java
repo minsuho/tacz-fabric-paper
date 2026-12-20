@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import com.google.gson.JsonObject;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -9,6 +10,38 @@ final class InspectPose {
     private static final float RADIANS = (float) (Math.PI / 180);
 
     private InspectPose() {
+    }
+
+    static float trackEnd(PackAnimation clip, JsonObject animation) {
+        float end = 0f;
+        for (var channels : clip.bones().values()) {
+            end = Math.max(end, Math.max(lastKey(channels.position()),
+                    Math.max(lastKey(channels.rotation()), lastKey(channels.scale()))));
+        }
+        end = Math.max(end, lastEvent(animation, "sound_effects"));
+        end = Math.max(end, lastEvent(animation, "particle_effects"));
+        return end > 0f ? Math.min(end, clip.duration()) : clip.duration();
+    }
+
+    private static float lastKey(PackAnimation.Track track) {
+        return track == null ? 0f : track.keys().getLast().time();
+    }
+
+    private static float lastEvent(JsonObject animation, String field) {
+        float end = 0f;
+        if (animation.get(field) instanceof JsonObject events) {
+            for (String key : events.keySet()) {
+                try {
+                    float seconds = Float.parseFloat(key);
+                    if (Float.isFinite(seconds) && seconds > end) {
+                        end = seconds;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // An invalid event time does not extend the track.
+                }
+            }
+        }
+        return end;
     }
 
     static float transition(float seconds) {

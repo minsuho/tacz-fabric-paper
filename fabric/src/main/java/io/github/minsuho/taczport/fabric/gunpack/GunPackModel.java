@@ -43,7 +43,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
                     Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk,
                     Set<Integer> gripReplacementBones, Set<Integer> unequippedGripHiddenBones,
-                    Set<Integer> laserReplacementBones, Set<Integer> laserAdapterBones, InspectAudio.Bank inspectAudio) {
+                    Set<Integer> laserReplacementBones, Set<Integer> laserAdapterBones, InspectAudio.Bank inspectAudio,
+                    float kar98EmptyInspectEnd) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -303,6 +304,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             gripReplacement = Set.copyOf(replacedGrip);
             laserReplacement = Set.copyOf(replacedLaser);
         }
+        var emptyInspect = clips.get("inspect_empty");
+        float kar98EmptyInspectEnd = Kar98Action.GUN_ID.equals(packId) && emptyInspect != null
+                ? InspectPose.trackEnd(emptyInspect, animations.getAsJsonObject("inspect_empty")) : 0f;
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
                 width, height, aim, zoom, modelFov, aimFov, idle,
@@ -319,7 +323,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
                         ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, gripReplacement, unequippedGripHidden, laserReplacement,
                 supportsLaser ? branch(bones, "laser_adapter") : Set.of(),
-                InspectAudio.read(root, packId, definition, display, animations, clips));
+                InspectAudio.read(root, packId, definition, display, animations, clips), kar98EmptyInspectEnd);
     }
 
     private static void addOptionalClip(JsonObject animations, Map<String, PackAnimation> clips, String name) {
