@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackAudio;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
 import io.github.minsuho.taczport.fabric.gunpack.GunPackIcons;
+import io.github.minsuho.taczport.fabric.mixin.CustomDataAccessor;
 import io.github.minsuho.taczport.gun.ChargedTrigger;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
@@ -38,19 +39,27 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.EntityHitResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public final class GlockClient {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
     private static final int MAX_DISPLAY_AMMO = 9999;
+    private static final DecimalFormat AMMO_PERCENT = new DecimalFormat("000%", DecimalFormatSymbols.getInstance(Locale.ROOT));
+    // GunType's version 1 pack rules end with ammo stack size, base capacity and shot ticks.
+    private static final Pattern BASIC_PACK_RULES = Pattern.compile("1/[a-z0-9_.-]+:[a-z0-9_./-]+/[0-9]+/([0-9]{1,2})/[0-9]+");
     private static GunType ownGunType;
     private static String ownPackGun;
     private static boolean controlsActive;
@@ -533,8 +542,53 @@ public final class GlockClient {
         if (openBoltCapacity > 0) {
             return snapshot.magazine() + (limit.isEmpty() ? "/" + openBoltCapacity : limit);
         }
-        int loaded = snapshot.magazine() + (snapshot.chambered() ? 1 : 0);
-        return loaded + limit;
+        return loadedRounds(id, snapshot) + limit;
+    }
+
+    private static int loadedRounds(String id, Snapshot snapshot) {
+        boolean separateChamber = !GunType.usesOpenBoltMagazine(id) && !GunType.RHINO_357_ID.equals(id);
+        return snapshot.magazine() + (separateChamber && snapshot.chambered() ? 1 : 0);
+    }
+
+    private static int percentCapacity(ItemStack held, String id, GunType gun, String limit) {
+        if (!limit.isEmpty()) {
+            try {
+                int capacity = Integer.parseInt(limit, 1, limit.length(), 10);
+                return capacity > 0 && capacity <= ExtendedMagazine.maxCapacity(id) ? capacity : 0;
+            } catch (NumberFormatException ignored) {
+                return 0;
+            }
+        }
+        // A missing marker may be an older item or a pending inventory sync for an extended magazine.
+        if (ExtendedMagazine.usesCapacityMarker(id)) {
+            return 0;
+        }
+        if (gun != null) {
+            return gun.capacity;
+        }
+        int openBoltCapacity = GunType.openBoltMagazineCapacity(id);
+        if (openBoltCapacity > 0) {
+            return openBoltCapacity;
+        }
+        var custom = held.get(DataComponents.CUSTOM_DATA);
+        if (custom == null) {
+            return 0;
+        }
+        var tag = ((CustomDataAccessor) (Object) custom).taczport$tag();
+        var saved = tag.getCompoundOrEmpty("taczport_glock");
+        String rules = id.equals(saved.getStringOr("pack_id", "")) ? saved.getStringOr("pack_rules", "") : "";
+        if (rules.isEmpty()) {
+            var paper = tag.getCompoundOrEmpty("PublicBukkitValues");
+            if (id.equals(paper.getStringOr("taczport:pack_gun", ""))) {
+                rules = paper.getStringOr("taczport:pack_rules", "");
+            }
+        }
+        var basic = BASIC_PACK_RULES.matcher(rules);
+        if (!basic.matches()) {
+            return 0;
+        }
+        int capacity = Integer.parseInt(rules, basic.start(1), basic.end(1), 10);
+        return capacity <= GunType.MAX_PACK_CAPACITY ? capacity : 0;
     }
 
     private static String reserveLabel(int reserve) {
@@ -570,8 +624,12 @@ public final class GlockClient {
                     }
                 }
             }
-            String details = roundsLabel(hudGunId, own, limit);
             boolean inventoryFed = GunType.inventoryFed(hudGunId);
+            int capacity = !inventoryFed && GunPackIcons.ownerHudUsesPercent(hudGunId)
+                    ? percentCapacity(held, hudGunId, ownGunType, limit) : 0;
+            String details = capacity > 0 && own.magazine() <= capacity
+                    ? AMMO_PERCENT.format((float) Math.min(loadedRounds(hudGunId, own), MAX_DISPLAY_AMMO) / capacity)
+                    : roundsLabel(hudGunId, own, limit);
             if (!inventoryFed) {
                 details += "  |  " + Component.translatable("hud.taczport.reserve", reserveLabel(own.reserve())).getString();
             }

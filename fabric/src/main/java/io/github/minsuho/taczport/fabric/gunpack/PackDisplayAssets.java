@@ -124,6 +124,11 @@ final class PackDisplayAssets {
                 : new GunPackIcons.HudIcons(weapon, ammo, modeIcon, empty && alternate == null);
     }
 
+    static boolean hudUsesPercent(String id) {
+        var gun = catalog.getNow(Catalog.EMPTY).hudGuns.get(id);
+        return gun != null && gun.percent;
+    }
+
     static Identifier heatBase() {
         return hudTexture(HUD_HEAT_BASE);
     }
@@ -441,6 +446,7 @@ final class PackDisplayAssets {
         Asset normal = null;
         Asset empty = null;
         Asset ammo = null;
+        boolean percent = false;
         try {
             var index = GunPackModel.json(GunPackModel.resource(root, "data", id, "index/guns/", ".json"));
             try {
@@ -448,6 +454,8 @@ final class PackDisplayAssets {
                         "display/guns/", ".json"));
                 normal = indexHudTexture(id, Kind.HUD_GUN, display.get("hud"), source, entries);
                 empty = indexHudTexture(id, Kind.HUD_EMPTY, display.get("hud_empty"), source, entries);
+                percent = display.get("ammo_count_style") instanceof JsonPrimitive style
+                        && style.isString() && style.getAsString().equals("percent");
             } catch (IOException | RuntimeException failure) {
                 LOGGER.debug("Could not read local TaCZ HUD display for {}: {}", id, failure.toString());
             }
@@ -460,7 +468,7 @@ final class PackDisplayAssets {
         } catch (IOException | RuntimeException failure) {
             LOGGER.debug("Could not read local TaCZ HUD gun index or ammo for {}: {}", id, failure.toString());
         }
-        return new HudGun(normal, empty, ammo);
+        return new HudGun(normal, empty, ammo, percent);
     }
 
     private static Asset indexHudTexture(String id, Kind kind, com.google.gson.JsonElement value, Source source,
@@ -690,7 +698,7 @@ final class PackDisplayAssets {
         private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of());
     }
 
-    private record HudGun(Asset normal, Asset empty, Asset ammo) {}
+    private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent) {}
 
     private record GunNames(Component factoryName, Map<String, String> translations) {
     }

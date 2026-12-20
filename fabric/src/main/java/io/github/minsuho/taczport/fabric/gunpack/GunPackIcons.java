@@ -46,6 +46,10 @@ public final class GunPackIcons {
         return PackDisplayAssets.hud(gun, mode, empty);
     }
 
+    public static boolean ownerHudUsesPercent(String gun) {
+        return PackDisplayAssets.hudUsesPercent(gun);
+    }
+
     public static Identifier heatBase() {
         return PackDisplayAssets.heatBase();
     }
