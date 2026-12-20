@@ -1,0 +1,20 @@
+NightConfig 3.9.0
+Project: https://github.com/TheElectronWill/night-config
+License: GNU Lesser General Public License v3.0 (LGPL-3.0)
+The accompanying LICENSE is the original text from the v3.9.0 tag.
+The GNU General Public License version 3 referenced in that text is included
+at LICENSE in the root of this Fabric JAR.
+
+Upstream tag: https://github.com/TheElectronWill/night-config/tree/v3.9.0
+Upstream commit: d91d7914cbbf25944c20a2623a3a6990135d44a2
+Original license: https://github.com/TheElectronWill/night-config/blob/d91d7914cbbf25944c20a2623a3a6990135d44a2/LICENSE
+
+com.electronwill.night-config:core:3.9.0
+Bundled at META-INF/jars/core-3.9.0.jar
+Metadata: https://repo.maven.apache.org/maven2/com/electronwill/night-config/core/3.9.0/core-3.9.0.pom
+Sources: https://repo.maven.apache.org/maven2/com/electronwill/night-config/core/3.9.0/core-3.9.0-sources.jar
+
+com.electronwill.night-config:toml:3.9.0
+Bundled at META-INF/jars/toml-3.9.0.jar
+Metadata: https://repo.maven.apache.org/maven2/com/electronwill/night-config/toml/3.9.0/toml-3.9.0.pom
+Sources: https://repo.maven.apache.org/maven2/com/electronwill/night-config/toml/3.9.0/toml-3.9.0-sources.jar

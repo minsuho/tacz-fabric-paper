@@ -222,6 +222,7 @@
 - [ ] 검증 · 실제 키와 마우스로 발사·장전·조준·개조·배율·숨김·화면 전환을 확인한다. 최신 HUD의 실제 글리프와 화면 합성은 미확인이다.
 - [ ] 검증 · 다인전·연속 사격·대량 진열·팩 재로딩 때 서버 틱, 클라이언트 프레임, 메모리·텍스처 해제와 네트워크 부하를 측정한다.
 - [ ] 검증 · 배포 직전 설치용 JAR, 신규 설치와 업데이트, 제거·복구, 출처·라이선스·비공식 안내, 지원표와 알려진 문제를 최종 확인한다. 개발 브랜치의 빌드 성공과 설치용 릴리스는 구분한다.
+  - NightConfig 3.9.0의 Core·TOML은 [공식 출처 안내](../fabric/src/main/resources/META-INF/licenses/night-config/SOURCE.txt)와 [태그의 라이선스 원문](../fabric/src/main/resources/META-INF/licenses/night-config/LICENSE)을 Fabric JAR의 `META-INF/licenses/night-config/`에서 확인했다.
 
 **범위 밖** · 원작 수정 에셋 재배포, 모든 Minecraft 버전 지원, Forge 애드온 JAR의 범용 실행은 현재 목표에 포함하지 않는다.
 
