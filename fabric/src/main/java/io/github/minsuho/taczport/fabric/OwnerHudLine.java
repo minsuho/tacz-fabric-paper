@@ -9,9 +9,11 @@ import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
+import org.joml.Matrix3x2f;
 
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -48,11 +50,38 @@ final class OwnerHudLine {
             label = prefix + "…  " + details;
         }
         var line = Language.getInstance().getVisualOrder(FormattedText.of(label));
-        var bounds = bounds(font, line, 0);
-        graphics.text(font, line, MARGIN, findY(graphics, bounds, 0), 0xFFFFFFFF);
+        var bounds = bounds(font, line, MARGIN);
+        int y = findY(graphics, bounds, 0);
+        graphics.text(font, line, MARGIN, Math.max(-Math.min(0, bounds.top()), y), 0xFFFFFFFF);
     }
 
     private void drawWrapped(GuiGraphicsExtractor graphics, Font font, String name, String details, int available) {
+        float scale = 1;
+        var wrapped = wrap(font, name, details, available, scale);
+        var bounds = wrapped.screenBounds(scale);
+        int y = findY(graphics, bounds, wrapped.lastBaseline());
+        int standardStep = font.lineHeight + 1;
+        if (y < 0 && wrapped.tallest() > standardStep) {
+            // Fit unusually tall glyphs into the usual HUD line height if the full block has no free space.
+            scale = (float) standardStep / wrapped.tallest();
+            wrapped = wrap(font, name, details, (int) (available / scale), scale);
+            bounds = wrapped.screenBounds(scale);
+            y = findY(graphics, bounds, (int) Math.ceil(wrapped.lastBaseline() * scale));
+        }
+        y = Math.max(-Math.min(0, bounds.top()), y);
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        try {
+            pose.translate(MARGIN, y).scale(scale);
+            for (int i = 0; i < wrapped.lines().size(); i++) {
+                graphics.text(font, wrapped.lines().get(i), 0, wrapped.baselines()[i], 0xFFFFFFFF);
+            }
+        } finally {
+            pose.popMatrix();
+        }
+    }
+
+    private static Wrapped wrap(Font font, String name, String details, int available, float scale) {
         var lines = new ArrayList<FormattedCharSequence>();
         if (font.width(name) > available) {
             name = namePrefix(font, name, available - font.width("…")) + "…";
@@ -78,33 +107,42 @@ final class OwnerHudLine {
         if (!row.isEmpty()) {
             lines.add(Language.getInstance().getVisualOrder(FormattedText.of(row)));
         }
+        int gap = (int) Math.ceil(1 / scale);
         int step = font.lineHeight + 1;
+        int[] baselines = new int[lines.size()];
         ScreenRectangle block = bounds(font, lines.getFirst(), 0);
+        ScreenRectangle previous = block;
+        int tallest = block.height();
         for (int i = 1; i < lines.size(); i++) {
-            var next = bounds(font, lines.get(i), i * step);
-            int minX = Math.min(block.left(), next.left());
-            int minY = Math.min(block.top(), next.top());
-            block = new ScreenRectangle(minX, minY, Math.max(block.right(), next.right()) - minX,
-                    Math.max(block.bottom(), next.bottom()) - minY);
+            var next = bounds(font, lines.get(i), 0);
+            int baseline = baselines[i - 1] + Math.max(step, previous.bottom() - next.top() + gap);
+            baselines[i] = baseline;
+            tallest = Math.max(tallest, next.height());
+            int left = Math.min(block.left(), next.left());
+            int top = Math.min(block.top(), baseline + next.top());
+            block = new ScreenRectangle(left, top, Math.max(block.right(), next.right()) - left,
+                    Math.max(block.bottom(), baseline + next.bottom()) - top);
+            previous = next;
         }
-        int y = findY(graphics, block, (lines.size() - 1) * step);
-        for (var line : lines) {
-            graphics.text(font, line, MARGIN, y, 0xFFFFFFFF);
-            y += step;
-        }
+        return new Wrapped(lines, baselines, block, tallest);
     }
 
     private static String namePrefix(Font font, String name, int width) {
         return font.substrByWidth(FormattedText.of(name), width).getString(name.length()).stripTrailing();
     }
 
-    private static ScreenRectangle bounds(Font font, FormattedCharSequence line, int y) {
-        var bounds = font.prepareText(line, MARGIN, y, 0xFFFFFFFF, true, false, 0).bounds();
-        return bounds != null ? bounds : new ScreenRectangle(MARGIN, y, 0, font.lineHeight + 1);
+    private static ScreenRectangle bounds(Font font, FormattedCharSequence line, int x) {
+        var bounds = font.prepareText(line, x, 0, 0xFFFFFFFF, true, false, 0).bounds();
+        return bounds != null ? bounds : new ScreenRectangle(x, 0, 0, font.lineHeight + 1);
     }
 
     private int findY(GuiGraphicsExtractor graphics, ScreenRectangle bounds, int extraHeight) {
-        preferredY = Math.max(0, graphics.guiHeight() - BOTTOM_OFFSET - extraHeight);
+        int minimumY = -Math.min(0, bounds.top());
+        int maximumY = graphics.guiHeight() - bounds.bottom();
+        preferredY = Math.min(maximumY, Math.max(minimumY, graphics.guiHeight() - BOTTOM_OFFSET - extraHeight));
+        if (preferredY < minimumY) {
+            return -1;
+        }
         top = bounds.top();
         bottom = bounds.bottom();
         left = bounds.left();
@@ -113,7 +151,8 @@ final class OwnerHudLine {
         var state = graphics.guiRenderState;
         state.forEachElement(markElement, GuiRenderState.TraverseRange.ALL);
         state.forEachText(markText);
-        return Math.max(-Math.min(0, top), occupiedRows.previousClearBit(preferredY));
+        int y = occupiedRows.previousClearBit(preferredY);
+        return y >= minimumY ? y : -1;
     }
 
     private void markRows(ScreenRectangle bounds) {
@@ -125,6 +164,16 @@ final class OwnerHudLine {
         int end = Math.min(preferredY + 1, bounds.bottom() - top);
         if (first < end) {
             occupiedRows.set(first, end);
+        }
+    }
+
+    private record Wrapped(List<FormattedCharSequence> lines, int[] baselines, ScreenRectangle bounds, int tallest) {
+        int lastBaseline() {
+            return baselines[baselines.length - 1];
+        }
+
+        ScreenRectangle screenBounds(float scale) {
+            return bounds.transformMaxBounds(new Matrix3x2f().translation(MARGIN, 0).scale(scale));
         }
     }
 }
