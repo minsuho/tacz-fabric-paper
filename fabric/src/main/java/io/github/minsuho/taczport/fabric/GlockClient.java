@@ -204,7 +204,7 @@ public final class GlockClient {
         }
         long now = System.nanoTime();
         if (payload.feedback() == HitFeedback.KILL) {
-            ownerHudLine.markKill(now);
+            ownerHudLine.markKill(KillHudClock.nowMillis());
         }
         if (headshot) {
             GlockPackRender.markHeadshot(payload.feedback(), now);
@@ -220,6 +220,7 @@ public final class GlockClient {
         session = value;
         observers.clear();
         ownerHudLine.clearKillAmount();
+        KillHudClock.reset();
         GlockPackRender.clear();
         GlockPackAudio.clear(Minecraft.getInstance());
         own = null;
@@ -675,7 +676,7 @@ public final class GlockClient {
                 ownerHudLine.drawHeat(graphics, client.font, GunPackIcons.heatBase(), heat, client.gui.hud.getGuiTicks());
             }
             if (!client.gui.hud.isHidden() && client.getCameraEntity() == client.player) {
-                ownerHudLine.drawKillAmount(graphics, client.font, System.nanoTime());
+                ownerHudLine.drawKillAmount(graphics, client.font, KillHudClock.nowMillis());
             }
         }
         if (client.hitResult instanceof EntityHitResult hit) {

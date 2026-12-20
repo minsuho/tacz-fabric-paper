@@ -29,8 +29,8 @@ final class OwnerHudLine {
     private static final int MARGIN = 8;
     private static final int BOTTOM_OFFSET = 56;
     private static final int FORGE_TEXT_BOTTOM = 43;
-    private static final long KILL_AMOUNT_NANOS = 3_000_000_000L;
-    private static final long KILL_FADE_START_NANOS = 2_000_000_000L;
+    private static final long KILL_AMOUNT_MILLIS = 3_000L;
+    private static final long KILL_FADE_START_MILLIS = 2_000L;
     private static final int FORGE_ICON_RIGHT = 117;
     private static final String SEPARATOR = "  |  ";
     private static final Pattern FIELDS = Pattern.compile(Pattern.quote(SEPARATOR));
@@ -156,7 +156,12 @@ final class OwnerHudLine {
 
     private boolean killAmountVisible(long now) {
         long age = now - lastKill;
-        return killText != null && age >= 0 && age < KILL_AMOUNT_NANOS;
+        return killText != null && age >= 0 && age < KILL_AMOUNT_MILLIS;
+    }
+
+    private int killAmountAlpha(long now) {
+        long fadeAge = now - lastKill - KILL_FADE_START_MILLIS;
+        return fadeAge <= 0 ? 255 : 255 - (int) (fadeAge * 240 / (KILL_AMOUNT_MILLIS - KILL_FADE_START_MILLIS));
     }
 
     void drawKillAmount(GuiGraphicsExtractor graphics, Font font, long now) {
@@ -173,8 +178,7 @@ final class OwnerHudLine {
         if (y < 0) {
             return;
         }
-        long fadeAge = now - lastKill - KILL_FADE_START_NANOS;
-        int alpha = fadeAge <= 0 ? 255 : 255 - (int) (fadeAge * 240 / (KILL_AMOUNT_NANOS - KILL_FADE_START_NANOS));
+        int alpha = killAmountAlpha(now);
         var pose = graphics.pose();
         pose.pushMatrix();
         try {
