@@ -146,6 +146,12 @@ public final class GlockPackRender {
     private static long lastHudKill = Long.MIN_VALUE;
     private static long lastHudHeadshot = Long.MIN_VALUE;
     private static Inspect inspect;
+    private static Inspect lastInspectPose;
+    private static Inspect pendingInspectCamera;
+    private static boolean inspectCameraThisFrame;
+    private static final Quaternionf INSPECT_CAMERA_SAMPLE = new Quaternionf();
+    private static final Quaternionf INSPECT_CAMERA_FRAME = new Quaternionf();
+    private static final Matrix4f INSPECT_HAND_ROTATION = new Matrix4f();
 
     private GlockPackRender() {
     }
@@ -601,9 +607,59 @@ public final class GlockPackRender {
         playInspectStandalone(client, player, view, loaded);
         var clip = name == null ? null : loaded.model().clips().get(name);
         if (clip != null) {
+            var last = lastInspectPose;
+            boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
+            var predecessor = followsInspect ? last.clip : "draw".equals(view.clip) ? action : null;
+            float stoppedFor = predecessor == null ? 0f
+                    : Math.max(0f, elapsed(now, followsInspect ? last.started : view.started) - predecessor.duration());
+            // Forge's stopped runner keeps its last update time. A long idle consumes the whole transition.
+            if (stoppedFor >= InspectPose.ENTER_SECONDS) {
+                predecessor = null;
+            }
             inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,
-                    loaded.model().inspectAudio().track(name, now, clip.duration()));
+                    loaded.model().inspectAudio().track(name, now, clip.duration()), predecessor, stoppedFor);
+            lastInspectPose = inspect;
             inspect.advanceAudio(client, player, now);
+        }
+    }
+
+    public static void beginInspectCameraFrame(Minecraft client) {
+        var previous = pendingInspectCamera;
+        pendingInspectCamera = null;
+        inspectCameraThisFrame = false;
+        var player = client.player;
+        if (previous == null || player == null || !client.options.bobView().get()
+                || !client.options.getCameraType().isFirstPerson() || client.getCameraEntity() != player
+                || player.isSpectator() || !player.isAlive()) {
+            return;
+        }
+        var view = firstPersonView(player);
+        if (view == null || !previous.matches(view) || previous.model != view.model()) {
+            return;
+        }
+        INSPECT_CAMERA_FRAME.set(INSPECT_CAMERA_SAMPLE);
+        float aim = aimProgress(view, System.nanoTime());
+        if (aim > 0f) {
+            var stack = player.getMainHandItem();
+            var sight = opticFor(stack, previous.model);
+            float zoom = sight == null ? previous.model.model().ironZoom()
+                    : sight.model().zoom(selectedOpticView(stack, view));
+            INSPECT_CAMERA_FRAME.identity().slerp(INSPECT_CAMERA_SAMPLE, 1f - aim + aim / (float) Math.sqrt(zoom));
+        }
+        INSPECT_HAND_ROTATION.rotation(INSPECT_CAMERA_FRAME);
+        inspectCameraThisFrame = true;
+    }
+
+    public static boolean inspectWorldRotation(float pitch, float yaw, Quaternionf target) {
+        if (inspectCameraThisFrame) {
+            InspectPose.worldRotation(INSPECT_CAMERA_FRAME, pitch, yaw, target);
+        }
+        return inspectCameraThisFrame;
+    }
+
+    private static void captureInspectCamera(Inspect current, float seconds) {
+        if (InspectPose.camera(current.clip, current.predecessor, seconds, current.transition(seconds), INSPECT_CAMERA_SAMPLE)) {
+            pendingInspectCamera = current;
         }
     }
 
@@ -871,6 +927,9 @@ public final class GlockPackRender {
 
     public static void clear() {
         inspect = null;
+        lastInspectPose = null;
+        pendingInspectCamera = null;
+        inspectCameraThisFrame = false;
         kar98Hand = null;
         handCamera = null;
         kar98Bob = null;
@@ -1418,8 +1477,13 @@ public final class GlockPackRender {
             return false;
         }
 
-        Matrix4f[] transforms = transforms(frame);
+        var localInspect = loaded == null ? null : activeInspect(view, loaded, now);
+        Matrix4f[] transforms = localInspect == null ? transforms(frame)
+                : transforms(frame, localInspect.predecessor, localInspect.transition(frame.seconds));
         poses.pushPose();
+        if (handCameraMotion && inspectCameraThisFrame && loaded != null) {
+            poses.mulPose(INSPECT_HAND_ROTATION);
+        }
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
             var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);
             if (loaded != null) {
@@ -1466,6 +1530,9 @@ public final class GlockPackRender {
             arms.rightArm.zRot = arms.rightArm.getInitialPose().zRot();
         }
         poses.popPose();
+        if (localInspect != null) {
+            captureInspectCamera(localInspect, frame.seconds);
+        }
         return true;
     }
 
@@ -1768,23 +1835,47 @@ public final class GlockPackRender {
     }
 
     private static Matrix4f[] transforms(Pose frame) {
+        return transforms(frame, null, 1f);
+    }
+
+    private static Matrix4f[] transforms(Pose frame, PackAnimation predecessor, float weight) {
         var bones = frame.model.bones();
         Matrix4f[] result = new Matrix4f[bones.size()];
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             Matrix4f matrix = bone.parent() < 0 ? new Matrix4f() : new Matrix4f(result[bone.parent()]);
-            result[i] = applyBone(frame, bone, matrix);
+            result[i] = weight == 1f ? applyBone(frame, bone, matrix)
+                    : applyBone(frame, bone, matrix, predecessor, weight);
         }
         return result;
     }
 
     private static Matrix4f applyBone(Pose frame, GunPackModel.Bone bone, Matrix4f matrix) {
+        return applyBone(frame, bone, matrix, null, 1f);
+    }
+
+    private static Matrix4f applyBone(Pose frame, GunPackModel.Bone bone, Matrix4f matrix,
+                                      PackAnimation predecessor, float weight) {
         var sample = frame.clip.sample(bone.name(), frame.seconds, frame.idle);
+        var old = predecessor == null ? null : predecessor.bones().get(bone.name());
+        var target = old == null ? null : frame.clip.bones().get(bone.name());
+        Vector3f position = sample.position();
+        Vector3f scale = sample.scale();
+        if (target != null && old.position() != null && target.position() != null) {
+            position = old.position().sample(predecessor.duration()).lerp(position, weight, new Vector3f());
+        }
+        if (target != null && old.scale() != null && target.scale() != null) {
+            scale = old.scale().sample(predecessor.duration()).lerp(scale, weight, new Vector3f());
+        }
         Vector3f pivot = bone.pivot();
-        matrix.translate(sample.position()).translate(pivot);
+        matrix.translate(position).translate(pivot);
         GunPackModel.rotate(matrix, bone.rotation());
-        GunPackModel.rotate(matrix, sample.rotation());
-        return matrix.scale(sample.scale()).translate(-pivot.x, -pivot.y, -pivot.z);
+        if (target != null && old.rotation() != null && target.rotation() != null) {
+            InspectPose.rotate(matrix, old.rotation().sample(predecessor.duration()), sample.rotation(), weight);
+        } else {
+            GunPackModel.rotate(matrix, sample.rotation());
+        }
+        return matrix.scale(scale).translate(-pivot.x, -pivot.y, -pivot.z);
     }
 
     private static void mesh(Pose frame, Matrix4f[] transforms, PoseStack.Pose root, VertexConsumer vertices,
@@ -1997,9 +2088,13 @@ public final class GlockPackRender {
     }
 
     private record Inspect(int entity, long equipment, int slot, Loaded model, String name, PackAnimation clip, long started,
-                           InspectAudio.Track audio) {
+                           InspectAudio.Track audio, PackAnimation predecessor, float stoppedFor) {
         boolean matches(View view) {
             return view.snapshot.entityId() == entity && view.snapshot.equipment() == equipment && view.slot == slot;
+        }
+
+        float transition(float seconds) {
+            return predecessor == null ? 1f : InspectPose.transition(stoppedFor + seconds);
         }
 
         void advanceAudio(Minecraft client, LocalPlayer player, long now) {
