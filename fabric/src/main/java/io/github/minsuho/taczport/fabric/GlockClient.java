@@ -49,6 +49,7 @@ import java.util.UUID;
 
 public final class GlockClient {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
+    private static final int MAX_DISPLAY_AMMO = 9999;
     private static GunType ownGunType;
     private static String ownPackGun;
     private static boolean controlsActive;
@@ -530,11 +531,12 @@ public final class GlockClient {
         if (openBoltCapacity > 0) {
             return snapshot.magazine() + (limit.isEmpty() ? "/" + openBoltCapacity : limit);
         }
-        return snapshot.magazine() + limit + " + " + (snapshot.chambered() ? 1 : 0);
+        int loaded = snapshot.magazine() + (snapshot.chambered() ? 1 : 0);
+        return loaded + limit;
     }
 
     private static String reserveLabel(int reserve) {
-        return reserve == ReloadAmmo.UNLIMITED ? "∞" : Integer.toString(reserve);
+        return reserve == ReloadAmmo.UNLIMITED ? "∞" : Integer.toString(Math.min(reserve, MAX_DISPLAY_AMMO));
     }
 
     private void drawHud(GuiGraphicsExtractor graphics) {
