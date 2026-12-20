@@ -581,6 +581,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         return bones(array, hiddenParts, HIDDEN, false, false);
     }
 
+    static List<Bone> heldBones(JsonArray array, Set<String> hiddenParts) {
+        return bones(array, hiddenParts, Set.of(), false, false);
+    }
+
     private static List<Bone> bones(JsonArray array, Set<String> hiddenParts, Set<String> permanentlyHidden,
                                     boolean plainStock, boolean supportsLaser) {
         Map<String, JsonObject> byName = new LinkedHashMap<>();

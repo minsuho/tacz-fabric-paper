@@ -3,7 +3,6 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.platform.NativeImage;
-import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.AmmoModifier;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
@@ -16,11 +15,14 @@ import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedAttachment;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender.LoadedOptic;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,6 +51,7 @@ final class PackDisplayAssets {
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
     private static CompletableFuture<Catalog> catalog = CompletableFuture.completedFuture(Catalog.EMPTY);
+    private static Path directory;
     private static int models;
     private static int icons;
     private static long frame;
@@ -58,9 +61,18 @@ final class PackDisplayAssets {
 
     static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PackDisplayAssets::upload);
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+                Identifier.parse("taczport:local_display"), (ResourceManagerReloadListener) resources -> {
+                    Path root = directory;
+                    if (root != null) {
+                        close(Minecraft.getInstance());
+                        start(root);
+                    }
+                });
     }
 
     static void start(Path directory) {
+        PackDisplayAssets.directory = directory;
         catalog = CompletableFuture.supplyAsync(() -> discover(directory));
     }
 
@@ -80,6 +92,10 @@ final class PackDisplayAssets {
 
     static Loaded model(String id) {
         return find(new Asset(new Entry(id, Kind.GUN), true, null), null);
+    }
+
+    static Loaded held(String id, boolean ammo) {
+        return find(new Asset(new Entry(id, ammo ? Kind.AMMO : Kind.ATTACHMENT), true, null, true), null);
     }
 
     static void loadShell(String id, GunPackModel gun) {
@@ -222,7 +238,7 @@ final class PackDisplayAssets {
                 }
                 var optic = decoded.optic == null ? null : new LoadedOptic(decoded.optic, textureId, texture);
                 var attachment = decoded.attachment == null ? null : new LoadedAttachment(decoded.attachment, textureId, texture);
-                LOADED.put(asset, new Slot(index, new Loaded(decoded.model, textureId, texture, optic, attachment), frame));
+                LOADED.put(asset, new Slot(index, new Loaded(decoded.model, textureId, texture, optic, attachment, decoded.held), frame));
                 if (optic != null) {
                     LOGGER.info("Loaded local TaCZ {} on scope_pos; ADS zoom={}, model FOV={}",
                             asset.entry.id, optic.model().zoom(), optic.model().modelFov());
@@ -262,6 +278,7 @@ final class PackDisplayAssets {
         models = 0;
         icons = 0;
         frame = 0;
+        directory = null;
         catalog = CompletableFuture.completedFuture(Catalog.EMPTY);
     }
 
@@ -320,7 +337,7 @@ final class PackDisplayAssets {
                 String id = path.getName(0) + ":" + name.substring(0, name.length() - 5);
                 Kind category = switch (kind) {
                     case "guns" -> builtInGun(id) ? null : Kind.GUN;
-                    case "ammo" -> AmmoType.fromPackId(id) != null ? null : Kind.AMMO;
+                    case "ammo" -> Kind.AMMO;
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
                             || RifleStock.isPhysicalId(id)
@@ -474,7 +491,17 @@ final class PackDisplayAssets {
         var index = GunPackModel.json(GunPackModel.resource(root, "data", asset.entry.id, "index/" + kind, ".json"));
         var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                 "display/" + kind, ".json"));
-        GunPackModel model = asset.model ? GunPackModel.readDisplay(root, index, display, asset.entry.id) : null;
+        boolean ammo = asset.entry.kind == Kind.AMMO;
+        if (asset.held && display.has("model") && display.has("texture")) {
+            try {
+                var mesh = HeldPackItem.read(root, display, ammo);
+                Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
+                return new Decoded(null, null, null, readImage(texture, mesh.width(), mesh.height(), 1024), mesh);
+            } catch (IOException | RuntimeException failure) {
+                LOGGER.warn("Could not load held model for {}: {}", asset.entry.id, failure.toString());
+            }
+        }
+        GunPackModel model = asset.model && !asset.held ? GunPackModel.readDisplay(root, index, display, asset.entry.id) : null;
         Path texture = model != null ? model.texture()
                 : GunPackModel.resource(root, "assets", display.get("slot").getAsString(), "textures/", ".png");
         int base = asset.entry.kind == Kind.AMMO || ExtendedMagazine.Part.fromId(asset.entry.id) != null
@@ -483,7 +510,8 @@ final class PackDisplayAssets {
             base = 72;
         }
         return new Decoded(model, null, null, readImage(texture, model == null ? base : model.textureWidth(),
-                model == null ? base : model.textureHeight(), model == null ? 256 : 1024));
+                model == null ? base : model.textureHeight(), model == null ? 256 : 1024),
+                asset.held ? HeldPackItem.flat(ammo) : null);
     }
 
     static NativeImage readImage(Path texture, int width, int height, int limit) throws IOException {
@@ -501,9 +529,9 @@ final class PackDisplayAssets {
     }
 
     record Loaded(GunPackModel model, Identifier textureId, TextureResources texture, LoadedOptic optic,
-                  LoadedAttachment attachment) {
+                  LoadedAttachment attachment, HeldPackItem.Mesh held) {
         Loaded(GunPackModel model, Identifier textureId, TextureResources texture) {
-            this(model, textureId, texture, null, null);
+            this(model, textureId, texture, null, null, null);
         }
     }
 
@@ -542,9 +570,16 @@ final class PackDisplayAssets {
     private record Entry(String id, Kind kind) {
     }
 
-    private record Asset(Entry entry, boolean model, String mountGunId) {
+    private record Asset(Entry entry, boolean model, String mountGunId, boolean held) {
+        private Asset(Entry entry, boolean model, String mountGunId) {
+            this(entry, model, mountGunId, false);
+        }
     }
 
-    private record Decoded(GunPackModel model, OpticPackModel optic, AttachmentPackModel attachment, NativeImage image) {
+    private record Decoded(GunPackModel model, OpticPackModel optic, AttachmentPackModel attachment, NativeImage image,
+                           HeldPackItem.Mesh held) {
+        private Decoded(GunPackModel model, OpticPackModel optic, AttachmentPackModel attachment, NativeImage image) {
+            this(model, optic, attachment, image, null);
+        }
     }
 }

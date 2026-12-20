@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import io.github.minsuho.taczport.fabric.GunModels;
+import io.github.minsuho.taczport.fabric.mixin.CustomDataAccessor;
 import io.github.minsuho.taczport.gun.AmmoType;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.AmmoModifier;
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -145,6 +147,42 @@ public final class GunPackIcons {
         return icon != null && TEXTURES.containsKey(icon) ? icon.textureId : null;
     }
 
+    static PackDisplayAssets.Loaded heldAsset(ItemStack stack) {
+        boolean ammo = stack.is(Items.IRON_NUGGET);
+        if (stack.isEmpty() || (!ammo && (stack.getCount() != 1
+                || (!stack.is(Items.AMETHYST_SHARD) && !stack.is(Items.BRICK) && !stack.is(Items.NETHER_BRICK))))) {
+            return null;
+        }
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null) {
+            return null;
+        }
+        String id = heldId(((CustomDataAccessor) (Object) custom).taczport$tag(), ammo);
+        if (id == null || (!ammo && !heldAttachmentCarrier(stack, id))) {
+            return null;
+        }
+        return PackDisplayAssets.held(id, ammo);
+    }
+
+    private static boolean heldAttachmentCarrier(ItemStack stack, String id) {
+        if (stack.is(Items.AMETHYST_SHARD)) {
+            return GunPackCatalog.supportedScope(id);
+        }
+        if (stack.is(Items.BRICK)) {
+            return RifleStock.isPhysicalId(id);
+        }
+        return ExtendedMagazine.Part.fromId(id) != null || RefitPartSlot.fromId(id) != null || AmmoModifier.fromId(id) != null;
+    }
+
+    static String heldId(CompoundTag data, boolean ammo) {
+        if (!ammo) {
+            String id = storedAttachment(data);
+            return GunPackCatalog.validId(id) ? id : null;
+        }
+        var type = storedAmmoType(data);
+        return type != null ? type.packId : storedPackAmmo(data);
+    }
+
     private static Icon gunIcon(ItemStack stack, Screen screen) {
         var type = gunModelType(stack);
         if (type == null) {
@@ -192,7 +230,10 @@ public final class GunPackIcons {
             String id = preview == null ? null : idFromMarker(preview.getString(2), WorkbenchSelection.AMMO_PREVIEW_MARKER);
             return AmmoType.fromPackId(id) == null ? id : null;
         }
-        var data = custom.copyTag();
+        return storedPackAmmo(custom.copyTag());
+    }
+
+    private static String storedPackAmmo(CompoundTag data) {
         var pdc = data.getCompoundOrEmpty("PublicBukkitValues");
         if (data.contains("taczport_glock_ammo") || pdc.contains("taczport:glock_ammo")) {
             return null;
@@ -269,7 +310,10 @@ public final class GunPackIcons {
     }
 
     private static String storedAttachment(ItemStack stack) {
-        var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return storedAttachment(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
+    }
+
+    private static String storedAttachment(CompoundTag data) {
         return data.contains("taczport_attachment") ? data.getStringOr("taczport_attachment", "")
                 : data.getCompoundOrEmpty("PublicBukkitValues").getStringOr("taczport:attachment", "");
     }
@@ -278,11 +322,7 @@ public final class GunPackIcons {
         AmmoType type;
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom != null) {
-            var data = custom.copyTag();
-            int tag = data.contains("taczport_glock_ammo")
-                    ? data.getIntOr("taczport_glock_ammo", 0)
-                    : data.getCompoundOrEmpty("PublicBukkitValues").getByte("taczport:glock_ammo").orElse((byte) 0);
-            type = AmmoType.fromStorageTag(tag);
+            type = storedAmmoType(custom.copyTag());
         } else {
             var model = previewData(stack, screen, WorkbenchCrafting.AMMO_556);
             String marker = model == null ? null : model.getString(2);
@@ -299,6 +339,13 @@ public final class GunPackIcons {
             case NINE_MM -> Icon.AMMO_9MM;
             case FIFTY_AE -> Icon.AMMO_50AE;
         };
+    }
+
+    private static AmmoType storedAmmoType(CompoundTag data) {
+        int tag = data.contains("taczport_glock_ammo")
+                ? data.getIntOr("taczport_glock_ammo", 0)
+                : data.getCompoundOrEmpty("PublicBukkitValues").getByte("taczport:glock_ammo").orElse((byte) 0);
+        return AmmoType.fromStorageTag(tag);
     }
 
     private static CustomModelData previewData(ItemStack stack, Screen screen, WorkbenchCrafting bench) {
