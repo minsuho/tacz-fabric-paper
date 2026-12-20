@@ -1,8 +1,11 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -24,7 +27,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAssets.Loaded> {
-    private static final HeldPackItem RENDERER = new HeldPackItem();
+    private static final HeldPackItem RENDERER = new HeldPackItem(false);
+    private static final HeldPackItem FIRST_PERSON = new HeldPackItem(true);
     // The fixed Forge item model applies these before the ammo or attachment renderer.
     private static final ItemTransform AMMO_FIRST = transform(0, 0, 0, 0, 0, .5f);
     private static final ItemTransform ATTACHMENT_FIRST = transform(-90, 25, 1.13f, 3.2f, 1.13f, .68f);
@@ -37,7 +41,10 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             new Vector3f(.5f, -.5f, -.5f * MODEL_UNIT), new Vector3f(.5f, .5f, -.5f * MODEL_UNIT)
     };
 
-    private HeldPackItem() {
+    private final boolean firstPerson;
+
+    private HeldPackItem(boolean firstPerson) {
+        this.firstPerson = firstPerson;
     }
 
     public static boolean append(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context) {
@@ -75,7 +82,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 || poseContext == ItemDisplayContext.NONE) {
             layer.setExtents(mesh.extents());
         }
-        layer.setupSpecialModel(RENDERER, asset);
+        layer.setupSpecialModel(poseContext.firstPerson() && mesh.sight() != null ? FIRST_PERSON : RENDERER, asset);
     }
 
     @Override
@@ -85,6 +92,20 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         if (mesh.parts().isEmpty()) {
             collector.submitCustomGeometry(poses, RenderTypes.entityTranslucent(asset.textureId()),
                     (pose, vertices) -> slot(pose, vertices, light, overlay));
+        } else if (firstPerson) {
+            var sight = mesh.sight();
+            collector.submitCustomGeometry(poses, RenderTypes.entityCutout(asset.textureId()),
+                    (pose, vertices) -> GlockPackRender.attachmentMesh(sight.body(), mesh.width(), mesh.height(),
+                            pose, vertices, light, overlay, true));
+            // The ocular is a stencil in Forge's sight pass, not a colored pane. Clip the
+            // authored division to it with the held item's pose and leave normal depth testing in place.
+            var view = RenderSystem.getModelViewStack();
+            float cameraZx = view.m02();
+            float cameraZy = view.m12();
+            float cameraZz = view.m22();
+            collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(asset.textureId()),
+                    (pose, vertices) -> sight.clip().render(pose, vertices, overlay, true, 1f,
+                            cameraZx, cameraZy, cameraZz));
         } else {
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(asset.textureId()),
                     (pose, vertices) -> GlockPackRender.attachmentMesh(mesh.parts(), mesh.width(), mesh.height(),
@@ -108,7 +129,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
 
     static Mesh flat(boolean ammo) {
         var center = new Matrix4f().translation(.5f, .5f, .5f);
-        return new Mesh(ammo, 0, 0, List.of(), center, center, center, center, () -> FLAT_EXTENTS);
+        return new Mesh(ammo, 0, 0, List.of(), center, center, center, center, () -> FLAT_EXTENTS, null);
     }
 
     private static void slot(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
@@ -124,7 +145,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 .setNormal(pose, 0, 0, 1);
     }
 
-    static Mesh read(Path root, JsonObject display, boolean ammo) throws IOException {
+    static MeshImage read(Path root, JsonObject display, boolean ammo, String id) throws IOException {
         var geometry = GunPackModel.json(GunPackModel.resource(root, "assets", display.get("model").getAsString(),
                 "geo_models/", ".json")).getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
         var info = geometry.getAsJsonObject("description");
@@ -133,12 +154,33 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         if (width < 1 || height < 1 || width > 1024 || height > 1024) {
             throw new IOException("Invalid held item texture dimensions");
         }
+        boolean exp3 = !ammo && GunType.M4A1_OPTIC_ID.equals(id)
+                && display.has("sight") && display.get("sight").getAsBoolean()
+                && (!display.has("scope") || !display.get("scope").getAsBoolean());
         var hidden = Set.of("division", "division_2", "division_3", "division_4");
-        var bones = GunPackModel.heldBones(geometry.getAsJsonArray("bones"), hidden);
+        var bones = GunPackModel.heldBones(geometry.getAsJsonArray("bones"), exp3
+                ? Set.of("division_2", "division_3", "division_4") : hidden);
         var parts = new ArrayList<GunPackModel.Part>();
+        GunPackModel.Part ocular = null;
+        var division = new ArrayList<GunPackModel.Part>();
+        int divisionRoot = exp3 ? GunPackModel.findBone(bones, "division") : -1;
         for (int i = 0; i < bones.size(); i++) {
-            if (!bones.get(i).quads().isEmpty()) {
-                parts.add(new GunPackModel.Part(bones.get(i).quads(), GunPackModel.bindTransform(bones, i)));
+            var bone = bones.get(i);
+            if (bone.quads().isEmpty()) {
+                continue;
+            }
+            var part = new GunPackModel.Part(bone.quads(), GunPackModel.bindTransform(bones, i));
+            int parent = i;
+            while (divisionRoot >= 0 && parent >= 0 && parent != divisionRoot) {
+                parent = bones.get(parent).parent();
+            }
+            if (divisionRoot >= 0 && parent == divisionRoot) {
+                division.add(part);
+            } else {
+                parts.add(part);
+                if (exp3 && bone.name().equals("ocular")) {
+                    ocular = part;
+                }
             }
         }
         if (parts.isEmpty()) {
@@ -154,7 +196,27 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         var fixed = ammo ? ammoPose(scales, bones, "fixed", "fixed", 1.5f)
                 : new Matrix4f(first).rotateY((float) (-Math.PI / 2));
         var extents = extents(parts);
-        return new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed, () -> extents);
+        Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
+        NativeImage image = PackDisplayAssets.readImage(texture, width, height, 1024);
+        boolean complete = false;
+        try {
+            HeldSight sight = null;
+            if (ocular != null && !division.isEmpty()) {
+                var body = new ArrayList<>(parts);
+                body.remove(ocular);
+                if (!body.isEmpty()) {
+                    sight = new HeldSight(List.copyOf(body),
+                            SightApertureClip.texturedFront(ocular, division, width, height, image));
+                }
+            }
+            var mesh = new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed, () -> extents, sight);
+            complete = true;
+            return new MeshImage(mesh, image);
+        } finally {
+            if (!complete) {
+                image.close();
+            }
+        }
     }
 
     private static Matrix4f ammoPose(JsonObject scales, List<GunPackModel.Bone> bones,
@@ -208,6 +270,12 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
     }
 
     record Mesh(boolean ammo, int width, int height, List<GunPackModel.Part> parts, Matrix4fc first, Matrix4fc third,
-                Matrix4fc ground, Matrix4fc fixed, Supplier<Vector3fc[]> extents) {
+                Matrix4fc ground, Matrix4fc fixed, Supplier<Vector3fc[]> extents, HeldSight sight) {
+    }
+
+    record MeshImage(Mesh mesh, NativeImage image) {
+    }
+
+    private record HeldSight(List<GunPackModel.Part> body, SightApertureClip clip) {
     }
 }

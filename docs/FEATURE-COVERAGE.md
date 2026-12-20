@@ -67,6 +67,8 @@ Fabric 26.4 shows the default appearance of all 25 default-pack ammo types and 1
 
 An isolated JVM checked 2,064 world submissions and 2,064 left- and right-hand submissions across folder and ZIP packs and both Paper and Fabric item markers. Nineteen ammo types and 86 attachments use 3D models. The other 24 items use 2D icons. A damaged 3D resource falls back to a valid icon. An absent display resource falls back to the vanilla item appearance. GPU output, distance-based model switching, special lenses on unattached optics, and the original display blocks remain separate work.
 
+In first person, a loose EXP3 clips its emissive reticle to the authored ocular geometry and texture alpha. The optic housing keeps its existing depth test. The fixed Forge build writes that ocular to its stencil before drawing the reticle. An isolated JVM and CPU projection checked geometry, UVs, and emissive submission in both hands. In-game GPU stencil composition and the rest of the unattached optics still need verification.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

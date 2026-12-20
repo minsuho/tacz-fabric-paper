@@ -494,9 +494,8 @@ final class PackDisplayAssets {
         boolean ammo = asset.entry.kind == Kind.AMMO;
         if (asset.held && display.has("model") && display.has("texture")) {
             try {
-                var mesh = HeldPackItem.read(root, display, ammo);
-                Path texture = GunPackModel.resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png");
-                return new Decoded(null, null, null, readImage(texture, mesh.width(), mesh.height(), 1024), mesh);
+                var loaded = HeldPackItem.read(root, display, ammo, asset.entry.id);
+                return new Decoded(null, null, null, loaded.image(), loaded.mesh());
             } catch (IOException | RuntimeException failure) {
                 LOGGER.warn("Could not load held model for {}: {}", asset.entry.id, failure.toString());
             }
