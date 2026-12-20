@@ -214,6 +214,16 @@ public final class GlockPackRender {
 
     public static void endFrame() {
         PackDisplayAssets.endFrame();
+        var current = inspect;
+        if (current != null && current.audio != null) {
+            var client = Minecraft.getInstance();
+            if (!client.options.getCameraType().isFirstPerson()) {
+                var view = firstPersonView(client.player);
+                if (view != null) {
+                    advanceInspectFrameAudio(current, client, view, view.model(), System.nanoTime());
+                }
+            }
+        }
         if (OBSERVER_FLASHES.isEmpty() && AUG_FLASHES.isEmpty()) {
             return;
         }
@@ -552,7 +562,7 @@ public final class GlockPackRender {
             }
         }
         if (view == null || player.isSpectator() || !player.isAlive() || client.getCameraEntity() != player
-                || !client.options.getCameraType().isFirstPerson() || client.gui.screen() != null
+                || client.gui.screen() != null
                 || view.snapshot.reloading() || busy || view.snapshot.aiming() || client.options.keyUse.isDown()) {
             inspect = null;
             return;
@@ -608,6 +618,15 @@ public final class GlockPackRender {
         var current = inspect;
         return current != null && current.matches(view) && current.model == loaded
                 && elapsed(now, current.started) < current.clip.duration() ? current : null;
+    }
+
+    private static void advanceInspectFrameAudio(Inspect current, Minecraft client, View view, Loaded loaded, long now) {
+        var player = client.player;
+        if (current.matches(view) && current.model == loaded && player != null && client.getCameraEntity() == player
+                && player.isAlive() && !player.isSpectator() && client.gui.screen() == null
+                && !view.snapshot.reloading() && !view.snapshot.aiming() && !client.options.keyUse.isDown()) {
+            current.advanceAudio(client, player, now);
+        }
     }
 
     public static void inspectModeChanged(int entity, long equipment) {
@@ -1384,12 +1403,8 @@ public final class GlockPackRender {
         Pose frame;
         if (loaded != null) {
             var current = inspect;
-            if (current != null && current.matches(view) && current.model == loaded && current.audio != null) {
-                var client = Minecraft.getInstance();
-                if (client.getCameraEntity() == player && player.isAlive() && !player.isSpectator()
-                        && client.gui.screen() == null && !client.options.keyUse.isDown()) {
-                    current.advanceAudio(client, player, now);
-                }
+            if (current != null && current.audio != null) {
+                advanceInspectFrameAudio(current, Minecraft.getInstance(), view, loaded, now);
             }
             frame = sample(view, loaded, now, left, player.getMainHandItem(), true);
         } else {
