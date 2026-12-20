@@ -8,23 +8,25 @@
 - `[ ] 구현`은 빠진 기능, `[ ] 보완`은 일부 구현된 기능의 남은 부분, `[ ] 검증`은 근거가 부족해 확인할 부분이다. 검증만 남은 기능을 미구현으로 세지 않는다.
 - 본문은 작업 단위, 부록은 품목 단위다. 한 항목을 마치면 해당 줄만 체크하고 근거와 기준 커밋을 갱신한다.
 
+**대조 범위** · [원작 입력·명령·설정 색인](#부록-원작-대조-색인)을 함께 확인했다. 모든 내부 분기·외부 팩·모드 조합을 전수 검증한 목록은 아니다.
+
 ## 기능별 집계
 
 | 영역 | 완료 | 구현 필요 | 보완 | 검증 |
 |---|---:|---:|---:|---:|
 | [손에 든 아이템과 크리에이티브](#01-손에-든-아이템과-크리에이티브) | 3 | 6 | 0 | 2 |
-| [HUD와 메뉴](#02-hud와-메뉴) | 5 | 3 | 5 | 1 |
-| [총기 조작과 장전](#03-총기-조작과-장전) | 5 | 1 | 3 | 1 |
-| [명중과 월드 판정](#04-명중과-월드-판정) | 3 | 0 | 2 | 2 |
-| [부착물](#05-부착물) | 4 | 5 | 2 | 2 |
-| [조준경과 화면 효과](#06-조준경과-화면-효과) | 4 | 2 | 1 | 3 |
-| [모델·모션·소리](#07-모델모션소리) | 3 | 1 | 4 | 1 |
-| [제작·보관·월드](#08-제작보관월드) | 3 | 4 | 2 | 1 |
-| [팩·서버·도구](#09-팩서버도구) | 3 | 2 | 2 | 3 |
+| [HUD와 메뉴](#02-hud와-메뉴) | 5 | 5 | 6 | 1 |
+| [총기 조작과 장전](#03-총기-조작과-장전) | 5 | 2 | 4 | 2 |
+| [명중과 월드 판정](#04-명중과-월드-판정) | 3 | 0 | 2 | 7 |
+| [부착물](#05-부착물) | 4 | 5 | 3 | 2 |
+| [조준경과 화면 효과](#06-조준경과-화면-효과) | 4 | 3 | 2 | 3 |
+| [모델·모션·소리](#07-모델모션소리) | 3 | 2 | 4 | 4 |
+| [제작·보관·월드](#08-제작보관월드) | 3 | 5 | 2 | 2 |
+| [팩·서버·도구](#09-팩서버도구) | 3 | 2 | 2 | 5 |
 | [호환성과 출시 검증](#10-호환성과-출시-검증) | 5 | 0 | 0 | 7 |
-| **합계** | **38** | **24** | **21** | **23** |
+| **합계** | **38** | **30** | **25** | **35** |
 
-남은 68개 항목 중 23개는 검증 과제다. 부록의 199개 품목은 이 표에 중복 집계하지 않았다.
+남은 90개 항목 중 35개는 검증 과제다. 부록의 199개 품목은 이 표에 중복 집계하지 않았다.
 
 [부록으로 이동](#부록-기본팩-품목별-체크)
 
@@ -58,6 +60,9 @@
 - [ ] 구현 · 원작 개조 전용 화면의 3D 미리보기, 장착점과 호환 후보, 가상 선택지, 어댑터 전환, 교체 전후 능력치 비교를 지원한다.
 - [ ] 보완 · 인벤토리·제작대·호버에서 총기명·탄종·부품명과 세부 설명의 번역, 표시 숨김과 누락 시 대체 표시를 대조한다. 본인 HUD 이름 보정은 저장된 아이템명을 바꾸지 않는다.
 - [ ] 구현 · 원작 설정 화면과 팩 로딩 진행 화면, 건팩 폴더 열기를 지원한다.
+- [ ] 구현 · 진열장 잠금·해제 안내와 조준한 진열장·걸이판의 선택 영역을 표시한다.
+- [ ] 구현 · 총기 레벨 상승 알림과 개조·표적 명중 진척도 알림의 발생 조건을 연결한다.
+- [ ] 보완 · 호버의 전체 ID 표시 옵션, 처치 표시 유지 시간과 피해량 초기화 시간을 개별 설정으로 확인한다.
 
 ## 03 총기 조작과 장전
 
@@ -71,6 +76,9 @@
 - [ ] 보완 · 엎드리기·포복, 질주·웅크림·점프 중 조준과 사격 제한, 이동 속도와 자세 전환을 대조한다.
 - [ ] 보완 · 자동 장전, 누르고 조준·토글 조준, 포복 키 설정과 동작 중 입력 우선순위를 맞춘다.
 - [ ] 검증 · 70종별 장착·해제 지연, 발사 간격, 장전 중단·재개, 마지막 탄·약실·슬라이드·볼트, 연속 입력과 지연 승인까지 한 표로 비교한다.
+- [ ] 구현 · 부활 시 자동 장전 설정을 적용한다. 생존의 재고 차감과 크리에이티브 보충, 연료형 장비 분기를 구분한다.
+- [ ] 검증 · 총기 사용 중 기본 블록·엔티티 상호작용을 막거나 허용하는 목록, 단축바 전환과 사용 키 충돌을 확인한다.
+- [ ] 보완 · 총기 없이 포복할 수 있는 조건과 포복 중 상하 시야 한도를 서버 설정에 맞춘다.
 
 ## 04 명중과 월드 판정
 
@@ -81,6 +89,11 @@
 - [ ] 보완 · 관통·재질별 반응, 헤드샷·방어구·피해 배율, 피격 반응과 피해 원인 처리를 원작 규칙에 맞춘다.
 - [ ] 검증 · 유리·물·엄폐 경계, 움직이는 대상, 탑승·관전, PvP 허용 여부, 보호 구역과 청크 경계에서 중복 피해나 강제 로딩을 확인한다.
 - [ ] 검증 · 사수·관전자·피격자 사이의 발사 시점과 실제 명중, 탄착·소리·피해 표시를 같은 장면으로 비교한다.
+- [ ] 검증 · 서버의 발사 시각 동기화와 지연·재발사 간격 검사, 피격 영역의 과거 위치 보정과 기록 시간 한도를 비교한다.
+- [ ] 검증 · 공중 비조준 사격의 산포 규칙, 공통 탄속·피해·방어 무시·헤드샷 배율과 대상별 머리 판정 영역을 대조한다.
+- [ ] 검증 · 팀 피해 규칙과 피해 제외 대상 목록을 구분하고 예외 설정의 적용 순서를 확인한다.
+- [ ] 검증 · 탄착 시 종 울림과 유리 파괴, 통과·파괴 대상 목록, 블록 경도와 블록·엔티티 발화 조건을 확인한다.
+- [ ] 검증 · 폭발의 블록 파괴·발화·밀치기 설정과 관전자에게 보이는 거리, 블록 탄착 효과 전송 범위를 확인한다.
 
 ## 05 부착물
 
@@ -97,6 +110,7 @@
 - [ ] 구현 · 슬롯 어댑터 6종의 선택과 장착 조건을 지원한다. 원작 선택 시 허용 941조합 중 343개가 직접 장착과 겹치지 않는다.
 - [ ] 보완 · OEM·가상 부품 선택과 잠금, 외형 변형 및 Variant 저장을 지원한다. ACRO·DeltaPoint·FastFire·PK-06 소총형 4종은 별도 변형이다.
 - [ ] 검증 · 원작 전체 직접 허용 2,856조합 중 제작형 외 304조합을 가상·내장·변형·숨김 기준으로 대조한다. 전부 생존 제작 대상으로 간주하지 않는다.
+- [ ] 보완 · 레이저의 거리별 감쇠와 색상 선택의 서버 반영·재접속·타인 표시를 각각 확인한다.
 
 ## 06 조준경과 화면 효과
 
@@ -110,6 +124,8 @@
 - [ ] 검증 · AUG 조준 해제 866.667ms 표본과 다른 확대경의 해제 시차를 실제 프레임에서 확인한다. 제출 종료와 테두리 가림을 따로 본다.
 - [ ] 검증 · P90 이동 시 수평 잔차, 조준경별 CPU 경계 픽셀, 좌우 주손, 시야각과 화면 흔들림 전환을 실제 GPU에서 대조한다.
 - [ ] 검증 · 물리 배율 키, 빠른 교환과 지연 요청, 이전 클라이언트의 표시와 서버 저장이 서로 맞는지 확인한다.
+- [ ] 구현 · 조준 배율별 마우스 감도와 화면 거리 계수를 적용한다. 배율과 시야각만 변경되는 경우와 구분한다.
+- [ ] 보완 · 접안부 확장 설정의 켜짐·꺼짐과 크기 변경, 이동 시 시야각 변화와 피격 흔들림 설정을 대조한다.
 
 ## 07 모델·모션·소리
 
@@ -122,6 +138,10 @@
 - [ ] 보완 · 관전자의 조준·자세·재장전·부품 교체, 탄피 배출 방향과 수명, 섬광·연기·예광·탄흔·피격 입자의 적용 범위를 넓힌다.
 - [ ] 보완 · 근거리와 원거리 총성 혼합, 실내외·감쇠·연속음·재장전 중단·볼트음과 부품별 음향을 대조한다.
 - [ ] 검증 · 실제 사수·관전자 각각의 녹화와 녹음으로 지연·중복·누락을 확인한다. 소리 이벤트 로그만으로 청감을 판정하지 않는다.
+- [ ] 구현 · 총성에 대한 중립·적대 몹의 반응과 각 반응 거리 설정을 연결한다.
+- [ ] 검증 · 일반·소음·기타 총기음과 표적의 전달 거리, 피격음·일반음·고빈도 음원의 동시 재생 한도와 1인칭 모션 음원 추적을 확인한다.
+- [ ] 검증 · 탄흔 수명·사라지는 시점, 기본·추가 피격 입자와 거리, 사수 예광 표시, 총구 연기 설정을 대조한다.
+- [ ] 검증 · 원거리 모델 단순화, 3인칭 보조 손·단축바 총기 표시, 진열물 반투명 처리와 정적 모델 캐시를 대조한다.
 
 ## 08 제작·보관·월드
 
@@ -133,8 +153,10 @@
 - [ ] 검증 · 내용물이 있는 탄약함을 재료로 쓸 때 원작과 비교한다. 현재 탄약 제작대는 빈 철 함만 소비한다.
 - [ ] 구현 · 고정 표적·표적 광산 수레의 설치, 이동과 피격·점수 표시를 지원한다.
 - [ ] 구현 · 조각상, 일반·발광 총기 걸이판, 진열 케이스의 보관·렌더·회수와 저장을 지원한다.
-- [ ] 보완 · 기타 레시피와 해석 실패 항목을 분류한다. 현행 서버의 `tacz:misc/blood_strike_1`은 문자열 ID 검사에서 제외됐다. 출력 유형과 적용 대상을 먼저 확인한다.
+- [ ] 보완 · Blood Strike 그림 2종(ETHAN·STRIKER)의 획득·표시와 기타 레시피 해석 실패를 구분한다. 현행 서버의 `tacz:misc/blood_strike_1`은 문자열 ID 검사에서 제외됐다. 출력 유형과 적용 대상을 먼저 확인한다.
 - [ ] 구현 · 원작 전리품 주입, 진척도 트리거, 장비별 경험치와 성장 기능을 대조해 반영한다.
+- [ ] 구현 · 진열장 잠금·해제와 보관품 접근 권한, 걸이판에 놓을 수 있는 아이템의 허용·제외 규칙을 지원한다.
+- [ ] 검증 · 탄약함 중첩 한도와 설치·보관·회수 때의 수량, 제작대 레시피 필터를 서버 설정과 대조한다.
 
 ## 09 팩·서버·도구
 
@@ -148,6 +170,8 @@
 - [ ] 검증 · 원작 설정별 기본값, 저장 위치와 서버별 적용 범위를 대조한다. 사용자 화면 설정과 서버 판정 설정을 분리한다.
 - [ ] 검증 · 모드별 지원표를 만든다. JEI·KubeJS·Cloth Config, Oculus·OptiFine, Shoulder Surfing·PlayerAnimator·Controllable, Carry On·Accelerated Rendering과 대상 플랫폼의 대체 연동을 구분한다.
 - [ ] 검증 · 타 모드의 총기 이벤트·API 사용, 충돌 시 기능 비활성화와 원인 안내를 확인한다.
+- [ ] 검증 · 클라이언트 팩 다운로드 주소 설정, 최초 접속과 팩 갱신 실패 시 안내·재시도 및 서버별 데이터 격리를 확인한다.
+- [ ] 검증 · 기본팩 디버그 설정과 지연 로딩, 자원 새로고침 시 캐시 해제·번역명 갱신을 확인한다.
 
 ## 10 호환성과 출시 검증
 
@@ -448,6 +472,79 @@
 - `sight_p90` · 내장·가상·전용 표시 참조 · 숨김
 - `sight_pk06_rifle` · 소총형 변형
 - `stock_psg` · 내장·가상·전용 표시 참조
+
+## 부록 원작 대조 색인
+
+아래는 고정 원작의 소스에서 찾은 대조 대상이다. 설정 이름은 동작 확인용이며 포팅판에서 같은 이름의 옵션을 제공한다는 뜻은 아니다. 본문에 중복 집계하지 않는다.
+
+- 입력 클래스 12개 · Aim, Config, Crawl, FireSelect, Inspect, Interact, Melee, Refit, Reload, Shoot, Unload, Zoom
+- 명령 클래스 11개 · AttachmentLockCommand, ConfigCommand, ConvertCommand, DebugCommand, DummyAmmoCommand, HideTooltipPartCommand, ListPackCommand, OverwriteCommand, PegboardStressCommand, ReloadCommand, RootCommand
+- 설정 필드 91개 · 공개 정적 ForgeConfigSpec 값 선언 기준이다. 초기 로드와 공용 설정의 같은 이름도 선언 위치별로 센다.
+
+### [KeyConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/client/KeyConfig.java) · 3개
+
+- `HOLD_TO_AIM`, `HOLD_TO_CRAWL`, `AUTO_RELOAD`
+
+### [RenderConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/client/RenderConfig.java) · 31개
+
+- `ENABLE_LASER_FADE_OUT`, `RENDER_MUZZLE_SMOKE`, `DISABLE_THIRD_PERSON_OFFHAND_AND_HOTBAR_GUN_RENDER`
+- `GUN_LOD_RENDER_DISTANCE`, `BULLET_HOLE_PARTICLE_LIFE`, `BULLET_HOLE_PARTICLE_FADE_THRESHOLD`
+- `HIT_PARTICLE_ENABLE`, `HIT_EXTRA_PARTICLE_ENABLE`, `HIT_PARTICLE_MAX_DISTANCE`
+- `CROSSHAIR_TYPE`, `HIT_MARKET_START_POSITION`, `HEAD_SHOT_DEBUG_HITBOX`
+- `GUN_HUD_ENABLE`, `KILL_AMOUNT_ENABLE`, `KILL_AMOUNT_DURATION_SECOND`
+- `TARGET_RENDER_DISTANCE`, `FIRST_PERSON_BULLET_TRACER_ENABLE`, `DISABLE_INTERACT_HUD_TEXT`
+- `AUTO_SELECT_GUN_SMITH_TABLE_FILTER`, `RENDER_CREATIVE_PACK_SIDEBAR`, `DAMAGE_COUNTER_RESET_TIME`
+- `DISABLE_MOVEMENT_ATTRIBUTE_FOV`, `GUN_HURT_BOB_MULTIPLIER`, `ENABLE_TACZ_ID_IN_TOOLTIP`
+- `BLOCK_ENTITY_TRANSLUCENT`, `DISPLAY_GUN_VBO`, `STATIC_ITEM_GUN_VBO`
+- `EXPERIMENTAL_SCOPE_LENS`, `SCOPE_THERMAL_ENABLE`, `ENABLE_OCULAR_INFLATE`
+- `OCULAR_INFLATE`
+
+### [ResourceConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/client/ResourceConfig.java) · 1개
+
+- `ENABLE_LAZY_CLIENT_ASSET_LOAD`
+
+### [SoundConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/client/SoundConfig.java) · 4개
+
+- `HIT_SOUND_CONCURRENCY_LIMIT`, `DEFAULT_SOUND_CONCURRENCY_LIMIT`, `HIGH_FREQUENCY_SOUND_CONCURRENCY_LIMIT`
+- `FIRST_PERSON_ANIMATION_SOUND_TRACKING`
+
+### [ZoomConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/client/ZoomConfig.java) · 2개
+
+- `SCREEN_DISTANCE_COEFFICIENT`, `ZOOM_SENSITIVITY_BASE_MULTIPLIER`
+
+### [AmmoConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/common/AmmoConfig.java) · 14개
+
+- `EXPLOSIVE_AMMO_DESTROYS_BLOCK`, `EXPLOSIVE_AMMO_FIRE`, `EXPLOSIVE_AMMO_KNOCK_BACK`
+- `EXPLOSIVE_AMMO_VISIBLE_DISTANCE`, `PASS_THROUGH_BLOCKS`, `DESTROY_GLASS`
+- `DESTROY_BLOCKS`, `DESTROY_BLOCK_HARDNESS_THRESHOLD`, `IGNITE_BLOCK`
+- `IGNITE_ENTITY`, `IGNORE_TEAM_FRIENDLY_FIRE`, `ENABLE_BULLET_DAMAGE_IGNORE_LIST`
+- `BULLET_DAMAGE_IGNORE_LIST`, `GLOBAL_BULLET_SPEED_MODIFIER`
+
+### [GunConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/common/GunConfig.java) · 8개
+
+- `DEFAULT_GUN_FIRE_SOUND_DISTANCE`, `DEFAULT_GUN_SILENCE_SOUND_DISTANCE`, `DEFAULT_GUN_OTHER_SOUND_DISTANCE`
+- `ENABLE_GUN_SOUND_ANGER`, `DEFAULT_GUN_SOUND_NEUTRAL_MOB_ANGER_DISTANCE`, `DEFAULT_GUN_SOUND_HOSTILE_MOB_ANGER_DISTANCE`
+- `CREATIVE_PLAYER_CONSUME_AMMO`, `AUTO_RELOAD_WHEN_RESPAWN`
+
+### [OtherConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/common/OtherConfig.java) · 5개
+
+- `DEFAULT_PACK_DEBUG`, `TARGET_SOUND_DISTANCE`, `SERVER_HITBOX_OFFSET`
+- `SERVER_HITBOX_LATENCY_FIX`, `SERVER_HITBOX_LATENCY_MAX_SAVE_MS`
+
+### [PreLoadConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/PreLoadConfig.java) · 1개
+
+- `override`
+
+### [SyncConfig](https://github.com/MCModderAnchor/TACZ/blob/4a038593b980b901941f54c397afc7854f8b017a/src/main/java/com/tacz/guns/config/sync/SyncConfig.java) · 22개
+
+- `INTERACT_KEY_WHITELIST_BLOCKS`, `INTERACT_KEY_WHITELIST_ENTITIES`, `INTERACT_KEY_BLACKLIST_BLOCKS`
+- `INTERACT_KEY_BLACKLIST_ENTITIES`, `GUN_PEGBOARD_WHITELIST_ITEMS`, `GUN_PEGBOARD_BLACKLIST_ITEMS`
+- `ENABLE_TABLE_FILTER`, `BULLET_HIT_BLOCK_EFFECT_SEND_DISTANCE`, `SERVER_SHOOT_NETWORK_V`
+- `SERVER_SHOOT_COOLDOWN_V`, `USE_HIP_FIRE_INACCURACY_WHILE_AIRBORNE`, `DAMAGE_BASE_MULTIPLIER`
+- `ARMOR_IGNORE_BASE_MULTIPLIER`, `HEAD_SHOT_BASE_MULTIPLIER`, `WEIGHT_SPEED_MULTIPLIER`
+- `HEAD_SHOT_AABB`, `AMMO_BOX_STACK_SIZE`, `CLIENT_GUN_PACK_DOWNLOAD_URLS`
+- `ENABLE_CRAWL`, `ENABLE_CRAWL_WITHOUT_GUN`, `CRAWL_MAX_UP_ANGLE`
+- `CRAWL_MAX_DOWN_ANGLE`
 
 ## 대조 근거
 
