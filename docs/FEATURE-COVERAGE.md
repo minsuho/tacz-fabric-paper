@@ -83,6 +83,8 @@ Loose first-person TA31, C79 and QMK152 models use the closed ocular, hiding the
 
 Loose first-person Retro, M1866 and Springfield 1873 optics hide the inner reticle at zero aim and use the expanded ocular and back-face culling. The M1866 and Springfield 1873 objective lenses use their authored emissive parts. Across 108 CPU projections, no emissive pixels were missing or added. Both hands and folder and ZIP packs were checked. The hidden PSO-1 remains an SVD built-in optic. Under common edge and depth rules, 165 of the 166 previous TA31, C79 and QMK152 color samples agreed. The remaining TA31 point straddled a triangle and texel edge and depended on raster precision. Live GPU output and lens compositing remain unverified.
 
+Loose 98k, MK5HD and XL50 optics use the closed magnified ocular with Forge's ocular expansion and back-face culling in either first-person hand. The MK5HD objective glow and auxiliary sight are separate from the closed magnified view. A loose MK5HD keeps the static `AMMO` caption with no count. The MK5HD's 5×, 25× and 1.25× and the XL50's 6× and 10× are installed view selections. The XL50 rangefinder belongs to the magnified reticle and is hidden when the optic is held loose. Live GPU output and XL50 thermal compositing remain outside this verification.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

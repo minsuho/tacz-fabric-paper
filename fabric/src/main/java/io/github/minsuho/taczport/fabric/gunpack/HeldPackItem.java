@@ -110,7 +110,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         }
         var sight = firstPerson ? mesh.sight() : null;
         var scope = firstPerson ? mesh.scope() : null;
-        var body = sight != null ? sight.body() : scope != null ? scope.body() : mesh.parts();
+        var body = scope != null ? scope.body() : sight != null ? sight.body() : mesh.parts();
         // Forge's loose scope cutout culls backs. Keep the other held passes on their existing cutout.
         boolean cull = scope != null && scope.cullBackFaces();
         var layer = cull ? RenderTypes.entityCutoutCull(asset.textureId()) : RenderTypes.entityCutout(asset.textureId());
@@ -125,17 +125,24 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 bodyClip.renderOutside(pose, vertices, light, overlay, true, cameraZx, cameraZy, cameraZz);
             }
         });
-        if (sight != null) {
-            // The ocular is a stencil in Forge's sight pass, not a colored pane. Clip the
-            // authored division to it with the held item's pose and leave normal depth testing in place.
-            collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(asset.textureId()),
-                    (pose, vertices) -> sight.clip().render(pose, vertices, overlay, true, 1f,
-                            cameraZx, cameraZy, cameraZz));
-        } else if (scope != null && !scope.emissive().isEmpty()) {
+        if (scope != null && !scope.emissive().isEmpty()) {
             var emissiveLayer = cull ? HELD_EMISSIVE_CULL : HELD_EMISSIVE;
             collector.submitCustomGeometry(poses, emissiveLayer.apply(asset.textureId()),
                     (pose, vertices) -> GlockPackRender.attachmentMesh(scope.emissive(), mesh.width(), mesh.height(),
                             pose, vertices, 0xF000F0, overlay, true));
+        }
+        if (sight != null) {
+            // The ocular is a stencil in Forge's sight pass, not a colored pane. Clip the
+            // authored division to it with the held item's pose and leave normal depth testing in place.
+            var sightLayer = cull ? HELD_EMISSIVE_CULL.apply(asset.textureId())
+                    : RenderTypes.entityTranslucentEmissive(asset.textureId());
+            collector.submitCustomGeometry(poses, sightLayer,
+                    (pose, vertices) -> sight.clip().render(pose, vertices, overlay, true, 1f,
+                            cameraZx, cameraZy, cameraZz));
+        }
+        if (scope != null && scope.caption() != null) {
+            var label = Uh1Display.Label.of(Minecraft.getInstance().font, "AMMO");
+            scope.caption().submit(poses, collector, label, true, -label.width() * .5f, 1f);
         } else if (firstPerson && mesh.unattachedRange() != null) {
             // Forge passes no gun to a loose optic. Ammo is blank, range is unavailable,
             // and the range text retains the held model's authored depth.
@@ -197,13 +204,19 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         boolean fmp13 = GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
         boolean ta31 = GunPackCatalog.ACOG_TA31_ID.equals(id);
         boolean c79 = GunPackCatalog.C79_ID.equals(id);
+        // Forge receives no attachment or gun stack in the loose item renderer. The
+        // MK5HD draws both optical paths at their default pose, regardless of saved zoom.
+        boolean mixed = !ammo && GunPackCatalog.MK5HD_ID.equals(id)
+                && display.has("scope") && display.get("scope").getAsBoolean()
+                && display.has("sight") && display.get("sight").getAsBoolean();
         boolean objectiveGlow = GunPackCatalog.SCOUT_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id)
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.M1866_SCOPE_ID.equals(id)
-                || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id);
+                || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id) || mixed;
         boolean closedScope = !ammo && (fmp13 || ta31 || c79 || objectiveGlow || GunPackCatalog.CONTENDER_ID.equals(id)
-                || GunPackCatalog.RETRO_2X_ID.equals(id))
+                || GunPackCatalog.RETRO_2X_ID.equals(id) || GunPackCatalog.KAR98_SCOPE_ID.equals(id)
+                || GunPackCatalog.XL50_ID.equals(id))
                 && display.has("scope") && display.get("scope").getAsBoolean()
-                && (!display.has("sight") || !display.get("sight").getAsBoolean());
+                && (mixed || !display.has("sight") || !display.get("sight").getAsBoolean());
         boolean expandedClosedOcular = closedScope && !fmp13;
         boolean expandedSight = GunPackCatalog.SIGHT_T1_ID.equals(id) || GunPackCatalog.isPistolSight(id)
                 && !GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
@@ -212,14 +225,15 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 && (!display.has("scope") || !display.get("scope").getAsBoolean());
         var hidden = Set.of("division", "division_2", "division_3", "division_4");
         var geometryBones = geometry.getAsJsonArray("bones");
-        var bones = GunPackModel.heldBones(geometryBones, reflexSight
+        var bones = GunPackModel.heldBones(geometryBones, reflexSight || mixed
                 ? Set.of("division_2", "division_3", "division_4") : hidden);
         var parts = new ArrayList<GunPackModel.Part>();
         var scopeBody = new ArrayList<GunPackModel.Part>();
         GunPackModel.Part ocular = null;
+        GunPackModel.Part reflexOcular = null;
         var division = new ArrayList<GunPackModel.Part>();
         var emissive = new ArrayList<GunPackModel.Part>();
-        int divisionRoot = reflexSight ? GunPackModel.findBone(bones, "division") : -1;
+        int divisionRoot = reflexSight || mixed ? GunPackModel.findBone(bones, "division") : -1;
         int scopeBodyRoot = closedScope && c79 ? GunPackModel.findBone(bones, "scope_body") : -1;
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
@@ -235,8 +249,11 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 division.add(part);
             } else {
                 parts.add(part);
-                if ((reflexSight || expandedClosedOcular) && bone.name().equals("ocular")) {
+                if ((reflexSight || expandedClosedOcular) && bone.name().equals(mixed ? "ocular_scope_2" : "ocular")) {
                     ocular = part;
+                }
+                if (mixed && bone.name().equals("ocular_sight")) {
+                    reflexOcular = part;
                 }
                 if (closedScope && (fmp13
                         ? bone.name().equals("ocular_illuminated") || bone.name().equals("division_illuminated")
@@ -270,11 +287,14 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         boolean complete = false;
         try {
             HeldSight sight = null;
-            if (ocular != null && !division.isEmpty()) {
+            var sightOcular = mixed ? reflexOcular : ocular;
+            if (sightOcular != null && !division.isEmpty()) {
                 var body = new ArrayList<>(parts);
-                body.remove(ocular);
+                body.remove(sightOcular);
                 if (!body.isEmpty()) {
-                    var mask = expandedSight ? inflatedOcular(geometryBones, ocular) : ocular;
+                    var mask = expandedSight || mixed
+                            ? inflatedOcular(geometryBones, sightOcular, mixed ? "ocular_sight" : "ocular")
+                            : sightOcular;
                     sight = new HeldSight(List.copyOf(body),
                             SightApertureClip.texturedFront(mask, division, width, height, image));
                 }
@@ -286,9 +306,12 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 // The scope division stays hidden at zero aim; separate illuminated parts still draw.
                 var body = new ArrayList<>(parts);
                 body.removeAll(emissive);
+                if (mixed) {
+                    body.remove(reflexOcular);
+                }
                 SightApertureClip bodyClip = null;
                 if (expandedClosedOcular && ocular != null) {
-                    var expanded = inflatedOcular(geometryBones, ocular);
+                    var expanded = inflatedOcular(geometryBones, ocular, mixed ? "ocular_scope_2" : "ocular");
                     body.set(body.indexOf(ocular), expanded);
                     if (!scopeBody.isEmpty()) {
                         var inFront = splitScopeBody(body, scopeBody, expanded);
@@ -297,7 +320,11 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                         }
                     }
                 }
-                scope = new HeldScope(List.copyOf(body), List.copyOf(emissive), expandedClosedOcular, bodyClip);
+                var text = display.getAsJsonObject("text_show");
+                var caption = mixed && text != null && text.has("custom_text_ammo")
+                        && GunPackModel.findBone(bones, "custom_text_ammo") >= 0
+                        ? Uh1Display.Text.read(text, bones, "custom_text_ammo", "AMMO", "center") : null;
+                scope = new HeldScope(List.copyOf(body), List.copyOf(emissive), expandedClosedOcular, bodyClip, caption);
             }
             var mesh = new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed,
                     () -> extents, sight, scope, range);
@@ -333,15 +360,15 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         return inFront;
     }
 
-    private static GunPackModel.Part inflatedOcular(JsonArray geometry, GunPackModel.Part ocular) {
+    private static GunPackModel.Part inflatedOcular(JsonArray geometry, GunPackModel.Part ocular, String name) {
         for (var node : geometry) {
             var bone = node.getAsJsonObject();
-            if ("ocular".equals(bone.get("name").getAsString())) {
+            if (name.equals(bone.get("name").getAsString())) {
                 var stencil = new JsonArray();
                 var copy = bone.deepCopy();
                 copy.remove("parent");
                 stencil.add(copy);
-                OpticPackModel.inflateOcular(stencil, "ocular");
+                OpticPackModel.inflateOcular(stencil, name);
                 var quads = GunPackModel.heldBones(stencil, Set.of()).getFirst().quads();
                 return new GunPackModel.Part(quads, ocular.transform());
             }
@@ -411,6 +438,6 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
     }
 
     private record HeldScope(List<GunPackModel.Part> body, List<GunPackModel.Part> emissive, boolean cullBackFaces,
-                             SightApertureClip bodyClip) {
+                             SightApertureClip bodyClip, Uh1Display.Text caption) {
     }
 }
