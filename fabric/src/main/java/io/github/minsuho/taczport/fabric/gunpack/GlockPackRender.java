@@ -540,10 +540,17 @@ public final class GlockPackRender {
 
     public static void tickInspect(Minecraft client, boolean pressed, boolean busy, boolean overheated) {
         var player = client.player;
-        if (inspect == null && !pressed) {
+        if (inspect == null && !pressed && !InspectAudio.hasStandalone()) {
             return;
         }
         var view = firstPersonView(player);
+        if (InspectAudio.hasStandalone()) {
+            if (view == null || !player.isAlive() || view.snapshot.reloading()) {
+                InspectAudio.stopStandalone(client.getSoundManager());
+            } else {
+                InspectAudio.endIfSwitched(client.getSoundManager(), view.snapshot.equipment(), view.slot);
+            }
+        }
         if (view == null || player.isSpectator() || !player.isAlive() || client.getCameraEntity() != player
                 || !client.options.getCameraType().isFirstPerson() || client.gui.screen() != null
                 || view.snapshot.reloading() || busy || view.snapshot.aiming() || client.options.keyUse.isDown()) {
@@ -552,12 +559,21 @@ public final class GlockPackRender {
         }
         long now = System.nanoTime();
         var loaded = view.model();
-        if (activeInspect(view, loaded, now) != null) {
+        var current = inspect;
+        if (current != null && current.matches(view) && current.model == loaded) {
             // Re-entry stops the old main track in Forge and leaves it idle at the next update.
-            if (pressed) {
-                inspect = null;
+            if (elapsed(now, current.started) < current.clip.duration()) {
+                if (pressed) {
+                    playInspectStandalone(client, player, view, loaded);
+                    inspect = null;
+                } else {
+                    current.advanceAudio(client, player, now);
+                }
+                return;
             }
-            return;
+            if (!pressed) {
+                current.advanceAudio(client, player, now);
+            }
         }
         inspect = null;
         if (!pressed || loaded == null || aimProgress(view, now) > 0f) {
@@ -572,10 +588,20 @@ public final class GlockPackRender {
         int ammo = GunType.inventoryFed(id) ? view.snapshot.reserve() : view.snapshot.magazine();
         String name = InspectAnimation.clip(id, ammo, view.snapshot.chambered(),
                 MagazineRig.equippedTier(id, stack), view.burstMode, overheated);
+        playInspectStandalone(client, player, view, loaded);
         var clip = name == null ? null : loaded.model().clips().get(name);
         if (clip != null) {
-            inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now);
+            inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,
+                    loaded.model().inspectAudio().track(name, now, clip.duration()));
+            inspect.advanceAudio(client, player, now);
         }
+    }
+
+    private static void playInspectStandalone(Minecraft client, LocalPlayer player, View view, Loaded loaded) {
+        String id = view.packId == null ? view.gunType.packId : view.packId;
+        int ammo = GunType.inventoryFed(id) ? view.snapshot.reserve() : view.snapshot.magazine();
+        InspectAudio.startStandalone(client.getSoundManager(), player, view.snapshot.equipment(), view.slot,
+                loaded.model().inspectAudio(), ammo, view.snapshot.chambered());
     }
 
     private static Inspect activeInspect(View view, Loaded loaded, long now) {
@@ -941,6 +967,14 @@ public final class GlockPackRender {
         View previous = VIEWS.get(snapshot.entityId());
         boolean changed = previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
                 || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot;
+        if (own && InspectAudio.hasStandalone()) {
+            var manager = Minecraft.getInstance().getSoundManager();
+            if (changed || !snapshot.equipped() || snapshot.reloading()) {
+                InspectAudio.stopStandalone(manager);
+            } else if (snapshot.effect() == Effect.SHOT) {
+                InspectAudio.stopOnShot(manager);
+            }
+        }
         if (own && (!snapshot.equipped() || changed)) {
             GunPackShellRender.clear();
         }
@@ -1349,6 +1383,14 @@ public final class GlockPackRender {
         boolean left = player.getMainArm() == HumanoidArm.LEFT;
         Pose frame;
         if (loaded != null) {
+            var current = inspect;
+            if (current != null && current.matches(view) && current.model == loaded && current.audio != null) {
+                var client = Minecraft.getInstance();
+                if (client.getCameraEntity() == player && player.isAlive() && !player.isSpectator()
+                        && client.gui.screen() == null && !client.options.keyUse.isDown()) {
+                    current.advanceAudio(client, player, now);
+                }
+            }
             frame = sample(view, loaded, now, left, player.getMainHandItem(), true);
         } else {
             String held = GunPackIcons.ownedPackGun(player.getMainHandItem());
@@ -1939,9 +1981,16 @@ public final class GlockPackRender {
         }
     }
 
-    private record Inspect(int entity, long equipment, int slot, Loaded model, String name, PackAnimation clip, long started) {
+    private record Inspect(int entity, long equipment, int slot, Loaded model, String name, PackAnimation clip, long started,
+                           InspectAudio.Track audio) {
         boolean matches(View view) {
             return view.snapshot.entityId() == entity && view.snapshot.equipment() == equipment && view.slot == slot;
+        }
+
+        void advanceAudio(Minecraft client, LocalPlayer player, long now) {
+            if (audio != null) {
+                audio.advance(client.getSoundManager(), player, now);
+            }
         }
     }
 

@@ -9,6 +9,8 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
@@ -16,13 +18,16 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Util;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.world.entity.LivingEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.sound.sampled.AudioFormat;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -201,10 +206,27 @@ public final class GlockPackAudio {
 
     public static void clear(Minecraft client) {
         var manager = client.getSoundManager();
+        InspectAudio.clear(manager);
         ACTIVE.values().forEach(track -> track.stop(manager));
         ACTIVE.clear();
         RIFLE_SHOTS.forEach(manager::stop);
         RIFLE_SHOTS.clear();
+    }
+
+    static SoundInstance playInspect(SoundManager manager, LivingEntity source,
+                                     Identifier id, byte[] encoded, float volume, float pitch) {
+        SoundInstance instance;
+        if (encoded != null) {
+            instance = new PackSound(id, source, true, RELOAD_RANGE, volume, pitch, null, encoded);
+        } else if (manager.getSoundEvent(id) != null) {
+            instance = new SimpleSoundInstance(id, SoundSource.PLAYERS, volume, pitch, source.getRandom(),
+                    false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+        } else {
+            return null;
+        }
+        var result = manager.play(instance);
+        LOGGER.debug("Local inspect audio {} entity={} result={}", id, source.getId(), result);
+        return instance;
     }
 
     private static PackSound play(SoundManager manager, LivingEntity source, Clip clip, boolean own, boolean shot) {
@@ -260,15 +282,22 @@ public final class GlockPackAudio {
 
     private static final class PackSound extends AbstractSoundInstance {
         private final Samples samples;
+        private final byte[] encoded;
 
         private PackSound(Clip clip, LivingEntity source, boolean own, int range, float gain) {
-            super(clip.id, SoundSource.PLAYERS, source.getRandom());
-            samples = own ? clip.original : clip.spatial;
-            sound = new Sound(clip.id, ConstantFloat.of(1f), ConstantFloat.of(1f), 1, Sound.Type.FILE, true, false, range);
+            this(clip.id, source, own, range, gain, 1f, own ? clip.original : clip.spatial, null);
+        }
+
+        private PackSound(Identifier id, LivingEntity source, boolean own, int range, float gain, float tone,
+                          Samples samples, byte[] encoded) {
+            super(id, SoundSource.PLAYERS, source.getRandom());
+            this.samples = samples;
+            this.encoded = encoded;
+            sound = new Sound(id, ConstantFloat.of(1f), ConstantFloat.of(1f), 1, Sound.Type.FILE, true, false, range);
             soundEvent = new WeighedSoundEvents(null);
             soundEvent.addSound(sound);
             volume = gain;
-            pitch = 1f;
+            pitch = tone;
             relative = own;
             attenuation = own ? Attenuation.NONE : Attenuation.LINEAR;
             if (!own) {
@@ -285,6 +314,15 @@ public final class GlockPackAudio {
 
         @Override
         public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary library, Identifier id, boolean loop) {
+            if (encoded != null) {
+                return CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return new JOrbisAudioStream(new ByteArrayInputStream(encoded));
+                    } catch (IOException failure) {
+                        throw new UncheckedIOException(failure);
+                    }
+                }, Util.nonCriticalIoPool());
+            }
             return CompletableFuture.completedFuture(new AudioStream() {
                 private final ByteBuffer data = samples.pcm.duplicate();
 
