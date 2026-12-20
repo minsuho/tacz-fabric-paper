@@ -85,6 +85,8 @@ Loose first-person Retro, M1866 and Springfield 1873 optics hide the inner retic
 
 Loose 98k, MK5HD and XL50 optics use the closed magnified ocular with Forge's ocular expansion and back-face culling in either first-person hand. The MK5HD objective glow and auxiliary sight are separate from the closed magnified view. A loose MK5HD keeps the static `AMMO` caption with no count. The MK5HD's 5×, 25× and 1.25× and the XL50's 6× and 10× are installed view selections. The XL50 rangefinder belongs to the magnified reticle and is hidden when the optic is held loose. Live GPU output and XL50 thermal compositing remain outside this verification.
 
+Loose first-person ELCAN, HAMR, LPVO and Vudu optics use the closed magnified ocular and back-face culling. The HAMR objective glow and the HAMR and Vudu auxiliary reticles render independently of the closed magnified view. Saved zoom determines the installed view. The `AMMO` caption reads `text_show` only for the MK5HD, and folder and ZIP tests checked that malformed caption metadata could no longer discard other held models. Both hands, installed optics, third-person and world display were checked in an isolated JVM with CPU projection. Live GPU output and lens compositing remain unverified.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

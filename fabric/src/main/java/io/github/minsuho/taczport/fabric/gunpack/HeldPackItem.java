@@ -204,17 +204,19 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         boolean fmp13 = GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
         boolean ta31 = GunPackCatalog.ACOG_TA31_ID.equals(id);
         boolean c79 = GunPackCatalog.C79_ID.equals(id);
-        // Forge receives no attachment or gun stack in the loose item renderer. The
-        // MK5HD draws both optical paths at their default pose, regardless of saved zoom.
-        boolean mixed = !ammo && GunPackCatalog.MK5HD_ID.equals(id)
+        // Forge receives no attachment or gun stack in the loose item renderer. Both
+        // optical paths use their default pose regardless of the saved zoom.
+        boolean mk5 = GunPackCatalog.MK5HD_ID.equals(id);
+        boolean hamr = GunPackCatalog.HAMR_ID.equals(id);
+        boolean mixed = !ammo && (mk5 || hamr || GunPackCatalog.VUDU_ID.equals(id))
                 && display.has("scope") && display.get("scope").getAsBoolean()
                 && display.has("sight") && display.get("sight").getAsBoolean();
         boolean objectiveGlow = GunPackCatalog.SCOUT_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id)
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.M1866_SCOPE_ID.equals(id)
-                || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id) || mixed;
-        boolean closedScope = !ammo && (fmp13 || ta31 || c79 || objectiveGlow || GunPackCatalog.CONTENDER_ID.equals(id)
+                || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id) || (mk5 || hamr) && mixed;
+        boolean closedScope = !ammo && (fmp13 || ta31 || c79 || objectiveGlow || mixed || GunPackCatalog.CONTENDER_ID.equals(id)
                 || GunPackCatalog.RETRO_2X_ID.equals(id) || GunPackCatalog.KAR98_SCOPE_ID.equals(id)
-                || GunPackCatalog.XL50_ID.equals(id))
+                || GunPackCatalog.XL50_ID.equals(id) || GunPackCatalog.ELCAN_ID.equals(id) || GunPackCatalog.LPVO_ID.equals(id))
                 && display.has("scope") && display.get("scope").getAsBoolean()
                 && (mixed || !display.has("sight") || !display.get("sight").getAsBoolean());
         boolean expandedClosedOcular = closedScope && !fmp13;
@@ -320,8 +322,8 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                         }
                     }
                 }
-                var text = display.getAsJsonObject("text_show");
-                var caption = mixed && text != null && text.has("custom_text_ammo")
+                var text = mk5 && mixed ? display.getAsJsonObject("text_show") : null;
+                var caption = text != null && text.has("custom_text_ammo")
                         && GunPackModel.findBone(bones, "custom_text_ammo") >= 0
                         ? Uh1Display.Text.read(text, bones, "custom_text_ammo", "AMMO", "center") : null;
                 scope = new HeldScope(List.copyOf(body), List.copyOf(emissive), expandedClosedOcular, bodyClip, caption);
