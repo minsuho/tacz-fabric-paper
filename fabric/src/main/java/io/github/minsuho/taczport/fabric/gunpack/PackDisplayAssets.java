@@ -89,7 +89,7 @@ final class PackDisplayAssets {
     static String ownerHudGunName(String id, Component storedName, String language) {
         var name = catalog.getNow(Catalog.EMPTY).names.get(id);
         // The factory's literal and a rename to the exact same component are indistinguishable.
-        if (name == null || !name.factoryName.equals(storedName)) {
+        if (name == null || (storedName != null && !name.factoryName.equals(storedName))) {
             return null;
         }
         return name.translations.getOrDefault(language, name.translations.get("en_us"));
