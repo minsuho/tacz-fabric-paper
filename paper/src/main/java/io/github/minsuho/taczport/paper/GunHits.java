@@ -27,17 +27,19 @@ final class GunHits implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    void damage(Player shooter, LivingEntity target, double amount, DamageSource source) {
-        damage(shooter, target, amount, source, null, null);
+    void damage(Player shooter, LivingEntity target, double amount, DamageSource source, Location start, Vector hit) {
+        boolean headshot = hit != null && shooter.getListeningPluginChannels().contains(HitFeedback.HEADSHOT_CHANNEL)
+                && isHeadshot(target, start, hit);
+        if (damageConfirmed(shooter, target, amount, source)) {
+            send(shooter, target, headshot);
+        }
     }
 
-    void damage(Player shooter, LivingEntity target, double amount, DamageSource source, Location start, Vector hit) {
-        var channels = shooter.getListeningPluginChannels();
-        if (!channels.contains(HitFeedback.CHANNEL) || target.isDead()) {
+    boolean damageConfirmed(Player shooter, LivingEntity target, double amount, DamageSource source) {
+        if (!shooter.getListeningPluginChannels().contains(HitFeedback.CHANNEL) || target.isDead()) {
             apply(shooter, target, amount, source);
-            return;
+            return false;
         }
-        boolean headshot = hit != null && channels.contains(HitFeedback.HEADSHOT_CHANNEL) && isHeadshot(target, start, hit);
         var attempt = new Attempt(target, source == null ? shooter : source.getDirectEntity());
         var previous = active;
         active = attempt;
@@ -48,9 +50,12 @@ final class GunHits implements Listener {
         } finally {
             active = previous;
         }
-        if (attempt.event != null && !attempt.ambiguous && !attempt.event.isCancelled()
-                && (target.getHealth() < health || target.getAbsorptionAmount() < absorption)
-                && shooter.isOnline() && shooter.getWorld().equals(target.getWorld())) {
+        return attempt.event != null && !attempt.ambiguous && !attempt.event.isCancelled()
+                && (target.getHealth() < health || target.getAbsorptionAmount() < absorption);
+    }
+
+    void send(Player shooter, LivingEntity target, boolean headshot) {
+        if (shooter.isOnline() && shooter.getWorld().equals(target.getWorld())) {
             var feedback = target.getHealth() <= 0 ? HitFeedback.KILL : HitFeedback.HIT;
             shooter.sendPluginMessage(plugin, headshot ? HitFeedback.HEADSHOT_CHANNEL : HitFeedback.CHANNEL, feedback.encode());
         }

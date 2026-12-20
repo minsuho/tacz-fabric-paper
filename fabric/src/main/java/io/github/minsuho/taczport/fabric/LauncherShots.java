@@ -100,10 +100,10 @@ final class LauncherShots {
         }
 
         var sources = level.damageSources();
-        boolean hitApplied = direct != null
-                && GunHits.damage(level, owner, direct, sources.source(DamageTypes.THROWN, owner), profile.directDamage);
+        var directDamage = direct == null ? null
+                : GunHits.launcherDirect(level, owner, direct, sources.source(DamageTypes.THROWN, owner), profile.directDamage);
         // 26.4 tracks hurt cooldown separately from Entity invulnerability time.
-        int immunity = hitApplied && direct.isAlive() ? direct.damageCooldownTime : 0;
+        int immunity = directDamage != null && directDamage.applied() && direct.isAlive() ? direct.damageCooldownTime : 0;
         if (immunity != 0) {
             direct.damageCooldownTime = 0;
         }
@@ -153,6 +153,10 @@ final class LauncherShots {
             if (immunity != 0 && direct.damageCooldownTime == 0) {
                 direct.damageCooldownTime = immunity;
             }
+        }
+        // Forge resolves the direct target's fate after the explosion. Blast-only targets have no marker.
+        if (directDamage != null && directDamage.confirmed()) {
+            GunHits.send(level, owner, direct, false);
         }
     }
 

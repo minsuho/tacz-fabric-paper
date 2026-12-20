@@ -104,6 +104,8 @@ final class LauncherShots implements Listener {
             projectile.setShooter(flight.owner);
             projectile.setPersistent(false);
         });
+        LivingEntity direct = hit.getHitEntity() instanceof LivingEntity living ? living : null;
+        boolean confirmed = false;
         try {
             if (!source.isValid() || !sameWorld(flight)) {
                 return;
@@ -113,11 +115,10 @@ final class LauncherShots implements Listener {
             if (event.isCancelled() || !sameWorld(flight)) {
                 return;
             }
-            LivingEntity direct = hit.getHitEntity() instanceof LivingEntity living ? living : null;
             boolean hitApplied = false;
             if (direct != null && canHit(flight.owner, direct)) {
                 double health = direct.getHealth() + direct.getAbsorptionAmount();
-                gunHits.damage(flight.owner, direct, flight.profile.directDamage,
+                confirmed = gunHits.damageConfirmed(flight.owner, direct, flight.profile.directDamage,
                         DamageSource.builder(DamageType.THROWN).withDirectEntity(source).withCausingEntity(flight.owner).build());
                 hitApplied = direct.getHealth() + direct.getAbsorptionAmount() < health;
             }
@@ -146,6 +147,10 @@ final class LauncherShots implements Listener {
             }
         } finally {
             source.remove();
+            // Forge resolves the direct target's fate after the explosion. Blast-only targets have no marker.
+            if (confirmed) {
+                gunHits.send(flight.owner, direct, false);
+            }
         }
     }
 

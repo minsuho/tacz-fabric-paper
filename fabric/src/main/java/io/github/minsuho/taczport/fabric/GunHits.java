@@ -16,28 +16,41 @@ final class GunHits {
     private GunHits() {
     }
 
-    static boolean damage(ServerLevel level, ServerPlayer shooter, Entity target, DamageSource source, float amount) {
-        return damage(level, shooter, target, source, amount, null, null);
-    }
-
-    static boolean damage(ServerLevel level, ServerPlayer shooter, Entity target, DamageSource source, float amount,
+    static void damage(ServerLevel level, ServerPlayer shooter, Entity target, DamageSource source, float amount,
                           Vec3 start, Vec3 hit) {
         if (!(target instanceof LivingEntity living) || !living.isAlive()
                 || !ServerPlayNetworking.canSend(shooter, PortPayloads.HitFeedbackPayload.TYPE)) {
-            return target.hurtServer(level, source, amount);
+            target.hurtServer(level, source, amount);
+            return;
         }
         boolean headshot = hit != null && ServerPlayNetworking.canSend(shooter, PortPayloads.HitFeedbackPayload.HEADSHOT)
                 && isHeadshot(living, start, hit);
         float health = living.getHealth();
         float absorption = living.getAbsorptionAmount();
         boolean applied = living.hurtServer(level, source, amount);
-        if (applied && (living.getHealth() < health || living.getAbsorptionAmount() < absorption)
-                && shooter.level() == level && !shooter.isRemoved()) {
-            var feedback = living.getHealth() <= 0 ? HitFeedback.KILL : HitFeedback.HIT;
+        if (applied && (living.getHealth() < health || living.getAbsorptionAmount() < absorption)) {
+            send(level, shooter, living, headshot);
+        }
+    }
+
+    static DirectDamage launcherDirect(ServerLevel level, ServerPlayer shooter, LivingEntity target, DamageSource source, float amount) {
+        boolean track = target.isAlive() && ServerPlayNetworking.canSend(shooter, PortPayloads.HitFeedbackPayload.TYPE);
+        float health = target.getHealth();
+        float absorption = target.getAbsorptionAmount();
+        boolean applied = target.hurtServer(level, source, amount);
+        return new DirectDamage(applied, track && applied
+                && (target.getHealth() < health || target.getAbsorptionAmount() < absorption));
+    }
+
+    static void send(ServerLevel level, ServerPlayer shooter, LivingEntity target, boolean headshot) {
+        if (shooter.level() == level && !shooter.isRemoved()) {
+            var feedback = target.getHealth() <= 0 ? HitFeedback.KILL : HitFeedback.HIT;
             var type = headshot ? PortPayloads.HitFeedbackPayload.HEADSHOT : PortPayloads.HitFeedbackPayload.TYPE;
             ServerPlayNetworking.send(shooter, new PortPayloads.HitFeedbackPayload(type, feedback));
         }
-        return applied;
+    }
+
+    record DirectDamage(boolean applied, boolean confirmed) {
     }
 
     private static boolean isHeadshot(LivingEntity target, Vec3 start, Vec3 hit) {
