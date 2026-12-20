@@ -19,6 +19,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
+import io.github.minsuho.taczport.protocol.HitFeedback;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.gun.M1014Reload;
@@ -202,6 +203,9 @@ public final class GlockClient {
             return;
         }
         long now = System.nanoTime();
+        if (payload.feedback() == HitFeedback.KILL) {
+            ownerHudLine.markKill(now);
+        }
         if (headshot) {
             GlockPackRender.markHeadshot(payload.feedback(), now);
         } else {
@@ -215,6 +219,7 @@ public final class GlockClient {
         }
         session = value;
         observers.clear();
+        ownerHudLine.clearKillAmount();
         GlockPackRender.clear();
         GlockPackAudio.clear(Minecraft.getInstance());
         own = null;
@@ -668,6 +673,9 @@ public final class GlockClient {
             ownerHudLine.draw(graphics, client.font, name, details, icons);
             if (heat != null) {
                 ownerHudLine.drawHeat(graphics, client.font, GunPackIcons.heatBase(), heat, client.gui.hud.getGuiTicks());
+            }
+            if (!client.gui.hud.isHidden() && client.getCameraEntity() == client.player) {
+                ownerHudLine.drawKillAmount(graphics, client.font, System.nanoTime());
             }
         }
         if (client.hitResult instanceof EntityHitResult hit) {

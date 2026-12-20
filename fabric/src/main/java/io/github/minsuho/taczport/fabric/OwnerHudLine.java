@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -28,6 +29,8 @@ final class OwnerHudLine {
     private static final int MARGIN = 8;
     private static final int BOTTOM_OFFSET = 56;
     private static final int FORGE_TEXT_BOTTOM = 43;
+    private static final long KILL_AMOUNT_NANOS = 3_000_000_000L;
+    private static final long KILL_FADE_START_NANOS = 2_000_000_000L;
     private static final int FORGE_ICON_RIGHT = 117;
     private static final String SEPARATOR = "  |  ";
     private static final Pattern FIELDS = Pattern.compile(Pattern.quote(SEPARATOR));
@@ -43,6 +46,10 @@ final class OwnerHudLine {
     private int left;
     private int right;
     private float heatScale = 0.25f;
+    private long lastKill;
+    private int killAmount;
+    private int killColor;
+    private FormattedCharSequence killText;
 
     void draw(GuiGraphicsExtractor graphics, Font font, String name, String details, HudIcons icons) {
         int available = graphics.guiWidth() - 2 * MARGIN - 1; // Include the text shadow.
@@ -129,6 +136,52 @@ final class OwnerHudLine {
         }
         if (icons.mode() != null) {
             graphics.blit(icons.mode(), x + 59, y + 1, x + 69, y + 11, 0, 1, 0, 1);
+        }
+    }
+
+    void markKill(long now) {
+        if (!killAmountVisible(now)) {
+            killAmount = 0;
+        }
+        killAmount++;
+        lastKill = now;
+        killText = FormattedCharSequence.forward("\u2620 x " + (killAmount < 10 ? "0" : "") + killAmount, Style.EMPTY);
+        killColor = Mth.hsvToRgb((1 - Math.min(killAmount / 30f, 1)) * .15f, .75f, 1);
+    }
+
+    void clearKillAmount() {
+        killText = null;
+        killAmount = 0;
+    }
+
+    private boolean killAmountVisible(long now) {
+        long age = now - lastKill;
+        return killText != null && age >= 0 && age < KILL_AMOUNT_NANOS;
+    }
+
+    void drawKillAmount(GuiGraphicsExtractor graphics, Font font, long now) {
+        if (!killAmountVisible(now)) {
+            return;
+        }
+        int x = (int) (graphics.guiWidth() - font.width(killText) / 2f);
+        var glyphs = bounds(font, killText, x)
+                .transformMaxBounds(new Matrix3x2f().translation(0, -.5f).scale(.5f));
+        if (glyphs.left() < 0 || glyphs.right() > graphics.guiWidth()) {
+            return;
+        }
+        int y = findY(graphics, glyphs, graphics.guiHeight() - 45);
+        if (y < 0) {
+            return;
+        }
+        long fadeAge = now - lastKill - KILL_FADE_START_NANOS;
+        int alpha = fadeAge <= 0 ? 255 : 255 - (int) (fadeAge * 240 / (KILL_AMOUNT_NANOS - KILL_FADE_START_NANOS));
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        try {
+            pose.translate(0, y - .5f).scale(.5f);
+            graphics.text(font, killText, x, 0, alpha << 24 | killColor);
+        } finally {
+            pose.popMatrix();
         }
     }
 
