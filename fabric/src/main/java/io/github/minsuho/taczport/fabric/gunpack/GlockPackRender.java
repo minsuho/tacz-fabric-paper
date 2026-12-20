@@ -619,18 +619,23 @@ public final class GlockPackRender {
             float stoppedFor = predecessor == null ? 0f
                     : Math.max(0f, elapsed(now, followsInspect ? last.started : view.started)
                             - (followsInspect ? last.visualEnd : predecessor.duration()));
-            if (followsInspect && inspectStoppedByAim && lastInspectPoseFrame >= last.started) {
+            boolean aimRestart = followsInspect && inspectStoppedByAim && lastInspectPoseFrame >= last.started;
+            if (aimRestart) {
                 // A real stop keeps the clip's endpoint but does not update the runner's frame clock.
                 stoppedFor = elapsed(now, lastInspectPoseFrame);
             }
             // Forge's stopped runner keeps its last update time. A long idle consumes the whole transition.
-            if (stoppedFor >= InspectPose.ENTER_SECONDS) {
+            if (aimRestart ? now - lastInspectPoseFrame >= InspectPose.ENTER_NANOS : stoppedFor >= InspectPose.ENTER_SECONDS) {
                 predecessor = null;
             }
-            float visualEnd = "inspect_empty".equals(name) && loaded.model().kar98EmptyInspectEnd() > 0f
-                    ? loaded.model().kar98EmptyInspectEnd() : clip.duration();
+            var trackEnds = loaded.model().inspectTrackEnds();
+            float fromEnd = predecessor == null ? 0f : aimRestart
+                    ? trackEnds.getOrDefault(last.name, predecessor.duration()) : predecessor.duration();
+            float visualEnd = Kar98Action.GUN_ID.equals(id) && "inspect_empty".equals(name)
+                    ? Math.min(clip.duration(), trackEnds.getOrDefault(name, clip.duration())) : clip.duration();
             inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,
-                    loaded.model().inspectAudio().track(name, now, clip.duration()), predecessor, stoppedFor, visualEnd);
+                    loaded.model().inspectAudio().track(name, now, clip.duration()), predecessor, stoppedFor, visualEnd,
+                    fromEnd, aimRestart ? lastInspectPoseFrame : Long.MIN_VALUE);
             lastInspectPose = inspect;
             lastInspectPoseFrame = Long.MIN_VALUE;
             inspectStoppedByAim = false;
@@ -676,10 +681,28 @@ public final class GlockPackRender {
     }
 
     private static void captureInspectCamera(Inspect current, float seconds, long now) {
+        var mix = inspectMix(current, seconds, now);
         lastInspectPoseFrame = now;
-        if (InspectPose.camera(current.clip, current.predecessor, seconds, current.transition(seconds), INSPECT_CAMERA_SAMPLE)) {
+        if (InspectPose.camera(current.clip, seconds, mix, INSPECT_CAMERA_SAMPLE)) {
             pendingInspectCamera = current;
         }
+    }
+
+    private static InspectPose.Mix inspectMix(Inspect current, float seconds, long now) {
+        if (current == null || current.predecessor == null) {
+            return null;
+        }
+        if (current.predecessorFrame != Long.MIN_VALUE) {
+            long elapsed = now - current.predecessorFrame;
+            if (elapsed >= InspectPose.ENTER_NANOS) {
+                return null;
+            }
+            // Forge mixes shared channels before it advances the incoming track for this frame.
+            float target = lastInspectPoseFrame >= current.started ? elapsed(lastInspectPoseFrame, current.started) : 0f;
+            return new InspectPose.Mix(current.predecessor, current.fromEnd, target, InspectPose.transitionNanos(elapsed));
+        }
+        return current.stoppedFor + seconds < InspectPose.ENTER_SECONDS
+                ? new InspectPose.Mix(current.predecessor, current.fromEnd, seconds, current.transition(seconds)) : null;
     }
 
     private static void playInspectStandalone(Minecraft client, LocalPlayer player, View view, Loaded loaded) {
@@ -1515,8 +1538,7 @@ public final class GlockPackRender {
         }
 
         var localInspect = loaded == null ? null : visualInspect(view, loaded, now);
-        Matrix4f[] transforms = localInspect == null ? transforms(frame)
-                : transforms(frame, localInspect.predecessor, localInspect.transition(frame.seconds));
+        Matrix4f[] transforms = inspectTransforms(frame, localInspect, now);
         poses.pushPose();
         if (handCameraMotion && inspectCameraThisFrame && loaded != null) {
             poses.mulPose(INSPECT_HAND_ROTATION);
@@ -1872,43 +1894,48 @@ public final class GlockPackRender {
     }
 
     private static Matrix4f[] transforms(Pose frame) {
-        return transforms(frame, null, 1f);
+        return transforms(frame, null);
     }
 
-    private static Matrix4f[] transforms(Pose frame, PackAnimation predecessor, float weight) {
+    private static Matrix4f[] inspectTransforms(Pose frame, Inspect current, long now) {
+        return transforms(frame, inspectMix(current, frame.seconds, now));
+    }
+
+    private static Matrix4f[] transforms(Pose frame, InspectPose.Mix mix) {
         var bones = frame.model.bones();
         Matrix4f[] result = new Matrix4f[bones.size()];
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             Matrix4f matrix = bone.parent() < 0 ? new Matrix4f() : new Matrix4f(result[bone.parent()]);
-            result[i] = weight == 1f ? applyBone(frame, bone, matrix)
-                    : applyBone(frame, bone, matrix, predecessor, weight);
+            result[i] = applyBone(frame, bone, matrix, mix);
         }
         return result;
     }
 
     private static Matrix4f applyBone(Pose frame, GunPackModel.Bone bone, Matrix4f matrix) {
-        return applyBone(frame, bone, matrix, null, 1f);
+        return applyBone(frame, bone, matrix, null);
     }
 
     private static Matrix4f applyBone(Pose frame, GunPackModel.Bone bone, Matrix4f matrix,
-                                      PackAnimation predecessor, float weight) {
+                                      InspectPose.Mix mix) {
         var sample = frame.clip.sample(bone.name(), frame.seconds, frame.idle);
-        var old = predecessor == null ? null : predecessor.bones().get(bone.name());
+        var old = mix == null ? null : mix.from().bones().get(bone.name());
         var target = old == null ? null : frame.clip.bones().get(bone.name());
         Vector3f position = sample.position();
         Vector3f scale = sample.scale();
         if (target != null && old.position() != null && target.position() != null) {
-            position = old.position().sample(predecessor.duration()).lerp(position, weight, new Vector3f());
+            position = old.position().sample(mix.fromTime())
+                    .lerp(target.position().sample(mix.toTime()), mix.weight(), new Vector3f());
         }
         if (target != null && old.scale() != null && target.scale() != null) {
-            scale = old.scale().sample(predecessor.duration()).lerp(scale, weight, new Vector3f());
+            scale = old.scale().sample(mix.fromTime())
+                    .lerp(target.scale().sample(mix.toTime()), mix.weight(), new Vector3f());
         }
         Vector3f pivot = bone.pivot();
         matrix.translate(position).translate(pivot);
         GunPackModel.rotate(matrix, bone.rotation());
         if (target != null && old.rotation() != null && target.rotation() != null) {
-            InspectPose.rotate(matrix, old.rotation().sample(predecessor.duration()), sample.rotation(), weight);
+            InspectPose.rotate(matrix, old.rotation().sample(mix.fromTime()), target.rotation().sample(mix.toTime()), mix.weight());
         } else {
             GunPackModel.rotate(matrix, sample.rotation());
         }
@@ -2125,7 +2152,8 @@ public final class GlockPackRender {
     }
 
     private record Inspect(int entity, long equipment, int slot, Loaded model, String name, PackAnimation clip, long started,
-                           InspectAudio.Track audio, PackAnimation predecessor, float stoppedFor, float visualEnd) {
+                           InspectAudio.Track audio, PackAnimation predecessor, float stoppedFor, float visualEnd,
+                           float fromEnd, long predecessorFrame) {
         boolean matches(View view) {
             return view.snapshot.entityId() == entity && view.snapshot.equipment() == equipment && view.slot == slot;
         }

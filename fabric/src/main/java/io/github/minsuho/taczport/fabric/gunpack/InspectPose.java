@@ -7,6 +7,7 @@ import org.joml.Vector3f;
 
 final class InspectPose {
     static final float ENTER_SECONDS = .2f;
+    static final long ENTER_NANOS = (long) (ENTER_SECONDS * 1e9);
     private static final float RADIANS = (float) (Math.PI / 180);
 
     private InspectPose() {
@@ -20,7 +21,7 @@ final class InspectPose {
         }
         end = Math.max(end, lastEvent(animation, "sound_effects"));
         end = Math.max(end, lastEvent(animation, "particle_effects"));
-        return end > 0f ? Math.min(end, clip.duration()) : clip.duration();
+        return end > 0f ? end : clip.duration();
     }
 
     private static float lastKey(PackAnimation.Track track) {
@@ -46,7 +47,15 @@ final class InspectPose {
 
     static float transition(float seconds) {
         // The default inspect Lua requests 0.2 seconds on the main track. Forge's runner uses fourth-power easing.
-        float remaining = 1f - Math.min(seconds / ENTER_SECONDS, 1f);
+        return transitionWeight(seconds / ENTER_SECONDS);
+    }
+
+    static float transitionNanos(long nanos) {
+        return transitionWeight((float) nanos / ENTER_NANOS);
+    }
+
+    private static float transitionWeight(float progress) {
+        float remaining = 1f - Math.min(progress, 1f);
         return 1f - remaining * remaining * remaining * remaining;
     }
 
@@ -58,19 +67,23 @@ final class InspectPose {
         return new Quaternionf().rotationZYX(-rotation.z * RADIANS, rotation.y * RADIANS, -rotation.x * RADIANS);
     }
 
-    static boolean camera(PackAnimation clip, PackAnimation from, float seconds, float weight, Quaternionf target) {
+    record Mix(PackAnimation from, float fromTime, float toTime, float weight) {
+    }
+
+    static boolean camera(PackAnimation clip, float seconds, Mix mix, Quaternionf target) {
         var channels = clip.bones().get("camera");
         if (channels == null || channels.rotation() == null) {
             return false;
         }
-        var rotation = channels.rotation().sample(seconds);
-        var old = from == null ? null : from.bones().get("camera");
-        if (old != null && old.rotation() != null && weight < 1f) {
+        var old = mix == null ? null : mix.from().bones().get("camera");
+        boolean overlap = old != null && old.rotation() != null;
+        var rotation = channels.rotation().sample(overlap ? mix.toTime() : seconds);
+        if (overlap) {
             // Mix authored rotations first. The Forge camera listener negates roll after converting back to Euler angles.
-            var first = old.rotation().sample(from.duration());
+            var first = old.rotation().sample(mix.fromTime());
             var next = new Quaternionf().rotationZYX(rotation.z * RADIANS, rotation.y * RADIANS, rotation.x * RADIANS);
             rotation = target.rotationZYX(first.z * RADIANS, first.y * RADIANS, first.x * RADIANS)
-                    .slerp(next, weight).getEulerAnglesZYX(new Vector3f()).div(RADIANS);
+                    .slerp(next, mix.weight()).getEulerAnglesZYX(new Vector3f()).div(RADIANS);
         }
         target.rotationZYX(-rotation.z * RADIANS, rotation.y * RADIANS, rotation.x * RADIANS);
         return target.x != 0f || target.y != 0f || target.z != 0f;
