@@ -239,6 +239,7 @@ final class SightApertureClip {
     void render(PoseStack.Pose pose, VertexConsumer out, int overlay, boolean mirrored, float eyeRelativeScale,
                 float cameraZx, float cameraZy, float cameraZz) {
         var scratch = SCRATCH.get();
+        scratch.light = 0xF000F0;
         // The hand pass's model-view is a camera rotation; the eye is still the origin.
         pose.pose().invertAffine(scratch.inversePose).getTranslation(scratch.modelEye);
         var eye = toWindow.transform(scratch.eye.set(scratch.modelEye));
@@ -306,6 +307,35 @@ final class SightApertureClip {
                             subtract == null ? 0 : secondary.holes.size());
                 }
             }
+        }
+    }
+
+    void renderOutside(PoseStack.Pose pose, VertexConsumer out, int light, int overlay, boolean mirrored,
+                       float cameraZx, float cameraZy, float cameraZz) {
+        var scratch = SCRATCH.get();
+        scratch.light = light;
+        pose.pose().invertAffine(scratch.inversePose).getTranslation(scratch.modelEye);
+        var eye = toWindow.transform(scratch.eye.set(scratch.modelEye));
+        scratch.markDepth = 0f;
+        scratch.maximumMarkDepth = Float.POSITIVE_INFINITY;
+        if (scratch.textured == null) {
+            scratch.textured = new TexturedScratch();
+        }
+        var bounds = scratch.textured.bounds;
+        scratch.cameraZ.set(cameraZx, cameraZy, cameraZz).mulTransposeDirection(pose.pose());
+        toWindow.transform(scratch.cameraZ);
+        for (var mark : marks) {
+            // The closed C79 stencil rejects housing on the ocular rays, at its authored near plane.
+            int count = 0;
+            for (var face : texturedPlanes) {
+                float height = eye.z - face.z;
+                if (height > 0f) {
+                    planes(mark, face.window, eye, height, bounds[count], 0);
+                    nearPlane(mark, eye, height, .05f, scratch.cameraZ, bounds[count++], 12);
+                }
+            }
+            startMark(scratch.first, mirrored);
+            emitUncovered(mark, scratch.first, 4, count, 0, scratch, pose, out, overlay, mirrored);
         }
     }
 
@@ -511,7 +541,7 @@ final class SightApertureClip {
             // Preserve the original vertex positions and interpolation when nothing was clipped.
             var original = mark.original;
             GlockPackRender.attachmentMesh(original.parts, original.width, original.height, pose, out,
-                    0xF000F0, overlay, mirrored);
+                    scratch.light, overlay, mirrored);
             return;
         }
         emit(mark, src, count, scratch, pose, out, overlay);
@@ -685,7 +715,7 @@ final class SightApertureClip {
                 point.sub(scratch.modelEye).mul(scratch.markScale).add(scratch.modelEye);
             }
             out.addVertex(pose, point).setColor(-1).setUv(Math.fma(t, u1 - u0, u0), Math.fma(s, v1 - v0, v0))
-                    .setOverlay(overlay).setLight(0xF000F0).setNormal(pose, normal);
+                    .setOverlay(overlay).setLight(scratch.light).setNormal(pose, normal);
         }
     }
 
@@ -695,6 +725,7 @@ final class SightApertureClip {
         final Vector3f eye = new Vector3f();
         final Vector3f modelEye = new Vector3f();
         final Vector3f point = new Vector3f();
+        int light;
         float markDepth;
         float maximumMarkDepth;
         float markScale;

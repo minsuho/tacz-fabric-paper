@@ -79,6 +79,8 @@ When held loose at zero aim, Scout, MK4ERT and Contender show a closed ocular th
 
 The 121 previously reported CPU color and alpha differences agreed when checked against vertices captured from the fixed Forge JAR on a common raster grid and depth precision. Nearby poses independently reproduced back faces visible in the port and culled in Forge. The loose first-person cutout passes for these three optics now cull those faces. Isolated JVM regression checks covered the closed ocular, authored UVs, mounted rendering, and submissions in the other item display contexts.
 
+Loose first-person TA31, C79 and QMK152 models use the closed ocular, hiding the inner reticle at zero aim. They use Forge's ocular expansion and back-face culling. The TA31 external marking and QMK152 objective lens are emissive. The C79 hides housing inside the ocular, matching the fixed Forge stencil. Both hands were compared in an isolated JVM and CPU projection. The remaining 129 Scout, MK4ERT and Contender color/alpha samples agreed under common edge and depth rules. Live GPU lens compositing remains unverified.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |
