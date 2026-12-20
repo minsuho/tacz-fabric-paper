@@ -99,7 +99,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 || poseContext == ItemDisplayContext.NONE) {
             layer.setExtents(mesh.extents());
         }
-        boolean specialInHand = mesh.sight() != null || mesh.glow() != null || mesh.unattachedRange() != null;
+        boolean specialInHand = mesh.sight() != null || mesh.scope() != null || mesh.unattachedRange() != null;
         layer.setupSpecialModel(poseContext.firstPerson() && specialInHand ? FIRST_PERSON : RENDERER, asset);
     }
 
@@ -113,8 +113,8 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             return;
         }
         var sight = firstPerson ? mesh.sight() : null;
-        var glow = firstPerson ? mesh.glow() : null;
-        var body = sight != null ? sight.body() : glow != null ? glow.body() : mesh.parts();
+        var scope = firstPerson ? mesh.scope() : null;
+        var body = sight != null ? sight.body() : scope != null ? scope.body() : mesh.parts();
         collector.submitCustomGeometry(poses, RenderTypes.entityCutout(asset.textureId()),
                 (pose, vertices) -> GlockPackRender.attachmentMesh(body, mesh.width(), mesh.height(),
                         pose, vertices, light, overlay, true));
@@ -128,9 +128,9 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(asset.textureId()),
                     (pose, vertices) -> sight.clip().render(pose, vertices, overlay, true, 1f,
                             cameraZx, cameraZy, cameraZz));
-        } else if (glow != null) {
+        } else if (scope != null && !scope.emissive().isEmpty()) {
             collector.submitCustomGeometry(poses, HELD_EMISSIVE.apply(asset.textureId()),
-                    (pose, vertices) -> GlockPackRender.attachmentMesh(glow.emissive(), mesh.width(), mesh.height(),
+                    (pose, vertices) -> GlockPackRender.attachmentMesh(scope.emissive(), mesh.width(), mesh.height(),
                             pose, vertices, 0xF000F0, overlay, true));
         } else if (firstPerson && mesh.unattachedRange() != null) {
             // Forge passes no gun to a loose optic. Ammo is blank, range is unavailable,
@@ -181,9 +181,12 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         if (width < 1 || height < 1 || width > 1024 || height > 1024) {
             throw new IOException("Invalid held item texture dimensions");
         }
-        boolean fmp13 = !ammo && GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id)
+        boolean fmp13 = GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
+        boolean objectiveGlow = GunPackCatalog.SCOUT_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id);
+        boolean closedScope = !ammo && (fmp13 || objectiveGlow || GunPackCatalog.CONTENDER_ID.equals(id))
                 && display.has("scope") && display.get("scope").getAsBoolean()
                 && (!display.has("sight") || !display.get("sight").getAsBoolean());
+        boolean expandedClosedOcular = closedScope && !fmp13;
         boolean expandedSight = GunPackCatalog.SIGHT_T1_ID.equals(id) || GunPackCatalog.isPistolSight(id)
                 && !GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
         boolean reflexSight = !ammo && (GunPackCatalog.usesStandardSightReticle(id) || expandedSight)
@@ -212,10 +215,12 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 division.add(part);
             } else {
                 parts.add(part);
-                if (reflexSight && bone.name().equals("ocular")) {
+                if ((reflexSight || expandedClosedOcular) && bone.name().equals("ocular")) {
                     ocular = part;
                 }
-                if (fmp13 && (bone.name().equals("ocular_illuminated") || bone.name().equals("division_illuminated"))) {
+                if (closedScope && (fmp13
+                        ? bone.name().equals("ocular_illuminated") || bone.name().equals("division_illuminated")
+                        : objectiveGlow && bone.name().equals("lens_illuminated"))) {
                     emissive.add(part);
                 }
             }
@@ -249,16 +254,18 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             }
             var range = !ammo && GunPackCatalog.SIGHT_UH1_ID.equals(id)
                     ? Uh1Display.readUnattachedRange(display, bones) : null;
-            HeldGlow glow = null;
-            if (!emissive.isEmpty()) {
-                // At zero aim the scope division stays hidden, but the closed ocular and
-                // the separate markings on its ring still use the Forge full-bright pass.
+            HeldScope scope = null;
+            if (!emissive.isEmpty() || expandedClosedOcular && ocular != null) {
+                // The scope division stays hidden at zero aim; separate illuminated parts still draw.
                 var body = new ArrayList<>(parts);
                 body.removeAll(emissive);
-                glow = new HeldGlow(List.copyOf(body), List.copyOf(emissive));
+                if (expandedClosedOcular && ocular != null) {
+                    body.set(body.indexOf(ocular), inflatedOcular(geometryBones, ocular));
+                }
+                scope = new HeldScope(List.copyOf(body), List.copyOf(emissive));
             }
             var mesh = new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed,
-                    () -> extents, sight, glow, range);
+                    () -> extents, sight, scope, range);
             complete = true;
             return new MeshImage(mesh, image);
         } finally {
@@ -336,7 +343,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
 
     record Mesh(boolean ammo, int width, int height, List<GunPackModel.Part> parts, Matrix4fc first, Matrix4fc third,
                 Matrix4fc ground, Matrix4fc fixed, Supplier<Vector3fc[]> extents, HeldSight sight,
-                HeldGlow glow, Uh1Display.Text unattachedRange) {
+                HeldScope scope, Uh1Display.Text unattachedRange) {
     }
 
     record MeshImage(Mesh mesh, NativeImage image) {
@@ -345,6 +352,6 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
     private record HeldSight(List<GunPackModel.Part> body, SightApertureClip clip) {
     }
 
-    private record HeldGlow(List<GunPackModel.Part> body, List<GunPackModel.Part> emissive) {
+    private record HeldScope(List<GunPackModel.Part> body, List<GunPackModel.Part> emissive) {
     }
 }

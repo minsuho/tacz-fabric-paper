@@ -75,6 +75,8 @@ When held loose in either hand, the pistol variants of RMR, SRO, ACRO, DeltaPoin
 
 The loose T1 uses a 3D first-person model and shows its emissive point through the ocular without aim input. At zero aim the FMP13 keeps its inner reticle hidden and renders the closed ocular and separate rim markings at full brightness. CPU projection checked both hands at the center, boundary and outside, including rim occlusion. Isolated JVM tests also checked mounted, third-person and world submissions and missing-resource fallbacks with folder and ZIP packs. FMP13 thermal compositing is unsupported. Live GPU output remains unverified.
 
+When held loose at zero aim, Scout, MK4ERT and Contender show a closed ocular that hides the inner reticle. In first person the closed ocular uses Forge's default expansion. The Scout and MK4ERT objective lenses use the authored emissive lighting. The Contender objective uses ordinary lighting. Scout's per-item choice of 4.5× or 10× produces the same loose-item display. CPU projection checked the center, boundary, outside and both sides of the three optics in both hands. Folder and ZIP tests checked mounted, third-person and world submissions and missing-resource fallbacks. Live GPU output and scene compositing remain unverified.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |
