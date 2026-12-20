@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.AmmoType;
+import io.github.minsuho.taczport.gun.CreativeAmmoBox;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.IronAmmoBox;
 import net.kyori.adventure.text.Component;
@@ -46,7 +47,7 @@ final class PaperIronAmmoBox implements Listener {
 
     private static boolean isBox(ItemStack item) {
         return item != null && item.getType() == Material.CHEST && item.getItemMeta().displayName() instanceof TranslatableComponent name
-                && name.key().equals(IronAmmoBox.NAME);
+                && name.key().equals(IronAmmoBox.NAME) && PaperCreativeAmmoBox.read(item) == null;
     }
 
     static IronAmmoBox read(ItemStack item, AmmoType packAmmo) {
@@ -79,7 +80,7 @@ final class PaperIronAmmoBox implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        if (isBox(event.getItemInHand())) {
+        if (PaperCreativeAmmoBox.read(event.getItemInHand()) != null || isBox(event.getItemInHand())) {
             event.setCancelled(true);
         }
     }
@@ -91,6 +92,18 @@ final class PaperIronAmmoBox implements Listener {
             return;
         }
         ItemStack box = event.getCursor();
+        String creative = PaperCreativeAmmoBox.read(box);
+        if (creative != null) {
+            if (CreativeAmmoBox.EMPTY.equals(creative)) {
+                var type = PaperCreativeAmmoBox.sample(event.getCurrentItem(), packs.getNow(null), guns);
+                if (type != null) {
+                    event.setCancelled(true);
+                    event.getView().setCursor(PaperCreativeAmmoBox.write(box, CreativeAmmoBox.bind(type)));
+                    player.playSound(player.getLocation(), Sound.ITEM_BUNDLE_INSERT, 0.8f, 1f);
+                }
+            }
+            return;
+        }
         if (!isBox(box) || box.getAmount() != 1 || event.getSlot() < 0) {
             return;
         }

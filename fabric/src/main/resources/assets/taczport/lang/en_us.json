@@ -1,4 +1,7 @@
 {
+  "item.taczport.creative_ammo_box": "Caliber-bound Creative Ammo Box",
+  "item.taczport.universal_creative_ammo_box": "Universal Creative Ammo Box",
+  "item.taczport.creative_ammo_box.bind": "Right-click loose ammo with this box to bind it.",
   "block.taczport.gun_smith_table": "Gun Workbench",
   "block.taczport.attachment_workbench": "Attachment Workbench",
   "key.taczport.reload": "Reload / cancel reload",

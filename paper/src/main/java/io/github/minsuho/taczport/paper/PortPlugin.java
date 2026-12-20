@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.protocol.PortProtocol;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.CreativeAmmoBox;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.CraftClick;
@@ -21,6 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
 
 public final class PortPlugin extends JavaPlugin implements Listener {
     private static final long HELLO_INTERVAL = TimeUnit.MILLISECONDS.toNanos(250);
@@ -30,12 +32,13 @@ public final class PortPlugin extends JavaPlugin implements Listener {
     private GlockService glock;
     private PaperRefit refit;
     private PaperWorkbench workbench;
+    private CompletableFuture<GunPackCatalog> packs;
 
     @Override
     public void onEnable() {
         serverSession = UUID.randomUUID();
         items = new ProbeItems();
-        var packs = GunPackCatalog.loadAsync(getDataFolder().toPath().resolve("server-packs"),
+        packs = GunPackCatalog.loadAsync(getDataFolder().toPath().resolve("server-packs"),
                 getLogger()::info, getLogger()::warning);
         glock = new GlockService(this, serverSession, packs);
         refit = new PaperRefit(this, new GlockItems(), packs, glock);
@@ -106,6 +109,9 @@ public final class PortPlugin extends JavaPlugin implements Listener {
             }
             return true;
         }
+        if (args.length == 3 && (args[0].equals("give-creative-ammo-box") || args[0].equals("set-creative-ammo-box"))) {
+            return creativeBox(sender, args[1], args[2], args[0].equals("set-creative-ammo-box"));
+        }
         if (args.length == 2) {
             GunType gunType = switch (args[0]) {
                 case "give" -> GunType.GLOCK_17;
@@ -148,6 +154,34 @@ public final class PortPlugin extends JavaPlugin implements Listener {
                 return false;
             }
         }
+        return true;
+    }
+
+    private boolean creativeBox(CommandSender sender, String name, String input, boolean update) {
+        Player target = getServer().getPlayerExact(name);
+        String selection = CreativeAmmoBox.selection(input, packs.getNow(null));
+        if (target == null || selection == null || update && CreativeAmmoBox.UNIVERSAL.equals(selection)) {
+            sender.sendMessage("Unknown player, caliber, or invalid creative ammo box variant.");
+            return true;
+        }
+        var inventory = target.getInventory();
+        if (update) {
+            var held = inventory.getItemInMainHand();
+            String current = PaperCreativeAmmoBox.read(held);
+            if (!CreativeAmmoBox.valid(current) || CreativeAmmoBox.UNIVERSAL.equals(current)) {
+                sender.sendMessage("The target must hold a caliber-bound Creative Ammo Box.");
+                return true;
+            }
+            inventory.setItemInMainHand(PaperCreativeAmmoBox.write(held, selection));
+        } else {
+            int slot = inventory.firstEmpty();
+            if (slot < 0) {
+                sender.sendMessage("The creative ammo box needs an empty inventory slot.");
+                return true;
+            }
+            inventory.setItem(slot, PaperCreativeAmmoBox.create(selection));
+        }
+        sender.sendMessage("Creative ammo box: " + name + " " + input);
         return true;
     }
 

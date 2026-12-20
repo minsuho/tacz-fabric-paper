@@ -1,6 +1,8 @@
 package io.github.minsuho.taczport.paper;
 
 import io.github.minsuho.taczport.gun.AmmoType;
+import io.github.minsuho.taczport.gun.CreativeAmmoBox;
+import io.github.minsuho.taczport.gun.LoadedAmmo;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.AmmoModifier;
 import io.github.minsuho.taczport.gun.GlockState;
@@ -43,6 +45,8 @@ final class GlockItems {
     private static final NamespacedKey PACK_GUN = key("pack_gun");
     private static final NamespacedKey PACK_RULES = key("pack_rules");
     private static final NamespacedKey PACK_AMMO = key("pack_ammo");
+    private static final NamespacedKey VIRTUAL_ROUNDS = key("virtual_rounds");
+    private static final NamespacedKey VIRTUAL_ORDER = key("virtual_round_order");
     private static final NamespacedKey PACK_GRIP = key("pack_grip");
     private static final NamespacedKey PACK_GRIP_ITEM = key("pack_grip_item");
     private static final NamespacedKey PACK_LASER = key("pack_laser");
@@ -182,7 +186,20 @@ final class GlockItems {
     }
 
     void write(ItemStack item, GlockState state) {
+        write(item, state, null);
+    }
+
+    void write(ItemStack item, GlockState state, byte[] virtualRounds) {
         ItemMeta meta = item.getItemMeta();
+        var data = meta.getPersistentDataContainer();
+        if (virtualRounds != null) {
+            data.remove(VIRTUAL_ROUNDS);
+            if (virtualRounds.length == 0) {
+                data.remove(VIRTUAL_ORDER);
+            } else {
+                data.set(VIRTUAL_ORDER, PersistentDataType.BYTE_ARRAY, virtualRounds);
+            }
+        }
         UUID id = state.id();
         meta.getPersistentDataContainer().set(STATE, PersistentDataType.BYTE_ARRAY, ByteBuffer.allocate(STATE_BYTES)
                 .put((byte) state.gunType().storageTag).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits())
@@ -424,7 +441,7 @@ final class GlockItems {
             return RefitSession.MAGAZINE_INVALID;
         }
         var updated = held.clone();
-        write(updated, gun.exchangeMagazine(offered));
+        write(updated, gun.exchangeMagazine(offered), LoadedAmmo.keepChamber(virtualRounds(held, gun), gun));
         writeMagazine(updated, offered, incoming);
         writeAmmoModifier(updated, modifier, incoming);
         var before = inventory.getStorageContents();
@@ -444,7 +461,7 @@ final class GlockItems {
         var storage = before.clone();
         int slot = inventory.getHeldItemSlot();
         storage[slot] = before[slot].clone();
-        write(storage[slot], gun.emptyMagazine());
+        write(storage[slot], gun.emptyMagazine(), LoadedAmmo.keepChamber(virtualRounds(before[slot], gun), gun));
         if (!returnRounds(player, gun, before, storage)) {
             return false;
         }
@@ -453,13 +470,17 @@ final class GlockItems {
     }
 
     private boolean returnRounds(Player player, GlockState gun, ItemStack[] before, ItemStack[] storage) {
+        int refundable = LoadedAmmo.refundable(virtualRounds(before[player.getInventory().getHeldItemSlot()], gun), gun);
+        if (refundable == 0) {
+            return true;
+        }
         var ammo = ammo(gun.gunType().ammoType, 1);
         int[] slots = new int[storage.length];
         for (int i = 0; i < slots.length; i++) {
             var item = storage[i];
             slots[i] = item == null || item.isEmpty() ? 0 : item.isSimilar(ammo) ? item.getAmount() : -1;
         }
-        var returned = ExtendedMagazine.returnRounds(gun.magazine(), ammo.getMaxStackSize(), slots);
+        var returned = ExtendedMagazine.returnRounds(refundable, ammo.getMaxStackSize(), slots);
         for (int i = 0; i < slots.length; i++) {
             if (returned.put()[i] > 0) {
                 storage[i] = ammo.asQuantity(slots[i] + returned.put()[i]);
@@ -944,26 +965,32 @@ final class GlockItems {
             if (matchesAmmo(item, type)) {
                 return item.getAmount();
             }
+            if (CreativeAmmoBox.supplies(PaperCreativeAmmoBox.read(item), type)) {
+                return ReloadAmmo.UNLIMITED;
+            }
             var box = PaperIronAmmoBox.read(item, type);
             return box == null ? 0 : box.reserveFor(type);
         });
     }
 
-    int consume(ItemStack[] contents, AmmoType type, int limit) {
-        return consumeSlots(slot -> contents[slot], (slot, stack) -> contents[slot] = stack, type, limit);
+    ReloadAmmo.Feed feed(ItemStack[] contents, AmmoType type, int limit) {
+        return feedSlots(slot -> contents[slot], (slot, stack) -> contents[slot] = stack, type, limit);
     }
 
     boolean consumeRound(PlayerInventory inventory, AmmoType type) {
-        return consumeSlots(inventory::getItem, inventory::setItem, type, 1) == 1;
+        return feedSlots(inventory::getItem, inventory::setItem, type, 1).rounds() == 1;
     }
 
-    private int consumeSlots(IntFunction<ItemStack> read, BiConsumer<Integer, ItemStack> write, AmmoType type, int limit) {
-        return ReloadAmmo.take(limit, (slot, remaining) -> {
+    private ReloadAmmo.Feed feedSlots(IntFunction<ItemStack> read, BiConsumer<Integer, ItemStack> write, AmmoType type, int limit) {
+        return ReloadAmmo.feed(limit, (slot, remaining) -> {
             ItemStack item = read.apply(slot);
             if (matchesAmmo(item, type)) {
                 int taken = Math.min(item.getAmount(), remaining);
                 write.accept(slot, taken == item.getAmount() ? null : item.asQuantity(item.getAmount() - taken));
                 return taken;
+            }
+            if (CreativeAmmoBox.supplies(PaperCreativeAmmoBox.read(item), type)) {
+                return ReloadAmmo.UNLIMITED;
             }
             var box = PaperIronAmmoBox.read(item, type);
             int taken = box == null ? 0 : Math.min(box.reserveFor(type), remaining);
@@ -984,6 +1011,17 @@ final class GlockItems {
         }
         var data = item.getPersistentDataContainer();
         return !data.has(AMMO) && type.packId.equals(data.get(PACK_AMMO, PersistentDataType.STRING));
+    }
+
+    byte[] virtualRounds(ItemStack gun, GlockState state) {
+        var data = gun.getPersistentDataContainer();
+        return data.has(VIRTUAL_ORDER, PersistentDataType.BYTE_ARRAY) ? data.get(VIRTUAL_ORDER, PersistentDataType.BYTE_ARRAY)
+                : LoadedAmmo.legacy(data.getOrDefault(VIRTUAL_ROUNDS, PersistentDataType.INTEGER, 0), state.total());
+    }
+
+    String packAmmoId(ItemStack item) {
+        var data = item.getPersistentDataContainer();
+        return data.has(PACK_AMMO, PersistentDataType.STRING) ? data.get(PACK_AMMO, PersistentDataType.STRING) : null;
     }
 
     AmmoType ammoType(ItemStack item) {

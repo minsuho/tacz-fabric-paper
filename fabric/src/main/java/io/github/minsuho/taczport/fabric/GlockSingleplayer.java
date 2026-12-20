@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
+import io.github.minsuho.taczport.gun.CreativeAmmoBox;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockActionPayload;
 import io.github.minsuho.taczport.fabric.PortPayloads.GlockAudioPayload;
@@ -16,6 +17,7 @@ import io.github.minsuho.taczport.gun.HotMinigunSlots;
 import io.github.minsuho.taczport.gun.LauncherBallistics;
 import io.github.minsuho.taczport.gun.ShotgunPellets;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
+import io.github.minsuho.taczport.gun.LoadedAmmo;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.M1014Reload;
@@ -51,6 +53,7 @@ import net.fabricmc.fabric.api.permission.v1.PermissionContext;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.chat.Component;
@@ -181,6 +184,12 @@ public final class GlockSingleplayer {
                         .then(Commands.literal("give-hk416d").executes(context -> give(context.getSource(), GunType.HK416D)))
                         .then(Commands.literal("give-b93r").executes(context -> give(context.getSource(), GunType.B93R)))
                         .then(Commands.literal("give-exp3").executes(context -> giveOptic(context.getSource())))
+                        .then(Commands.literal("give-creative-ammo-box")
+                                .then(Commands.argument("caliber", StringArgument.greedyString()).executes(context ->
+                                        creativeBox(context.getSource(), StringArgument.getString(context, "caliber"), false))))
+                        .then(Commands.literal("set-creative-ammo-box")
+                                .then(Commands.argument("caliber", StringArgument.greedyString()).executes(context ->
+                                        creativeBox(context.getSource(), StringArgument.getString(context, "caliber"), true))))
                         .then(Commands.literal("attach-exp3").executes(context -> setOptic(context.getSource(), true)))
                         .then(Commands.literal("detach-exp3").executes(context -> setOptic(context.getSource(), false)))
                         .then(Commands.literal("glock-status").executes(context -> inspect(context.getSource()))));
@@ -307,12 +316,13 @@ public final class GlockSingleplayer {
     }
 
     private boolean feed(ServerPlayer player, GlockState gun, M1014Reload.Step step) {
-        int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType, gun.roundsToFeed(step));
+        var supply = GlockSingleplayerItems.feed(player.getInventory(), gun.gunType().ammoType, gun.roundsToFeed(step));
+        int used = supply.rounds();
         if (used == 0) {
             return false;
         }
         GlockState loaded = gun.feed(used, step);
-        writeHeld(player, loaded);
+        writeFed(player, gun, loaded, supply, step == M1014Reload.Step.CHAMBER);
         publish(player, loaded, Effect.FED, null);
         return true;
     }
@@ -489,6 +499,14 @@ public final class GlockSingleplayer {
         player.getInventory().setChanged();
     }
 
+    private static void writeFed(ServerPlayer player, GlockState previous, GlockState state, ReloadAmmo.Feed supply,
+                                 boolean intoChamber) {
+        var item = player.getMainHandItem();
+        var virtual = LoadedAmmo.feed(GlockSingleplayerItems.virtualRounds(item, previous), previous.total(), supply, intoChamber);
+        GlockSingleplayerItems.write(item, state, virtual);
+        player.getInventory().setChanged();
+    }
+
     public static void observeMinigunSlot(ServerPlayer player, int slot, ItemStack stack) {
         var world = active;
         if (world == null || world.server != player.level().getServer() || slot < 0 || slot >= ReloadAmmo.SLOT_COUNT) {
@@ -568,7 +586,10 @@ public final class GlockSingleplayer {
         if (next.heat() != null) {
             writeHeldHeat(player, next);
         } else {
-            writeHeld(player, next);
+            var held = player.getMainHandItem();
+            var virtual = LoadedAmmo.fire(GlockSingleplayerItems.virtualRounds(held, gun), gun.total(), next.total());
+            GlockSingleplayerItems.write(held, next, virtual);
+            player.getInventory().setChanged();
         }
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
@@ -677,10 +698,11 @@ public final class GlockSingleplayer {
             }
             case CLIP_FEED, INSERT -> {
                 int amount = step == Kar98Action.Step.INSERT ? 1 : gun.capacity() + 1 - gun.total();
-                int used = GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType, amount);
+                var supply = GlockSingleplayerItems.feed(player.getInventory(), gun.gunType().ammoType, amount);
+                int used = supply.rounds();
                 if (used > 0) {
                     var loaded = gun.loadKar98(used);
-                    writeHeld(player, loaded);
+                    writeFed(player, gun, loaded, supply, false);
                     publish(player, loaded, Effect.FED, null);
                 }
             }
@@ -877,6 +899,37 @@ public final class GlockSingleplayer {
             }
         }
         source.sendSuccess(() -> Component.literal("M4A1 optic=" + (installed ? GunType.M4A1_OPTIC_ID : "none")), false);
+        return 1;
+    }
+
+    private static int creativeBox(CommandSourceStack source, String input, boolean update) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            return 0;
+        }
+        String selection = CreativeAmmoBox.selection(input, FabricWorkbench.catalog(player.level().getServer()));
+        if (selection == null || update && CreativeAmmoBox.UNIVERSAL.equals(selection)) {
+            source.sendFailure(Component.literal("Unknown caliber or invalid creative ammo box variant."));
+            return 0;
+        }
+        var inventory = player.getInventory();
+        if (update) {
+            var held = player.getMainHandItem();
+            String current = FabricCreativeAmmoBox.read(held);
+            if (!CreativeAmmoBox.valid(current) || CreativeAmmoBox.UNIVERSAL.equals(current)) {
+                source.sendFailure(Component.literal("Hold a caliber-bound Creative Ammo Box."));
+                return 0;
+            }
+            FabricCreativeAmmoBox.write(held, selection);
+        } else {
+            int slot = inventory.getFreeSlot();
+            if (slot < 0) {
+                source.sendFailure(Component.literal("The creative ammo box needs an empty inventory slot."));
+                return 0;
+            }
+            inventory.setItem(slot, FabricCreativeAmmoBox.create(selection));
+        }
+        inventory.setChanged();
+        source.sendSuccess(() -> Component.literal("Creative ammo box: " + input), false);
         return 1;
     }
 

@@ -7,6 +7,7 @@ import io.github.minsuho.taczport.gun.ChargedTrigger;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.ReloadAmmo;
 import io.github.minsuho.taczport.gun.MinigunHeat;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
@@ -514,7 +515,7 @@ public final class GlockClient {
 
     static String roundsLabel(String id, Snapshot snapshot, String limit) {
         if (GunType.inventoryFed(id)) {
-            return Component.translatable("hud.taczport.inventory_rounds", snapshot.reserve()).getString();
+            return Component.translatable("hud.taczport.inventory_rounds", reserveLabel(snapshot.reserve())).getString();
         }
         if (GunType.RHINO_357_ID.equals(id)) {
             return snapshot.magazine() + "/" + GunType.RHINO_357_CAPACITY;
@@ -530,6 +531,10 @@ public final class GlockClient {
             return snapshot.magazine() + (limit.isEmpty() ? "/" + openBoltCapacity : limit);
         }
         return snapshot.magazine() + limit + " + " + (snapshot.chambered() ? 1 : 0);
+    }
+
+    private static String reserveLabel(int reserve) {
+        return reserve == ReloadAmmo.UNLIMITED ? "∞" : Integer.toString(reserve);
     }
 
     private void drawHud(GuiGraphicsExtractor graphics) {
@@ -563,7 +568,7 @@ public final class GlockClient {
             }
             String details = roundsLabel(hudGunId, own, limit);
             if (!GunType.inventoryFed(hudGunId)) {
-                details += "  |  " + Component.translatable("hud.taczport.reserve", own.reserve()).getString();
+                details += "  |  " + Component.translatable("hud.taczport.reserve", reserveLabel(own.reserve())).getString();
             }
             details += "  |  " + status;
             if (hudHeat != null) {

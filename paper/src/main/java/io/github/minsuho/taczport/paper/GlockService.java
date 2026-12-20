@@ -8,6 +8,7 @@ import io.github.minsuho.taczport.gun.HotMinigunSlots;
 import io.github.minsuho.taczport.gun.LauncherBallistics;
 import io.github.minsuho.taczport.gun.ShotgunPellets;
 import io.github.minsuho.taczport.gun.ReloadAmmo;
+import io.github.minsuho.taczport.gun.LoadedAmmo;
 import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
@@ -431,7 +432,10 @@ final class GlockService implements Listener {
             }
         } else if (gun.total() > 0) {
             next = gun.fire();
-            writeHeld(player, next);
+            var inventory = player.getInventory();
+            var held = inventory.getItemInMainHand();
+            items.write(held, next, LoadedAmmo.fire(items.virtualRounds(held, gun), gun.total(), next.total()));
+            inventory.setItemInMainHand(held);
         }
         if (next == null) {
             publish(player, state, gun, Effect.DRY);
@@ -501,7 +505,8 @@ final class GlockService implements Listener {
     private void feed(Player player, PlayerState state, GlockState gun, M1014Reload.Step step) {
         PlayerInventory inventory = player.getInventory();
         ItemStack[] contents = inventory.getContents();
-        int used = items.consume(contents, gun.gunType().ammoType, gun.roundsToFeed(step));
+        var supply = items.feed(contents, gun.gunType().ammoType, gun.roundsToFeed(step));
+        int used = supply.rounds();
         if (used == 0) {
             var motion = state.window.finishM1014Reload(tick) ? Motion.END : null;
             publish(player, state, gun, Effect.NONE, null, false, motion);
@@ -510,7 +515,8 @@ final class GlockService implements Listener {
 
         GlockState loaded = gun.feed(used, step);
         ItemStack held = contents[state.slot].clone();
-        items.write(held, loaded);
+        items.write(held, loaded, LoadedAmmo.feed(items.virtualRounds(held, gun), gun.total(), supply,
+                step == M1014Reload.Step.CHAMBER));
         contents[state.slot] = held;
         inventory.setContents(contents);
         publish(player, state, loaded, Effect.FED);
@@ -527,11 +533,12 @@ final class GlockService implements Listener {
                 var inventory = player.getInventory();
                 var contents = inventory.getContents();
                 int amount = step == Kar98Action.Step.INSERT ? 1 : gun.capacity() + 1 - gun.total();
-                int used = items.consume(contents, gun.gunType().ammoType, amount);
+                var supply = items.feed(contents, gun.gunType().ammoType, amount);
+                int used = supply.rounds();
                 if (used > 0) {
                     var loaded = gun.loadKar98(used);
                     var held = contents[state.slot].clone();
-                    items.write(held, loaded);
+                    items.write(held, loaded, LoadedAmmo.feed(items.virtualRounds(held, gun), gun.total(), supply, false));
                     contents[state.slot] = held;
                     inventory.setContents(contents);
                     publish(player, state, loaded, Effect.FED);

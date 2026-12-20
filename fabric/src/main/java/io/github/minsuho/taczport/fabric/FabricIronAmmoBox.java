@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.AmmoType;
+import io.github.minsuho.taczport.gun.CreativeAmmoBox;
 import io.github.minsuho.taczport.gun.IronAmmoBox;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -25,12 +26,28 @@ public final class FabricIronAmmoBox {
     public static boolean isBox(ItemStack item) {
         Component name = item.get(DataComponents.CUSTOM_NAME);
         return item.is(Items.CHEST) && name != null && name.getContents() instanceof TranslatableContents translated
-                && translated.getKey().equals(IronAmmoBox.NAME);
+                && translated.getKey().equals(IronAmmoBox.NAME) && FabricCreativeAmmoBox.read(item) == null;
     }
 
     public static boolean secondaryClick(ItemStack box, Slot slot, Player player) {
         if (!(player instanceof ServerPlayer serverPlayer) || slot.container != player.getInventory()
-                || slot.getContainerSlot() >= 36 || box.getCount() != 1 || !isBox(box)) {
+                || slot.getContainerSlot() >= 36 || box.getCount() != 1) {
+            return false;
+        }
+        String creative = FabricCreativeAmmoBox.read(box);
+        if (creative != null) {
+            if (!CreativeAmmoBox.EMPTY.equals(creative)) {
+                return false;
+            }
+            var type = FabricCreativeAmmoBox.sample(slot.getItem(), FabricWorkbench.catalog(serverPlayer.level().getServer()));
+            if (type == null) {
+                return false;
+            }
+            FabricCreativeAmmoBox.write(box, CreativeAmmoBox.bind(type));
+            player.playSound(SoundEvents.BUNDLE_INSERT, 0.8f, 1f);
+            return true;
+        }
+        if (!isBox(box)) {
             return false;
         }
         AmmoType packAmmo = IronAmmoBox.packAmmo(FabricWorkbench.catalog(serverPlayer.level().getServer()));

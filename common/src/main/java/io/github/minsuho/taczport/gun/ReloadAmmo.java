@@ -6,6 +6,11 @@ import java.util.function.IntUnaryOperator;
 public final class ReloadAmmo {
     // The original player inventory has 36 main slots, four armor slots, then the off hand.
     public static final int SLOT_COUNT = 41;
+    // A finite reserve in this inventory cannot reach this value. The state packet already accepts it.
+    public static final int UNLIMITED = Integer.MAX_VALUE;
+
+    public record Feed(int rounds, int virtualRounds) {
+    }
 
     private ReloadAmmo() {
     }
@@ -13,16 +18,28 @@ public final class ReloadAmmo {
     public static int reserve(IntUnaryOperator availableAt) {
         int total = 0;
         for (int slot = 0; slot < SLOT_COUNT; slot++) {
-            total += availableAt.applyAsInt(slot);
+            int available = availableAt.applyAsInt(slot);
+            if (available == UNLIMITED) {
+                return UNLIMITED;
+            }
+            total += available;
         }
         return total;
     }
 
     public static int take(int needed, IntBinaryOperator takeFromSlot) {
+        return feed(needed, takeFromSlot).rounds();
+    }
+
+    public static Feed feed(int needed, IntBinaryOperator takeFromSlot) {
         int remaining = needed;
         for (int slot = 0; slot < SLOT_COUNT && remaining > 0; slot++) {
-            remaining -= takeFromSlot.applyAsInt(slot, remaining);
+            int taken = takeFromSlot.applyAsInt(slot, remaining);
+            if (taken == UNLIMITED) {
+                return new Feed(needed, remaining);
+            }
+            remaining -= taken;
         }
-        return needed - remaining;
+        return new Feed(needed - remaining, 0);
     }
 }

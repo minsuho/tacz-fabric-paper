@@ -1,4 +1,7 @@
 {
+  "item.taczport.creative_ammo_box": "탄종 지정형 크리에이티브 탄약함",
+  "item.taczport.universal_creative_ammo_box": "전 탄종 공용 크리에이티브 탄약함",
+  "item.taczport.creative_ammo_box.bind": "이 함을 커서에 들고 낱탄을 우클릭하면 탄종을 지정합니다.",
   "block.taczport.gun_smith_table": "총기 제작대",
   "block.taczport.attachment_workbench": "부착물 제작대",
   "key.taczport.reload": "장전 / 장전 취소",
