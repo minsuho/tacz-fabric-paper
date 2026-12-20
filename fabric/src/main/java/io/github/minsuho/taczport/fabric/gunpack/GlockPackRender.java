@@ -145,6 +145,7 @@ public final class GlockPackRender {
     private static long lastHudHit = Long.MIN_VALUE;
     private static long lastHudKill = Long.MIN_VALUE;
     private static long lastHudHeadshot = Long.MIN_VALUE;
+    private static Inspect inspect;
 
     private GlockPackRender() {
     }
@@ -537,6 +538,60 @@ public final class GlockPackRender {
         return GunModels.hasM4A1Optic(gun) ? optic : null;
     }
 
+    public static void tickInspect(Minecraft client, boolean pressed, boolean busy, boolean overheated) {
+        var player = client.player;
+        if (inspect == null && !pressed) {
+            return;
+        }
+        var view = firstPersonView(player);
+        if (view == null || player.isSpectator() || !player.isAlive() || client.getCameraEntity() != player
+                || !client.options.getCameraType().isFirstPerson() || client.gui.screen() != null
+                || view.snapshot.reloading() || busy || view.snapshot.aiming() || client.options.keyUse.isDown()) {
+            inspect = null;
+            return;
+        }
+        long now = System.nanoTime();
+        var loaded = view.model();
+        if (activeInspect(view, loaded, now) != null) {
+            // Re-entry stops the old main track in Forge and leaves it idle at the next update.
+            if (pressed) {
+                inspect = null;
+            }
+            return;
+        }
+        inspect = null;
+        if (!pressed || loaded == null || aimProgress(view, now) > 0f) {
+            return;
+        }
+        var action = loaded.model().clips().get(view.clip);
+        if (action != null && !IDLE.equals(view.clip) && elapsed(now, view.started) < action.duration()) {
+            return;
+        }
+        var stack = player.getMainHandItem();
+        String id = view.packId == null ? view.gunType.packId : view.packId;
+        int ammo = GunType.inventoryFed(id) ? view.snapshot.reserve() : view.snapshot.magazine();
+        String name = InspectAnimation.clip(id, ammo, view.snapshot.chambered(),
+                MagazineRig.equippedTier(id, stack), view.burstMode, overheated);
+        var clip = name == null ? null : loaded.model().clips().get(name);
+        if (clip != null) {
+            inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now);
+        }
+    }
+
+    private static Inspect activeInspect(View view, Loaded loaded, long now) {
+        var current = inspect;
+        return current != null && current.matches(view) && current.model == loaded
+                && elapsed(now, current.started) < current.clip.duration() ? current : null;
+    }
+
+    public static void inspectModeChanged(int entity, long equipment) {
+        View view = VIEWS.get(entity);
+        if (inspect != null && view != null && inspect.matches(view) && view.snapshot.equipment() == equipment
+                && InspectAnimation.interruptsOnMode(view.packId == null ? view.gunType.packId : view.packId)) {
+            inspect = null;
+        }
+    }
+
     public static boolean drawHudCrosshair(Minecraft client, GuiGraphicsExtractor graphics) {
         var player = client.player;
         if (player == null || client.getCameraEntity() != player
@@ -556,7 +611,8 @@ public final class GlockPackRender {
         if (!firstPerson) {
             return false;
         }
-        if (view.snapshot.reloading() || RefitClient.isRefitScreen(client.gui.screen())) {
+        if (view.snapshot.reloading() || RefitClient.isRefitScreen(client.gui.screen())
+                || (inspect != null && activeInspect(view, view.model(), now) != null)) {
             return true;
         }
         String id = view.packId != null ? view.packId : view.gunType.packId;
@@ -769,6 +825,7 @@ public final class GlockPackRender {
     }
 
     public static void clear() {
+        inspect = null;
         kar98Hand = null;
         handCamera = null;
         kar98Bob = null;
@@ -888,12 +945,19 @@ public final class GlockPackRender {
             GunPackShellRender.clear();
         }
         if (!snapshot.equipped() || (loaded == null && slot < 0)) {
+            if (own) {
+                inspect = null;
+            }
             VIEWS.remove(snapshot.entityId());
             return;
         }
         boolean shot = snapshot.effect() == Effect.SHOT
                 && (changed || previous.snapshot.effect() != Effect.SHOT || previous.snapshot.magazine() != snapshot.magazine()
                 || previous.snapshot.chambered() != snapshot.chambered());
+        if (own && inspect != null && (changed || !inspect.matches(previous) || snapshot.effect() == Effect.SHOT || eventClip != null
+                || snapshot.reloading() || snapshot.aiming())) {
+            inspect = null;
+        }
         if (own && gunType != null && shot) {
             GunPackShellRender.onShot(gunType.packId, now);
         } else if (own && packId != null && loaded != null && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
@@ -1047,7 +1111,13 @@ public final class GlockPackRender {
                 name = extendedClip;
             }
         }
+        var localInspect = firstPerson ? activeInspect(view, loaded, now) : null;
         PackAnimation clip = IDLE.equals(name) ? idle : active.clips().getOrDefault(name, idle);
+        if (localInspect != null) {
+            name = localInspect.name;
+            clip = localInspect.clip;
+            progress = elapsed(now, localInspect.started);
+        }
         if (progress >= clip.duration() && clip != idle && ("charge_in".equals(name) || view.snapshot.reloading()
                 && (name.startsWith("reload_intro") || name.startsWith("reload_empty_intro") || name.startsWith("reload_loop")))) {
             progress = clip.duration();
@@ -1866,6 +1936,12 @@ public final class GlockPackRender {
 
         private ObserverSmoke(long started) {
             this.started = started;
+        }
+    }
+
+    private record Inspect(int entity, long equipment, int slot, Loaded model, String name, PackAnimation clip, long started) {
+        boolean matches(View view) {
+            return view.snapshot.entityId() == entity && view.snapshot.equipment() == equipment && view.slot == slot;
         }
     }
 

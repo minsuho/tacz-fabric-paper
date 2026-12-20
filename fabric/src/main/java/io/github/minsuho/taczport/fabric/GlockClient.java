@@ -71,6 +71,7 @@ public final class GlockClient {
     private KeyMapping selectMode;
     private KeyMapping refit;
     private KeyMapping scopeZoom;
+    private KeyMapping inspect;
     private UUID session;
     private Snapshot own;
     private long sequence;
@@ -170,6 +171,8 @@ public final class GlockClient {
                 InputConstants.KEY_Z, KeyMapping.Category.MISC));
         scopeZoom = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.scope_zoom",
                 InputConstants.KEY_V, KeyMapping.Category.MISC));
+        inspect = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.taczport.inspect",
+                InputConstants.KEY_H, KeyMapping.Category.MISC));
         ClientPreAttackCallback.EVENT.register((client, player, presses) -> {
             if (!controlsActive || !hasModel(client)) {
                 return false;
@@ -268,13 +271,19 @@ public final class GlockClient {
         if (zoomRequest != null) {
             ClientPlayNetworking.send(new PortPayloads.ScoutZoomPayload(zoomRequest));
         }
+        boolean inspectPressed = false;
+        while (inspect.consumeClick()) {
+            inspectPressed = true;
+        }
+        boolean inGame = controlsActive && client.gui.screen() == null && client.isWindowActive();
+        GlockPackRender.tickInspect(client, inspectPressed && inGame && !reloadPressed && !refitPressed,
+                !controlsActive || chargedTrigger.charging(), hudHeat != null && hudHeat.locked());
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;
             cancelCharge(client.player);
             return;
         }
-        boolean inGame = client.gui.screen() == null && client.isWindowActive();
         if (inGame && refitPressed && (ownGunType == GunType.M4A1 || ownGunType == GunType.HK416D || ownPackGun != null)
                 && RefitClient.available()) {
             triggerEquipment = 0;
@@ -510,6 +519,9 @@ public final class GlockClient {
                 : !packModes.equals(List.of(FireMode.SEMI)) && packModes.contains(value.mode());
         if (!supportsMode) {
             return;
+        }
+        if (fireMode != null && fireMode != value.mode()) {
+            GlockPackRender.inspectModeChanged(own.entityId(), own.equipment());
         }
         fireMode = value.mode();
         if (GlockPackRender.showsModePose(ownPackGun)) {

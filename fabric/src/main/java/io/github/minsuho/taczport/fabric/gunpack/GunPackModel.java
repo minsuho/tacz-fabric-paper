@@ -134,6 +134,9 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
         }
+        if (packId.startsWith("tacz:")) {
+            InspectAnimation.load(animations, clips);
+        }
         if (GunType.HK_MK23_ID.equals(packId)) {
             for (String name : List.of("reload_empty_pump", "shoot_pump", "shoot_last")) {
                 addOptionalClip(animations, clips, name);
