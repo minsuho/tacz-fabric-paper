@@ -61,6 +61,12 @@ The Paper server probe negotiated both slot layouts with controlled capabilities
 | Remaining refit and attachment families | Missing general sights/zoom selection, scope lenses/thermal modes, muzzle attachments, grips, bipods, lasers/color, extended magazines/ammo modifiers, additional stocks, general OEM/variant/lock/slot adapter rules, and a general attachment-stat modifier pipeline. | Upstream implementation and pack types identified. Only EXP3 and M4A1 stock are in the reviewed refit path. [Original refit][up-refit] · [Original scopes][up-scope] · [Original modifiers][up-props] · [Attachment index][up-attachments] |
 | Menu icons and item names | Supported guns in the workbench, inventory and hotbar. Ammo and two attachment icons in their relevant menus. The three generated default gun names use 3D readiness independently of the 2D icon. | Captured output and saved-state checks across reconnect/reopen, ordinary items, missing assets and older clients. Anvil names and lore were preserved in tests. A custom name identical to the old generated default has no distinguishing marker. Coverage applies to these menu surfaces and items. [Attachments][iconsatt] · [Ammo][iconsammo] · [Guns][iconsgun] · [Tooltip][tooltip] |
 
+### Loose ammo and unattached parts
+
+Fabric 26.4 shows the default appearance of all 25 default-pack ammo types and 104 craftable attachments in hand, on the ground, in item frames, on shelves, and in item displays. The port uses the original ground and fixed poses. Vanilla still positions items on shelves and selects the transform of an item display. The original gun pegboard and display case also use the fixed pose for these loose items.
+
+An isolated JVM checked 2,064 world submissions and 2,064 left- and right-hand submissions across folder and ZIP packs and both Paper and Fabric item markers. Nineteen ammo types and 86 attachments use 3D models. The other 24 items use 2D icons. A damaged 3D resource falls back to a valid icon. An absent display resource falls back to the vanilla item appearance. GPU output, distance-based model switching, special lenses on unattached optics, and the original display blocks remain separate work.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

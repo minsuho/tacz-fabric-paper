@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAssets.Loaded> {
     private static final HeldPackItem RENDERER = new HeldPackItem();
@@ -28,15 +29,19 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
     private static final ItemTransform AMMO_FIRST = transform(0, 0, 0, 0, 0, .5f);
     private static final ItemTransform ATTACHMENT_FIRST = transform(-90, 25, 1.13f, 3.2f, 1.13f, .68f);
     private static final ItemTransform ATTACHMENT_THIRD = transform(0, 0, 0, 1, 1, .55f);
+    private static final ItemTransform ATTACHMENT_GROUND = transform(0, 0, 0, 2, 0, .5f);
+    private static final ItemTransform ATTACHMENT_FIXED = transform(180, 0, 0, 0, 0, 1);
     private static final float MODEL_UNIT = 1f / 16f;
+    private static final Vector3fc[] FLAT_EXTENTS = {
+            new Vector3f(-.5f, -.5f, -.5f * MODEL_UNIT), new Vector3f(-.5f, .5f, -.5f * MODEL_UNIT),
+            new Vector3f(.5f, -.5f, -.5f * MODEL_UNIT), new Vector3f(.5f, .5f, -.5f * MODEL_UNIT)
+    };
 
     private HeldPackItem() {
     }
 
     public static boolean append(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context) {
-        boolean first = context.firstPerson();
-        if (!first && context != ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                && context != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
+        if (context == ItemDisplayContext.GUI || context == ItemDisplayContext.HEAD) {
             return false;
         }
         var asset = GunPackIcons.heldAsset(stack);
@@ -49,11 +54,27 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
 
     static void appendLoaded(ItemStackRenderState state, ItemDisplayContext context, PackDisplayAssets.Loaded asset) {
         var mesh = asset.held();
-        boolean first = context.firstPerson();
+        // Shelves display the item front like an item frame. Vanilla still positions it on the shelf.
+        var poseContext = context == ItemDisplayContext.ON_SHELF ? ItemDisplayContext.FIXED : context;
         var layer = state.newLayer();
-        layer.setItemTransform(mesh.ammo() ? (first ? AMMO_FIRST : ItemTransform.NO_TRANSFORM)
-                : (first ? ATTACHMENT_FIRST : ATTACHMENT_THIRD));
-        layer.setLocalTransform(first ? mesh.first() : mesh.third());
+        layer.setItemTransform(mesh.ammo() ? (poseContext.firstPerson() ? AMMO_FIRST : ItemTransform.NO_TRANSFORM)
+                : switch (poseContext) {
+                    case FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND -> ATTACHMENT_FIRST;
+                    case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> ATTACHMENT_THIRD;
+                    case GROUND -> ATTACHMENT_GROUND;
+                    case FIXED -> ATTACHMENT_FIXED;
+                    default -> ItemTransform.NO_TRANSFORM;
+                });
+        layer.setLocalTransform(switch (poseContext) {
+            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> mesh.third();
+            case GROUND -> mesh.ground();
+            case FIXED -> mesh.fixed();
+            default -> mesh.first();
+        });
+        if (poseContext == ItemDisplayContext.GROUND || poseContext == ItemDisplayContext.FIXED
+                || poseContext == ItemDisplayContext.NONE) {
+            layer.setExtents(mesh.extents());
+        }
         layer.setupSpecialModel(RENDERER, asset);
     }
 
@@ -73,7 +94,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
 
     @Override
     public void getExtents(Consumer<Vector3fc> consumer) {
-        // Hand submission supplies a pose directly and does not need GUI or world bounds.
+        // World layers supply the bounds of their specific mesh.
     }
 
     @Override
@@ -87,7 +108,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
 
     static Mesh flat(boolean ammo) {
         var center = new Matrix4f().translation(.5f, .5f, .5f);
-        return new Mesh(ammo, 0, 0, List.of(), center, center);
+        return new Mesh(ammo, 0, 0, List.of(), center, center, center, center, () -> FLAT_EXTENTS);
     }
 
     private static void slot(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
@@ -126,17 +147,23 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         // Vanilla centers the Forge baked model by -0.5 before its custom draw.
         // In pack coordinates the combined first-person basis reflects X and uses 16 pixels per block.
         var first = new Matrix4f().translation(.5f, .5f, .5f).scale(-MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
-        var third = ammo ? new Matrix4f().translation(.5f, .5f, .5f).mul(ammoThirdPerson(display, bones)) : first;
-        return new Mesh(ammo, width, height, List.copyOf(parts), first, third);
-    }
-
-    private static Matrix4f ammoThirdPerson(JsonObject display, List<GunPackModel.Bone> bones) {
         var transform = display.getAsJsonObject("transform");
         var scales = transform == null ? null : transform.getAsJsonObject("scale");
-        var scale = scales == null || !scales.has("thirdperson") ? new Vector3f(1) : GunPackModel.vector(scales.get("thirdperson"));
+        var third = ammo ? ammoPose(scales, bones, "thirdperson", "thirdperson_hand", 1) : first;
+        var ground = ammo ? ammoPose(scales, bones, "ground", "ground", .75f) : first;
+        var fixed = ammo ? ammoPose(scales, bones, "fixed", "fixed", 1.5f)
+                : new Matrix4f(first).rotateY((float) (-Math.PI / 2));
+        var extents = extents(parts);
+        return new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed, () -> extents);
+    }
+
+    private static Matrix4f ammoPose(JsonObject scales, List<GunPackModel.Bone> bones,
+                                    String scaleName, String locator, float defaultScale) {
+        var scale = scales == null ? new Vector3f(defaultScale) : scales.has(scaleName)
+                ? GunPackModel.vector(scales.get(scaleName)) : new Vector3f(1);
         var pose = new Matrix4f().scaling(-1, -1, 1);
-        // Forge walks from the hand locator back to the model root and scales about the model's origin.
-        for (int i = GunPackModel.findBone(bones, "thirdperson_hand"); i >= 0; i = bones.get(i).parent()) {
+        // Forge walks from the display locator back to the model root and scales about the model's origin.
+        for (int i = GunPackModel.findBone(bones, locator); i >= 0; i = bones.get(i).parent()) {
             var bone = bones.get(i);
             var offset = new Vector3f(bone.pivot());
             if (bone.parent() >= 0) {
@@ -148,9 +175,39 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                     .translate(-offset.x * scale.x * MODEL_UNIT, offset.y * scale.y * MODEL_UNIT,
                             -offset.z * scale.z * MODEL_UNIT);
         }
-        return pose.scale(scale.x * MODEL_UNIT, -scale.y * MODEL_UNIT, scale.z * MODEL_UNIT);
+        return new Matrix4f().translation(.5f, .5f, .5f)
+                .mul(pose.scale(scale.x * MODEL_UNIT, -scale.y * MODEL_UNIT, scale.z * MODEL_UNIT));
     }
 
-    record Mesh(boolean ammo, int width, int height, List<GunPackModel.Part> parts, Matrix4fc first, Matrix4fc third) {
+    private static Vector3fc[] extents(List<GunPackModel.Part> parts) {
+        var min = new Vector3f(Float.POSITIVE_INFINITY);
+        var max = new Vector3f(Float.NEGATIVE_INFINITY);
+        var point = new Vector3f();
+        for (var part : parts) {
+            for (var quad : part.quads()) {
+                part.transform().transformPosition(quad.a(), point);
+                min.min(point);
+                max.max(point);
+                part.transform().transformPosition(quad.b(), point);
+                min.min(point);
+                max.max(point);
+                part.transform().transformPosition(quad.c(), point);
+                min.min(point);
+                max.max(point);
+                part.transform().transformPosition(quad.d(), point);
+                min.min(point);
+                max.max(point);
+            }
+        }
+        return new Vector3fc[] {
+                new Vector3f(min.x, min.y, min.z), new Vector3f(min.x, min.y, max.z),
+                new Vector3f(min.x, max.y, min.z), new Vector3f(min.x, max.y, max.z),
+                new Vector3f(max.x, min.y, min.z), new Vector3f(max.x, min.y, max.z),
+                new Vector3f(max.x, max.y, min.z), new Vector3f(max.x, max.y, max.z)
+        };
+    }
+
+    record Mesh(boolean ammo, int width, int height, List<GunPackModel.Part> parts, Matrix4fc first, Matrix4fc third,
+                Matrix4fc ground, Matrix4fc fixed, Supplier<Vector3fc[]> extents) {
     }
 }
