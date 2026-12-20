@@ -69,7 +69,7 @@ final class ShotgunHits {
                     int cooldown = target.getNoDamageTicks();
                     target.setNoDamageTicks(0);
                     try {
-                        gunHits.damage(shooter, target, profile.damagePerPellet(at.distance(origin), mode), source);
+                        gunHits.damage(shooter, target, profile.damagePerPellet(at.distance(origin), mode), source, eye, at);
                     } finally {
                         if (target.getNoDamageTicks() == 0) {
                             target.setNoDamageTicks(cooldown);

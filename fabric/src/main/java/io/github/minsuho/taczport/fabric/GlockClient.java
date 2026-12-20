@@ -88,11 +88,8 @@ public final class GlockClient {
     void register() {
         GlockPackRender.register();
         RefitClient.register();
-        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.HitFeedbackPayload.TYPE, (payload, context) -> {
-            if (session != null && payload.feedback() != null) {
-                GlockPackRender.markHit(payload.feedback(), System.nanoTime());
-            }
-        });
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.HitFeedbackPayload.TYPE, (payload, context) -> onHit(payload, false));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.HitFeedbackPayload.HEADSHOT, (payload, context) -> onHit(payload, true));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.TYPE,
                 (payload, context) -> onPackState(context.client(), payload.state(), null, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.SCAR_CANCEL,
@@ -198,6 +195,18 @@ public final class GlockClient {
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.parse("taczport:glock"),
                 this::drawHud);
+    }
+
+    private void onHit(PortPayloads.HitFeedbackPayload payload, boolean headshot) {
+        if (session == null || payload.feedback() == null) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (headshot) {
+            GlockPackRender.markHeadshot(payload.feedback(), now);
+        } else {
+            GlockPackRender.markHit(payload.feedback(), now);
+        }
     }
 
     void updateSession(UUID value) {

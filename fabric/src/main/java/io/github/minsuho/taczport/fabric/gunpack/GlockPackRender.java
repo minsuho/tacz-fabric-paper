@@ -144,6 +144,7 @@ public final class GlockPackRender {
     private static LoadedOptic optic;
     private static long lastHudHit = Long.MIN_VALUE;
     private static long lastHudKill = Long.MIN_VALUE;
+    private static long lastHudHeadshot = Long.MIN_VALUE;
 
     private GlockPackRender() {
     }
@@ -590,6 +591,11 @@ public final class GlockPackRender {
         }
     }
 
+    public static void markHeadshot(HitFeedback feedback, long now) {
+        markHit(feedback, now);
+        lastHudHeadshot = now;
+    }
+
     private static void drawHitMarker(GuiGraphicsExtractor graphics, long now) {
         Identifier texture = PackDisplayAssets.hitMarker();
         if (texture == null) {
@@ -605,7 +611,9 @@ public final class GlockPackRender {
         float offset = 4f + (kill ? 4f * fraction : 0f);
         float x = graphics.guiWidth() / 2f - 8;
         float y = graphics.guiHeight() / 2f - 8;
-        int tint = Math.round(255f * (1f - fraction)) << 24 | 0xFFFFFF;
+        long headshotAge = now - lastHudHeadshot;
+        boolean headshot = lastHudHeadshot != Long.MIN_VALUE && headshotAge >= 0 && headshotAge < 300_000_000L;
+        int tint = Math.round(255f * (1f - fraction)) << 24 | (headshot ? 0xFF0000 : 0xFFFFFF);
         graphics.nextStratum();
         graphics.blit(GuiPipeline.TEXTURED, texture, (int) (x - offset), (int) (y - offset),
                 0, 0, 8, 8, 16, 16, tint);
@@ -769,6 +777,7 @@ public final class GlockPackRender {
         VIEWS.clear();
         lastHudHit = Long.MIN_VALUE;
         lastHudKill = Long.MIN_VALUE;
+        lastHudHeadshot = Long.MIN_VALUE;
         OBSERVER_FLASHES.clear();
         AUG_FLASHES.clear();
         UH1_READOUT.clear();

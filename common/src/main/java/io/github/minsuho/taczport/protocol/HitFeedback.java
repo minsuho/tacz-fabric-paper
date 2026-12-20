@@ -4,6 +4,7 @@ public enum HitFeedback {
     HIT, KILL;
 
     public static final String CHANNEL = "taczport:hit_feedback";
+    public static final String HEADSHOT_CHANNEL = "taczport:headshot_feedback";
 
     public byte[] encode() {
         return new byte[]{(byte) (this == KILL ? 1 : 0)};

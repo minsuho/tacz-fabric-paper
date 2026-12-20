@@ -29,15 +29,14 @@ final class PortPayloads {
     private PortPayloads() {
     }
 
-    record HitFeedbackPayload(HitFeedback feedback) implements CustomPacketPayload {
+    record HitFeedbackPayload(Type<HitFeedbackPayload> type, HitFeedback feedback) implements CustomPacketPayload {
         static final Type<HitFeedbackPayload> TYPE = new Type<>(Identifier.parse(HitFeedback.CHANNEL));
-        static final StreamCodec<RegistryFriendlyByteBuf, HitFeedbackPayload> CODEC = StreamCodec.of(
-                (buffer, payload) -> buffer.writeBytes(payload.feedback().encode()),
-                buffer -> new HitFeedbackPayload(HitFeedback.decode(readBytes(buffer, 1))));
+        static final Type<HitFeedbackPayload> HEADSHOT = new Type<>(Identifier.parse(HitFeedback.HEADSHOT_CHANNEL));
 
-        @Override
-        public Type<HitFeedbackPayload> type() {
-            return TYPE;
+        static StreamCodec<RegistryFriendlyByteBuf, HitFeedbackPayload> codec(Type<HitFeedbackPayload> type) {
+            return StreamCodec.of(
+                    (buffer, payload) -> buffer.writeBytes(payload.feedback().encode()),
+                    buffer -> new HitFeedbackPayload(type, HitFeedback.decode(readBytes(buffer, 1))));
         }
     }
 

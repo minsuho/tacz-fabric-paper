@@ -1,15 +1,20 @@
 package io.github.minsuho.taczport.paper;
 
+import io.github.minsuho.taczport.gun.Headshot;
 import io.github.minsuho.taczport.protocol.HitFeedback;
+import org.bukkit.Location;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Pose;
+import org.bukkit.entity.Zombie;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
 
 final class GunHits implements Listener {
     private final JavaPlugin plugin;
@@ -18,14 +23,21 @@ final class GunHits implements Listener {
     GunHits(JavaPlugin plugin) {
         this.plugin = plugin;
         plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, HitFeedback.CHANNEL);
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, HitFeedback.HEADSHOT_CHANNEL);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
     void damage(Player shooter, LivingEntity target, double amount, DamageSource source) {
-        if (!shooter.getListeningPluginChannels().contains(HitFeedback.CHANNEL) || target.isDead()) {
+        damage(shooter, target, amount, source, null, null);
+    }
+
+    void damage(Player shooter, LivingEntity target, double amount, DamageSource source, Location start, Vector hit) {
+        var channels = shooter.getListeningPluginChannels();
+        if (!channels.contains(HitFeedback.CHANNEL) || target.isDead()) {
             apply(shooter, target, amount, source);
             return;
         }
+        boolean headshot = hit != null && channels.contains(HitFeedback.HEADSHOT_CHANNEL) && isHeadshot(target, start, hit);
         var attempt = new Attempt(target, source == null ? shooter : source.getDirectEntity());
         var previous = active;
         active = attempt;
@@ -40,8 +52,19 @@ final class GunHits implements Listener {
                 && (target.getHealth() < health || target.getAbsorptionAmount() < absorption)
                 && shooter.isOnline() && shooter.getWorld().equals(target.getWorld())) {
             var feedback = target.getHealth() <= 0 ? HitFeedback.KILL : HitFeedback.HIT;
-            shooter.sendPluginMessage(plugin, HitFeedback.CHANNEL, feedback.encode());
+            shooter.sendPluginMessage(plugin, headshot ? HitFeedback.HEADSHOT_CHANNEL : HitFeedback.CHANNEL, feedback.encode());
         }
+    }
+
+    private static boolean isHeadshot(LivingEntity target, Location start, Vector hit) {
+        // Only standing adult types checked against the fixed pack's default box rule.
+        return switch (target.getType()) {
+            case ZOMBIE, HUSK, SKELETON -> target.getPose() == Pose.STANDING
+                    && !(target instanceof Zombie zombie && zombie.isBaby())
+                    && !target.getBoundingBox().contains(start.getX(), start.getY(), start.getZ())
+                    && Headshot.withinEyeBand(hit.getY() - target.getLocation().getY(), target.getEyeHeight());
+            default -> false;
+        };
     }
 
     private static void apply(Player shooter, LivingEntity target, double amount, DamageSource source) {

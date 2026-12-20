@@ -469,7 +469,7 @@ final class GlockService implements Listener {
             Player previous = shotSource;
             shotSource = player;
             try {
-                gunHits.damage(player, target, 4.0, null);
+                gunHits.damage(player, target, 4.0, null, eye, hit.getHitPosition());
             } finally {
                 shotSource = previous;
             }

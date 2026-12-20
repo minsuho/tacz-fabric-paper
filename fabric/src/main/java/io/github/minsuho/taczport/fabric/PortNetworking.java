@@ -16,7 +16,8 @@ public final class PortNetworking implements ModInitializer {
         inbound.register(PortPayloads.RefitClickPayload.TYPE, PortPayloads.RefitClickPayload.CODEC);
         inbound.register(PortPayloads.CraftClickPayload.TYPE, PortPayloads.CraftClickPayload.CODEC);
         var outbound = PayloadTypeRegistry.clientboundPlay();
-        outbound.register(PortPayloads.HitFeedbackPayload.TYPE, PortPayloads.HitFeedbackPayload.CODEC);
+        outbound.register(PortPayloads.HitFeedbackPayload.TYPE, PortPayloads.HitFeedbackPayload.codec(PortPayloads.HitFeedbackPayload.TYPE));
+        outbound.register(PortPayloads.HitFeedbackPayload.HEADSHOT, PortPayloads.HitFeedbackPayload.codec(PortPayloads.HitFeedbackPayload.HEADSHOT));
         outbound.register(PortPayloads.RefitLaserLayoutPayload.TYPE, PortPayloads.RefitLaserLayoutPayload.CODEC);
         outbound.register(PortPayloads.PackGunStatePayload.TYPE, PortPayloads.PackGunStatePayload.codec(PortPayloads.PackGunStatePayload.TYPE));
         outbound.register(PortPayloads.PackGunStatePayload.SCAR_CANCEL, PortPayloads.PackGunStatePayload.codec(PortPayloads.PackGunStatePayload.SCAR_CANCEL));
