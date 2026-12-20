@@ -87,6 +87,8 @@ Loose 98k, MK5HD and XL50 optics use the closed magnified ocular with Forge's oc
 
 Loose first-person ELCAN, HAMR, LPVO and Vudu optics use the closed magnified ocular and back-face culling. The HAMR objective glow and the HAMR and Vudu auxiliary reticles render independently of the closed magnified view. Saved zoom determines the installed view. The `AMMO` caption reads `text_show` only for the MK5HD, and folder and ZIP tests checked that malformed caption metadata could no longer discard other held models. Both hands, installed optics, third-person and world display were checked in an isolated JVM with CPU projection. Live GPU output and lens compositing remain unverified.
 
+Loose AMG 10, XM157 and REAP-IR optics use the closed magnified ocular and Forge's back-face culling. The AMG 10 upper reticle draws through its own ocular. The XM157 objective glows and its loose range display submits `--- M` at the authored position and depth. Saved zoom selects the installed view. The 33 previously checked optics and these three cover all 36 scope recipe IDs. The 47-entry scope index also contains seven built-ins and four variants without recipes. Live GPU output has not been verified. REAP-IR thermal compositing and XM157 impact prediction are separate work.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

@@ -19,14 +19,14 @@ record Uh1Display(Text ammo, Text range, int maxDistance, int refreshTicks, Stri
         return read(display, bones, true);
     }
 
-    static Text readUnattachedRange(JsonObject display, List<GunPackModel.Bone> bones) {
+    static Text readUnattachedRange(JsonObject display, List<GunPackModel.Bone> bones, String suffix) {
         String node = "rangefinder_text_show_pos";
         var text = display.getAsJsonObject("text_show");
         var range = text == null ? null : text.getAsJsonObject(node);
         if (range == null || !range.has("rangefinder") || GunPackModel.findBone(bones, node) < 0) {
             return null;
         }
-        return Text.read(text, bones, node, "%rangefinder% m");
+        return Text.read(text, bones, node, "%rangefinder%" + suffix);
     }
 
     static Uh1Display readXm157(JsonObject display, List<GunPackModel.Bone> bones) {

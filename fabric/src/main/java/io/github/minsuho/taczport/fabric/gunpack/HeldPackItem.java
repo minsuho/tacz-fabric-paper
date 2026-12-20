@@ -146,8 +146,9 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         } else if (firstPerson && mesh.unattachedRange() != null) {
             // Forge passes no gun to a loose optic. Ammo is blank, range is unavailable,
             // and the range text retains the held model's authored depth.
-            var label = Uh1Display.Label.of(Minecraft.getInstance().font, "--- m");
-            mesh.unattachedRange().submit(poses, collector, label, true, -label.width(), 1f);
+            var range = mesh.unattachedRange();
+            var label = Uh1Display.Label.of(Minecraft.getInstance().font, range.label());
+            range.text().submit(poses, collector, label, true, -label.width(), 1f);
         }
     }
 
@@ -208,18 +209,22 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         // optical paths use their default pose regardless of the saved zoom.
         boolean mk5 = GunPackCatalog.MK5HD_ID.equals(id);
         boolean hamr = GunPackCatalog.HAMR_ID.equals(id);
-        boolean mixed = !ammo && (mk5 || hamr || GunPackCatalog.VUDU_ID.equals(id))
+        boolean xm157 = GunPackCatalog.XM157_ID.equals(id);
+        boolean mixed = !ammo && (mk5 || hamr || GunPackCatalog.VUDU_ID.equals(id) || GunPackCatalog.AMG_10_ID.equals(id))
                 && display.has("scope") && display.get("scope").getAsBoolean()
                 && display.has("sight") && display.get("sight").getAsBoolean();
         boolean objectiveGlow = GunPackCatalog.SCOUT_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id)
                 || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.M1866_SCOPE_ID.equals(id)
-                || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id) || (mk5 || hamr) && mixed;
+                || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id) || (mk5 || hamr) && mixed || xm157;
         boolean closedScope = !ammo && (fmp13 || ta31 || c79 || objectiveGlow || mixed || GunPackCatalog.CONTENDER_ID.equals(id)
                 || GunPackCatalog.RETRO_2X_ID.equals(id) || GunPackCatalog.KAR98_SCOPE_ID.equals(id)
-                || GunPackCatalog.XL50_ID.equals(id) || GunPackCatalog.ELCAN_ID.equals(id) || GunPackCatalog.LPVO_ID.equals(id))
+                || GunPackCatalog.XL50_ID.equals(id) || GunPackCatalog.ELCAN_ID.equals(id) || GunPackCatalog.LPVO_ID.equals(id)
+                || GunPackCatalog.REAP_IR_ID.equals(id))
                 && display.has("scope") && display.get("scope").getAsBoolean()
-                && (mixed || !display.has("sight") || !display.get("sight").getAsBoolean());
+                && (mixed || xm157 || !display.has("sight") || !display.get("sight").getAsBoolean());
         boolean expandedClosedOcular = closedScope && !fmp13;
+        // XM157 uses Forge's combined renderer, but has no separate reflex ocular.
+        String scopeOcular = mixed ? "ocular_scope_2" : xm157 ? "ocular_scope" : "ocular";
         boolean expandedSight = GunPackCatalog.SIGHT_T1_ID.equals(id) || GunPackCatalog.isPistolSight(id)
                 && !GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
         boolean reflexSight = !ammo && (GunPackCatalog.usesStandardSightReticle(id) || expandedSight)
@@ -251,7 +256,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 division.add(part);
             } else {
                 parts.add(part);
-                if ((reflexSight || expandedClosedOcular) && bone.name().equals(mixed ? "ocular_scope_2" : "ocular")) {
+                if ((reflexSight || expandedClosedOcular) && bone.name().equals(scopeOcular)) {
                     ocular = part;
                 }
                 if (mixed && bone.name().equals("ocular_sight")) {
@@ -301,8 +306,10 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                             SightApertureClip.texturedFront(mask, division, width, height, image));
                 }
             }
-            var range = !ammo && GunPackCatalog.SIGHT_UH1_ID.equals(id)
-                    ? Uh1Display.readUnattachedRange(display, bones) : null;
+            String rangeSuffix = closedScope && xm157 ? " M"
+                    : !ammo && GunPackCatalog.SIGHT_UH1_ID.equals(id) ? " m" : null;
+            var rangeText = rangeSuffix == null ? null : Uh1Display.readUnattachedRange(display, bones, rangeSuffix);
+            var range = rangeText == null ? null : new HeldRange(rangeText, "---" + rangeSuffix);
             HeldScope scope = null;
             if (!emissive.isEmpty() || expandedClosedOcular && ocular != null) {
                 // The scope division stays hidden at zero aim; separate illuminated parts still draw.
@@ -313,7 +320,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 }
                 SightApertureClip bodyClip = null;
                 if (expandedClosedOcular && ocular != null) {
-                    var expanded = inflatedOcular(geometryBones, ocular, mixed ? "ocular_scope_2" : "ocular");
+                    var expanded = inflatedOcular(geometryBones, ocular, scopeOcular);
                     body.set(body.indexOf(ocular), expanded);
                     if (!scopeBody.isEmpty()) {
                         var inFront = splitScopeBody(body, scopeBody, expanded);
@@ -430,13 +437,16 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
 
     record Mesh(boolean ammo, int width, int height, List<GunPackModel.Part> parts, Matrix4fc first, Matrix4fc third,
                 Matrix4fc ground, Matrix4fc fixed, Supplier<Vector3fc[]> extents, HeldSight sight,
-                HeldScope scope, Uh1Display.Text unattachedRange) {
+                HeldScope scope, HeldRange unattachedRange) {
     }
 
     record MeshImage(Mesh mesh, NativeImage image) {
     }
 
     private record HeldSight(List<GunPackModel.Part> body, SightApertureClip clip) {
+    }
+
+    private record HeldRange(Uh1Display.Text text, String label) {
     }
 
     private record HeldScope(List<GunPackModel.Part> body, List<GunPackModel.Part> emissive, boolean cullBackFaces,
