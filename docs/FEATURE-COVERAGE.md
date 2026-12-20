@@ -71,6 +71,8 @@ In first person, a loose EXP3, 552, T2, 1P87, Coyote, OKP-7, or SRS-02 clips its
 
 When an APM4s or UH-1 is held by itself, Forge uses zero aim progress and the circular stencil opening stays closed. The emissive reticle and the UH-1 instrument icons remain hidden. Without a gun, the UH-1 omits the ammo count and submits `--- m` at its authored range anchor. The port submits that text at the authored depth, where the lens or housing occluded it in the CPU samples. Mounted APM4s depth and height offsets and the mounted UH-1 readout retain their existing paths.
 
+When held loose in either hand, the pistol variants of RMR, SRO, ACRO, DeltaPoint, FastFire, and PK-06 use the 3D model in the fixed Forge build and clip the emissive reticle to the ocular stencil without requiring aim input. Fabric applies that boundary to the first-person rendering of these six items. An isolated JVM and CPU projection checked the center, partial overlap, outside, overlapping ocular faces, transparent rear faces, and front-rim occlusion. Folder and ZIP regression checks covered mounted, third-person, and world rendering and icon fallback. Final GPU color composition and scene depth remain unverified.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

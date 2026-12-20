@@ -1,5 +1,6 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -160,16 +161,18 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         if (width < 1 || height < 1 || width > 1024 || height > 1024) {
             throw new IOException("Invalid held item texture dimensions");
         }
-        boolean standardSight = !ammo && GunPackCatalog.usesStandardSightReticle(id)
+        boolean pistolSight = GunPackCatalog.isPistolSight(id) && !GunPackCatalog.SIGHT_INFITAC_FMP13_ID.equals(id);
+        boolean reflexSight = !ammo && (GunPackCatalog.usesStandardSightReticle(id) || pistolSight)
                 && display.has("sight") && display.get("sight").getAsBoolean()
                 && (!display.has("scope") || !display.get("scope").getAsBoolean());
         var hidden = Set.of("division", "division_2", "division_3", "division_4");
-        var bones = GunPackModel.heldBones(geometry.getAsJsonArray("bones"), standardSight
+        var geometryBones = geometry.getAsJsonArray("bones");
+        var bones = GunPackModel.heldBones(geometryBones, reflexSight
                 ? Set.of("division_2", "division_3", "division_4") : hidden);
         var parts = new ArrayList<GunPackModel.Part>();
         GunPackModel.Part ocular = null;
         var division = new ArrayList<GunPackModel.Part>();
-        int divisionRoot = standardSight ? GunPackModel.findBone(bones, "division") : -1;
+        int divisionRoot = reflexSight ? GunPackModel.findBone(bones, "division") : -1;
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             if (bone.quads().isEmpty()) {
@@ -184,7 +187,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 division.add(part);
             } else {
                 parts.add(part);
-                if (standardSight && bone.name().equals("ocular")) {
+                if (reflexSight && bone.name().equals("ocular")) {
                     ocular = part;
                 }
             }
@@ -211,8 +214,9 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 var body = new ArrayList<>(parts);
                 body.remove(ocular);
                 if (!body.isEmpty()) {
+                    var mask = pistolSight ? inflatedOcular(geometryBones, ocular) : ocular;
                     sight = new HeldSight(List.copyOf(body),
-                            SightApertureClip.texturedFront(ocular, division, width, height, image));
+                            SightApertureClip.texturedFront(mask, division, width, height, image));
                 }
             }
             var range = !ammo && GunPackCatalog.SIGHT_UH1_ID.equals(id)
@@ -226,6 +230,22 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 image.close();
             }
         }
+    }
+
+    private static GunPackModel.Part inflatedOcular(JsonArray geometry, GunPackModel.Part ocular) {
+        for (var node : geometry) {
+            var bone = node.getAsJsonObject();
+            if ("ocular".equals(bone.get("name").getAsString())) {
+                var stencil = new JsonArray();
+                var copy = bone.deepCopy();
+                copy.remove("parent");
+                stencil.add(copy);
+                OpticPackModel.inflateOcular(stencil, "ocular");
+                var quads = GunPackModel.heldBones(stencil, Set.of()).getFirst().quads();
+                return new GunPackModel.Part(quads, ocular.transform());
+            }
+        }
+        return ocular;
     }
 
     private static Matrix4f ammoPose(JsonObject scales, List<GunPackModel.Bone> bones,

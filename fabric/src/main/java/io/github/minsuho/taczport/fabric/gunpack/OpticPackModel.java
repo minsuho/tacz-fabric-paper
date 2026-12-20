@@ -525,7 +525,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 : SightApertureClip.magnified(mask, reticle, width, height, atlas, keepMarkAheadOfWindow);
     }
 
-    private static void inflateOcular(JsonArray geometry, String ocularBone) {
+    static void inflateOcular(JsonArray geometry, String ocularBone) {
         // The fixed Forge renderer's default ocular expansion, in model units.
         for (var node : geometry) {
             var bone = node.getAsJsonObject();
