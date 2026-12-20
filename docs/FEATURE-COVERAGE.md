@@ -77,6 +77,8 @@ The loose T1 uses a 3D first-person model and shows its emissive point through t
 
 When held loose at zero aim, Scout, MK4ERT and Contender show a closed ocular that hides the inner reticle. In first person the closed ocular uses Forge's default expansion. The Scout and MK4ERT objective lenses use the authored emissive lighting. The Contender objective uses ordinary lighting. Scout's per-item choice of 4.5× or 10× produces the same loose-item display. CPU projection checked the center, boundary, outside and both sides of the three optics in both hands. Folder and ZIP tests checked mounted, third-person and world submissions and missing-resource fallbacks. Live GPU output and scene compositing remain unverified.
 
+The 121 previously reported CPU color and alpha differences agreed when checked against vertices captured from the fixed Forge JAR on a common raster grid and depth precision. Nearby poses independently reproduced back faces visible in the port and culled in Forge. The loose first-person cutout passes for these three optics now cull those faces. Isolated JVM regression checks covered the closed ocular, authored UVs, mounted rendering, and submissions in the other item display contexts.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

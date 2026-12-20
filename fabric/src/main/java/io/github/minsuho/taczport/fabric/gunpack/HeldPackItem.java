@@ -38,14 +38,10 @@ import java.util.function.Supplier;
 public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAssets.Loaded> {
     private static final HeldPackItem RENDERER = new HeldPackItem(false);
     private static final HeldPackItem FIRST_PERSON = new HeldPackItem(true);
-    private static final EntityRenderPipelineVariant EMISSIVE_CUTOUT = new EntityRenderPipelineVariant(
-            "taczport_held_emissive_cutout", EntityRenderPipelineVariant.CUTOUT.nonOitColorTargetState(),
-            EntityRenderPipelineVariant.CUTOUT.nonOitDepthStencilState(), EntityRenderPipelineVariant.Lighting.NONE,
-            false, true, true, EntityRenderPipelineVariant.CUTOUT.hasBackFaceCulling(), false, true, false, false, false);
-    private static final Function<Identifier, RenderType> HELD_EMISSIVE = Util.memoize(texture ->
-            RenderType.create("taczport_held_emissive_cutout", RenderSetup.nonOitBuilder(RenderPipelines.entity(
-                            new RenderPipelines.EntityParameters(EMISSIVE_CUTOUT, null)))
-                    .withTexture("Sampler0", texture).useOverlay().createRenderSetup()));
+    private static final Function<Identifier, RenderType> HELD_EMISSIVE = heldEmissive(
+            "taczport_held_emissive_cutout", EntityRenderPipelineVariant.CUTOUT);
+    private static final Function<Identifier, RenderType> HELD_EMISSIVE_CULL = heldEmissive(
+            "taczport_held_emissive_cutout_cull", EntityRenderPipelineVariant.CUTOUT_CULL);
     // The fixed Forge item model applies these before the ammo or attachment renderer.
     private static final ItemTransform AMMO_FIRST = transform(0, 0, 0, 0, 0, .5f);
     private static final ItemTransform ATTACHMENT_FIRST = transform(-90, 25, 1.13f, 3.2f, 1.13f, .68f);
@@ -115,7 +111,10 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         var sight = firstPerson ? mesh.sight() : null;
         var scope = firstPerson ? mesh.scope() : null;
         var body = sight != null ? sight.body() : scope != null ? scope.body() : mesh.parts();
-        collector.submitCustomGeometry(poses, RenderTypes.entityCutout(asset.textureId()),
+        // Forge's loose scope cutout culls backs. Keep the other held passes on their existing cutout.
+        boolean cull = scope != null && scope.cullBackFaces();
+        var layer = cull ? RenderTypes.entityCutoutCull(asset.textureId()) : RenderTypes.entityCutout(asset.textureId());
+        collector.submitCustomGeometry(poses, layer,
                 (pose, vertices) -> GlockPackRender.attachmentMesh(body, mesh.width(), mesh.height(),
                         pose, vertices, light, overlay, true));
         if (sight != null) {
@@ -129,7 +128,8 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                     (pose, vertices) -> sight.clip().render(pose, vertices, overlay, true, 1f,
                             cameraZx, cameraZy, cameraZz));
         } else if (scope != null && !scope.emissive().isEmpty()) {
-            collector.submitCustomGeometry(poses, HELD_EMISSIVE.apply(asset.textureId()),
+            var emissiveLayer = cull ? HELD_EMISSIVE_CULL : HELD_EMISSIVE;
+            collector.submitCustomGeometry(poses, emissiveLayer.apply(asset.textureId()),
                     (pose, vertices) -> GlockPackRender.attachmentMesh(scope.emissive(), mesh.width(), mesh.height(),
                             pose, vertices, 0xF000F0, overlay, true));
         } else if (firstPerson && mesh.unattachedRange() != null) {
@@ -138,6 +138,15 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             var label = Uh1Display.Label.of(Minecraft.getInstance().font, "--- m");
             mesh.unattachedRange().submit(poses, collector, label, true, -label.width(), 1f);
         }
+    }
+
+    private static Function<Identifier, RenderType> heldEmissive(String name, EntityRenderPipelineVariant cutout) {
+        var variant = new EntityRenderPipelineVariant(name, cutout.nonOitColorTargetState(),
+                cutout.nonOitDepthStencilState(), EntityRenderPipelineVariant.Lighting.NONE,
+                false, true, true, cutout.hasBackFaceCulling(), false, true, false, false, false);
+        return Util.memoize(texture -> RenderType.create(name, RenderSetup.nonOitBuilder(RenderPipelines.entity(
+                        new RenderPipelines.EntityParameters(variant, null)))
+                .withTexture("Sampler0", texture).useOverlay().createRenderSetup()));
     }
 
     @Override
@@ -262,7 +271,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 if (expandedClosedOcular && ocular != null) {
                     body.set(body.indexOf(ocular), inflatedOcular(geometryBones, ocular));
                 }
-                scope = new HeldScope(List.copyOf(body), List.copyOf(emissive));
+                scope = new HeldScope(List.copyOf(body), List.copyOf(emissive), expandedClosedOcular);
             }
             var mesh = new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed,
                     () -> extents, sight, scope, range);
@@ -352,6 +361,6 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
     private record HeldSight(List<GunPackModel.Part> body, SightApertureClip clip) {
     }
 
-    private record HeldScope(List<GunPackModel.Part> body, List<GunPackModel.Part> emissive) {
+    private record HeldScope(List<GunPackModel.Part> body, List<GunPackModel.Part> emissive, boolean cullBackFaces) {
     }
 }
