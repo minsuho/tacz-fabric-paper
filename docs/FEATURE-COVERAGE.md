@@ -73,6 +73,8 @@ When an APM4s or UH-1 is held by itself, Forge uses zero aim progress and the ci
 
 When held loose in either hand, the pistol variants of RMR, SRO, ACRO, DeltaPoint, FastFire, and PK-06 use the 3D model in the fixed Forge build and clip the emissive reticle to the ocular stencil without requiring aim input. Fabric applies that boundary to the first-person rendering of these six items. An isolated JVM and CPU projection checked the center, partial overlap, outside, overlapping ocular faces, transparent rear faces, and front-rim occlusion. Folder and ZIP regression checks covered mounted, third-person, and world rendering and icon fallback. Final GPU color composition and scene depth remain unverified.
 
+The loose T1 uses a 3D first-person model and shows its emissive point through the ocular without aim input. At zero aim the FMP13 keeps its inner reticle hidden and renders the closed ocular and separate rim markings at full brightness. CPU projection checked both hands at the center, boundary and outside, including rim occlusion. Isolated JVM tests also checked mounted, third-person and world submissions and missing-resource fallbacks with folder and ZIP packs. FMP13 thermal compositing is unsupported. Live GPU output remains unverified.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |
