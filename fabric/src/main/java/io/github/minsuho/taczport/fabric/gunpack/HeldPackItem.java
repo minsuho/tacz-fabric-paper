@@ -198,8 +198,10 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         boolean ta31 = GunPackCatalog.ACOG_TA31_ID.equals(id);
         boolean c79 = GunPackCatalog.C79_ID.equals(id);
         boolean objectiveGlow = GunPackCatalog.SCOUT_ID.equals(id) || GunPackCatalog.MK4ERT_ID.equals(id)
-                || GunPackCatalog.QMK152_ID.equals(id);
-        boolean closedScope = !ammo && (fmp13 || ta31 || c79 || objectiveGlow || GunPackCatalog.CONTENDER_ID.equals(id))
+                || GunPackCatalog.QMK152_ID.equals(id) || GunPackCatalog.M1866_SCOPE_ID.equals(id)
+                || GunPackCatalog.SPRINGFIELD_SCOPE_ID.equals(id);
+        boolean closedScope = !ammo && (fmp13 || ta31 || c79 || objectiveGlow || GunPackCatalog.CONTENDER_ID.equals(id)
+                || GunPackCatalog.RETRO_2X_ID.equals(id))
                 && display.has("scope") && display.get("scope").getAsBoolean()
                 && (!display.has("sight") || !display.get("sight").getAsBoolean());
         boolean expandedClosedOcular = closedScope && !fmp13;

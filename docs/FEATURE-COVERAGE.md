@@ -81,6 +81,8 @@ The 121 previously reported CPU color and alpha differences agreed when checked 
 
 Loose first-person TA31, C79 and QMK152 models use the closed ocular, hiding the inner reticle at zero aim. They use Forge's ocular expansion and back-face culling. The TA31 external marking and QMK152 objective lens are emissive. The C79 hides housing inside the ocular, matching the fixed Forge stencil. Both hands were compared in an isolated JVM and CPU projection. The remaining 129 Scout, MK4ERT and Contender color/alpha samples agreed under common edge and depth rules. Live GPU lens compositing remains unverified.
 
+Loose first-person Retro, M1866 and Springfield 1873 optics hide the inner reticle at zero aim and use the expanded ocular and back-face culling. The M1866 and Springfield 1873 objective lenses use their authored emissive parts. Across 108 CPU projections, no emissive pixels were missing or added. Both hands and folder and ZIP packs were checked. The hidden PSO-1 remains an SVD built-in optic. Under common edge and depth rules, 165 of the 166 previous TA31, C79 and QMK152 color samples agreed. The remaining TA31 point straddled a triangle and texel edge and depended on raster precision. Live GPU output and lens compositing remain unverified.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |
