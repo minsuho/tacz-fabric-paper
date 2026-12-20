@@ -1442,7 +1442,12 @@ public final class GlockPackRender {
             poses.translate(mount.x, mount.y, mount.z);
             var aperture = throughSight ? sight.aperture() : null;
             var depthWindow = throughSight ? sight.depthWindow() : null;
-            var sightClip = sight.sightClip();
+            // A reflex sight's authored ocular clips its mark even before the aimed lens pass begins.
+            var ocularClip = sight.sightClip();
+            boolean reflexMark = sight.aperture() == null && sight.depthWindow() == null
+                    && ocularClip != null && ocularClip.clipsNearPlane();
+            // Keep the P90's existing fully aimed depth and mark; the ocular clip is for its transition.
+            var sightClip = throughSight && sight.p90BuiltIn() ? null : ocularClip;
             if (aperture != null || depthWindow != null) {
                 // The world color has already been drawn. Only foreground hand geometry behind the lens
                 // should fail the depth test, using the same projection and animated mount as the reticle.
@@ -1469,7 +1474,7 @@ public final class GlockPackRender {
             }
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(frame.optic.textureId()),
                     (pose, vertices) -> attachmentMesh(body, sight.width(), sight.height(), pose, vertices, light, overlay, mirrored));
-            if (throughSight) {
+            if (throughSight || firstPerson && reflexMark) {
                 float reticleScale = aperture != null ? .26f : sight.reticleDepthScale();
                 if (uh1 != null) {
                     if (!sight.uh1().rangeOnly()) {
