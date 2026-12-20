@@ -46,6 +46,10 @@ public final class GunPackIcons {
         return PackDisplayAssets.hud(gun, mode, empty);
     }
 
+    public static Identifier heatBase() {
+        return PackDisplayAssets.heatBase();
+    }
+
     public record HudIcons(Identifier gun, Identifier ammo, Identifier mode, boolean redGun) {}
 
     static void load(Minecraft client, Path directory) {

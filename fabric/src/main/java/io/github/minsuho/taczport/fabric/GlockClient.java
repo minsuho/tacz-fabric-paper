@@ -445,6 +445,7 @@ public final class GlockClient {
             sequence = 0;
             desiredAim = false;
             fireMode = null;
+            hudHeat = null;
             if (gunType != null) {
                 fixedHudMode = gunType.hasFireSelector() ? null : gunType.defaultMode();
             } else {
@@ -570,13 +571,15 @@ public final class GlockClient {
                 }
             }
             String details = roundsLabel(hudGunId, own, limit);
-            if (!GunType.inventoryFed(hudGunId)) {
+            boolean inventoryFed = GunType.inventoryFed(hudGunId);
+            if (!inventoryFed) {
                 details += "  |  " + Component.translatable("hud.taczport.reserve", reserveLabel(own.reserve())).getString();
             }
             details += "  |  " + status;
-            if (hudHeat != null) {
-                details += "  |  " + (hudHeat.locked() ? Component.translatable("hud.taczport.overheated")
-                        : Component.translatable("hud.taczport.heat", hudHeat.amount() * 100 / MinigunHeat.MAX)).getString();
+            var heat = inventoryFed ? hudHeat : null;
+            if (heat != null) {
+                details += "  |  " + (heat.locked() ? Component.translatable("hud.taczport.overheated")
+                        : Component.translatable("hud.taczport.heat", heat.amount() * 100 / MinigunHeat.MAX)).getString();
             }
             FireMode shownMode = fireMode == null ? fixedHudMode : fireMode;
             if (shownMode != null) {
@@ -586,11 +589,14 @@ public final class GlockClient {
                     case SEMI -> "message.taczport.mode_semi";
                 }).getString();
             }
-            boolean empty = GunType.inventoryFed(hudGunId) ? own.reserve() == 0
+            boolean empty = inventoryFed ? own.reserve() == 0
                     : own.magazine() == 0 && (!own.chambered() || GunType.usesOpenBoltMagazine(hudGunId)
                             || GunType.RHINO_357_ID.equals(hudGunId));
-            var icons = GunPackIcons.ownerHud(hudGunId, shownMode, empty || (hudHeat != null && hudHeat.locked()));
+            var icons = GunPackIcons.ownerHud(hudGunId, shownMode, empty || (heat != null && heat.locked()));
             ownerHudLine.draw(graphics, client.font, name, details, icons);
+            if (heat != null) {
+                ownerHudLine.drawHeat(graphics, GunPackIcons.heatBase(), heat, client.gui.hud.getGuiTicks());
+            }
         }
         if (client.hitResult instanceof EntityHitResult hit) {
             Observed observed = observers.get(hit.getEntity().getId());

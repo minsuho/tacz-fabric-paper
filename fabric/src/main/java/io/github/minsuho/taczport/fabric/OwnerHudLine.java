@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.fabric.gunpack.GunPackIcons.HudIcons;
+import io.github.minsuho.taczport.gun.MinigunHeat;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -10,6 +11,9 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix3x2f;
 
@@ -22,6 +26,8 @@ import java.util.regex.Pattern;
 final class OwnerHudLine {
     private static final int MARGIN = 8;
     private static final int BOTTOM_OFFSET = 56;
+    private static final int FORGE_TEXT_BOTTOM = 43;
+    private static final int FORGE_ICON_RIGHT = 117;
     private static final String SEPARATOR = "  |  ";
     private static final Pattern FIELDS = Pattern.compile(Pattern.quote(SEPARATOR));
     // Ignore full-screen overlays. Vanilla status icons and tooltip rows are shorter than this.
@@ -35,6 +41,7 @@ final class OwnerHudLine {
     private int bottom;
     private int left;
     private int right;
+    private float heatScale = 0.25f;
 
     void draw(GuiGraphicsExtractor graphics, Font font, String name, String details, HudIcons icons) {
         int available = graphics.guiWidth() - 2 * MARGIN - 1; // Include the text shadow.
@@ -42,22 +49,31 @@ final class OwnerHudLine {
             return;
         }
         String label = name + "  " + details;
-        if (font.width(label) > available) {
+        int labelWidth = font.width(label);
+        boolean rightAligned = labelWidth <= available && graphics.guiWidth() >= 320;
+        if (labelWidth > available) {
             int nameWidth = available - font.width("…  " + details);
             String prefix = nameWidth > 0 ? namePrefix(font, name, nameWidth) : "";
             if (font.width(prefix) == 0) {
                 int textTop = drawWrapped(graphics, font, name, details, available);
-                drawIcons(graphics, icons, textTop);
+                drawIcons(graphics, icons, textTop, MARGIN);
                 return;
             }
             label = prefix + "…  " + details;
         }
         var line = Language.getInstance().getVisualOrder(FormattedText.of(label));
-        var bounds = bounds(font, line, MARGIN);
-        int y = findY(graphics, bounds, graphics.guiHeight() - BOTTOM_OFFSET);
+        int x = rightAligned ? graphics.guiWidth() - MARGIN - labelWidth - 1 : MARGIN;
+        var bounds = bounds(font, line, x);
+        int y = findY(graphics, bounds, graphics.guiHeight() - (rightAligned ? FORGE_TEXT_BOTTOM : BOTTOM_OFFSET));
+        if (rightAligned && y < 0) {
+            rightAligned = false;
+            x = MARGIN;
+            bounds = bounds(font, line, x);
+            y = findY(graphics, bounds, graphics.guiHeight() - BOTTOM_OFFSET);
+        }
         y = Math.max(-Math.min(0, bounds.top()), y);
-        graphics.text(font, line, MARGIN, y, 0xFFFFFFFF);
-        drawIcons(graphics, icons, y + bounds.top());
+        graphics.text(font, line, x, y, 0xFFFFFFFF);
+        drawIcons(graphics, icons, y + bounds.top(), rightAligned ? graphics.guiWidth() - FORGE_ICON_RIGHT : MARGIN);
     }
 
     private int drawWrapped(GuiGraphicsExtractor graphics, Font font, String name, String details, int available) {
@@ -88,28 +104,88 @@ final class OwnerHudLine {
         return y + bounds.top();
     }
 
-    private void drawIcons(GuiGraphicsExtractor graphics, HudIcons icons, int textTop) {
+    private void drawIcons(GuiGraphicsExtractor graphics, HudIcons icons, int textTop, int x) {
         if (icons == null || textTop < 16) {
             return;
         }
         int width = icons.mode() != null ? 69 : icons.ammo() != null ? 55 : 39;
-        if (graphics.guiWidth() < 2 * MARGIN + width) {
+        if (graphics.guiWidth() < x + width + MARGIN) {
             return;
         }
-        int y = findY(graphics, new ScreenRectangle(MARGIN, 0, width, 13), textTop - 16);
+        int y = findY(graphics, new ScreenRectangle(x, 0, width, 13), textTop - 16);
         if (y < 0) {
             return;
         }
         if (icons.gun() != null) {
-            graphics.blit(GuiPipeline.TEXTURED, icons.gun(), MARGIN, y, 0, 0, 39, 13, 39, 13,
+            graphics.blit(GuiPipeline.TEXTURED, icons.gun(), x, y, 0, 0, 39, 13, 39, 13,
                     icons.redGun() ? 0xFFFF4D4D : 0xFFFFFFFF);
+            if (icons.ammo() != null || icons.mode() != null) {
+                graphics.fill(x + 40, y, x + 41, y + 13, 0xFFFFFFFF);
+            }
         }
         if (icons.ammo() != null) {
-            graphics.blit(icons.ammo(), MARGIN + 43, y, MARGIN + 55, y + 12, 0, 1, 0, 1);
+            graphics.blit(icons.ammo(), x + 43, y, x + 55, y + 12, 0, 1, 0, 1);
         }
         if (icons.mode() != null) {
-            graphics.blit(icons.mode(), MARGIN + 59, y + 1, MARGIN + 69, y + 11, 0, 1, 0, 1);
+            graphics.blit(icons.mode(), x + 59, y + 1, x + 69, y + 11, 0, 1, 0, 1);
         }
+    }
+
+    void drawHeat(GuiGraphicsExtractor graphics, Identifier base, MinigunHeat heat, int guiTicks) {
+        float fraction = (float) heat.amount() / MinigunHeat.MAX;
+        float target = fraction / 8f + 0.75f;
+        if (heatScale < target) {
+            heatScale += 0.05f;
+        }
+        if (heatScale > target) {
+            heatScale -= 0.025f;
+        }
+        if (heatScale > target - 0.03 && heatScale < target + 0.055) {
+            heatScale = target;
+        }
+        int x = (int) (graphics.guiWidth() / heatScale) / 2 - 32;
+        int y = (int) (graphics.guiHeight() / heatScale) / 2 + 29;
+        // Round both transformed edges outward so fractional pixels cannot overlap another HUD row.
+        int left = Mth.floor(x * heatScale);
+        int top = Mth.floor(y * heatScale);
+        int right = Mth.ceil((x + 64) * heatScale);
+        int bottom = Mth.ceil((y + 7) * heatScale);
+        int fit = findY(graphics, new ScreenRectangle(left, 0, right - left, bottom - top), top);
+        if (fit < 0) {
+            return;
+        }
+        boolean redPhase = guiTicks % 20 < 10;
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        try {
+            pose.translate(0, fit - top).scale(heatScale);
+            int filled = (int) (fraction * 60);
+            if (filled > 0) {
+                graphics.fill(x + 2, y + 1, x + 2 + filled, y + 5, heatColor(fraction, heat.locked(), redPhase));
+            }
+            int tint = heat.locked() ? redPhase ? 0xFFFF1A1A : 0xFFFFFF1A : 0xFFFFFFFF;
+            if (base != null) {
+                graphics.blit(GuiPipeline.TEXTURED, base, x, y, 32, 73, 64, 7, 128, 128, tint);
+            } else {
+                graphics.fill(x, y, x + 64, y + 1, tint);
+                graphics.fill(x, y + 6, x + 64, y + 7, tint);
+                graphics.fill(x, y + 1, x + 1, y + 6, tint);
+                graphics.fill(x + 63, y + 1, x + 64, y + 6, tint);
+            }
+        } finally {
+            pose.popMatrix();
+        }
+    }
+
+    private static int heatColor(float fraction, boolean locked, boolean redPhase) {
+        if (locked) {
+            return redPhase ? 0x9FFF0000 : 0x9FFFFF00;
+        }
+        if (fraction < 0.4f) {
+            return 0x9FFFFFFF;
+        }
+        return fraction <= 0.65f ? ARGB.srgbLerp(fraction * 4 - 1.6f, 0x9FFFFFFF, 0x9FFFFF00)
+                : ARGB.srgbLerp((fraction - 0.65f) / 0.35f, 0x9FFFFF00, 0x9FFF0000);
     }
 
     private static Wrapped wrap(Font font, String name, String details, int available, float scale) {

@@ -51,9 +51,11 @@ final class PackDisplayAssets {
     private static final int ICON_LIMIT = 160;
     private static final int HUD_SOURCE_LIMIT = 2048;
     private static final int HUD_TEXTURE_LIMIT = 192;
-    private static final Asset HUD_SEMI = modeAsset("semi");
-    private static final Asset HUD_AUTO = modeAsset("auto");
-    private static final Asset HUD_BURST = modeAsset("burst");
+    private static final Asset HUD_SEMI = sharedHudAsset("fire_mode_semi");
+    private static final Asset HUD_AUTO = sharedHudAsset("fire_mode_auto");
+    private static final Asset HUD_BURST = sharedHudAsset("fire_mode_burst");
+    private static final Asset HUD_HEAT_BASE = sharedHudAsset("heat_base");
+    private static final List<Asset> SHARED_HUD = List.of(HUD_SEMI, HUD_AUTO, HUD_BURST, HUD_HEAT_BASE);
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
@@ -122,8 +124,12 @@ final class PackDisplayAssets {
                 : new GunPackIcons.HudIcons(weapon, ammo, modeIcon, empty && alternate == null);
     }
 
-    private static Asset modeAsset(String mode) {
-        return new Asset(new Entry("tacz:hud/fire_mode_" + mode, Kind.HUD_MODE), false, null);
+    static Identifier heatBase() {
+        return hudTexture(HUD_HEAT_BASE);
+    }
+
+    private static Asset sharedHudAsset(String name) {
+        return new Asset(new Entry("tacz:hud/" + name, Kind.HUD_SHARED), false, null);
     }
 
     private static Identifier hudTexture(Asset asset) {
@@ -365,10 +371,10 @@ final class PackDisplayAssets {
 
     private static void scan(Path root, Source source, Map<Entry, Source> entries, Set<Entry> duplicates,
                              Map<String, GunNames> names, Map<String, HudGun> hudGuns) throws IOException {
-        for (var mode : List.of(HUD_SEMI, HUD_AUTO, HUD_BURST)) {
+        for (var asset : SHARED_HUD) {
             try {
-                GunPackModel.resource(root, "assets", mode.entry.id, "textures/", ".png");
-                entries.putIfAbsent(mode.entry, source.withTexture(mode.entry.id));
+                GunPackModel.resource(root, "assets", asset.entry.id, "textures/", ".png");
+                entries.putIfAbsent(asset.entry, source.withTexture(asset.entry.id));
             } catch (IOException absent) {
                 // Extracted default packs may omit the Forge jar's shared HUD assets.
             }
@@ -619,6 +625,9 @@ final class PackDisplayAssets {
         Path texture = GunPackModel.resource(root, "assets", id, "textures/", ".png");
         OpenOption[] options = root.getFileSystem().equals(FileSystems.getDefault())
                 ? new OpenOption[] { LinkOption.NOFOLLOW_LINKS } : new OpenOption[0];
+        if (HUD_HEAT_BASE.entry.id.equals(id)) {
+            return readImage(texture, 128, 128, 512, options);
+        }
         try (var stream = new BufferedInputStream(Files.newInputStream(texture, options))) {
             var size = GlockPackRender.pngSize(stream);
             int largest = Math.max(size.width(), size.height());
@@ -698,7 +707,7 @@ final class PackDisplayAssets {
 
     private enum Kind {
         GUN("guns/"), AMMO("ammo/"), ATTACHMENT("attachments/"), BUILTIN_GUN("guns/"),
-        HUD_GUN("hud/gun"), HUD_EMPTY("hud/empty"), HUD_MODE("hud/mode");
+        HUD_GUN("hud/gun"), HUD_EMPTY("hud/empty"), HUD_SHARED("hud/shared");
 
         private final String folder;
 
