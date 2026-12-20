@@ -69,6 +69,8 @@ An isolated JVM checked 2,064 world submissions and 2,064 left- and right-hand s
 
 In first person, a loose EXP3, 552, T2, 1P87, Coyote, OKP-7, or SRS-02 clips its emissive reticle to the authored ocular geometry and texture alpha. The port unions overlapping ocular faces and retains the housing and rim depth test. The fixed Forge build writes the ocular to its stencil before drawing the reticle. Across 192 CPU projection cases in both hands, coverage, rim occlusion, and color matched the reconstructed Forge path. An isolated JVM also checked folder and ZIP packs, missing-resource fallbacks, third-person and world submissions, and loading the same optics when mounted. In-game GPU output and the rest of the unattached optics still need verification.
 
+When an APM4s or UH-1 is held by itself, Forge uses zero aim progress and the circular stencil opening stays closed. The emissive reticle and the UH-1 instrument icons remain hidden. Without a gun, the UH-1 omits the ammo count and submits `--- m` at its authored range anchor. The port submits that text at the authored depth, where the lens or housing occluded it in the CPU samples. Mounted APM4s depth and height offsets and the mounted UH-1 readout retain their existing paths.
+
 ## Crafting and world
 
 | Feature | Port at `011bbc2` | Evidence and boundary |

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -82,7 +83,8 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 || poseContext == ItemDisplayContext.NONE) {
             layer.setExtents(mesh.extents());
         }
-        layer.setupSpecialModel(poseContext.firstPerson() && mesh.sight() != null ? FIRST_PERSON : RENDERER, asset);
+        boolean specialInHand = mesh.sight() != null || mesh.unattachedRange() != null;
+        layer.setupSpecialModel(poseContext.firstPerson() && specialInHand ? FIRST_PERSON : RENDERER, asset);
     }
 
     @Override
@@ -92,11 +94,14 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         if (mesh.parts().isEmpty()) {
             collector.submitCustomGeometry(poses, RenderTypes.entityTranslucent(asset.textureId()),
                     (pose, vertices) -> slot(pose, vertices, light, overlay));
-        } else if (firstPerson) {
-            var sight = mesh.sight();
-            collector.submitCustomGeometry(poses, RenderTypes.entityCutout(asset.textureId()),
-                    (pose, vertices) -> GlockPackRender.attachmentMesh(sight.body(), mesh.width(), mesh.height(),
-                            pose, vertices, light, overlay, true));
+            return;
+        }
+        var sight = firstPerson ? mesh.sight() : null;
+        var body = sight == null ? mesh.parts() : sight.body();
+        collector.submitCustomGeometry(poses, RenderTypes.entityCutout(asset.textureId()),
+                (pose, vertices) -> GlockPackRender.attachmentMesh(body, mesh.width(), mesh.height(),
+                        pose, vertices, light, overlay, true));
+        if (sight != null) {
             // The ocular is a stencil in Forge's sight pass, not a colored pane. Clip the
             // authored division to it with the held item's pose and leave normal depth testing in place.
             var view = RenderSystem.getModelViewStack();
@@ -106,10 +111,11 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
             collector.submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(asset.textureId()),
                     (pose, vertices) -> sight.clip().render(pose, vertices, overlay, true, 1f,
                             cameraZx, cameraZy, cameraZz));
-        } else {
-            collector.submitCustomGeometry(poses, RenderTypes.entityCutout(asset.textureId()),
-                    (pose, vertices) -> GlockPackRender.attachmentMesh(mesh.parts(), mesh.width(), mesh.height(),
-                            pose, vertices, light, overlay, true));
+        } else if (firstPerson && mesh.unattachedRange() != null) {
+            // Forge passes no gun to a loose optic. Ammo is blank, range is unavailable,
+            // and the range text retains the held model's authored depth.
+            var label = Uh1Display.Label.of(Minecraft.getInstance().font, "--- m");
+            mesh.unattachedRange().submit(poses, collector, label, true, -label.width(), 1f);
         }
     }
 
@@ -129,7 +135,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
 
     static Mesh flat(boolean ammo) {
         var center = new Matrix4f().translation(.5f, .5f, .5f);
-        return new Mesh(ammo, 0, 0, List.of(), center, center, center, center, () -> FLAT_EXTENTS, null);
+        return new Mesh(ammo, 0, 0, List.of(), center, center, center, center, () -> FLAT_EXTENTS, null, null);
     }
 
     private static void slot(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
@@ -209,7 +215,10 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                             SightApertureClip.texturedFront(ocular, division, width, height, image));
                 }
             }
-            var mesh = new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed, () -> extents, sight);
+            var range = !ammo && GunPackCatalog.SIGHT_UH1_ID.equals(id)
+                    ? Uh1Display.readUnattachedRange(display, bones) : null;
+            var mesh = new Mesh(ammo, width, height, List.copyOf(parts), first, third, ground, fixed,
+                    () -> extents, sight, range);
             complete = true;
             return new MeshImage(mesh, image);
         } finally {
@@ -270,7 +279,8 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
     }
 
     record Mesh(boolean ammo, int width, int height, List<GunPackModel.Part> parts, Matrix4fc first, Matrix4fc third,
-                Matrix4fc ground, Matrix4fc fixed, Supplier<Vector3fc[]> extents, HeldSight sight) {
+                Matrix4fc ground, Matrix4fc fixed, Supplier<Vector3fc[]> extents, HeldSight sight,
+                Uh1Display.Text unattachedRange) {
     }
 
     record MeshImage(Mesh mesh, NativeImage image) {
