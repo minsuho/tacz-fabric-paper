@@ -55,12 +55,11 @@ final class PackDisplayAssets {
     private static final Asset HUD_AUTO = sharedHudAsset("fire_mode_auto");
     private static final Asset HUD_BURST = sharedHudAsset("fire_mode_burst");
     private static final Asset HUD_HEAT_BASE = sharedHudAsset("heat_base");
-    private static final Asset HUD_CROSSHAIR = new Asset(new Entry("tacz:crosshair/normal/dot_1", Kind.HUD_SHARED),
-            false, null);
+    private static final Asset DEFAULT_CROSSHAIR = crosshairAsset(HudCrosshair.DOT_1);
     private static final Asset HUD_HIT_MARKER = new Asset(new Entry("tacz:crosshair/hit/hit_marker", Kind.HUD_SHARED),
             false, null);
     private static final List<Asset> SHARED_HUD =
-            List.of(HUD_SEMI, HUD_AUTO, HUD_BURST, HUD_HEAT_BASE, HUD_CROSSHAIR, HUD_HIT_MARKER);
+            List.of(HUD_SEMI, HUD_AUTO, HUD_BURST, HUD_HEAT_BASE, HUD_HIT_MARKER);
     private static final Map<Asset, CompletableFuture<Decoded>> PENDING = new LinkedHashMap<>();
     private static final Map<Asset, Slot> LOADED = new LinkedHashMap<>(16, .75f, true);
     private static final Set<Asset> MISSING = new HashSet<>();
@@ -139,8 +138,16 @@ final class PackDisplayAssets {
         return gun != null && gun.showCrosshair;
     }
 
+    static boolean hidesHudCrosshair() {
+        return catalog.getNow(Catalog.EMPTY).crosshair == null;
+    }
+
     static Identifier crosshair() {
-        return hudTexture(HUD_CROSSHAIR);
+        return hudTexture(catalog.getNow(Catalog.EMPTY).crosshair);
+    }
+
+    private static Asset crosshairAsset(HudCrosshair choice) {
+        return choice == HudCrosshair.EMPTY ? null : new Asset(new Entry(choice.textureId(), Kind.HUD_SHARED), false, null);
     }
 
     static Identifier hitMarker() {
@@ -362,16 +369,18 @@ final class PackDisplayAssets {
         var duplicates = new HashSet<Entry>();
         var names = new HashMap<String, GunNames>();
         var hudGuns = new HashMap<String, HudGun>();
+        Path config = directory.resolve("../../tacz-client.toml").normalize(); // config/taczport/gunpack
+        var crosshair = crosshairAsset(HudCrosshair.read(config));
         if (Files.isDirectory(directory)) {
             try {
-                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names, hudGuns);
+                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names, hudGuns, crosshair);
             } catch (IOException | UncheckedIOException failure) {
                 LOGGER.warn("Could not index TaCZ display directory: {}", failure.toString());
             }
         }
         Path archives = directory.resolveSibling("gunpack-zips");
         if (!Files.isDirectory(archives)) {
-            return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns));
+            return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), crosshair);
         }
         try (var children = Files.list(archives)) {
             for (Path file : children.filter(Files::isRegularFile).sorted().toList()) {
@@ -380,7 +389,7 @@ final class PackDisplayAssets {
                 }
                 try (var archive = FileSystems.newFileSystem(file, Map.of())) {
                     for (String root : new String[]{"/", OFFICIAL}) {
-                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names, hudGuns);
+                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names, hudGuns, crosshair);
                     }
                 } catch (IOException | RuntimeException failure) {
                     LOGGER.warn("Could not index TaCZ display archive {}: {}", file.getFileName(), failure.toString());
@@ -389,18 +398,16 @@ final class PackDisplayAssets {
         } catch (IOException | UncheckedIOException failure) {
             LOGGER.warn("Could not index TaCZ display archive directory: {}", failure.toString());
         }
-        return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns));
+        return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), crosshair);
     }
 
     private static void scan(Path root, Source source, Map<Entry, Source> entries, Set<Entry> duplicates,
-                             Map<String, GunNames> names, Map<String, HudGun> hudGuns) throws IOException {
+                             Map<String, GunNames> names, Map<String, HudGun> hudGuns, Asset crosshair) throws IOException {
+        if (crosshair != null) {
+            indexSharedHud(root, source, entries, crosshair);
+        }
         for (var asset : SHARED_HUD) {
-            try {
-                GunPackModel.resource(root, "assets", asset.entry.id, "textures/", ".png");
-                entries.putIfAbsent(asset.entry, source.withTexture(asset.entry.id));
-            } catch (IOException absent) {
-                // Extracted default packs may omit the Forge jar's shared HUD assets.
-            }
+            indexSharedHud(root, source, entries, asset);
         }
         Path data = root.resolve("data");
         if (!Files.isDirectory(data)) {
@@ -457,6 +464,15 @@ final class PackDisplayAssets {
                     hudGuns.put(id, indexHudGun(root, id, source, entries));
                 }
             }
+        }
+    }
+
+    private static void indexSharedHud(Path root, Source source, Map<Entry, Source> entries, Asset asset) {
+        try {
+            GunPackModel.resource(root, "assets", asset.entry.id, "textures/", ".png");
+            entries.putIfAbsent(asset.entry, source.withTexture(asset.entry.id));
+        } catch (IOException absent) {
+            // Extracted default packs may omit the Forge jar's shared HUD assets.
         }
     }
 
@@ -715,8 +731,9 @@ final class PackDisplayAssets {
         }
     }
 
-    private record Catalog(Map<Entry, Source> sources, Map<String, GunNames> names, Map<String, HudGun> hudGuns) {
-        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of());
+    private record Catalog(Map<Entry, Source> sources, Map<String, GunNames> names, Map<String, HudGun> hudGuns,
+                           Asset crosshair) {
+        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of(), DEFAULT_CROSSHAIR);
     }
 
     private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent, boolean showCrosshair) {}

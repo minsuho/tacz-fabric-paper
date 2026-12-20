@@ -573,12 +573,15 @@ public final class GlockPackRender {
                 }
             }
         }
-        Identifier dot = PackDisplayAssets.crosshair();
-        if (dot == null) {
+        if (PackDisplayAssets.hidesHudCrosshair()) {
+            return true;
+        }
+        Identifier crosshair = PackDisplayAssets.crosshair();
+        if (crosshair == null) {
             return false;
         }
         graphics.nextStratum();
-        graphics.blit(GuiPipeline.TEXTURED, dot, graphics.guiWidth() / 2 - 8, graphics.guiHeight() / 2 - 8,
+        graphics.blit(GuiPipeline.TEXTURED, crosshair, graphics.guiWidth() / 2 - 8, graphics.guiHeight() / 2 - 8,
                 0, 0, 16, 16, 16, 16, 0xE6FFFFFF);
         return true;
     }
