@@ -5,7 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.GunPackCatalog;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -154,16 +154,16 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
         if (width < 1 || height < 1 || width > 1024 || height > 1024) {
             throw new IOException("Invalid held item texture dimensions");
         }
-        boolean exp3 = !ammo && GunType.M4A1_OPTIC_ID.equals(id)
+        boolean standardSight = !ammo && GunPackCatalog.isStandardSight(id)
                 && display.has("sight") && display.get("sight").getAsBoolean()
                 && (!display.has("scope") || !display.get("scope").getAsBoolean());
         var hidden = Set.of("division", "division_2", "division_3", "division_4");
-        var bones = GunPackModel.heldBones(geometry.getAsJsonArray("bones"), exp3
+        var bones = GunPackModel.heldBones(geometry.getAsJsonArray("bones"), standardSight
                 ? Set.of("division_2", "division_3", "division_4") : hidden);
         var parts = new ArrayList<GunPackModel.Part>();
         GunPackModel.Part ocular = null;
         var division = new ArrayList<GunPackModel.Part>();
-        int divisionRoot = exp3 ? GunPackModel.findBone(bones, "division") : -1;
+        int divisionRoot = standardSight ? GunPackModel.findBone(bones, "division") : -1;
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             if (bone.quads().isEmpty()) {
@@ -178,7 +178,7 @@ public final class HeldPackItem implements SpecialModelRenderer<PackDisplayAsset
                 division.add(part);
             } else {
                 parts.add(part);
-                if (exp3 && bone.name().equals("ocular")) {
+                if (standardSight && bone.name().equals("ocular")) {
                     ocular = part;
                 }
             }
