@@ -16,6 +16,7 @@
   "hud.taczport.reserve": "Reserve %s",
   "hud.taczport.inventory_rounds": "%s rounds",
   "hud.taczport.overheated": "Overheated",
+  "hud.taczport.overheat_warning": "!OVERHEAT!",
   "hud.taczport.heat": "Heat %s%%",
   "item.taczport.glock_reserve": "Glock 17 reserve ammo (development)",
   "message.taczport.pistol_given": "Received %s and reserve ammo.",

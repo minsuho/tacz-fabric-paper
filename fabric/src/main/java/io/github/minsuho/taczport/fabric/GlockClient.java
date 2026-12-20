@@ -595,7 +595,7 @@ public final class GlockClient {
             var icons = GunPackIcons.ownerHud(hudGunId, shownMode, empty || (heat != null && heat.locked()));
             ownerHudLine.draw(graphics, client.font, name, details, icons);
             if (heat != null) {
-                ownerHudLine.drawHeat(graphics, GunPackIcons.heatBase(), heat, client.gui.hud.getGuiTicks());
+                ownerHudLine.drawHeat(graphics, client.font, GunPackIcons.heatBase(), heat, client.gui.hud.getGuiTicks());
             }
         }
         if (client.hitResult instanceof EntityHitResult hit) {

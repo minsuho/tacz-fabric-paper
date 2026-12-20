@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
 import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -131,7 +132,7 @@ final class OwnerHudLine {
         }
     }
 
-    void drawHeat(GuiGraphicsExtractor graphics, Identifier base, MinigunHeat heat, int guiTicks) {
+    void drawHeat(GuiGraphicsExtractor graphics, Font font, Identifier base, MinigunHeat heat, int guiTicks) {
         float fraction = (float) heat.amount() / MinigunHeat.MAX;
         float target = fraction / 8f + 0.75f;
         if (heatScale < target) {
@@ -155,10 +156,11 @@ final class OwnerHudLine {
             return;
         }
         boolean redPhase = guiTicks % 20 < 10;
+        int shift = fit - top;
         var pose = graphics.pose();
         pose.pushMatrix();
         try {
-            pose.translate(0, fit - top).scale(heatScale);
+            pose.translate(0, shift).scale(heatScale);
             int filled = (int) (fraction * 60);
             if (filled > 0) {
                 graphics.fill(x + 2, y + 1, x + 2 + filled, y + 5, heatColor(fraction, heat.locked(), redPhase));
@@ -172,8 +174,31 @@ final class OwnerHudLine {
                 graphics.fill(x, y + 1, x + 1, y + 6, tint);
                 graphics.fill(x + 63, y + 1, x + 64, y + 6, tint);
             }
+            if (heat.locked()) {
+                drawHeatWarning(graphics, font, x + 32, y + 9, shift, bottom, redPhase);
+            }
         } finally {
             pose.popMatrix();
+        }
+    }
+
+    private void drawHeatWarning(GuiGraphicsExtractor graphics, Font font, int center, int y, int shift,
+                                 int barBottom, boolean redPhase) {
+        var message = Component.translatable("hud.taczport.overheat_warning").getVisualOrderText();
+        int x = center - font.width(message) / 2;
+        var glyphs = bounds(font, message, x);
+        // Tall resource-pack glyphs may start above the normal text origin.
+        y = Math.max(y, Mth.ceil((barBottom + 1) / heatScale) - glyphs.top());
+        int left = Mth.floor(glyphs.left() * heatScale);
+        int right = Mth.ceil(glyphs.right() * heatScale);
+        int top = Mth.floor((y + glyphs.top()) * heatScale + shift);
+        int bottom = Mth.ceil((y + glyphs.bottom()) * heatScale + shift);
+        if (left < 0 || right > graphics.guiWidth() || top < 0 || bottom > graphics.guiHeight()) {
+            return;
+        }
+        var area = new ScreenRectangle(left, 0, right - left, bottom - top);
+        if (findY(graphics, area, top) == top) {
+            graphics.text(font, message, x, y, redPhase ? 0xFFFF0000 : 0xFFFFFF00);
         }
     }
 

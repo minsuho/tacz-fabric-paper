@@ -16,6 +16,7 @@
   "hud.taczport.reserve": "예비 %s",
   "hud.taczport.inventory_rounds": "%s발",
   "hud.taczport.overheated": "과열",
+  "hud.taczport.overheat_warning": "!과열!",
   "hud.taczport.heat": "발열 %s%%",
   "item.taczport.glock_reserve": "Glock 17 예비탄 (개발용)",
   "message.taczport.pistol_given": "%s 및 예비탄을 지급했습니다.",
