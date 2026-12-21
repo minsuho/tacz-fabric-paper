@@ -113,7 +113,8 @@ final class M4A1WalkPose {
                 case COOLING -> sample(tracks.idle(), (now - started) / 1e9f);
             };
             float remain = 1f - Math.clamp((float)(now - started) / movement.blend, 0f, 1f);
-            sampled = from.blend(target, 1f - remain * remain * remain);
+            // Forge's runner uses a fourth power even though it names the easing method easeOutCubic.
+            sampled = from.blend(target, 1f - remain * remain * remain * remain);
             previousFrame = now;
         }
         return movement != Move.STILL || now - started < Move.STILL.blend;
