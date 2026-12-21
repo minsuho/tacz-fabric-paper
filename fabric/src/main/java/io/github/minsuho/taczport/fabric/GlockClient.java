@@ -302,8 +302,13 @@ public final class GlockClient {
         }
         boolean inspectHeld = inspectPressed && inspectDrawHeld != null
                 && GunPackIcons.matchesInspectItem(client.player.getMainHandItem(), inspectDrawHeld.item());
-        GlockPackRender.tickInspect(client, inspectPressed && !inspectHeld && inGame && !reloadPressed && !refitPressed,
-                !controlsActive || chargedTrigger.charging(), hudHeat != null && hudHeat.locked(), inspectDrawReady);
+        boolean startInspect = inspectPressed && !inspectHeld && inGame && !reloadPressed && !refitPressed;
+        var chargeProfile = inGame ? ChargedTrigger.profile(ownPackGun) : null;
+        boolean inspectAfterCharge = chargeProfile != null && !refitPressed;
+        if (!inspectAfterCharge) {
+            GlockPackRender.tickInspect(client, startInspect, !controlsActive || chargedTrigger.charging(),
+                    hudHeat != null && hudHeat.locked(), inspectDrawReady);
+        }
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;
@@ -332,9 +337,11 @@ public final class GlockClient {
             if (reloadPressed) {
                 send(own.reloading() ? Action.CANCEL : Action.RELOAD);
             }
-            var profile = ChargedTrigger.profile(ownPackGun);
-            if (profile != null) {
-                tickCharge(client, profile);
+            if (chargeProfile != null) {
+                boolean shot = tickCharge(client, chargeProfile);
+                if (inspectAfterCharge) {
+                    GlockPackRender.tickInspect(client, startInspect, chargedTrigger.charging() || shot, false, inspectDrawReady);
+                }
             } else if (triggerEquipment == own.equipment() && repeatsWhileHeld() && ticks - nextTriggerTick >= 0
                     && (GunType.inventoryFed(ownPackGun) ? own.reserve() > 0 : own.magazine() > 0 || own.chambered())) {
                 // An AUTO request can authorize at most one shot.
@@ -349,7 +356,7 @@ public final class GlockClient {
         }
     }
 
-    private void tickCharge(Minecraft client, ChargedTrigger.Profile profile) {
+    private boolean tickCharge(Minecraft client, ChargedTrigger.Profile profile) {
         boolean wasCharging = chargedTrigger.charging();
         boolean shot = chargedTrigger.tick(ticks, profile, client.options.keyAttack.isDown(),
                 triggerEquipment == own.equipment() && (profile == ChargedTrigger.Profile.RHINO_357 || own.magazine() > 0));
@@ -360,6 +367,7 @@ public final class GlockClient {
             triggerEquipment = 0;
             send(Action.FIRE);
         }
+        return shot;
     }
 
     private void cancelCharge(LocalPlayer player) {

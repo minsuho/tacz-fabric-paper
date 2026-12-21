@@ -608,7 +608,9 @@ public final class GlockPackRender {
         float actionAge = elapsed(now, view.started);
         boolean drawing = "draw".equals(view.clip);
         boolean actionRunning = action != null && !IDLE.equals(view.clip) && actionAge < action.duration();
-        if (actionRunning && (!drawing || drawReady == null || !drawReady.matches(view.snapshot, view.slot)
+        // Both Taurus state machines return to idle as soon as charge_out starts.
+        boolean chargeRetreat = actionRunning && isTaurusChargeRetreat(view);
+        if (actionRunning && !chargeRetreat && (!drawing || drawReady == null || !drawReady.matches(view.snapshot, view.slot)
                 || !GunPackIcons.matchesInspectItem(stack, drawReady.item()))) {
             return;
         }
@@ -621,8 +623,8 @@ public final class GlockPackRender {
         if (clip != null) {
             var last = lastInspectPose;
             boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
-            var predecessor = followsInspect ? last.clip : drawing ? action : null;
-            String previousName = followsInspect ? last.name : "draw";
+            var predecessor = followsInspect ? last.clip : drawing || chargeRetreat ? action : null;
+            String previousName = followsInspect ? last.name : view.clip;
             long previousStarted = followsInspect ? last.started : view.started;
             float stoppedFor = predecessor == null ? 0f
                     : Math.max(0f, elapsed(now, previousStarted)
@@ -643,7 +645,7 @@ public final class GlockPackRender {
             var trackEnds = loaded.model().inspectPredecessorEnds();
             float fromTime = predecessor == null ? 0f : aimRestart ? trackEnds.getOrDefault(last.name, predecessor.duration())
                     : observedHandoff ? observed.progress
-                    : !followsInspect && drawing && actionRunning ? actionAge : predecessor.duration();
+                    : !followsInspect && actionRunning ? actionAge : predecessor.duration();
             float visualEnd = Kar98Action.GUN_ID.equals(id) && "inspect_empty".equals(name)
                     ? Math.min(clip.duration(), trackEnds.getOrDefault(name, clip.duration())) : clip.duration();
             inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,
@@ -707,10 +709,10 @@ public final class GlockPackRender {
     private static void captureInspectPredecessor(View view, Loaded loaded, Pose frame, long now) {
         var last = lastInspectPose;
         boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
-        if (!followsInspect && !"draw".equals(view.clip)) {
+        if (!followsInspect && !"draw".equals(view.clip) && !isTaurusChargeRetreat(view)) {
             return;
         }
-        String name = followsInspect ? last.name : "draw";
+        String name = followsInspect ? last.name : view.clip;
         long started = followsInspect ? last.started : view.started;
         var clip = followsInspect ? last.clip : loaded.model().clips().get(name);
         if (clip == null) {
@@ -1257,6 +1259,10 @@ public final class GlockPackRender {
 
     private static boolean showsTaurusCharge(String id) {
         return GunType.TAURUS_500_ID.equals(id) || GunType.TAURUS_943_ID.equals(id);
+    }
+
+    private static boolean isTaurusChargeRetreat(View view) {
+        return showsTaurusCharge(view.packId) && "charge_out".equals(view.clip);
     }
 
     public static void taurusCharge(LocalPlayer player, long equipment, boolean charging, boolean interrupted, long now) {

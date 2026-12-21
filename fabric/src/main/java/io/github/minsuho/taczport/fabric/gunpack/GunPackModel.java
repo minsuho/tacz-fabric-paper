@@ -129,9 +129,13 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 : json(resource(root, "assets", display.get("animation").getAsString(), "animations/", ".animation.json"))
                         .getAsJsonObject("animations");
         Map<String, PackAnimation> clips = new LinkedHashMap<>();
-        if (GunType.M870_ID.equals(packId) && !animations.has("draw") && !display.has("default_animation")
-                && new JsonPrimitive("rifle").equals(display.get("use_default_animation"))) {
-            loadM870Draw(root, animations, clips);
+        if (!animations.has("draw") && !display.has("default_animation")) {
+            var drawSet = display.get("use_default_animation");
+            if (GunType.M870_ID.equals(packId) && new JsonPrimitive("rifle").equals(drawSet)) {
+                loadSharedDraw(root, animations, clips, "tacz:rifle_default");
+            } else if (GunType.TAURUS_500_ID.equals(packId) && new JsonPrimitive("pistol").equals(drawSet)) {
+                loadSharedDraw(root, animations, clips, "tacz:pistol_default");
+            }
         }
         for (String id : List.of("static_idle", "draw", "shoot", "reload_tactical", "reload_empty")) {
             if (clips.containsKey(id)) {
@@ -336,17 +340,17 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 InspectAudio.read(root, packId, definition, display, animations, clips), Map.copyOf(inspectPredecessorEnds));
     }
 
-    private static void loadM870Draw(Path root, JsonObject animations, Map<String, PackAnimation> clips) {
-        // Forge's shared rifle animation lives outside the embedded default pack in a full local JAR.
+    private static void loadSharedDraw(Path root, JsonObject animations, Map<String, PackAnimation> clips, String animation) {
+        // Forge's shared animations live outside the embedded default pack in a full local JAR.
         var fs = root.getFileSystem();
         Path assetRoot = root.equals(fs.getPath("/assets/tacz/custom/tacz_default_gun")) ? fs.getPath("/") : root;
         try {
-            var shared = json(resource(assetRoot, "assets", "tacz:rifle_default", "animations/", ".animation.json"));
+            var shared = json(resource(assetRoot, "assets", animation, "animations/", ".animation.json"));
             var draw = shared.getAsJsonObject("animations").getAsJsonObject("draw");
             clips.put("draw", PackAnimation.read(draw, false));
             animations.add("draw", draw);
         } catch (IOException | RuntimeException unavailable) {
-            com.mojang.logging.LogUtils.getLogger().debug("M870 shared draw unavailable: {}", unavailable.toString());
+            com.mojang.logging.LogUtils.getLogger().debug("Shared draw {} unavailable: {}", animation, unavailable.toString());
         }
     }
 
