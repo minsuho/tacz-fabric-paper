@@ -1590,7 +1590,13 @@ public final class GlockPackRender {
         if (view == null || view.gunType != GunType.M4A1 || frame.optic != null || frame.model.m4a1Walk() == null
                 || !usesLocalHandAimPath(view, frame, player.getMainHandItem()) || handCamera == null
                 || !Float.isFinite(partialTick) || (handCameraMotion && m4a1Bob == null)
-                || player.input == null || player.isSpectator() || !player.onGround()) {
+                || player.input == null || player.isSpectator()) {
+            m4a1Walk = null;
+            return false;
+        }
+        boolean grounded = player.onGround();
+        boolean sameEquipment = m4a1Walk != null && m4a1Walk.matches(frame.model, view.snapshot.equipment());
+        if (!grounded && (!sameEquipment || !m4a1Walk.continuesSprintJump())) {
             m4a1Walk = null;
             return false;
         }
@@ -1607,7 +1613,7 @@ public final class GlockPackRender {
             m4a1Walk = null;
             return false;
         }
-        if (m4a1Walk == null || !m4a1Walk.matches(frame.model, view.snapshot.equipment())) {
+        if (!sameEquipment) {
             m4a1Walk = new M4A1WalkPose(frame.model, view.snapshot.equipment(), now);
         }
         m4a1WalkRendered = true;
@@ -1618,7 +1624,7 @@ public final class GlockPackRender {
         // and takes the movement track back through the ordinary walking/standing state.
         boolean sprinting = player.isSprinting() && inspecting == null;
         boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim,
-                direction, view.lastShot, sprinting);
+                direction, view.lastShot, sprinting, grounded);
         if (frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT) && !m4a1Walk.sprintBlend()) {
             return false;
         }

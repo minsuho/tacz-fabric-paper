@@ -26,6 +26,7 @@ final class M4A1WalkPose {
     private float anchor;
     private boolean hasWalked;
     private boolean sprintBlend;
+    private boolean sprintJump;
     private long clipStarted;
     private final Quaternionf cameraBefore = new Quaternionf();
     private final Quaternionf cameraSample = new Quaternionf();
@@ -34,7 +35,8 @@ final class M4A1WalkPose {
 
     record Tracks(PackAnimation idle, PackAnimation aiming, PackAnimation forward,
                   PackAnimation backward, PackAnimation sideways,
-                  PackAnimation runStart, PackAnimation run, PackAnimation runEnd, int shotMillis) {
+                  PackAnimation runStart, PackAnimation run, PackAnimation runEnd,
+                  PackAnimation runHold, int shotMillis) {
         static Tracks read(Path root, JsonObject definition) throws IOException {
             int rpm = definition.get("rpm").getAsInt();
             if (rpm <= 0 || rpm > 60_000) {
@@ -45,7 +47,8 @@ final class M4A1WalkPose {
             return new Tracks(readTrack(animations, "idle"), readTrack(animations, "walk_aiming"),
                     readTrack(animations, "walk_forward"), optionalTrack(animations, "walk_backward"),
                     optionalTrack(animations, "walk_sideway"), optionalTrack(animations, "run_start"),
-                    optionalTrack(animations, "run"), optionalTrack(animations, "run_end"), 60_000 / rpm);
+                    optionalTrack(animations, "run"), optionalTrack(animations, "run_end"),
+                    optionalTrack(animations, "run_hold"), 60_000 / rpm);
         }
 
         private static PackAnimation readTrack(JsonObject animations, String id) {
@@ -101,6 +104,11 @@ final class M4A1WalkPose {
         return hasWalked;
     }
 
+    boolean continuesSprintJump() {
+        return model.m4a1Walk().runHold() != null && (sprintJump || movement == Move.RUN_START
+                || movement == Move.RUN || movement == Move.RUN_HOLD);
+    }
+
     boolean sprintBlend() {
         return movement.sprint || sprintBlend;
     }
@@ -112,8 +120,9 @@ final class M4A1WalkPose {
         }
     }
 
-    boolean tick(long now, float distance, float rawAim, Move direction, long shotAt, boolean sprinting) {
+    boolean tick(long now, float distance, float rawAim, Move direction, long shotAt, boolean sprinting, boolean grounded) {
         if (now != previousFrame) {
+            sprintJump = !grounded;
             hasWalked |= direction != Move.STILL;
             long delta = previousFrame == Long.MIN_VALUE ? 0 : Math.max(0, now - previousFrame);
             var tracks = model.m4a1Walk();
@@ -122,27 +131,33 @@ final class M4A1WalkPose {
                     && Math.floorDiv(now, 1_000_000L) - Math.floorDiv(shotAt, 1_000_000L) < tracks.shotMillis();
             var next = direction == Move.STILL ? Move.STILL : cooling ? Move.COOLING : rawAim > .5f ? Move.AIMING : direction;
             if (sprinting) {
-                if (movement == Move.RUN || movement == Move.RUN_START
+                if (movement == Move.RUN || movement == Move.RUN_HOLD || movement == Move.RUN_START
                         && pastClipEnd(previousFrame, tracks.runStart())) {
-                    next = Move.RUN;
+                    next = grounded ? Move.RUN : Move.RUN_HOLD;
                 } else {
                     next = Move.RUN_START;
                 }
             } else if (next == Move.STILL && (movement == Move.RUN || movement == Move.RUN_START
-                    || movement == Move.RUN_END && !pastClipEnd(previousFrame, tracks.runEnd()))) {
+                    || movement == Move.RUN_HOLD || movement == Move.RUN_END && !pastClipEnd(previousFrame, tracks.runEnd()))) {
                 next = Move.RUN_END;
+            } else if (!grounded && next != Move.STILL) {
+                // The Forge walk state shares its idle mode between shooting cooldown and airborne movement.
+                next = movement == Move.COOLING || (cooling && movement != Move.AIR_IDLE)
+                        ? Move.COOLING : Move.AIR_IDLE;
             }
             cameraBefore.set(cameraSample);
             if (next != movement) {
                 from = previousFrame == Long.MIN_VALUE ? standing : sampled;
                 sprintBlend = movement.sprint || next.sprint;
-
+                // A landing changes the track, but Forge keeps the anchor from the start of this run.
+                boolean anchorRun = next == Move.RUN && movement != Move.RUN_HOLD
+                        || next == Move.RUN_HOLD && movement == Move.RUN_START;
                 movement = next;
                 clipStarted = now;
                 cameraFrom.set(cameraSample);
                 // Forge's runner advances the new blend on the frame that selects it.
                 started = now - delta;
-                if (next == Move.FORWARD || next == Move.BACKWARD || next == Move.SIDEWAYS || next == Move.RUN) {
+                if (next == Move.FORWARD || next == Move.BACKWARD || next == Move.SIDEWAYS || anchorRun) {
                     anchor = distance;
                 }
             }
@@ -163,9 +178,10 @@ final class M4A1WalkPose {
                 case BACKWARD -> sample(tracks.backward(), phase);
                 case SIDEWAYS -> sample(tracks.sideways(), phase);
                 case AIMING -> sample(tracks.aiming(), phase);
-                case COOLING -> sample(tracks.idle(), (now - started) / 1e9f);
+                case COOLING, AIR_IDLE -> sample(tracks.idle(), (now - started) / 1e9f);
                 case RUN_START -> sampleOnce(tracks.runStart(), clipSeconds);
                 case RUN -> sample(tracks.run(), phase);
+                case RUN_HOLD -> sample(tracks.runHold(), clipSeconds);
                 case RUN_END -> sampleOnce(tracks.runEnd(), clipSeconds);
             };
             float remain = 1f - Math.clamp((float)blendAge / movement.blend, 0f, 1f);
@@ -252,8 +268,8 @@ final class M4A1WalkPose {
 
     enum Move {
         STILL(.4f), FORWARD(.4f), BACKWARD(.4f), SIDEWAYS(.4f),
-        AIMING(.3f), COOLING(.3f),
-        RUN_START(.2f, true), RUN(.2f, true), RUN_END(.3f, true);
+        AIMING(.3f), COOLING(.3f), AIR_IDLE(.6f),
+        RUN_START(.2f, true), RUN(.2f, true), RUN_HOLD(.6f, true), RUN_END(.3f, true);
 
         final boolean sprint;
         final long blend;
