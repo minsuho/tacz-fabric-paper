@@ -26,19 +26,44 @@ final class M4A1WalkPose {
     private boolean hasWalked;
     private Motion from = Motion.rest(), sampled = Motion.rest(), standing = Motion.rest();
 
-    record Tracks(Kar98HandPose.RifleTracks rifle, int shotMillis) {
+    record Tracks(PackAnimation idle, PackAnimation aiming, PackAnimation forward,
+                  PackAnimation backward, PackAnimation sideways, int shotMillis) {
         static Tracks read(Path root, JsonObject definition) throws IOException {
             int rpm = definition.get("rpm").getAsInt();
             if (rpm <= 0 || rpm > 60_000) {
                 throw new IllegalArgumentException("Invalid M4A1 firing interval");
             }
-            var rifle = Kar98HandPose.RifleTracks.read(root);
-            for (var clip : new PackAnimation[]{rifle.idle(), rifle.forward(), rifle.aiming()}) {
-                if (!clip.bones().keySet().equals(Set.of("root")) || clip.bones().get("root").scale() != null) {
-                    throw new IllegalArgumentException("Unsupported M4A1 movement channels");
-                }
+            var animations = GunPackModel.json(GunPackModel.resource(root, "assets", "tacz:rifle_default",
+                    "animations/", ".animation.json")).getAsJsonObject("animations");
+            return new Tracks(readTrack(animations, "idle"), readTrack(animations, "walk_aiming"),
+                    readTrack(animations, "walk_forward"), optionalTrack(animations, "walk_backward"),
+                    optionalTrack(animations, "walk_sideway"), 60_000 / rpm);
+        }
+
+        private static PackAnimation readTrack(JsonObject animations, String id) {
+            var clip = PackAnimation.read(animations.getAsJsonObject(id), false);
+            if (!clip.bones().keySet().equals(Set.of("root")) || clip.bones().get("root").scale() != null) {
+                throw new IllegalArgumentException("Unsupported M4A1 movement channels: " + id);
             }
-            return new Tracks(rifle, 60_000 / rpm);
+            return clip;
+        }
+
+        private static PackAnimation optionalTrack(JsonObject animations, String id) {
+            if (!animations.has(id)) return null;
+            try {
+                return readTrack(animations, id);
+            } catch (RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().debug("M4A1 walk track unavailable: {}", id, unavailable);
+                return null;
+            }
+        }
+
+        boolean supports(Move direction) {
+            return switch (direction) {
+                case BACKWARD -> backward != null;
+                case SIDEWAYS -> sideways != null;
+                default -> true;
+            };
         }
     }
 
@@ -60,30 +85,32 @@ final class M4A1WalkPose {
         return hasWalked;
     }
 
-    boolean tick(long now, float distance, float rawAim, boolean forward, long shotAt) {
+    boolean tick(long now, float distance, float rawAim, Move direction, long shotAt) {
         if (now != previousFrame) {
-            hasWalked |= forward;
+            hasWalked |= direction != Move.STILL;
             long delta = previousFrame == Long.MIN_VALUE ? 0 : Math.max(0, now - previousFrame);
-            standing = sample(model.m4a1Walk().rifle().idle(), (now - idleAt) / 1e9f);
+            var tracks = model.m4a1Walk();
+            standing = sample(tracks.idle(), (now - idleAt) / 1e9f);
             boolean cooling = shotAt != Long.MIN_VALUE
-                    && Math.floorDiv(now, 1_000_000L) - Math.floorDiv(shotAt, 1_000_000L) < model.m4a1Walk().shotMillis();
-            var next = !forward ? Move.STILL : cooling ? Move.COOLING : rawAim > .5f ? Move.AIMING : Move.FORWARD;
+                    && Math.floorDiv(now, 1_000_000L) - Math.floorDiv(shotAt, 1_000_000L) < tracks.shotMillis();
+            var next = direction == Move.STILL ? Move.STILL : cooling ? Move.COOLING : rawAim > .5f ? Move.AIMING : direction;
             if (next != movement) {
                 from = previousFrame == Long.MIN_VALUE ? standing : sampled;
                 movement = next;
                 // Forge's runner advances the new blend on the frame that selects it.
                 started = now - delta;
-                if (next == Move.FORWARD) {
+                if (next == Move.FORWARD || next == Move.BACKWARD || next == Move.SIDEWAYS) {
                     anchor = distance;
                 }
             }
-            var rifle = model.m4a1Walk().rifle();
             float phase = ((distance - anchor) % 2f + 2f) % 2f * .5f;
             var target = switch (movement) {
                 case STILL -> standing;
-                case FORWARD -> sample(rifle.forward(), phase + delta / 1e9f);
-                case AIMING -> sample(rifle.aiming(), phase + delta / 1e9f);
-                case COOLING -> sample(rifle.idle(), (now - started) / 1e9f);
+                case FORWARD -> sample(tracks.forward(), phase + delta / 1e9f);
+                case BACKWARD -> sample(tracks.backward(), phase + delta / 1e9f);
+                case SIDEWAYS -> sample(tracks.sideways(), phase + delta / 1e9f);
+                case AIMING -> sample(tracks.aiming(), phase + delta / 1e9f);
+                case COOLING -> sample(tracks.idle(), (now - started) / 1e9f);
             };
             float remain = 1f - Math.clamp((float)(now - started) / movement.blend, 0f, 1f);
             sampled = from.blend(target, 1f - remain * remain * remain);
@@ -152,8 +179,9 @@ final class M4A1WalkPose {
         return new Motion(toBedrock(sample.position()), euler(sample.rotation()));
     }
 
-    private enum Move {
-        STILL(400_000_000L), FORWARD(400_000_000L), AIMING(300_000_000L), COOLING(300_000_000L);
+    enum Move {
+        STILL(400_000_000L), FORWARD(400_000_000L), BACKWARD(400_000_000L), SIDEWAYS(400_000_000L),
+        AIMING(300_000_000L), COOLING(300_000_000L);
         final long blend;
         Move(long blend) { this.blend = blend; }
     }

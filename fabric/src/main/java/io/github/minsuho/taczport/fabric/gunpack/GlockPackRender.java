@@ -1595,7 +1595,14 @@ public final class GlockPackRender {
             return false;
         }
         var input = player.input.keyPresses;
-        if (input.backward() || input.left() || input.right()) {
+        var direction = M4A1WalkPose.Move.STILL;
+        if (player.getDeltaMovement().horizontalDistanceSqr() > 0.00000001) {
+            // The shared rifle pack gives front/back tracks priority over strafing on diagonal input.
+            if (input.forward()) direction = M4A1WalkPose.Move.FORWARD;
+            else if (input.backward()) direction = M4A1WalkPose.Move.BACKWARD;
+            else if (input.left() || input.right()) direction = M4A1WalkPose.Move.SIDEWAYS;
+        }
+        if (!frame.model.m4a1Walk().supports(direction)) {
             m4a1Walk = null;
             return false;
         }
@@ -1603,11 +1610,10 @@ public final class GlockPackRender {
             m4a1Walk = new M4A1WalkPose(frame.model, view.snapshot.equipment(), now);
         }
         m4a1WalkRendered = true;
-        boolean forward = input.forward() && player.getDeltaMovement().horizontalDistanceSqr() > 0.00000001;
         var stack = player.getMainHandItem();
         float rawAim = LOCAL_AIM_TICKS.active(player, view, stack)
                 ? LOCAL_AIM_TICKS.progress.sample(partialTick) : frame.aim;
-        boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim, forward, view.lastShot);
+        boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim, direction, view.lastShot);
         if (frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT)) {
             return false;
         }
