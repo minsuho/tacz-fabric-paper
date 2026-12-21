@@ -1,71 +1,71 @@
-장비 ID	공식 꺼내기 초	공식 수납 초	공식 올림 틱	서버 준비 틱	로드 프로필	해제 알림	공식 표시 애니메이션	공식 기본 꺼내기 클립 초	포팅 꺼내기 클립 초	공식 살펴보기 클립	원작 상태 기계	Paper 실제 통지	Fabric 빈 총 수신 후 H	해제 알림에 따른 H 앞당김	미준비 미수신·구형에서 준비 전 H 위상(ms)	미준비 알림	미준비 수신 후 준비 전 H 위상(ms)
-tacz:aa12	0.55	0.6	11	11	검증 프로필	신규 지원	aa12	0.95	0.9500	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:ai_awp	0.35	0.75	7	7	검증 순환 프로필	신규 지원	ai_awp	1	1.0000	inspect,inspect_empty	tacz:ai_awp_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:ak12	0.48	0.57	10	10	검증 프로필	신규 지원	ak12	0.8	0.8000	inspect,inspect_empty	tacz:ak12_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:ak47	0.35	0.57	7	7	검증 프로필	신규 지원	ak47	0.85	0.8500	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:ak47_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:ak74m	0.5	0.4	10	10	검증 프로필	신규 지원	ak74m	0.85	0.8500	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:ak47_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:aug	0.43	0.33	9	9	검증 프로필	신규 지원	aug	0.5417	0.5417	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:b93r	0.33	0.5	7	7	내장 상수	신규 지원	b93r	0.625	0.6250	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_2,inspect_empty_xmag_3,inspect_xmag_1,inspect_xmag_2,inspect_xmag_3	tacz:b93r_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:cz75	0.3	0.3	6	6	검증 프로필	신규 지원	cz75	0.55	0.5500	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:db_long	0.27	0.23	6	6	검증 두 총열 프로필	신규 지원	db_long	0.56667	0.5667	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:db_short	0.27	0.203	6	6	검증 두 총열 프로필	신규 지원	db_short	0.56667	0.5667	inspect,inspect_empty	tacz:db_short_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:deagle	0.33	0.33	7	7	내장 상수	신규 지원	deagle	0.6333	0.6333	inspect,inspect_empty,inspect_xmag	tacz:deagle_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:deagle_golden	0.35	0.33	7	7	공용 7틱	공용 기본값	deagle_golden	0.6333	0.6333	inspect,inspect_empty,inspect_xmag	tacz:deagle_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:fn_evolys	1	0.67	20	20	검증 프로필	신규 지원	fn_evolys	1.5	1.5000	inspect,inspect_empty	tacz:fn_evolys_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:fn_fal	0.42	0.63	9	9	검증 프로필	신규 지원	fn_fal	0.8333	0.8333	inspect,inspect_empty	tacz:fn_fal_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:g36k	0.6	0.6	12	12	검증 프로필	신규 지원	g36k	0.7667	0.7667	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_2,inspect_empty_xmag_3,inspect_xmag_1,inspect_xmag_2,inspect_xmag_3	tacz:g36k_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:glock_17	0.32	0.35	7	7	내장 상수	기존 지원	glock_17	0.7083	0.7083	inspect,inspect_empty	tacz:glock_17_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:hcar	0.57	0.7	12	12	검증 프로필	신규 지원	hcar	0.9333	0.9333	inspect,inspect_empty,inspect_empty_xmag_3,inspect_xmag_3	tacz:hcar_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:hk416d	0.47	0.53	10	10	내장 상수	신규 지원	hk416a5	0.7843	0.7843	inspect,inspect_empty,inspect_empty_xmag_3,inspect_xmag_12,inspect_xmag_3	tacz:hk416d_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:hk_g3	0.65	0.5	13	13	검증 프로필	신규 지원	hk_g3	0.65	0.6500	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:hk_g3_state_machine	1회	허용	알림 확인만	없음	해당 없음	없음
-tacz:hk_mk23	0.46	0.28	10	10	검증 프로필	신규 지원	hk_mk23	0.875	0.8750	inspect,inspect_empty,inspect_empty_pump,inspect_pump	tacz:hk_mk23_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:hk_mp5a5	0.32	0.35	7	7	검증 프로필	신규 지원	hk_mp5a5	0.5667	0.5667	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:hk_mp5a5_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:hk_mp7a1	0.32	0.46	7	7	검증 프로필	신규 지원	hk_mp7a1	0.7	0.7000	inspect,inspect_empty,inspect_empty_xmag_3,inspect_xmag_3	tacz:hk_mp7a1_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:hm50b	1.03	0.87	21	21	검증 순환 프로필	신규 지원	hm50b	1.35	1.3500	inspect,inspect_empty	tacz:hm50b_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:kar98	0.6	0.75	12	12	검증 순환 프로필	기존 지원	kar98	0.7833	0.7833	inspect,inspect_empty	tacz:kar98_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:lonetrail	0.72	0.45	15	15	검증 한 발 프로필	신규 지원	lonetrail	0.9	0.9000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m1014	0.4	0.77	8	7	공용 7틱	공용 기본값	m1014	0.7333	0.7333	inspect,inspect_empty	tacz:m1014_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:m107	1.3	0.87	26	7	공용 7틱	공용 기본값	m107	1.3	1.3000	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:m107_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:m16a1	0.43	0.53	9	9	검증 프로필	신규 지원	m16a1	0.78431	0.7843	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m16a4	0.43	0.53	9	9	검증 프로필	신규 지원	m16a4	0.7843	0.7843	inspect,inspect_empty	tacz:m16a4_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m1866	0.60	0.57	12	12	검증 순환 프로필	신규 지원	m1866	0.7333	0.7333	inspect,inspect_empty	tacz:m1866_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m1897	0.25	0.45	5	5	검증 순환 프로필	신규 지원	m1897	0.7	0.7000	inspect,inspect_empty	tacz:m1897_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m1911	0.49	0.28	10	7	공용 7틱	공용 기본값	m1911	0.7667	0.7667	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:m249	1	0.67	20	20	검증 프로필	기존 지원	m249	1.4333	1.4333	inspect,inspect_empty	tacz:m249_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m320	1.18	1.17	24	24	검증 한 발 프로필	신규 지원	m320	1.1806	1.1806	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	알림 확인만	40	지원 소유자 장착당 1회	없음
-tacz:m4a1	0.3	0.43	6	6	내장 상수	기존 지원	m4a1	0.8	0.8000	inspect,inspect_empty	tacz:m4a1_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m700	0.35	0.4	7	7	검증 순환 프로필	신규 지원	m700	0.85	0.8500	inspect,inspect_empty	tacz:manual_action_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m870	0.25	0.45	5	5	검증 순환 프로필	신규 지원	m870	공용 rifle 0.7000	0.7000	inspect,inspect_01,inspect_empty	tacz:m870_unload_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m95	1.03	0.87	21	21	검증 순환 프로필	신규 지원	m95	1.3	1.3000	inspect,inspect_empty	tacz:m95_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:m9a4	0.33	0.42	7	7	공용 7틱	공용 기본값	m9a4	0.625	0.6250	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:mcx_spear_lt	0.47	0.53	10	10	검증 프로필	신규 지원	mcx_spear_lt	0.7843	0.7843	inspect,inspect_empty	tacz:mcx_spear_lt_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:minigun	1.4	0.85	28	28	검증 인벤토리 급탄 프로필	과열·빈 클립 별도	minigun	2.05	2.0500	inspect	tacz:minigun_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:mk14	0.47	0.5	10	10	검증 프로필	신규 지원	mk14	0.75	0.7500	inspect,inspect_empty	tacz:mk14_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:mk18	0.3	0.43	6	6	검증 프로필	신규 지원	mk18	0.8	0.8000	inspect,inspect_empty	tacz:mk18_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:mrad	1.04	0.87	21	21	검증 순환 프로필	신규 지원	mrad	1.3333	1.3333	inspect,inspect_empty	tacz:mrad_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:p320	0.63	0.28	13	7	공용 7틱	공용 기본값	p320	0.625	0.6250	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:p90	0.75	0.38	15	15	검증 프로필	신규 지원	p90	0.75	0.7500	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	알림 확인만	없음	해당 없음	없음
-tacz:pkm	1.23	0.83	25	25	검증 프로필	신규 지원	pkm	1.5667	1.5667	inspect,inspect_empty	tacz:pkm_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:qbz_191	0.73	0.5	15	15	검증 프로필	신규 지원	qbz_191	0.9333	0.9333	inspect,inspect_empty	tacz:qbz_191_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:qbz_95	0.77	0.7	16	16	검증 프로필	신규 지원	qbz_95	0.7667	0.7667	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	알림 확인만	20,30,40	지원 소유자 장착당 1회	없음
-tacz:qr_24	0.6	0.47	12	12	검증 프로필	신규 지원	qr_24	0.8333	0.8333	inspect,inspect_empty	tacz:qr_24_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:rhino357	0.53	0.43	11	11	검증 충전 프로필	별도 충전 잠금	rhino357	0.7667	0.7667	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:rpg7	0.75	0.73	15	15	검증 한 발 프로필	신규 지원	rpg7	1.4	1.4000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:rpk	0.67	0.6	14	14	검증 프로필	신규 지원	rpk	1.1333	1.1333	inspect,inspect_empty,inspect_xmag	tacz:rpk_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:scar_h	0.43	0.43	9	9	검증 프로필	신규 지원	scar_h	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag_12,inspect_empty_xmag_3,inspect_xmag	tacz:scar_h_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:scar_l	0.43	0.43	9	9	검증 프로필	신규 지원	scar_l	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag_12,inspect_empty_xmag_3,inspect_xmag	tacz:scar_l_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:scar_mk20	0.43	0.43	9	7	공용 7틱	공용 기본값	scar_mk20	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:scar_mk20_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:sks_tactical	0.48	0.47	10	7	공용 7틱	공용 기본값	sks_tactical	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_2,inspect_empty_xmag_3,inspect_xmag_1,inspect_xmag_2,inspect_xmag_3	tacz:sks_tactical_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:spas_12	0.25	0.45	5	5	검증 순환 프로필	신규 지원	spas_12	0.9583	0.9583	inspect,inspect_1,inspect_1_semi,inspect_empty,inspect_empty_semi,inspect_semi	tacz:spas_12_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:spr15hb	0.43	0.42	9	9	검증 프로필	신규 지원	spr15hb	0.8333	0.8333	inspect,inspect_empty	tacz:spr15hb_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:springfield1873	0.45	0.4	9	9	검증 한 발 프로필	신규 지원	springfield1873	0.8	0.8000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:svd	0.63	0.75	13	7	공용 7틱	공용 기본값	svd	0.8833	0.8833	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:taurus500	0.47	0.4	10	10	검증 충전 프로필	별도 충전 잠금	taurus500	전용 draw 없음	0.6667	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:taurus943	0.33	0.23	7	7	검증 충전 프로필	별도 충전 잠금	taurus943	0.6333	0.6333	inspect,inspect_empty	tacz:taurus943_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:tec_9	0.4	0.37	8	8	검증 프로필	신규 지원	tec_9	0.7	0.7000	inspect,inspect_empty	tacz:tec_9_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:timeless50	0.46	0.28	10	7	공용 7틱	공용 기본값	timeless50	0.875	0.8750	inspect,inspect_empty	tacz:timeless50_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음
-tacz:type_81	0.71	0.43	15	15	검증 프로필	신규 지원	type_81	0.9833	0.9833	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:ump45	0.53	0.47	11	11	검증 프로필	신규 지원	ump45	1.0333	1.0333	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:urgi	0.3	0.43	6	6	검증 프로필	신규 지원	urgi	0.8	0.8000	inspect,inspect_empty	tacz:mk18_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:uzi	0.42	0.43	9	9	검증 프로필	신규 지원	uzi	0.6	0.6000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
-tacz:vector45	0.37	0.27	8	8	검증 프로필	신규 지원	vector45	0.8	0.8000	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_23,inspect_xmag_1,inspect_xmag_23	tacz:vector45_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음
+장비 ID	공식 꺼내기 초	공식 수납 초	공식 올림 틱	서버 준비 틱	로드 프로필	해제 알림	공식 표시 애니메이션	공식 기본 꺼내기 클립 초	포팅 꺼내기 클립 초	공식 살펴보기 클립	원작 상태 기계	Paper 실제 통지	Fabric 빈 총 수신 후 H	해제 알림에 따른 H 앞당김	미준비 미수신·구형에서 준비 전 H 위상(ms)	미준비 알림	미준비 수신 후 준비 전 H 위상(ms)	7틱 대상 최초 Forge H(ms) 위상 0/10/20/30/40	7틱 대상 포팅 H(ms) 위상 0/10/20/30/40	포팅−Forge(ms) 위상 0/10/20/30/40	동일 모델 수납 뒤 Forge H(ms) 위상 0/10/20/30/40
+tacz:aa12	0.55	0.6	11	11	검증 프로필	신규 지원	aa12	0.95	0.9500	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:ai_awp	0.35	0.75	7	7	검증 순환 프로필	신규 지원	ai_awp	1	1.0000	inspect,inspect_empty	tacz:ai_awp_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:ak12	0.48	0.57	10	10	검증 프로필	신규 지원	ak12	0.8	0.8000	inspect,inspect_empty	tacz:ak12_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:ak47	0.35	0.57	7	7	검증 프로필	신규 지원	ak47	0.85	0.8500	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:ak47_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:ak74m	0.5	0.4	10	10	검증 프로필	신규 지원	ak74m	0.85	0.8500	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:ak47_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:aug	0.43	0.33	9	9	검증 프로필	신규 지원	aug	0.5417	0.5417	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:b93r	0.33	0.5	7	7	내장 상수	신규 지원	b93r	0.625	0.6250	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_2,inspect_empty_xmag_3,inspect_xmag_1,inspect_xmag_2,inspect_xmag_3	tacz:b93r_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:cz75	0.3	0.3	6	6	검증 프로필	신규 지원	cz75	0.55	0.5500	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:db_long	0.27	0.23	6	6	검증 두 총열 프로필	신규 지원	db_long	0.56667	0.5667	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:db_short	0.27	0.203	6	6	검증 두 총열 프로필	신규 지원	db_short	0.56667	0.5667	inspect,inspect_empty	tacz:db_short_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:deagle	0.33	0.33	7	7	내장 상수	신규 지원	deagle	0.6333	0.6333	inspect,inspect_empty,inspect_xmag	tacz:deagle_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:deagle_golden	0.35	0.33	7	7	공용 7틱	공용 기본값	deagle_golden	0.6333	0.6333	inspect,inspect_empty,inspect_xmag	tacz:deagle_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	350,360,370,380,390	650,660,670,680,640	300,300,300,300,250	700,710,720,730,740
+tacz:fn_evolys	1	0.67	20	20	검증 프로필	신규 지원	fn_evolys	1.5	1.5000	inspect,inspect_empty	tacz:fn_evolys_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:fn_fal	0.42	0.63	9	9	검증 프로필	신규 지원	fn_fal	0.8333	0.8333	inspect,inspect_empty	tacz:fn_fal_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:g36k	0.6	0.6	12	12	검증 프로필	신규 지원	g36k	0.7667	0.7667	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_2,inspect_empty_xmag_3,inspect_xmag_1,inspect_xmag_2,inspect_xmag_3	tacz:g36k_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:glock_17	0.32	0.35	7	7	내장 상수	기존 지원	glock_17	0.7083	0.7083	inspect,inspect_empty	tacz:glock_17_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:hcar	0.57	0.7	12	12	검증 프로필	신규 지원	hcar	0.9333	0.9333	inspect,inspect_empty,inspect_empty_xmag_3,inspect_xmag_3	tacz:hcar_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:hk416d	0.47	0.53	10	10	내장 상수	신규 지원	hk416a5	0.7843	0.7843	inspect,inspect_empty,inspect_empty_xmag_3,inspect_xmag_12,inspect_xmag_3	tacz:hk416d_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:hk_g3	0.65	0.5	13	13	검증 프로필	신규 지원	hk_g3	0.65	0.6500	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:hk_g3_state_machine	1회	허용	알림 확인만	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:hk_mk23	0.46	0.28	10	10	검증 프로필	신규 지원	hk_mk23	0.875	0.8750	inspect,inspect_empty,inspect_empty_pump,inspect_pump	tacz:hk_mk23_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:hk_mp5a5	0.32	0.35	7	7	검증 프로필	신규 지원	hk_mp5a5	0.5667	0.5667	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:hk_mp5a5_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:hk_mp7a1	0.32	0.46	7	7	검증 프로필	신규 지원	hk_mp7a1	0.7	0.7000	inspect,inspect_empty,inspect_empty_xmag_3,inspect_xmag_3	tacz:hk_mp7a1_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:hm50b	1.03	0.87	21	21	검증 순환 프로필	신규 지원	hm50b	1.35	1.3500	inspect,inspect_empty	tacz:hm50b_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:kar98	0.6	0.75	12	12	검증 순환 프로필	기존 지원	kar98	0.7833	0.7833	inspect,inspect_empty	tacz:kar98_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:lonetrail	0.72	0.45	15	15	검증 한 발 프로필	신규 지원	lonetrail	0.9	0.9000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m1014	0.4	0.77	8	7	공용 7틱	공용 기본값	m1014	0.7333	0.7333	inspect,inspect_empty	tacz:m1014_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	400,410,420,430,440	750,760,770,780,740	350,350,350,350,300	1200,1210,1220,1230,1240
+tacz:m107	1.3	0.87	26	7	공용 7틱	공용 기본값	m107	1.3	1.3000	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:m107_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	1300,1310,1320,1330,1340	1300,1310,1320,1330,1340	0,0,0,0,0	2200,2210,2220,2230,2240
+tacz:m16a1	0.43	0.53	9	9	검증 프로필	신규 지원	m16a1	0.78431	0.7843	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m16a4	0.43	0.53	9	9	검증 프로필	신규 지원	m16a4	0.7843	0.7843	inspect,inspect_empty	tacz:m16a4_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m1866	0.60	0.57	12	12	검증 순환 프로필	신규 지원	m1866	0.7333	0.7333	inspect,inspect_empty	tacz:m1866_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m1897	0.25	0.45	5	5	검증 순환 프로필	신규 지원	m1897	0.7	0.7000	inspect,inspect_empty	tacz:m1897_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m1911	0.49	0.28	10	7	공용 7틱	공용 기본값	m1911	0.7667	0.7667	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음	500,510,520,530,540	800,810,770,780,790	300,300,250,250,250	800,810,820,830,840
+tacz:m249	1	0.67	20	20	검증 프로필	기존 지원	m249	1.4333	1.4333	inspect,inspect_empty	tacz:m249_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m320	1.18	1.17	24	24	검증 한 발 프로필	신규 지원	m320	1.1806	1.1806	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	알림 확인만	40	지원 소유자 장착당 1회	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m4a1	0.3	0.43	6	6	내장 상수	기존 지원	m4a1	0.8	0.8000	inspect,inspect_empty	tacz:m4a1_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m700	0.35	0.4	7	7	검증 순환 프로필	신규 지원	m700	0.85	0.8500	inspect,inspect_empty	tacz:manual_action_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m870	0.25	0.45	5	5	검증 순환 프로필	신규 지원	m870	공용 rifle 0.7000	0.7000	inspect,inspect_01,inspect_empty	tacz:m870_unload_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m95	1.03	0.87	21	21	검증 순환 프로필	신규 지원	m95	1.3	1.3000	inspect,inspect_empty	tacz:m95_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:m9a4	0.33	0.42	7	7	공용 7틱	공용 기본값	m9a4	0.625	0.6250	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음	350,360,370,380,390	650,660,670,630,640	300,300,300,250,250	750,760,770,780,790
+tacz:mcx_spear_lt	0.47	0.53	10	10	검증 프로필	신규 지원	mcx_spear_lt	0.7843	0.7843	inspect,inspect_empty	tacz:mcx_spear_lt_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:minigun	1.4	0.85	28	28	검증 인벤토리 급탄 프로필	과열·빈 클립 별도	minigun	2.05	2.0500	inspect	tacz:minigun_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:mk14	0.47	0.5	10	10	검증 프로필	신규 지원	mk14	0.75	0.7500	inspect,inspect_empty	tacz:mk14_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:mk18	0.3	0.43	6	6	검증 프로필	신규 지원	mk18	0.8	0.8000	inspect,inspect_empty	tacz:mk18_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:mrad	1.04	0.87	21	21	검증 순환 프로필	신규 지원	mrad	1.3333	1.3333	inspect,inspect_empty	tacz:mrad_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:p320	0.63	0.28	13	7	공용 7틱	공용 기본값	p320	0.625	0.6250	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음	650,660,670,680,690	650,660,670,630,640	0,0,0,-50,-50	950,960,970,980,990
+tacz:p90	0.75	0.38	15	15	검증 프로필	신규 지원	p90	0.75	0.7500	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	알림 확인만	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:pkm	1.23	0.83	25	25	검증 프로필	신규 지원	pkm	1.5667	1.5667	inspect,inspect_empty	tacz:pkm_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:qbz_191	0.73	0.5	15	15	검증 프로필	신규 지원	qbz_191	0.9333	0.9333	inspect,inspect_empty	tacz:qbz_191_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:qbz_95	0.77	0.7	16	16	검증 프로필	신규 지원	qbz_95	0.7667	0.7667	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	알림 확인만	20,30,40	지원 소유자 장착당 1회	없음	대상 외	대상 외	대상 외	대상 외
+tacz:qr_24	0.6	0.47	12	12	검증 프로필	신규 지원	qr_24	0.8333	0.8333	inspect,inspect_empty	tacz:qr_24_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:rhino357	0.53	0.43	11	11	검증 충전 프로필	별도 충전 잠금	rhino357	0.7667	0.7667	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:rpg7	0.75	0.73	15	15	검증 한 발 프로필	신규 지원	rpg7	1.4	1.4000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:rpk	0.67	0.6	14	14	검증 프로필	신규 지원	rpk	1.1333	1.1333	inspect,inspect_empty,inspect_xmag	tacz:rpk_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:scar_h	0.43	0.43	9	9	검증 프로필	신규 지원	scar_h	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag_12,inspect_empty_xmag_3,inspect_xmag	tacz:scar_h_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:scar_l	0.43	0.43	9	9	검증 프로필	신규 지원	scar_l	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag_12,inspect_empty_xmag_3,inspect_xmag	tacz:scar_l_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:scar_mk20	0.43	0.43	9	7	공용 7틱	공용 기본값	scar_mk20	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag,inspect_xmag	tacz:scar_mk20_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	450,460,470,480,490	750,760,770,780,740	300,300,300,300,250	900,910,920,930,940
+tacz:sks_tactical	0.48	0.47	10	7	공용 7틱	공용 기본값	sks_tactical	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_2,inspect_empty_xmag_3,inspect_xmag_1,inspect_xmag_2,inspect_xmag_3	tacz:sks_tactical_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	500,510,520,530,540	750,760,770,780,740	250,250,250,250,200	950,960,970,980,990
+tacz:spas_12	0.25	0.45	5	5	검증 순환 프로필	신규 지원	spas_12	0.9583	0.9583	inspect,inspect_1,inspect_1_semi,inspect_empty,inspect_empty_semi,inspect_semi	tacz:spas_12_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:spr15hb	0.43	0.42	9	9	검증 프로필	신규 지원	spr15hb	0.8333	0.8333	inspect,inspect_empty	tacz:spr15hb_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:springfield1873	0.45	0.4	9	9	검증 한 발 프로필	신규 지원	springfield1873	0.8	0.8000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:svd	0.63	0.75	13	7	공용 7틱	공용 기본값	svd	0.8833	0.8833	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음	650,660,670,680,690	900,910,920,930,890	250,250,250,250,200	1400,1410,1420,1430,1440
+tacz:taurus500	0.47	0.4	10	10	검증 충전 프로필	별도 충전 잠금	taurus500	전용 draw 없음	0.6667	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:taurus943	0.33	0.23	7	7	검증 충전 프로필	별도 충전 잠금	taurus943	0.6333	0.6333	inspect,inspect_empty	tacz:taurus943_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:tec_9	0.4	0.37	8	8	검증 프로필	신규 지원	tec_9	0.7	0.7000	inspect,inspect_empty	tacz:tec_9_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:timeless50	0.46	0.28	10	7	공용 7틱	공용 기본값	timeless50	0.875	0.8750	inspect,inspect_empty	tacz:timeless50_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	500,510,520,530,540	900,910,920,880,890	400,400,400,350,350	750,760,770,780,790
+tacz:type_81	0.71	0.43	15	15	검증 프로필	신규 지원	type_81	0.9833	0.9833	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:ump45	0.53	0.47	11	11	검증 프로필	신규 지원	ump45	1.0333	1.0333	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:urgi	0.3	0.43	6	6	검증 프로필	신규 지원	urgi	0.8	0.8000	inspect,inspect_empty	tacz:mk18_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:uzi	0.42	0.43	9	9	검증 프로필	신규 지원	uzi	0.6	0.6000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
+tacz:vector45	0.37	0.27	8	8	검증 프로필	신규 지원	vector45	0.8	0.8000	inspect,inspect_empty,inspect_empty_xmag_1,inspect_empty_xmag_23,inspect_xmag_1,inspect_xmag_23	tacz:vector45_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외
