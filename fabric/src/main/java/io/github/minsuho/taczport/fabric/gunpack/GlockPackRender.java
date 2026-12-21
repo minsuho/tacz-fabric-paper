@@ -489,19 +489,35 @@ public final class GlockPackRender {
         return SCOUT_ZOOM.selection(view.snapshot.equipment(), view.slot, id);
     }
 
-    public static float worldFov(LocalPlayer player, float original, boolean fallbackAim) {
+    public static void beginCameraFovFrame(Minecraft client, long nanos) {
+        LOCAL_AIM_TICKS.fovFrame = nanos;
+        var player = client.player;
+        if (player == null || !client.options.getCameraType().isFirstPerson() || client.getCameraEntity() != player
+                || player.isSpectator() || !player.isAlive()) {
+            LOCAL_AIM_TICKS.clearCameraFov();
+        }
+    }
+
+    public static float worldFov(LocalPlayer player, float original, boolean fallbackAim, float partialTick) {
         View view = firstPersonView(player);
         var loaded = view == null ? null : view.model();
         if (loaded == null) {
+            LOCAL_AIM_TICKS.clearCameraFov();
             return fallbackAim ? original * .88f : original;
         }
         var stack = player.getMainHandItem();
+        if (!LOCAL_AIM_TICKS.active(player, view, stack)) {
+            LOCAL_AIM_TICKS.clearCameraFov();
+            return original;
+        }
         LoadedOptic sight = opticFor(stack, loaded);
-        long now = System.nanoTime();
-        float aim = firstPersonAim(view, stack, now);
-        float zoom = Mth.lerp(aim, 1f,
-                sight == null ? loaded.model().ironZoom() : sight.model().zoom(selectedOpticView(stack, view)));
-        return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
+        var curve = loaded.model().cameraFov().world();
+        float aim = curve.progress(LOCAL_AIM_TICKS.progress.sample(partialTick));
+        float zoom = sight == null ? loaded.model().ironZoom() : sight.model().zoom(selectedOpticView(stack, view));
+        float magnification = 1f + (zoom - 1f) * aim;
+        float target = magnification > 0f && Float.isFinite(magnification)
+                ? (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / magnification)) : original;
+        return LOCAL_AIM_TICKS.worldFov.sample(LOCAL_AIM_TICKS.fovFrame, original, target, curve.smooth());
     }
 
     public static ViewRecoilTrack startViewRecoil(LocalPlayer player, String id, long millis) {
@@ -534,15 +550,26 @@ public final class GlockPackRender {
         return loaded != null && loaded.model().packMuzzle() != null;
     }
 
-    public static float modelFov(LocalPlayer player, float original) {
+    public static float modelFov(LocalPlayer player, float original, float partialTick) {
         View view = firstPersonView(player);
         var loaded = view == null ? null : view.model();
         if (loaded == null) {
+            LOCAL_AIM_TICKS.clearCameraFov();
             return original;
         }
-        LoadedOptic sight = opticFor(player.getMainHandItem(), loaded);
-        return Mth.lerp(firstPersonAim(view, player.getMainHandItem(), System.nanoTime()), loaded.model().modelFov(),
-                sight == null ? loaded.model().aimModelFov() : sight.model().modelFov(selectedOpticView(player.getMainHandItem(), view)));
+        var stack = player.getMainHandItem();
+        if (!LOCAL_AIM_TICKS.active(player, view, stack)) {
+            LOCAL_AIM_TICKS.clearCameraFov();
+            return original;
+        }
+        LoadedOptic sight = opticFor(stack, loaded);
+        var curve = loaded.model().cameraFov().model();
+        float aim = curve.progress(LOCAL_AIM_TICKS.progress.sample(partialTick));
+        float hip = loaded.model().modelFov();
+        float aimFov = sight == null ? loaded.model().aimModelFov() : sight.model().modelFov(selectedOpticView(stack, view));
+        float target = Mth.lerp(aim, hip, aimFov);
+        return LOCAL_AIM_TICKS.modelFov.sample(LOCAL_AIM_TICKS.fovFrame, hip,
+                target > 0f && target < 180f ? target : hip, curve.smooth());
     }
 
     private static LoadedOptic opticFor(ItemStack gun, Loaded loaded) {
@@ -2216,6 +2243,9 @@ public final class GlockPackRender {
     // Dot visibility and shot recoil use raw partial ticks. Hands and lenses have separate presentation rules.
     private static final class LocalAimTicks {
         private final TickAimProgress progress = new TickAimProgress();
+        private final CameraFovSmoothing worldFov = new CameraFovSmoothing();
+        private final CameraFovSmoothing modelFov = new CameraFovSmoothing();
+        private long fovFrame;
         private LocalPlayer owner;
         private View equipped;
         private UUID item;
@@ -2225,6 +2255,7 @@ public final class GlockPackRender {
             equipped = null;
             item = null;
             progress.reset();
+            clearCameraFov();
         }
 
         void observe(LocalPlayer player, View view) {
@@ -2236,7 +2267,13 @@ public final class GlockPackRender {
                 equipped = view;
                 item = view == null ? null : GunPackIcons.gunItemId(player.getMainHandItem());
                 progress.clearProgress();
+                clearCameraFov();
             }
+        }
+
+        void clearCameraFov() {
+            worldFov.clear();
+            modelFov.clear();
         }
 
         private boolean matches(View view) {

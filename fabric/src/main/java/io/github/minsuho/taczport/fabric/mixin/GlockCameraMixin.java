@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric.mixin;
 
 import io.github.minsuho.taczport.fabric.GlockClient;
+import io.github.minsuho.taczport.fabric.KillHudClock;
 import io.github.minsuho.taczport.fabric.gunpack.GlockPackRender;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -28,6 +29,8 @@ abstract class GlockCameraMixin {
     @Inject(method = "update", at = @At("HEAD"))
     private void taczport$inspectCameraFrame(DeltaTracker delta, CallbackInfo ci) {
         var client = Minecraft.getInstance();
+        // Camera.update runs before GameRenderer.extract records the current frame.
+        GlockPackRender.beginCameraFovFrame(client, KillHudClock.eventNanos(System.nanoTime(), client.isPaused()));
         GlockClient.applyViewRecoil(client);
         GlockPackRender.beginInspectCameraFrame(client);
     }
@@ -52,16 +55,20 @@ abstract class GlockCameraMixin {
     @Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
     private void taczport$aimFov(float partialTick, CallbackInfoReturnable<Float> result) {
         Minecraft client = Minecraft.getInstance();
-        if (client.getCameraEntity() == client.player && client.options.getCameraType().isFirstPerson()) {
-            result.setReturnValue(GlockPackRender.worldFov(client.player, result.getReturnValueF(), GlockClient.aiming()));
+        var player = client.player;
+        if (player != null && !player.isSpectator() && client.getCameraEntity() == player
+                && client.options.getCameraType().isFirstPerson()) {
+            result.setReturnValue(GlockPackRender.worldFov(player, result.getReturnValueF(), GlockClient.aiming(), partialTick));
         }
     }
 
     @Inject(method = "calculateHudFov", at = @At("RETURN"), cancellable = true)
     private void taczport$handFov(float partialTick, CallbackInfoReturnable<Float> result) {
         Minecraft client = Minecraft.getInstance();
-        if (client.getCameraEntity() == client.player && client.options.getCameraType().isFirstPerson()) {
-            result.setReturnValue(GlockPackRender.modelFov(client.player, result.getReturnValueF()));
+        var player = client.player;
+        if (player != null && !player.isSpectator() && client.getCameraEntity() == player
+                && client.options.getCameraType().isFirstPerson()) {
+            result.setReturnValue(GlockPackRender.modelFov(player, result.getReturnValueF(), partialTick));
         }
     }
 }
