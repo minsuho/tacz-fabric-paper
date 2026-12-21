@@ -1114,6 +1114,9 @@ public final class GlockPackRender {
         p90WalkPose = null;
         p90Bob = null;
         p90WalkRendered = false;
+        m4a1Walk = null;
+        m4a1Bob = null;
+        m4a1WalkRendered = false;
         clearScoutZoom();
         VIEWS.clear();
         lastHudHit = Long.MIN_VALUE;
@@ -1300,7 +1303,7 @@ public final class GlockPackRender {
         }
         Aim aim = previous.snapshot.aiming() == snapshot.aiming() ? previous.aim : new Aim(aimProgress(previous, now), now);
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
-        long lastShot = own && shot && (Kar98HandPose.HOST.equals(packId) || GunType.P90_ID.equals(packId))
+        long lastShot = own && shot && (gunType == GunType.M4A1 || Kar98HandPose.HOST.equals(packId) || GunType.P90_ID.equals(packId))
                 ? now : previous.lastShot;
         VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, lastShot, aim, fed,
                 muzzle, smoke, now, slot, packFlash, burstMode));
@@ -1544,6 +1547,9 @@ public final class GlockPackRender {
     private static P90WalkPose p90WalkPose;
     private static Matrix4f p90Bob;
     private static boolean p90WalkRendered;
+    private static M4A1WalkPose m4a1Walk;
+    private static Matrix4f m4a1Bob;
+    private static boolean m4a1WalkRendered;
 
     public static void beginHandFrame(CameraEntityRenderState camera, boolean cameraMotion) {
         if (!kar98HandRendered) {
@@ -1555,6 +1561,11 @@ public final class GlockPackRender {
         }
         p90WalkRendered = false;
         p90Bob = null;
+        if (!m4a1WalkRendered) {
+            m4a1Walk = null;
+        }
+        m4a1WalkRendered = false;
+        m4a1Bob = null;
         handCamera = camera;
         handCameraMotion = cameraMotion;
         kar98Bob = null;
@@ -1569,7 +1580,42 @@ public final class GlockPackRender {
             kar98Bob = transform;
         } else if (GunType.P90_ID.equals(view.packId)) {
             p90Bob = transform;
+        } else if (view.gunType == GunType.M4A1) {
+            m4a1Bob = transform;
         }
+    }
+
+    private static boolean usesM4A1Walk(LocalPlayer player, View view, Pose frame, PoseStack poses,
+                                        float partialTick, long now) {
+        if (view == null || view.gunType != GunType.M4A1 || frame.optic != null || frame.model.m4a1Walk() == null
+                || !usesLocalHandAimPath(view, frame, player.getMainHandItem()) || handCamera == null
+                || !Float.isFinite(partialTick) || (handCameraMotion && m4a1Bob == null)
+                || player.input == null || player.isSpectator() || !player.onGround() || player.isSprinting()) {
+            m4a1Walk = null;
+            return false;
+        }
+        var input = player.input.keyPresses;
+        if (input.backward() || input.left() || input.right()) {
+            m4a1Walk = null;
+            return false;
+        }
+        if (m4a1Walk == null || !m4a1Walk.matches(frame.model, view.snapshot.equipment())) {
+            m4a1Walk = new M4A1WalkPose(frame.model, view.snapshot.equipment(), now);
+        }
+        m4a1WalkRendered = true;
+        boolean forward = input.forward() && player.getDeltaMovement().horizontalDistanceSqr() > 0.00000001;
+        var stack = player.getMainHandItem();
+        float rawAim = LOCAL_AIM_TICKS.active(player, view, stack)
+                ? LOCAL_AIM_TICKS.progress.sample(partialTick) : frame.aim;
+        boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim, forward, view.lastShot);
+        if (!active || frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT)) {
+            return false;
+        }
+        if (m4a1Bob != null) {
+            // Remove only the hand bob applied by this frame's vanilla callback.
+            poses.mulPose(new Matrix4f(m4a1Bob).invert());
+        }
+        return true;
     }
 
     private static boolean placeKar98Hand(LocalPlayer player, View view, Pose frame, Matrix4f[] transforms,
@@ -1702,6 +1748,7 @@ public final class GlockPackRender {
         }
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
             var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);
+            boolean m4WalkActive = usesM4A1Walk(player, loaded == null ? null : view, frame, poses, partialTick, now);
             if (loaded != null) {
                 float strength = firstPersonKickStrength(view, frame, now);
                 float pitchWeight = 1f;
@@ -1721,7 +1768,15 @@ public final class GlockPackRender {
             if (walk != null) {
                 poses.mulPose(walk);
             }
-            placeLocalHand(player, loaded == null ? null : view, frame, poses, partialTick);
+            if (m4WalkActive) {
+                var local = new PoseStack();
+                float aim = placeLocalHand(player, view, frame, local, partialTick);
+                var placement = local.last().pose();
+                poses.mulPose(m4a1Walk.offset(frame, placement, aim));
+                poses.mulPose(placement);
+            } else {
+                placeLocalHand(player, loaded == null ? null : view, frame, poses, partialTick);
+            }
         }
         var uh1 = view != null && frame.optic != null && frame.optic.model().uh1() != null
                 && UH1_READOUT.matches(player.level(), view.snapshot.equipment(), frame.optic.model().uh1()) ? UH1_READOUT : null;
@@ -1896,25 +1951,26 @@ public final class GlockPackRender {
                 : frame.optic.model().firstPersonTransform(idle, aim);
     }
 
-    private static void placeLocalHand(LocalPlayer player, View view, Pose frame, PoseStack poses, float partialTick) {
+    private static float placeLocalHand(LocalPlayer player, View view, Pose frame, PoseStack poses, float partialTick) {
         var stack = player.getMainHandItem();
         var path = frame.model.handAimPath();
         if (!Float.isFinite(partialTick) || !LOCAL_AIM_TICKS.active(player, view, stack)
                 || (view.gunType != GunType.M4A1 && !"tacz:svd".equals(view.packId))) {
             LOCAL_AIM_TICKS.hand.clear();
             placeFirstPerson(frame, poses);
-            return;
+            return frame.aim;
         }
         float raw = LOCAL_AIM_TICKS.progress.sample(partialTick);
         float progress = LOCAL_AIM_TICKS.hand.sample(KillHudClock.frameNanos(), raw, raw, true);
         if (path == null || !usesLocalHandAimPath(view, frame, stack)) {
             placeFirstPerson(frame, poses);
-            return;
+            return frame.aim;
         }
         poses.scale(frame.leftHanded ? MODEL_UNIT : -MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
         var hip = frame.optic == null ? firstPersonTransform(frame, 0f)
                 : cameraSpaceOpticHip(frame);
         poses.mulPose(path.interpolate(hip, firstPersonTransform(frame, 1f), progress));
+        return progress;
     }
 
     private static Matrix4f cameraSpaceOpticHip(Pose frame) {

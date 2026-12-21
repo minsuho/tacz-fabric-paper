@@ -43,7 +43,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     String displayStock,
                     MagazineRig magazineRig, MuzzleDisplay packMuzzle,
                     String displayScope, Set<Integer> scopeMountBones, boolean scopeRequiredForMount, String displayMuzzle,
-                    Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk,
+                    Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk, M4A1WalkPose.Tracks m4a1Walk,
                     Set<Integer> gripReplacementBones, Set<Integer> unequippedGripHiddenBones,
                     Set<Integer> laserReplacementBones, Set<Integer> laserAdapterBones, InspectAudio.Bank inspectAudio,
                     Map<String, Float> inspectPredecessorEnds) {
@@ -294,6 +294,17 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 com.mojang.logging.LogUtils.getLogger().debug("P90 scoped walk tracks unavailable in pack: {}", unavailable.toString());
             }
         }
+        M4A1WalkPose.Tracks m4a1Walk = null;
+        int movementRoot = findBone(bones, "root");
+        if (gunType == GunType.M4A1 && !external && new JsonPrimitive("rifle").equals(display.get("use_default_animation"))
+                && movementRoot >= 0 && bones.get(movementRoot).parent() < 0 && findBone(bones, "constraint") >= 0) {
+            try {
+                Path rifleRoot = root.getFileSystem().provider().getScheme().equals("jar") ? root.getRoot() : root;
+                m4a1Walk = M4A1WalkPose.Tracks.read(rifleRoot, definition);
+            } catch (IOException | RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().debug("M4A1 walk tracks unavailable in pack: {}", unavailable.toString());
+            }
+        }
         Set<Integer> gripReplacement = Set.of();
         Set<Integer> unequippedGripHidden = Set.of();
         Set<Integer> laserReplacement = Set.of();
@@ -339,7 +350,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 displayScope, scopeRequiredForMount || OpticPackModel.AUG_DEFAULT_SCOPE.equals(displayScope)
                         ? branch(bones, "mount") : Set.of(), scopeRequiredForMount,
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
-                        ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, gripReplacement, unequippedGripHidden, laserReplacement,
+                        ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, m4a1Walk, gripReplacement, unequippedGripHidden, laserReplacement,
                 supportsLaser ? branch(bones, "laser_adapter") : Set.of(),
                 InspectAudio.read(root, packId, definition, display, animations, clips), Map.copyOf(inspectPredecessorEnds));
     }

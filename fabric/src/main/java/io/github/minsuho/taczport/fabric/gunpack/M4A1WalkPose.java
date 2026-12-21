@@ -1,0 +1,166 @@
+package io.github.minsuho.taczport.fabric.gunpack;
+
+import com.google.gson.JsonObject;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Set;
+
+final class M4A1WalkPose {
+    private static final float UNIT = 1f / 16f;
+    private static final float RAD = (float) Math.PI / 180f;
+    private static final PackAnimation EMPTY = new PackAnimation(1, Map.of());
+
+    private final GunPackModel model;
+    private final long equipment;
+    private final long idleAt;
+    private final Vector3f rootPivot;
+    private final Matrix4f jointRest;
+    private Move movement = Move.STILL;
+    private long started, previousFrame = Long.MIN_VALUE;
+    private float anchor;
+    private Motion from = Motion.rest(), sampled = Motion.rest(), standing = Motion.rest();
+
+    record Tracks(Kar98HandPose.RifleTracks rifle, int shotMillis) {
+        static Tracks read(Path root, JsonObject definition) throws IOException {
+            int rpm = definition.get("rpm").getAsInt();
+            if (rpm <= 0 || rpm > 60_000) {
+                throw new IllegalArgumentException("Invalid M4A1 firing interval");
+            }
+            var rifle = Kar98HandPose.RifleTracks.read(root);
+            for (var clip : new PackAnimation[]{rifle.idle(), rifle.forward(), rifle.aiming()}) {
+                if (!clip.bones().keySet().equals(Set.of("root")) || clip.bones().get("root").scale() != null) {
+                    throw new IllegalArgumentException("Unsupported M4A1 movement channels");
+                }
+            }
+            return new Tracks(rifle, 60_000 / rpm);
+        }
+    }
+
+    M4A1WalkPose(GunPackModel model, long equipment, long now) {
+        this.model = model;
+        this.equipment = equipment;
+        idleAt = now;
+        started = now - Move.STILL.blend;
+        int root = GunPackModel.boneIndex(model.bones(), "root");
+        rootPivot = toBedrock(model.bones().get(root).pivot());
+        jointRest = jointBind(GunPackModel.boneIndex(model.bones(), "constraint"));
+    }
+
+    boolean matches(GunPackModel model, long equipment) {
+        return this.model == model && this.equipment == equipment;
+    }
+
+    boolean tick(long now, float distance, float rawAim, boolean forward, long shotAt) {
+        if (now != previousFrame) {
+            long delta = previousFrame == Long.MIN_VALUE ? 0 : Math.max(0, now - previousFrame);
+            standing = sample(model.m4a1Walk().rifle().idle(), (now - idleAt) / 1e9f);
+            boolean cooling = shotAt != Long.MIN_VALUE
+                    && Math.floorDiv(now, 1_000_000L) - Math.floorDiv(shotAt, 1_000_000L) < model.m4a1Walk().shotMillis();
+            var next = !forward ? Move.STILL : cooling ? Move.COOLING : rawAim > .5f ? Move.AIMING : Move.FORWARD;
+            if (next != movement) {
+                from = previousFrame == Long.MIN_VALUE ? standing : sampled;
+                movement = next;
+                // Forge's runner advances the new blend on the frame that selects it.
+                started = now - delta;
+                if (next == Move.FORWARD) {
+                    anchor = distance;
+                }
+            }
+            var rifle = model.m4a1Walk().rifle();
+            float phase = ((distance - anchor) % 2f + 2f) % 2f * .5f;
+            var target = switch (movement) {
+                case STILL -> standing;
+                case FORWARD -> sample(rifle.forward(), phase + delta / 1e9f);
+                case AIMING -> sample(rifle.aiming(), phase + delta / 1e9f);
+                case COOLING -> sample(rifle.idle(), (now - started) / 1e9f);
+            };
+            float remain = 1f - Math.clamp((float)(now - started) / movement.blend, 0f, 1f);
+            sampled = from.blend(target, 1f - remain * remain * remain);
+            previousFrame = now;
+        }
+        return movement != Move.STILL || now - started < Move.STILL.blend;
+    }
+
+    Matrix4f offset(GlockPackRender.Pose frame, Matrix4f placement, float aim) {
+        var action = motion(frame.clip().sample("root", frame.seconds(), frame.idle()));
+        var weights = frame.idle().sample("constraint", 0f, EMPTY);
+        var posWeight = new Vector3f(weights.position()).absolute();
+        var angleWeight = new Vector3f(weights.rotation()).absolute();
+        if (frame.clip() != frame.idle()) {
+            var shot = frame.clip().sample("constraint", frame.seconds(), EMPTY);
+            posWeight.max(new Vector3f(shot.position()).absolute());
+            angleWeight.max(new Vector3f(shot.rotation()).absolute());
+        }
+        // Work in the pack's joint basis, then return to the existing Fabric sight placement.
+        var basis = new Matrix4f(placement).scale(16f, -16f, 16f).translate(0, -1.5f, 0);
+        var rest = constrained(new Matrix4f(basis), action.add(standing), posWeight, angleWeight, aim);
+        var walk = constrained(basis, action.add(sampled), posWeight, angleWeight, aim);
+        return walk.mul(rest.invert());
+    }
+
+    private Matrix4f constrained(Matrix4f basis, Motion motion, Vector3f position, Vector3f rotation, float aim) {
+        var center = new Matrix4f().translation(motion.position).translate(rootPivot).rotate(motion.rotation)
+                .translate(new Vector3f(rootPivot).negate()).mul(jointRest);
+        var pivot = center.getTranslation(new Vector3f());
+        var correction = jointRest.getTranslation(new Vector3f()).sub(pivot);
+        basis.transformDirection(correction);
+        correction.mul(position.x - 1, position.y - 1, 1 - position.z).mul(aim);
+        var angles = center.getEulerAnglesZYX(new Vector3f()).sub(jointRest.getEulerAnglesZYX(new Vector3f()));
+        angles.mul(rotation.x - 1, rotation.y - 1, rotation.z - 1).mul(aim);
+        pivot.y += 1.5f;
+        basis.translate(pivot).rotateXYZ(angles.x, angles.y, angles.z).translate(pivot.negate());
+        basis.m30(basis.m30() - correction.x).m31(basis.m31() - correction.y).m32(basis.m32() + correction.z);
+        pivot.set(rootPivot).add(0, 1.5f, 0);
+        return basis.translate(motion.position).translate(pivot).rotate(motion.rotation).translate(pivot.negate());
+    }
+
+    private Matrix4f jointBind(int index) {
+        var bone = model.bones().get(index);
+        var pivot = new Vector3f(bone.pivot());
+        int parent = bone.parent();
+        var matrix = parent < 0 ? new Matrix4f() : jointBind(parent);
+        if (parent >= 0) {
+            pivot.sub(model.bones().get(parent).pivot());
+        }
+        return matrix.translate(toBedrock(pivot)).rotate(euler(bone.rotation()));
+    }
+
+    private static Vector3f toBedrock(Vector3f value) {
+        return new Vector3f(value).mul(UNIT, -UNIT, UNIT);
+    }
+
+    private static Quaternionf euler(Vector3f value) {
+        return new Quaternionf().rotationZYX(value.z * RAD, value.y * RAD, value.x * RAD);
+    }
+
+    private static Motion sample(PackAnimation clip, float phase) {
+        return motion(clip.sample("root", phase % clip.duration(), EMPTY));
+    }
+
+    private static Motion motion(PackAnimation.Transform sample) {
+        return new Motion(toBedrock(sample.position()), euler(sample.rotation()));
+    }
+
+    private enum Move {
+        STILL(400_000_000L), FORWARD(400_000_000L), AIMING(300_000_000L), COOLING(300_000_000L);
+        final long blend;
+        Move(long blend) { this.blend = blend; }
+    }
+
+    private record Motion(Vector3f position, Quaternionf rotation) {
+        static Motion rest() { return new Motion(new Vector3f(), new Quaternionf()); }
+        Motion blend(Motion other, float blend) {
+            return new Motion(new Vector3f(position).lerp(other.position, blend),
+                    new Quaternionf(rotation).slerp(other.rotation, blend));
+        }
+        Motion add(Motion other) {
+            var angles = rotation.getEulerAnglesZYX(new Vector3f()).add(other.rotation.getEulerAnglesZYX(new Vector3f()));
+            return new Motion(new Vector3f(position).add(other.position), new Quaternionf().rotationZYX(angles.z, angles.y, angles.x));
+        }
+    }
+}
