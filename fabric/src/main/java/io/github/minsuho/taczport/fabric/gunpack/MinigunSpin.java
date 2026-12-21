@@ -76,7 +76,8 @@ final class MinigunSpin {
                 startNormal(now);
             }
         }
-        if (fireHolding) {
+        // During the blend, Forge checks whether the incoming runner is holding.
+        if (fireHolding && nextFireStarted == INACTIVE) {
             // Forge reads clientLastShootTimestamp, the local timestamp saved before the latest shot.
             if (previousShot == INACTIVE
                     || now / 1_000_000L - previousShot / 1_000_000L > shotIntervalMillis + FIRE_TAIL_MS) {
@@ -86,7 +87,7 @@ final class MinigunSpin {
                 if (!inspectActive) {
                     startNormal(now);
                 }
-            } else if (nextFireStarted == INACTIVE) {
+            } else {
                 nextFireStarted = now;
                 blendElapsed = 0;
             }
