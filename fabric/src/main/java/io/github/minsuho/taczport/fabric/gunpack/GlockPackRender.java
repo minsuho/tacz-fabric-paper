@@ -79,6 +79,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 public final class GlockPackRender {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
@@ -94,6 +95,7 @@ public final class GlockPackRender {
     private static final float RETICLE_AIM_PROGRESS = .85f;
     private static final Uh1Readout UH1_READOUT = new Uh1Readout();
     private static final LocalAim LOCAL_AIM = new LocalAim();
+    private static final LocalAimTicks LOCAL_AIM_TICKS = new LocalAimTicks();
     private static final RenderType SCOPE_APERTURE_DEPTH = RenderType.create("scope_aperture_depth",
             RenderSetup.nonOitBuilder(RenderPipeline.builder()
                     .withLocation(Identifier.fromNamespaceAndPath("taczport", "pipeline/scope_aperture_depth"))
@@ -502,7 +504,7 @@ public final class GlockPackRender {
         return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
     }
 
-    public static ViewRecoilTrack startViewRecoil(LocalPlayer player, String id, long now, long millis) {
+    public static ViewRecoilTrack startViewRecoil(LocalPlayer player, String id, long millis) {
         var profile = PackDisplayAssets.viewRecoil(id);
         if (profile == null) {
             return null;
@@ -510,7 +512,7 @@ public final class GlockPackRender {
         var view = firstPersonView(player);
         var stack = player.getMainHandItem();
         var sight = view == null ? null : opticFor(stack, view.model());
-        float aim = view == null ? 0f : LOCAL_AIM.sample(view, stack, now, false);
+        float aim = LOCAL_AIM_TICKS.sample(Minecraft.getInstance(), player, view, stack);
         float zoom = sight == null ? profile.ironZoom() : sight.model().zoom(selectedOpticView(stack, view));
         boolean crawling = player.getPose() == net.minecraft.world.entity.Pose.SWIMMING && !player.isSwimming();
         return profile.start(millis, aim, zoom, crawling, PackDisplayAssets.recoilAttachments(id, stack), Math::random);
@@ -853,11 +855,11 @@ public final class GlockPackRender {
         }
         String id = view.packId != null ? view.packId : view.gunType.packId;
         ItemStack held = player.getMainHandItem();
-        float aim = firstPersonAim(view, held, now);
+        float aim = LOCAL_AIM_TICKS.sample(client, player, view, held);
         if (aim > .9f && !PackDisplayAssets.hudKeepsCrosshairWhenAimed(id)) {
             return true;
         }
-        if (aim == 1f && GunType.SPAS_12_ID.equals(id)) {
+        if (GunType.SPAS_12_ID.equals(id) && firstPersonAim(view, held, now) == 1f) {
             // The SPAS-12 state machine overrides its display flag at full ADS with a scope installed.
             for (String marker : held.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings()) {
                 if (GunPackCatalog.supportedScope(marker)) {
@@ -1092,6 +1094,7 @@ public final class GlockPackRender {
         AUG_FLASHES.clear();
         UH1_READOUT.clear();
         LOCAL_AIM.clear();
+        LOCAL_AIM_TICKS.reset();
         GunPackShellRender.clear();
     }
 
@@ -1179,11 +1182,16 @@ public final class GlockPackRender {
 
     private static void observeLocalAim(LocalPlayer player, long now) {
         var view = firstPersonView(player);
+        LOCAL_AIM_TICKS.observe(player, view);
         if (view == null) {
             LOCAL_AIM.clear();
         } else {
             firstPersonAim(view, player.getMainHandItem(), now);
         }
+    }
+
+    public static void tickLocalAim(LocalPlayer player, long millis) {
+        LOCAL_AIM_TICKS.tick(player, firstPersonView(player), millis);
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
@@ -1496,7 +1504,7 @@ public final class GlockPackRender {
     }
 
     private static float firstPersonAim(View view, ItemStack stack, long now) {
-        return LOCAL_AIM.sample(view, stack, now, true);
+        return LOCAL_AIM.sample(view, stack, now);
     }
 
     private static Kar98HandPose kar98Hand;
@@ -2205,7 +2213,65 @@ public final class GlockPackRender {
     private record Aim(float from, long started) {
     }
 
-    // Server acknowledgements direct the local clock. Observers keep using View.aim.
+    // Dot visibility and shot recoil use raw partial ticks. Hands and lenses have separate presentation rules.
+    private static final class LocalAimTicks {
+        private final TickAimProgress progress = new TickAimProgress();
+        private LocalPlayer owner;
+        private View equipped;
+        private UUID item;
+
+        void reset() {
+            owner = null;
+            equipped = null;
+            item = null;
+            progress.reset();
+        }
+
+        void observe(LocalPlayer player, View view) {
+            if (owner != player) {
+                reset();
+                owner = player;
+            }
+            if (view == null || !matches(view)) {
+                equipped = view;
+                item = view == null ? null : GunPackIcons.gunItemId(player.getMainHandItem());
+                progress.clearProgress();
+            }
+        }
+
+        private boolean matches(View view) {
+            return equipped != null && view != null && equipped.slot == view.slot
+                    && equipped.snapshot.equipment() == view.snapshot.equipment()
+                    && equipped.gunType == view.gunType && Objects.equals(equipped.packId, view.packId);
+        }
+
+        private boolean active(LocalPlayer player, View view, ItemStack stack) {
+            return owner == player && matches(view) && Objects.equals(item, GunPackIcons.gunItemId(stack));
+        }
+
+        void tick(LocalPlayer player, View view, long millis) {
+            if (owner != player) {
+                reset();
+                owner = player;
+            }
+            var stack = player.getMainHandItem();
+            if (!active(player, view, stack) || player.isSpectator() || !player.isAlive()) {
+                progress.clearProgress();
+                progress.tick(millis, false, 0f);
+                return;
+            }
+            var host = LocalAim.hostId(view);
+            float duration = PackDisplayAssets.aimSeconds(host, stack, view.aimSeconds);
+            progress.tick(millis, view.snapshot.aiming(), duration);
+        }
+
+        float sample(Minecraft client, LocalPlayer player, View view, ItemStack stack) {
+            return active(player, view, stack)
+                    ? progress.sample(client.getDeltaTracker().getGameTimeDeltaPartialTick(true)) : 0f;
+        }
+    }
+
+    // Hands, lenses and observer poses keep their existing presentation curves.
     private static final class LocalAim {
         private String host;
         private int slot;
@@ -2225,19 +2291,17 @@ public final class GlockPackRender {
             transition = null;
         }
 
-        float sample(View view, ItemStack stack, long now, boolean update) {
+        float sample(View view, ItemStack stack, long now) {
             String id = hostId(view);
             float duration = PackDisplayAssets.aimSeconds(id, stack, view.aimSeconds);
             boolean target = view.snapshot.aiming();
             AimTransition next = host == null || !matches(view)
                     ? new AimTransition(0f, view.aim.started, target, duration)
                     : transition.change(target, duration, now);
-            if (update) {
-                host = id;
-                slot = view.slot;
-                equipment = view.snapshot.equipment();
-                transition = next;
-            }
+            host = id;
+            slot = view.slot;
+            equipment = view.snapshot.equipment();
+            transition = next;
             return next.pose(now);
         }
     }

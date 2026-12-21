@@ -3,6 +3,6 @@
   "package": "io.github.minsuho.taczport.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["CustomDataAccessor", "MinigunInventoryMixin", "MinigunSlotListenerMixin"],
-  "client": ["WorkbenchBarrelMixin", "WorkbenchFaceCullingMixin", "GunPackGuiIconMixin", "HeldPackItemMixin", "GunPackFrameMixin", "GlockCameraMixin", "GlockUseMixin", "GlockHeldItemMixin", "GlockAvatarPoseMixin", "GlockHumanoidPoseMixin", "GlockFirstPersonMixin", "GlockHandBobMixin", "OpticCrosshairMixin", "RefitHeldSlotMixin", "RefitScreenMixin", "IronAmmoBoxClickMixin", "IronAmmoBoxPlaceMixin"],
+  "client": ["WorkbenchBarrelMixin", "WorkbenchFaceCullingMixin", "GunPackGuiIconMixin", "HeldPackItemMixin", "GunPackFrameMixin", "GlockCameraMixin", "GlockUseMixin", "GlockHeldItemMixin", "GlockAvatarPoseMixin", "GlockHumanoidPoseMixin", "GlockFirstPersonMixin", "GlockHandBobMixin", "OpticCrosshairMixin", "LocalAimTickMixin", "RefitHeldSlotMixin", "RefitScreenMixin", "IronAmmoBoxClickMixin", "IronAmmoBoxPlaceMixin"],
   "injectors": { "defaultRequire": 1 }
 }

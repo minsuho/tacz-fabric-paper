@@ -605,8 +605,15 @@ public final class GlockClient {
         UUID item = matching ? GunPackIcons.gunItemId(stack) : null;
         if (VIEW_RECOIL.accept(state, player.getInventory().getSelectedSlot(), item)) {
             String id = packGun == null ? gunType.packId : packGun;
-            VIEW_RECOIL.track = GlockPackRender.startViewRecoil(player, id, now,
+            VIEW_RECOIL.track = GlockPackRender.startViewRecoil(player, id,
                     KillHudClock.eventMillis(now, client.isPaused()));
+        }
+    }
+
+    public static void tickLocalAim(LocalPlayer player) {
+        var client = Minecraft.getInstance();
+        if (client.player == player && !client.isPaused()) {
+            GlockPackRender.tickLocalAim(player, KillHudClock.eventMillis(System.nanoTime(), false));
         }
     }
 
