@@ -104,15 +104,20 @@ final class M4A1WalkPose {
                 }
             }
             float phase = ((distance - anchor) % 2f + 2f) % 2f * .5f;
+            long blendAge = now - started;
+            // Forge samples the incoming distance phase before advancing its runner during a blend.
+            if (blendAge >= movement.blend) {
+                phase += delta / 1e9f;
+            }
             var target = switch (movement) {
                 case STILL -> standing;
-                case FORWARD -> sample(tracks.forward(), phase + delta / 1e9f);
-                case BACKWARD -> sample(tracks.backward(), phase + delta / 1e9f);
-                case SIDEWAYS -> sample(tracks.sideways(), phase + delta / 1e9f);
-                case AIMING -> sample(tracks.aiming(), phase + delta / 1e9f);
+                case FORWARD -> sample(tracks.forward(), phase);
+                case BACKWARD -> sample(tracks.backward(), phase);
+                case SIDEWAYS -> sample(tracks.sideways(), phase);
+                case AIMING -> sample(tracks.aiming(), phase);
                 case COOLING -> sample(tracks.idle(), (now - started) / 1e9f);
             };
-            float remain = 1f - Math.clamp((float)(now - started) / movement.blend, 0f, 1f);
+            float remain = 1f - Math.clamp((float)blendAge / movement.blend, 0f, 1f);
             // Forge's runner uses a fourth power even though it names the easing method easeOutCubic.
             sampled = from.blend(target, 1f - remain * remain * remain * remain);
             previousFrame = now;
@@ -181,10 +186,13 @@ final class M4A1WalkPose {
     }
 
     enum Move {
-        STILL(400_000_000L), FORWARD(400_000_000L), BACKWARD(400_000_000L), SIDEWAYS(400_000_000L),
-        AIMING(300_000_000L), COOLING(300_000_000L);
+        STILL(.4f), FORWARD(.4f), BACKWARD(.4f), SIDEWAYS(.4f),
+        AIMING(.3f), COOLING(.3f);
         final long blend;
-        Move(long blend) { this.blend = blend; }
+        Move(float seconds) {
+            // The Forge controller widens the duration from Lua's float before converting to nanos.
+            blend = (long) ((double) seconds * 1_000_000_000d);
+        }
     }
 
     private record Motion(Vector3f position, Quaternionf rotation) {
