@@ -507,6 +507,10 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
     record ZoomView(float zoom, float modelFov) {}
 
     Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim) {
+        return firstPersonTransform(idle, aim, idleHeight);
+    }
+
+    Matrix4f firstPersonTransform(GunPackModel.Locator idle, float aim, float cameraIdleHeight) {
         // The fixed P90 and PSO-1 renew paths ease out the horizontal movement.
         float remaining = 1f - aim;
         float horizontalProgress = psoAdsHorizontal || p90BuiltIn ? 1f - remaining * remaining * remaining : aim;
@@ -517,7 +521,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
             return idle.firstPersonTransform(sightView, aim, false, horizontalProgress, heightProgress);
         }
         var transform = idle.firstPersonTransform(sightView, aim, false, horizontalProgress, aim);
-        return transform.m31(transform.m31() + idleHeight * (1f - aim));
+        return transform.m31(transform.m31() + cameraIdleHeight * (1f - aim));
     }
 
     private static GunPackModel.Part ta31Division(GunPackModel.Part division, GunPackModel.Part ocular, Vector3f eye) {

@@ -1910,7 +1910,16 @@ public final class GlockPackRender {
             return;
         }
         poses.scale(frame.leftHanded ? MODEL_UNIT : -MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
-        poses.mulPose(path.interpolate(firstPersonTransform(frame, 0f), firstPersonTransform(frame, 1f), progress));
+        var hip = frame.optic == null ? firstPersonTransform(frame, 0f)
+                : cameraSpaceOpticHip(frame);
+        poses.mulPose(path.interpolate(hip, firstPersonTransform(frame, 1f), progress));
+    }
+
+    private static Matrix4f cameraSpaceOpticHip(Pose frame) {
+        var sight = frame.optic.model();
+        // The original applies this offset before the model's 180-degree turn around Z.
+        // The local hand pose already uses camera axes.
+        return sight.firstPersonTransform(frame.model.idleView(), 0f, -sight.idleHeight());
     }
 
     private static boolean usesLocalHandAimPath(View view, Pose frame, ItemStack stack) {
