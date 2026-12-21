@@ -1608,14 +1608,15 @@ public final class GlockPackRender {
         float rawAim = LOCAL_AIM_TICKS.active(player, view, stack)
                 ? LOCAL_AIM_TICKS.progress.sample(partialTick) : frame.aim;
         boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim, forward, view.lastShot);
-        if (!active || frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT)) {
+        if (frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT)) {
             return false;
         }
-        if (m4a1Bob != null) {
-            // Remove only the hand bob applied by this frame's vanilla callback.
+        if (m4a1Bob != null && (active || (m4a1Walk.hasWalked() && handCamera.bob != 0f))) {
+            // Vanilla bob can still be decaying after the pack's stop blend has finished.
+            // Keep the captured bob out of the stopped pose without extending the pack blend.
             poses.mulPose(new Matrix4f(m4a1Bob).invert());
         }
-        return true;
+        return active;
     }
 
     private static boolean placeKar98Hand(LocalPlayer player, View view, Pose frame, Matrix4f[] transforms,

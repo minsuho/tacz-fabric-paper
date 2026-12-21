@@ -23,6 +23,7 @@ final class M4A1WalkPose {
     private Move movement = Move.STILL;
     private long started, previousFrame = Long.MIN_VALUE;
     private float anchor;
+    private boolean hasWalked;
     private Motion from = Motion.rest(), sampled = Motion.rest(), standing = Motion.rest();
 
     record Tracks(Kar98HandPose.RifleTracks rifle, int shotMillis) {
@@ -55,8 +56,13 @@ final class M4A1WalkPose {
         return this.model == model && this.equipment == equipment;
     }
 
+    boolean hasWalked() {
+        return hasWalked;
+    }
+
     boolean tick(long now, float distance, float rawAim, boolean forward, long shotAt) {
         if (now != previousFrame) {
+            hasWalked |= forward;
             long delta = previousFrame == Long.MIN_VALUE ? 0 : Math.max(0, now - previousFrame);
             standing = sample(model.m4a1Walk().rifle().idle(), (now - idleAt) / 1e9f);
             boolean cooling = shotAt != Long.MIN_VALUE
