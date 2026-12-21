@@ -30,6 +30,7 @@ import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.InspectDrawReady;
+import io.github.minsuho.taczport.protocol.InspectDrawHold;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
@@ -325,6 +326,14 @@ public final class GlockSingleplayer {
         }
     }
 
+    private void publishInspectDrawHold(ServerPlayer player) {
+        int remaining = equipped.window().inspectDrawRemaining(tick);
+        if (remaining > 0 && ServerPlayNetworking.canSend(player, PortPayloads.InspectDrawHoldPayload.TYPE)) {
+            var equipment = new InspectDrawReady(session, equipped.number(), player.getId(), equipped.slot(), equipped.item());
+            ServerPlayNetworking.send(player, new PortPayloads.InspectDrawHoldPayload(new InspectDrawHold(equipment, remaining)));
+        }
+    }
+
     private boolean feed(ServerPlayer player, GlockState gun, M1014Reload.Step step) {
         var supply = GlockSingleplayerItems.feed(player.getInventory(), gun.gunType().ammoType, gun.roundsToFeed(step));
         int used = supply.rounds();
@@ -377,6 +386,7 @@ public final class GlockSingleplayer {
                 GlockSingleplayerItems.prepareScoutZoom(player, held, gun.gunType(), catalog);
             }
             publish(player, gun, Effect.NONE, null);
+            publishInspectDrawHold(player);
             if (supportsMode(player, gun)) {
                 sendMode(player, gun);
             }

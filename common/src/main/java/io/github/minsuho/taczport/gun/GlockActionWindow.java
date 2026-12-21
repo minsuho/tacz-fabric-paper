@@ -1,5 +1,7 @@
 package io.github.minsuho.taczport.gun;
 
+import io.github.minsuho.taczport.protocol.InspectDrawHold;
+
 import java.util.function.BooleanSupplier;
 
 public final class GlockActionWindow {
@@ -53,6 +55,16 @@ public final class GlockActionWindow {
         }
         inspectDrawPending = false;
         return true;
+    }
+
+    public static boolean reportsInspectDrawHold(String packId) {
+        return GunType.M320_ID.equals(packId) || GunType.QBZ_95_ID.equals(packId);
+    }
+
+    public int inspectDrawRemaining(long tick) {
+        long remaining = equippedAt + gunType.drawTicks - tick;
+        return gunType.inspectDrawTiming && reportsInspectDrawHold(gunType.packId)
+                && remaining > 0 && remaining <= InspectDrawHold.MAX_TICKS ? (int) remaining : 0;
     }
 
     private boolean drawnAndNotReloading(long tick) {

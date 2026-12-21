@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.gun;
 
 import io.github.minsuho.taczport.protocol.GlockProtocol;
+import io.github.minsuho.taczport.protocol.InspectDrawHold;
 import io.github.minsuho.taczport.protocol.InspectDrawReady;
 import org.junit.jupiter.api.Test;
 
@@ -79,6 +80,37 @@ class InspectDrawReadyTest {
         assertFalse(notice.matches(snapshot(UUID.randomUUID(), 8, 11), 3));
         assertFalse(notice.matches(snapshot(session, 0, 11), 3));
         assertFalse(notice.matches(null, 3));
+    }
+
+    @Test
+    void onlyVerifiedShortDrawsReportRemainingServerTicks() {
+        var timing = new ExtendedMagazine.Timing(21, 30, 33, 38);
+        var m320 = GunType.packSelector(GunType.M320_ID, AmmoType.external("tacz:40mm", 6), 1, 300, 0, 24, timing, null);
+        var qbz = GunType.packSelector(GunType.QBZ_95_ID, AmmoType.external("tacz:58x42", 60), 30, 650, 650, 16, timing, null);
+        for (var entry : Map.of(m320, 24, qbz, 16).entrySet()) {
+            var window = new GlockActionWindow(120, entry.getKey());
+            long boundary = 120 + entry.getValue();
+            assertEquals(entry.getValue(), window.inspectDrawRemaining(120));
+            assertEquals(1, window.inspectDrawRemaining(boundary - 1));
+            assertEquals(0, window.inspectDrawRemaining(boundary));
+            assertTrue(window.takeInspectDrawReady(boundary));
+        }
+        assertEquals(0, new GlockActionWindow(120, GunType.M4A1).inspectDrawRemaining(120));
+        var fallback = GunType.external(GunType.M320_ID, AmmoType.NATO_556, 1, 300);
+        assertEquals(0, new GlockActionWindow(120, fallback).inspectDrawRemaining(120));
+    }
+
+    @Test
+    void holdUsesASeparateFixedMessageAndBoundedDeadline() {
+        var equipment = new InspectDrawReady(UUID.randomUUID(), 9, 19, 3, UUID.randomUUID());
+        var hold = new InspectDrawHold(equipment, 24);
+        assertEquals(hold, InspectDrawHold.decode(hold.encode()));
+        assertEquals(1_350_000_000L, hold.deadline(150_000_000L));
+        assertNull(InspectDrawHold.decode(equipment.encode()));
+        assertNull(InspectDrawReady.decode(hold.encode()));
+        assertNull(InspectDrawHold.decode(new InspectDrawHold(equipment, 0).encode()));
+        assertNull(InspectDrawHold.decode(new InspectDrawHold(new InspectDrawReady(equipment.session(), 0,
+                equipment.entityId(), equipment.slot(), equipment.item()), 16).encode()));
     }
 
     private static GlockProtocol.Snapshot snapshot(UUID session, long equipment, int owner) {

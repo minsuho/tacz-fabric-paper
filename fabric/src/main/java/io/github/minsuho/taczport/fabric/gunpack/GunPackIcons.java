@@ -38,7 +38,7 @@ import java.nio.ByteBuffer;
 public final class GunPackIcons {
     private static final int PAPER_GUN_STATE_BYTES = 19;
 
-    static boolean matchesInspectItem(ItemStack stack, UUID item) {
+    public static boolean matchesInspectItem(ItemStack stack, UUID item) {
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom == null || !stack.is(Items.PAPER) || stack.getCount() != 1) {
             return false;
