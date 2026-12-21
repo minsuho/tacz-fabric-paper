@@ -331,8 +331,8 @@ final class GlockService implements Listener {
                     return;
                 }
                 var heat = gun.heat();
-                // A locked repeat will be rejected; a new FIRE still needs the empty-ammo check.
-                boolean hasInventoryAmmo = heat != null && (!repeat || !heat.locked())
+                // A repeat needs ammo only when the Minigun is unlocked and ready.
+                boolean hasInventoryAmmo = heat != null && (!repeat || (!heat.locked() && window.ready(tick)))
                         && items.reserve(player.getInventory(), gun.gunType().ammoType) > 0;
                 if (window.tryShot(tick, gun, repeat, hasInventoryAmmo)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
