@@ -10,10 +10,9 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RefitPartSlot;
 import io.github.minsuho.taczport.gun.RifleStock;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,14 +22,14 @@ import java.util.Map;
 import java.util.Set;
 
 /** The numeric part of Forge's attachment property cache, evaluated on the accepted equipped item. */
-final class RecoilAttachments {
+final class AttachmentStats {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
     private static final Axis NEUTRAL = new Axis(0, 0, 1);
     private static final Axis BASE = new Axis(0, 1, 1);
-    private static final Modifier UNCHANGED = new Modifier(NEUTRAL, NEUTRAL);
+    private static final Modifier UNCHANGED = new Modifier(NEUTRAL, NEUTRAL, NEUTRAL);
     private static final Slot[] SLOTS = Slot.values();
 
-    private RecoilAttachments() {}
+    private AttachmentStats() {}
 
     enum Slot {
         SCOPE, MUZZLE, STOCK, GRIP, LASER, EXTENDED_MAG;
@@ -69,7 +68,7 @@ final class RecoilAttachments {
             if (gun.get("exclusive_attachments") instanceof JsonObject exclusive) {
                 for (var entry : exclusive.entrySet()) {
                     if (GunPackCatalog.validId(entry.getKey())) {
-                        // An exclusive definition replaces the complete common definition, even with no recoil field.
+                        // An exclusive definition replaces the complete common definition, including absent properties.
                         var modifier = entry.getValue() instanceof JsonObject data ? Modifier.read(data, gunId + "/" + entry.getKey()) : UNCHANGED;
                         overrides.put(entry.getKey(), modifier);
                     }
@@ -78,8 +77,7 @@ final class RecoilAttachments {
             return new Rules(Set.copyOf(slots), Map.copyOf(overrides));
         }
 
-        Scale apply(String gun, ItemStack stack, Map<String, Definition> definitions) {
-            var custom = stack.get(DataComponents.CUSTOM_DATA);
+        Scale apply(String gun, CustomData custom, Map<String, Definition> definitions) {
             return custom == null || slots.isEmpty() ? Scale.NEUTRAL
                     : apply(gun, ((CustomDataAccessor) (Object) custom).taczport$tag(), definitions);
         }
@@ -89,6 +87,7 @@ final class RecoilAttachments {
             var saved = new Equipped(gun, paper ? root.getCompoundOrEmpty("PublicBukkitValues") : root, paper);
             var pitch = BASE;
             var yaw = BASE;
+            var ads = BASE;
             for (Slot slot : SLOTS) {
                 if (!slots.contains(slot)) {
                     continue;
@@ -107,13 +106,18 @@ final class RecoilAttachments {
                 }
                 pitch = pitch.stack(modifier.pitch);
                 yaw = yaw.stack(modifier.yaw);
+                ads = ads.stack(modifier.ads);
             }
-            return new Scale(pitch, yaw);
+            return new Scale(pitch, yaw, ads);
         }
     }
 
-    record Scale(Axis pitch, Axis yaw) {
-        static final Scale NEUTRAL = new Scale(BASE, BASE);
+    record Scale(Axis pitch, Axis yaw, Axis ads) {
+        static final Scale NEUTRAL = new Scale(BASE, BASE, BASE);
+
+        float aimSeconds(float base) {
+            return Math.max(0f, ads.apply(base));
+        }
     }
 
     private record Equipped(String gun, CompoundTag data, boolean paper) {
@@ -155,8 +159,10 @@ final class RecoilAttachments {
             if (GunType.M4A1_ID.equals(gun) && data.contains(key("m4a1_optic"))) {
                 return GunType.M4A1_OPTIC_ID.equals(id("m4a1_optic")) ? GunType.M4A1_OPTIC_ID : null;
             }
-            String id = physicalId("pack_scope");
-            return id != null && GunPackCatalog.supportedScope(id) ? id : null;
+            String id = id("pack_scope");
+            // The crafting path records bundled Contender by ID without a separate returned item.
+            return GunPackCatalog.supportedScope(id) && (physical("pack_scope")
+                    || GunPackCatalog.CONTENDER_ID.equals(id) && !data.contains(key("pack_scope_item"))) ? id : null;
         }
 
         private String stock() {
@@ -200,31 +206,39 @@ final class RecoilAttachments {
         }
     }
 
-    record Modifier(Axis pitch, Axis yaw) {
+    record Modifier(Axis pitch, Axis yaw, Axis ads) {
         static Modifier read(JsonObject data, String source) {
+            var ads = data.get("ads");
+            Axis adsTime = Axis.read(ads == null || ads.isJsonNull() ? data.get("ads_addend") : ads,
+                    ads == null || ads.isJsonNull(), true, source);
             JsonElement modern = data.get("recoil");
             boolean legacy = modern == null || modern.isJsonNull();
             JsonElement value = legacy ? data.get("recoil_modifier") : modern;
             if (value == null || value.isJsonNull()) {
-                return UNCHANGED;
+                return new Modifier(NEUTRAL, NEUTRAL, adsTime);
             }
             if (!(value instanceof JsonObject axes)) {
                 LOGGER.debug("Ignoring invalid TaCZ recoil modifier for {}", source);
-                return UNCHANGED;
+                return new Modifier(NEUTRAL, NEUTRAL, adsTime);
             }
-            return new Modifier(Axis.read(axes.get("pitch"), legacy, source), Axis.read(axes.get("yaw"), legacy, source));
+            return new Modifier(Axis.read(axes.get("pitch"), legacy, false, source),
+                    Axis.read(axes.get("yaw"), legacy, false, source), adsTime);
         }
     }
 
     record Axis(double addend, double percent, double multiplier) {
-        static Axis read(JsonElement value, boolean legacy, String source) {
+        static Axis read(JsonElement value, boolean legacy, boolean ads, String source) {
             if (value == null || value.isJsonNull()) {
                 return NEUTRAL;
             }
             try {
                 if (legacy) {
                     // Legacy Forge fields are floats.
-                    return new Axis(0, (float) number(value), 1);
+                    float amount = (float) number(value);
+                    if (!Float.isFinite(amount)) {
+                        throw new IllegalArgumentException("Nonfinite legacy number");
+                    }
+                    return ads ? new Axis(amount, 0, 1) : new Axis(0, amount, 1);
                 }
                 var axis = value.getAsJsonObject();
                 var function = axis.get("function");
@@ -233,13 +247,13 @@ final class RecoilAttachments {
                         throw new IllegalArgumentException("Expected a function string");
                     }
                     if (!function.getAsString().isBlank()) {
-                        LOGGER.debug("Ignoring scripted TaCZ recoil axis for {}", source);
+                        LOGGER.debug("Ignoring scripted TaCZ attachment property for {}", source);
                         return NEUTRAL;
                     }
                 }
                 return new Axis(number(axis, "addend", 0), number(axis, "percent", 0), number(axis, "multiplier", 1));
             } catch (IllegalArgumentException | IllegalStateException failure) {
-                LOGGER.debug("Ignoring invalid TaCZ recoil axis for {}: {}", source, failure.toString());
+                LOGGER.debug("Ignoring invalid TaCZ attachment property for {}: {}", source, failure.toString());
                 return NEUTRAL;
             }
         }

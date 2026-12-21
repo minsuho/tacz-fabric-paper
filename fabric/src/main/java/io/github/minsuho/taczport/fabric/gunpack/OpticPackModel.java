@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.GunType;
-import io.github.minsuho.taczport.gun.Kar98Action;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -23,7 +22,6 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                       List<GunPackModel.Part> aimBody, List<GunPackModel.Part> reticle, Aperture aperture,
                       GunPackModel.Part depthWindow, boolean hideScopeMount, float idleHeight, float windowDepthScale,
                       float reticleDepthScale, boolean renewAdsHeight, boolean psoAdsHorizontal, boolean p90BuiltIn, boolean augBuiltIn,
-                      String handAimHost, float handAimAddend,
                       Uh1Display uh1, SightApertureClip sightClip, List<ZoomView> alternateViews,
                       List<OpticPackModel> alternateModels, Mk5Readout mk5Readout) {
     static final String AUG_DEFAULT_SCOPE = "tacz:scope_aug_default";
@@ -281,22 +279,12 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                                 ta31 || qmk152, apm4s || mauser || xl50 || lpvo || xm157 || reapIr || clipsHeritageScope(id), uh1 || elcan,
                                 mauser || lpvo || xm157 || reapIr || clipsHeritageScope(id), aug) : null;
             }
-            String handAimHost = switch (id) {
-                case GunPackCatalog.RETRO_2X_ID -> GunType.M16A1_ID;
-                case GunPackCatalog.M1866_SCOPE_ID -> GunType.M1866_ID;
-                case GunPackCatalog.SPRINGFIELD_SCOPE_ID -> GunType.SPRINGFIELD1873_ID;
-                case GunPackCatalog.KAR98_SCOPE_ID -> Kar98Action.GUN_ID;
-                default -> null;
-            };
             var model = new OpticPackModel(texture, width, height, zoom, fov, mount, locator, exterior,
                     magnified ? List.copyOf(aimBody) : exterior, List.copyOf(reticle), aperture, depthWindow,
                     hideScopeMount, idleHeight, aug ? 1.04f : 1f,
                     aug || ta31 || c79 || mk4ert || pso || vintage || scout || xl50 || elcan || lpvo || xm157
                             ? .025f : apm4s || uh1 || qmk152 || retro || fmp13 || reapIr ? .125f : 1f,
-                    vintage || P90_DEFAULT_SIGHT.equals(id), pso, P90_DEFAULT_SIGHT.equals(id), aug, handAimHost,
-                    xl50 || xm157 ? readNestedHandAimAddend(root, index)
-                            : reapIr ? readHandAimMultiplierDelta(root, index, gun.aimSeconds())
-                            : handAimHost != null || elcan || lpvo ? readHandAimAddend(root, index) : 0f,
+                    vintage || P90_DEFAULT_SIGHT.equals(id), pso, P90_DEFAULT_SIGHT.equals(id), aug,
                     uh1 ? Uh1Display.read(display, bones) : xl50 ? Uh1Display.readRangeOnly(display, bones)
                             : xm157 ? Uh1Display.readXm157(display, bones) : null,
                     sightClip, alternateViews, List.of(), null);
@@ -314,42 +302,6 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
 
     private static boolean flag(JsonObject display, String name) {
         return display.has(name) && display.get(name).getAsBoolean();
-    }
-
-    boolean usesInstalledAimTiming() {
-        return !alternateModels.isEmpty() || !alternateViews.isEmpty() && handAimAddend != 0f;
-    }
-
-    private static float readNestedHandAimAddend(Path root, JsonObject index) throws IOException {
-        var data = GunPackModel.json(GunPackModel.resource(root, "data", index.get("data").getAsString(),
-                "data/attachments/", ".json"));
-        return GunPackModel.number(data.getAsJsonObject("ads").get("addend"));
-    }
-
-    private static float readHandAimMultiplierDelta(Path root, JsonObject index, float baseSeconds) throws IOException {
-        var data = GunPackModel.json(GunPackModel.resource(root, "data", index.get("data").getAsString(),
-                "data/attachments/", ".json"));
-        float multiplier = GunPackModel.number(data.getAsJsonObject("ads").get("multiplier"));
-        if (multiplier <= 0f) {
-            throw new IllegalArgumentException("Invalid optic aiming multiplier");
-        }
-        // Optic timing consumes a delta. This optic is cached separately for each host gun.
-        return baseSeconds * (multiplier - 1f);
-    }
-
-    private static float readHandAimAddend(Path root, JsonObject index) {
-        // These installed scopes use the fixed pack's legacy additive ADS field.
-        try {
-            var data = GunPackModel.json(GunPackModel.resource(root, "data", index.get("data").getAsString(),
-                    "data/attachments/", ".json"));
-            if (!data.has("ads_addend") || (data.has("ads") && !data.get("ads").isJsonNull())) {
-                return 0f;
-            }
-            return GunPackModel.number(data.get("ads_addend"));
-        } catch (IOException | RuntimeException error) {
-            // Invalid optional timing data must not discard a valid visual model.
-            return 0f;
-        }
     }
 
     record DecodedOptic(OpticPackModel model, NativeImage image) {
@@ -405,19 +357,18 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
         var masks = GunPackModel.bones(expanded, Set.of());
         int mount = GunPackModel.boneIndex(gun.bones(), "scope_pos");
         var attach = GunPackModel.bindTransform(gun.bones(), mount).translate(gun.bones().get(mount).pivot());
-        float addend = amg10 ? readHandAimAddend(root, index) : readNestedHandAimAddend(root, index);
         float idleHeight = GunPackModel.number(display.get("idle_scope_height_adjust"));
         var labels = mk5 ? Mk5Readout.read(display, bones) : null;
         NativeImage image = PackDisplayAssets.readImage(texture, width, height, textureLimit, options);
         try {
             var close = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, true, id,
                     GunPackModel.number(zoom.get(sightView)), GunPackModel.number(fov.get(sightView)),
-                    idleHeight, addend, labels, List.of());
+                    idleHeight, labels, List.of());
             var variants = sightView == 2 ? List.of(scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false, id,
-                    GunPackModel.number(zoom.get(1)), GunPackModel.number(fov.get(1)), idleHeight, addend, labels, List.of()), close)
+                    GunPackModel.number(zoom.get(1)), GunPackModel.number(fov.get(1)), idleHeight, labels, List.of()), close)
                     : List.of(close);
             var primary = scopeAndSightModel(texture, width, height, mount, attach, bones, masks, image, false, id,
-                    GunPackModel.number(zoom.get(0)), GunPackModel.number(fov.get(0)), idleHeight, addend, labels,
+                    GunPackModel.number(zoom.get(0)), GunPackModel.number(fov.get(0)), idleHeight, labels,
                     variants);
             var result = new DecodedOptic(primary, keepImage ? image : null);
             if (keepImage) {
@@ -433,7 +384,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
 
     private static OpticPackModel scopeAndSightModel(Path texture, int width, int height, int mount, Matrix4f attach,
                                           List<GunPackModel.Bone> bones, List<GunPackModel.Bone> masks, NativeImage image,
-                                          boolean reflex, String id, float zoom, float fov, float heightOffset, float addend,
+                                          boolean reflex, String id, float zoom, float fov, float heightOffset,
                                           Mk5Readout labels, List<OpticPackModel> variants) {
         if (zoom <= 0f || fov <= 0f || fov >= 180f) {
             throw new IllegalArgumentException("Invalid scope or sight magnification");
@@ -464,7 +415,7 @@ record OpticPackModel(Path texture, int width, int height, float zoom, float mod
                 : SightApertureClip.magnified(mask, reticle, width, height, image, false);
         return new OpticPackModel(texture, width, height, zoom, fov, mount, locator, body, body, reticle,
                 null, depth, false, heightOffset, 1f, reflex ? 1f : .025f,
-                false, false, false, false, null, addend, null, clip, List.of(), variants, labels);
+                false, false, false, false, null, clip, List.of(), variants, labels);
     }
 
     private static List<GunPackModel.Part> scopeParts(List<GunPackModel.Bone> bones, String... roots) {

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
-import static io.github.minsuho.taczport.fabric.gunpack.RecoilAttachments.Slot.*;
+import static io.github.minsuho.taczport.fabric.gunpack.AttachmentStats.Slot.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RecoilAttachmentsTest {
@@ -17,7 +17,7 @@ class RecoilAttachmentsTest {
     private static final String SCOUT = "tacz:scope_standard_8x";
     private static final String SHELL = "tacz:ammo_mod_overpressure_recoil";
 
-    private static final Map<String, RecoilAttachments.Definition> PARTS = Map.of(
+    private static final Map<String, AttachmentStats.Definition> PARTS = Map.of(
             STOCK_ID, part(STOCK, "{\"recoil\":{\"pitch\":{\"multiplier\":0.85},\"yaw\":{\"multiplier\":0.9}}}"),
             BRAKE, part(MUZZLE, "{\"recoil\":{\"pitch\":{\"addend\":0.125,\"percent\":0.25,\"multiplier\":0.4}}}"),
             GRIP_ID, part(GRIP, "{\"recoil\":{\"pitch\":{\"multiplier\":0.8},\"yaw\":{\"percent\":-0.25}}}"),
@@ -111,15 +111,15 @@ class RecoilAttachmentsTest {
         return JsonParser.parseString(value).getAsJsonObject();
     }
 
-    private static RecoilAttachments.Rules rules(String value) {
-        return RecoilAttachments.Rules.read(json(value), "test");
+    private static AttachmentStats.Rules rules(String value) {
+        return AttachmentStats.Rules.read(json(value), "test");
     }
 
-    private static RecoilAttachments.Definition part(RecoilAttachments.Slot slot, String value) {
-        return new RecoilAttachments.Definition(slot, RecoilAttachments.Modifier.read(json(value), "test"));
+    private static AttachmentStats.Definition part(AttachmentStats.Slot slot, String value) {
+        return new AttachmentStats.Definition(slot, AttachmentStats.Modifier.read(json(value), "test"));
     }
 
-    private static void assertScale(RecoilAttachments.Scale scale, double pitch, double yaw) {
+    private static void assertScale(AttachmentStats.Scale scale, double pitch, double yaw) {
         assertEquals((float) pitch, scale.pitch().apply(.7f), 1e-6f);
         assertEquals((float) yaw, scale.yaw().apply(.7f), 1e-6f);
     }

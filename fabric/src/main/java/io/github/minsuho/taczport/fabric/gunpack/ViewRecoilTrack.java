@@ -79,10 +79,10 @@ public final class ViewRecoilTrack {
         }
 
         ViewRecoilTrack start(long millis, float aim, float zoom, boolean crawling, DoubleSupplier random) {
-            return start(millis, aim, zoom, crawling, RecoilAttachments.Scale.NEUTRAL, random);
+            return start(millis, aim, zoom, crawling, AttachmentStats.Scale.NEUTRAL, random);
         }
 
-        ViewRecoilTrack start(long millis, float aim, float zoom, boolean crawling, RecoilAttachments.Scale parts,
+        ViewRecoilTrack start(long millis, float aim, float zoom, boolean crawling, AttachmentStats.Scale parts,
                               DoubleSupplier random) {
             float multiplier = 1f - aim + aim / (float) Math.min(Math.sqrt(zoom), 1.5);
             if (crawling) {
