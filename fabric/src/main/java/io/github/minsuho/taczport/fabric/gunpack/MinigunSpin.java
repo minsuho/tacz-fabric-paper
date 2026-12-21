@@ -92,9 +92,12 @@ final class MinigunSpin {
                 blendElapsed = 0;
             }
         }
-        if (nextFireStarted != INACTIVE && !soundOnly) {
-            blendElapsed += now - previousFrame;
-            if (blendElapsed >= BLEND_NANOS) {
+        if (nextFireStarted != INACTIVE) {
+            if (!soundOnly) {
+                blendElapsed += now - previousFrame;
+            }
+            // Sound-only updates leave the blend paused, but the incoming runner can still reach hold.
+            if (blendElapsed >= BLEND_NANOS || now - nextFireStarted > spinDuration) {
                 fireStarted = nextFireStarted;
                 nextFireStarted = INACTIVE;
                 fireHolding = false;
