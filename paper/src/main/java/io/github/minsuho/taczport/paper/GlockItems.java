@@ -960,17 +960,22 @@ final class GlockItems {
     }
 
     int reserve(PlayerInventory inventory, AmmoType type) {
-        return ReloadAmmo.reserve(slot -> {
-            ItemStack item = inventory.getItem(slot);
-            if (matchesAmmo(item, type)) {
-                return item.getAmount();
-            }
-            if (CreativeAmmoBox.supplies(PaperCreativeAmmoBox.read(item), type)) {
-                return ReloadAmmo.UNLIMITED;
-            }
-            var box = PaperIronAmmoBox.read(item, type);
-            return box == null ? 0 : box.reserveFor(type);
-        });
+        return ReloadAmmo.reserve(slot -> availableAmmo(inventory.getItem(slot), type));
+    }
+
+    boolean hasAmmo(PlayerInventory inventory, AmmoType type) {
+        return ReloadAmmo.hasAmmo(slot -> availableAmmo(inventory.getItem(slot), type));
+    }
+
+    private int availableAmmo(ItemStack item, AmmoType type) {
+        if (matchesAmmo(item, type)) {
+            return item.getAmount();
+        }
+        if (CreativeAmmoBox.supplies(PaperCreativeAmmoBox.read(item), type)) {
+            return ReloadAmmo.UNLIMITED;
+        }
+        var box = PaperIronAmmoBox.read(item, type);
+        return box == null ? 0 : box.reserveFor(type);
     }
 
     ReloadAmmo.Feed feed(ItemStack[] contents, AmmoType type, int limit) {

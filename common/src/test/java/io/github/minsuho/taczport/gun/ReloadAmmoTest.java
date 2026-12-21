@@ -3,6 +3,7 @@ package io.github.minsuho.taczport.gun;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.github.minsuho.taczport.gun.AmmoType.FIFTY_AE;
 import static io.github.minsuho.taczport.gun.AmmoType.NATO_556;
@@ -12,6 +13,30 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReloadAmmoTest {
+    @Test
+    void presenceStopsAtTheFirstFiniteSupplyEvenWithUnlimitedAmmoLater() {
+        var visited = new AtomicInteger();
+        assertTrue(ReloadAmmo.hasAmmo(slot -> {
+            assertEquals(visited.getAndIncrement(), slot);
+            if (slot == 20) {
+                return 5;
+            }
+            return slot == 40 ? ReloadAmmo.UNLIMITED : 0;
+        }));
+        assertEquals(21, visited.get());
+    }
+
+    @Test
+    void presenceChecksTheOffHandAndExcludesLaterSlots() {
+        assertTrue(ReloadAmmo.hasAmmo(slot -> slot == 40 ? ReloadAmmo.UNLIMITED : 0));
+        var visited = new AtomicInteger();
+        assertFalse(ReloadAmmo.hasAmmo(slot -> {
+            assertEquals(visited.getAndIncrement(), slot);
+            return slot == ReloadAmmo.SLOT_COUNT ? 1 : 0;
+        }));
+        assertEquals(ReloadAmmo.SLOT_COUNT, visited.get());
+    }
+
     @Test
     void takesTheEarlierBoxBeforeLaterLooseRounds() {
         int[] rounds = new int[42];

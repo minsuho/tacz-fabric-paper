@@ -27,6 +27,15 @@ public final class ReloadAmmo {
         return total;
     }
 
+    public static boolean hasAmmo(IntUnaryOperator availableAt) {
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            if (availableAt.applyAsInt(slot) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static int take(int needed, IntBinaryOperator takeFromSlot) {
         return feed(needed, takeFromSlot).rounds();
     }

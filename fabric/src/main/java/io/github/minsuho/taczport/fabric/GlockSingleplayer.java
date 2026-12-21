@@ -450,7 +450,7 @@ public final class GlockSingleplayer {
                 var heat = gun.heat();
                 // A repeat needs ammo only when the Minigun is unlocked and ready.
                 boolean hasInventoryAmmo = heat != null && (!repeat || (!heat.locked() && window.ready(tick)))
-                        && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0;
+                        && GlockSingleplayerItems.hasAmmo(player.getInventory(), gun.gunType().ammoType);
                 if (window.tryShot(tick, gun, repeat, hasInventoryAmmo)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
                     GlockState next = fire(player, gun, localMuzzle, repeat ? 0 : request.sequence());

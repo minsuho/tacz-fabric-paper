@@ -969,17 +969,22 @@ final class GlockSingleplayerItems {
     }
 
     static int reserve(Inventory inventory, AmmoType type) {
-        return ReloadAmmo.reserve(slot -> {
-            ItemStack item = inventory.getItem(slot);
-            if (matchesAmmo(item, type)) {
-                return item.getCount();
-            }
-            if (CreativeAmmoBox.supplies(FabricCreativeAmmoBox.read(item), type)) {
-                return ReloadAmmo.UNLIMITED;
-            }
-            var box = FabricIronAmmoBox.read(item, type);
-            return box == null ? 0 : box.reserveFor(type);
-        });
+        return ReloadAmmo.reserve(slot -> availableAmmo(inventory.getItem(slot), type));
+    }
+
+    static boolean hasAmmo(Inventory inventory, AmmoType type) {
+        return ReloadAmmo.hasAmmo(slot -> availableAmmo(inventory.getItem(slot), type));
+    }
+
+    private static int availableAmmo(ItemStack item, AmmoType type) {
+        if (matchesAmmo(item, type)) {
+            return item.getCount();
+        }
+        if (CreativeAmmoBox.supplies(FabricCreativeAmmoBox.read(item), type)) {
+            return ReloadAmmo.UNLIMITED;
+        }
+        var box = FabricIronAmmoBox.read(item, type);
+        return box == null ? 0 : box.reserveFor(type);
     }
 
     static int consume(Inventory inventory, AmmoType type, int limit) {
