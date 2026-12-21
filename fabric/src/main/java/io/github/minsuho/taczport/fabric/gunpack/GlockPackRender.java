@@ -1989,16 +1989,18 @@ public final class GlockPackRender {
         var previous = handSelection;
         var type = GunPackIcons.ownedGunType(stack);
         UUID item = type == GunType.M4A1 || type == GunType.GLOCK_17 ? GunPackIcons.gunItemId(stack) : null;
+        HandItem kind = stack.isEmpty() ? HandItem.EMPTY
+                : type != null || GunPackIcons.hasGunMarker(stack) ? HandItem.GUN : HandItem.ORDINARY;
         int slot = player.getInventory().getSelectedSlot();
         if (previous != null && previous.player == player && previous.level == player.level()
-                && previous.slot == slot && Objects.equals(previous.item, item) && previous.empty == stack.isEmpty()) {
+                && previous.slot == slot && Objects.equals(previous.item, item) && previous.kind == kind) {
             if (handSwap != null && (MODELS.get(GunType.M4A1) != handSwap.destination || !ironSightM4A1(stack))) {
                 handSwap = null;
             }
             return previous;
         }
 
-        handSelection = new HandSelection(player, player.level(), slot, item, stack.isEmpty());
+        handSelection = new HandSelection(player, player.level(), slot, item, kind);
         var outgoing = visibleHand;
         var previousSwap = handSwap;
         visibleHand = null;
@@ -2028,7 +2030,7 @@ public final class GlockPackRender {
                     && (previousSwap.outgoing.selection.slot == slot || item.equals(previousSwap.outgoing.selection.item))) {
                 // A different slot or physical item needs its own equipment state.
                 handSwap = new HandSwap(destination, null, previousSwap.equipment);
-            } else if (previous.empty || outgoing != null && outgoing.selection == previous) {
+            } else if (previous.kind != HandItem.GUN || outgoing != null && outgoing.selection == previous) {
                 handSwap = new HandSwap(destination, outgoing, outgoing == null ? 0 : outgoing.equipment);
             }
         }
@@ -2162,7 +2164,9 @@ public final class GlockPackRender {
         return true;
     }
 
-    private record HandSelection(LocalPlayer player, net.minecraft.world.level.Level level, int slot, UUID item, boolean empty) {}
+    private enum HandItem { EMPTY, ORDINARY, GUN }
+
+    private record HandSelection(LocalPlayer player, net.minecraft.world.level.Level level, int slot, UUID item, HandItem kind) {}
 
     private record VisibleHand(HandSelection selection, UUID session, long equipment, Pose pose, Matrix4f base, Matrix4f placement) {}
 

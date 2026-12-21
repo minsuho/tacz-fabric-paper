@@ -296,6 +296,25 @@ public final class GunPackIcons {
         return type != null && custom != null && matchesStoredGunType(custom, type) ? type : null;
     }
 
+    static boolean hasGunMarker(ItemStack stack) {
+        if (!stack.is(Items.PAPER)) {
+            return false;
+        }
+        var model = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+        if (gunModelType(stack) != null || model != null && model.strings().stream()
+                .anyMatch(marker -> marker.startsWith(GunType.PACK_MODEL_PREFIX))) {
+            return true;
+        }
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null) {
+            return false;
+        }
+        var data = ((CustomDataAccessor) (Object) custom).taczport$tag();
+        var pdc = data.getCompoundOrEmpty("PublicBukkitValues");
+        return data.contains("taczport_glock") || pdc.contains("taczport:glock_state")
+                || pdc.contains("taczport:pack_gun");
+    }
+
     private static GunType gunModelType(ItemStack stack) {
         if (!stack.is(Items.PAPER) || stack.getCount() != 1) {
             return null;
