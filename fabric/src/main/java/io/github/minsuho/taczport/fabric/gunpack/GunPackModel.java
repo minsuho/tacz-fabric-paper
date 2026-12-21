@@ -44,7 +44,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk,
                     Set<Integer> gripReplacementBones, Set<Integer> unequippedGripHiddenBones,
                     Set<Integer> laserReplacementBones, Set<Integer> laserAdapterBones, InspectAudio.Bank inspectAudio,
-                    Map<String, Float> inspectTrackEnds) {
+                    Map<String, Float> inspectPredecessorEnds) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -304,10 +304,10 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
             gripReplacement = Set.copyOf(replacedGrip);
             laserReplacement = Set.copyOf(replacedLaser);
         }
-        var inspectTrackEnds = new LinkedHashMap<String, Float>();
+        var inspectPredecessorEnds = new LinkedHashMap<String, Float>();
         clips.forEach((name, clip) -> {
-            if (name.startsWith("inspect") && animations.get(name) instanceof JsonObject animation) {
-                inspectTrackEnds.put(name, InspectPose.trackEnd(clip, animation));
+            if ((name.equals("draw") || name.startsWith("inspect")) && animations.get(name) instanceof JsonObject animation) {
+                inspectPredecessorEnds.put(name, InspectPose.trackEnd(clip, animation));
             }
         });
         return new GunPackModel(bones, Map.copyOf(clips),
@@ -326,7 +326,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
                         ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, gripReplacement, unequippedGripHidden, laserReplacement,
                 supportsLaser ? branch(bones, "laser_adapter") : Set.of(),
-                InspectAudio.read(root, packId, definition, display, animations, clips), Map.copyOf(inspectTrackEnds));
+                InspectAudio.read(root, packId, definition, display, animations, clips), Map.copyOf(inspectPredecessorEnds));
     }
 
     private static void addOptionalClip(JsonObject animations, Map<String, PackAnimation> clips, String name) {
