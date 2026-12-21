@@ -1253,6 +1253,21 @@ public final class GlockPackRender {
 
     public static void tickLocalAim(LocalPlayer player, long millis) {
         LOCAL_AIM_TICKS.tick(player, firstPersonView(player), millis);
+        if (handSelection != null) {
+            observeHandSelection(player, player.getMainHandItem());
+        }
+        var swap = handSwap;
+        if (swap != null && !swap.action) {
+            if (swap.outgoing != null) {
+                long now = System.nanoTime();
+                if (swap.stowAt == Long.MIN_VALUE) {
+                    swap.stowAt = now;
+                }
+                swap.stowed = elapsed(now, swap.stowAt) >= swap.outgoing.pose.model.putAwaySeconds();
+            }
+            // The movement callback can see the new runner only after its first draw submission.
+            swap.drawTicked = swap.drawAt != Long.MIN_VALUE;
+        }
     }
 
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
@@ -1676,6 +1691,11 @@ public final class GlockPackRender {
         // The movement track runs alongside draw and reload. Inspect blocks entering sprint
         // and takes the movement track back through the ordinary walking/standing state.
         boolean sprinting = player.isSprinting() && inspecting == null;
+        if (sprinting && handSwap != null && !handSwap.action && !handSwap.drawTicked) {
+            // Advance the standing sample until the client's movement callback can see this draw.
+            sprinting = false;
+            direction = M4A1WalkPose.Move.STILL;
+        }
         boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim,
                 direction, view.lastShot, sprinting, grounded);
         if (frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT) && !m4a1Walk.sprintBlend()) {
@@ -1793,7 +1813,7 @@ public final class GlockPackRender {
         View view = firstPersonView(player);
         long now = System.nanoTime();
         var stack = player.getMainHandItem();
-        var selection = observeHandSelection(player, stack, now);
+        var selection = observeHandSelection(player, stack);
         var swap = handSwap;
         if (swap != null) {
             boolean ready = view != null && view.gunType == GunType.M4A1 && handReceipt != null
@@ -1936,7 +1956,7 @@ public final class GlockPackRender {
         }
     }
 
-    private static HandSelection observeHandSelection(LocalPlayer player, ItemStack stack, long now) {
+    private static HandSelection observeHandSelection(LocalPlayer player, ItemStack stack) {
         var client = Minecraft.getInstance();
         if (player.isSpectator() || !client.options.getCameraType().isFirstPerson() || client.getCameraEntity() != player) {
             clearHandSwap();
@@ -1966,7 +1986,7 @@ public final class GlockPackRender {
             var returning = returningHand(previousSwap, slot, item);
             if (returning != null) {
                 // The outgoing item never handed off to the intermediate slot.
-                handSwap = new HandSwap(destination, null, previousSwap.equipment, now);
+                handSwap = new HandSwap(destination, null, previousSwap.equipment);
                 handSwap.action = true;
                 handSwap.returning = returning;
                 handSwap.returned = previousSwap.outgoing;
@@ -1974,9 +1994,9 @@ public final class GlockPackRender {
                     && previousSwap.drawAt == Long.MIN_VALUE && !previousSwap.action
                     && (previousSwap.outgoing.selection.slot == slot || item.equals(previousSwap.outgoing.selection.item))) {
                 // A different slot or physical item needs its own equipment state.
-                handSwap = new HandSwap(destination, null, previousSwap.equipment, now);
+                handSwap = new HandSwap(destination, null, previousSwap.equipment);
             } else if (previous.empty || outgoing != null && outgoing.selection == previous) {
-                handSwap = new HandSwap(destination, outgoing, outgoing == null ? 0 : outgoing.equipment, now);
+                handSwap = new HandSwap(destination, outgoing, outgoing == null ? 0 : outgoing.equipment);
             }
         }
         return handSelection;
@@ -2047,11 +2067,12 @@ public final class GlockPackRender {
         }
         var previous = swap.outgoing.pose;
         var source = MODELS.get(previous.gunType);
-        float age = elapsed(now, swap.started);
         float duration = previous.model.putAwaySeconds();
-        if (source == null || source.model() != previous.model || age >= duration) {
+        if (source == null || source.model() != previous.model || duration <= 0f || swap.stowed) {
             return false;
         }
+        // Retain the outgoing sample before the hand tick starts the transition.
+        float age = swap.stowAt == Long.MIN_VALUE ? 0f : Math.min(elapsed(now, swap.stowAt), duration);
         var clip = previous.model.clips().get("put_away");
         // The fixed Lua runners rewind from the end of the clip by this item's put-away time.
         float seconds = Math.max(0f, clip.duration() - duration) + age;
@@ -2088,20 +2109,21 @@ public final class GlockPackRender {
         final VisibleHand outgoing;
         final Matrix4f outgoingPlacement;
         final long previousEquipment;
-        final long started;
         long equipment;
+        long stowAt = Long.MIN_VALUE;
         long drawAt = Long.MIN_VALUE;
         boolean action;
+        boolean stowed;
+        boolean drawTicked;
         HandReturn returning;
         VisibleHand returned;
 
-        HandSwap(Loaded destination, VisibleHand outgoing, long previousEquipment, long started) {
+        HandSwap(Loaded destination, VisibleHand outgoing, long previousEquipment) {
             this.destination = destination;
             this.outgoing = outgoing;
             this.outgoingPlacement = outgoing == null ? null : new Matrix4f(outgoing.base).invert().mul(outgoing.placement);
             this.previousEquipment = previousEquipment;
             this.equipment = previousEquipment;
-            this.started = started;
         }
     }
 
