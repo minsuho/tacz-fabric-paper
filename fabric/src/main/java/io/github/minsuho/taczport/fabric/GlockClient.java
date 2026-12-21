@@ -95,6 +95,7 @@ public final class GlockClient {
     private boolean dryFirePending;
     private DryAttack confirmedDryPending;
     private DryAttack minigunHeatAttack;
+    private boolean minigunHeatSoundPlayed;
     private int minigunBurstSoundReady;
     private int nextTriggerTick;
     private MinigunHeat hudHeat;
@@ -199,6 +200,7 @@ public final class GlockClient {
             }
             if (presses > 0 && client.gui.screen() == null && client.isWindowActive()) {
                 minigunHeatAttack = null;
+                minigunHeatSoundPlayed = false;
                 var gunId = ownPackGun != null ? ownPackGun : ownGunType.packId;
                 boolean supportedEmpty = ConfirmedDryFire.supports(gunId) && ConfirmedDryFire.empty(gunId, own);
                 if (ChargedTrigger.profile(ownPackGun) != null) {
@@ -236,7 +238,9 @@ public final class GlockClient {
                     if (GunType.MINIGUN_ID.equals(ownPackGun)) {
                         var item = GunPackIcons.gunItemId(player.getMainHandItem());
                         if (item != null) {
-                            minigunHeatAttack = new DryAttack(triggerEquipment, triggerSlot, item, 0);
+                            long confirmationSequence = ClientPlayNetworking.canSend(PortPayloads.DryFireConfirmationPayload.TYPE)
+                                    ? sequence : 0;
+                            minigunHeatAttack = new DryAttack(triggerEquipment, triggerSlot, item, confirmationSequence);
                         }
                     }
                 }
@@ -389,10 +393,10 @@ public final class GlockClient {
                 }
             } else if (triggerEquipment == own.equipment() && repeatsWhileHeld() && ticks - nextTriggerTick >= 0
                     && (GunType.inventoryFed(ownPackGun) ? own.reserve() > 0 : own.magazine() > 0 || own.chambered())) {
-                if (minigunHeatAttack != null && hudHeat != null && hudHeat.locked()
+                if (minigunHeatAttack != null && !minigunHeatSoundPlayed && hudHeat != null && hudHeat.locked()
                         && (fireMode != FireMode.BURST || ticks - minigunBurstSoundReady >= 0)) {
-                    // The synchronized item confirms the lock. Empty inventory still requires the normal DRY reply.
-                    minigunHeatAttack = null;
+                    // The synchronized item confirms the lock; an exact dry reply can still stop repeat.
+                    minigunHeatSoundPlayed = true;
                     GlockPackRender.confirmedDryFire(client, GunType.MINIGUN_ID);
                 }
                 // An AUTO request can authorize at most one shot.
@@ -594,7 +598,7 @@ public final class GlockClient {
     }
 
     private void onDryFireConfirmation(Minecraft client, DryFireConfirmation confirmation) {
-        var attack = confirmedDryPending;
+        var attack = confirmedDryPending != null ? confirmedDryPending : minigunHeatAttack;
         var player = client.player;
         if (confirmation == null || attack == null || attack.sequence() == 0 || player == null
                 || player.getId() != confirmation.entityId()
@@ -603,7 +607,14 @@ public final class GlockClient {
             return;
         }
         String id = ownPackGun != null ? ownPackGun : ownGunType.packId;
-        if (ConfirmedDryFire.supports(id) && ConfirmedDryFire.empty(id, own)) {
+        if (attack == minigunHeatAttack) {
+            // The server found no usable ammo even though this press saw a positive reserve.
+            minigunHeatAttack = null;
+            triggerEquipment = 0;
+            if (!minigunHeatSoundPlayed) {
+                finishDryAttack(client, id, attack);
+            }
+        } else if (ConfirmedDryFire.supports(id) && ConfirmedDryFire.empty(id, own)) {
             finishDryAttack(client, id, attack);
         }
     }

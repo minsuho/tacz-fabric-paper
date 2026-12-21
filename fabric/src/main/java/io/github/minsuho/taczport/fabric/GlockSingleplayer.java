@@ -444,14 +444,19 @@ public final class GlockSingleplayer {
                     publishKar98(player, gun, Effect.NONE, window.fastCycle(tick) ? Clip.BOLT_FAST : Clip.BOLT);
                     return;
                 }
-                if (((!repeat && gun.fireMode() != FireMode.BURST) || supportsMode(player, gun))
-                        && window.tryShot(tick, gun, repeat,
-                                gun.heat() != null && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0)) {
+                if ((repeat || gun.fireMode() == FireMode.BURST) && !supportsMode(player, gun)) {
+                    return;
+                }
+                boolean hasInventoryAmmo = gun.heat() != null
+                        && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0;
+                if (window.tryShot(tick, gun, repeat, hasInventoryAmmo)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
                     GlockState next = fire(player, gun, localMuzzle, repeat ? 0 : request.sequence());
                     if (gun.immediateShots() > 1) {
                         fire(player, next, localMuzzle);
                     }
+                } else if (!repeat && window.canConfirmLockedEmptyMinigun(tick, gun, hasInventoryAmmo)) {
+                    confirmDryFire(player, gun, request.sequence());
                 }
             }
             case SELECT_MODE -> {
@@ -593,6 +598,15 @@ public final class GlockSingleplayer {
         hotMiniguns.observe(player.getUUID(), inventory.getSelectedSlot(), gun.heat().amount() > 0);
     }
 
+    private void confirmDryFire(ServerPlayer player, GlockState gun, long drySequence) {
+        if (drySequence > 0 && ConfirmedDryFire.supports(gun.gunType().packId)
+                && ServerPlayNetworking.canSend(player, PortPayloads.DryFireConfirmationPayload.TYPE)) {
+            var confirmation = new DryFireConfirmation(session, equipped.number(), drySequence,
+                    player.getId(), equipped.slot(), equipped.item());
+            ServerPlayNetworking.send(player, new PortPayloads.DryFireConfirmationPayload(confirmation));
+        }
+    }
+
     private GlockState fire(ServerPlayer player, GlockState gun, boolean packMuzzle) {
         return fire(player, gun, packMuzzle, 0);
     }
@@ -610,12 +624,7 @@ public final class GlockSingleplayer {
         }
         if (next == null) {
             publish(player, gun, Effect.DRY, null);
-            if (drySequence > 0 && ConfirmedDryFire.supports(gun.gunType().packId)
-                    && ServerPlayNetworking.canSend(player, PortPayloads.DryFireConfirmationPayload.TYPE)) {
-                var confirmation = new DryFireConfirmation(session, equipped.number(), drySequence,
-                        player.getId(), equipped.slot(), equipped.item());
-                ServerPlayNetworking.send(player, new PortPayloads.DryFireConfirmationPayload(confirmation));
-            }
+            confirmDryFire(player, gun, drySequence);
             return gun;
         }
         if (next.heat() != null) {

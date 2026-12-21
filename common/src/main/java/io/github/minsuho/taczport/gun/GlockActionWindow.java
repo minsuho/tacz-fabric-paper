@@ -132,6 +132,13 @@ public final class GlockActionWindow {
         return true;
     }
 
+    // This confirms a rejected input without advancing the firing window.
+    public boolean canConfirmLockedEmptyMinigun(long tick, GlockState gun, boolean hasInventoryAmmo) {
+        return GunType.MINIGUN_ID.equals(gunType.packId) && gun.gunType() == gunType
+                && gun.heat() != null && gun.heat().locked() && !hasInventoryAmmo
+                && burstRemaining == 0 && ready(tick);
+    }
+
     public boolean takeBurstShot(long tick, GlockState gun) {
         if (burstRemaining == 0) {
             return false;
