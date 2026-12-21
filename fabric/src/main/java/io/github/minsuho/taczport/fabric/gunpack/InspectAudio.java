@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import io.github.minsuho.taczport.gun.ChargedTrigger;
+import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
@@ -31,8 +32,9 @@ final class InspectAudio {
     private InspectAudio() {
     }
 
-    record Bank(boolean openBolt, Sound normal, Sound empty, Sound dryFire, Map<String, List<Key>> keys) {
-        private static final Bank EMPTY = new Bank(false, null, null, null, Map.of());
+    record Bank(boolean openBolt, Sound normal, Sound empty, Sound dryFire, Map<String, List<Key>> keys,
+                MinigunOverheat.Audio minigun) {
+        private static final Bank EMPTY = new Bank(false, null, null, null, Map.of(), null);
 
         Sound standalone(int ammo, boolean chambered) {
             return (openBolt ? ammo <= 0 : !chambered) ? empty : normal;
@@ -73,21 +75,25 @@ final class InspectAudio {
         private final long duration;
         private int next;
 
-        private Track(List<Key> keys, long started, long duration) {
+        Track(List<Key> keys, long started, long duration) {
             this.keys = keys;
             this.started = started;
             this.duration = duration;
         }
 
         void advance(SoundManager manager, LivingEntity player, long now) {
+            advance(manager, player, now, PLAYING_KEYS);
+        }
+
+        void advance(SoundManager manager, LivingEntity player, long now, List<SoundInstance> playing) {
             long elapsed = Math.min(duration, now - started);
             while (next < keys.size() && keys.get(next).nanos <= elapsed) {
                 Sound sound = keys.get(next++).sound;
-                PLAYING_KEYS.removeIf(playing -> !manager.isActive(playing));
+                playing.removeIf(instance -> !manager.isActive(instance));
                 int same = 0;
                 int oldest = -1;
-                for (int i = 0; i < PLAYING_KEYS.size(); i++) {
-                    if (PLAYING_KEYS.get(i).getIdentifier().equals(sound.id)) {
+                for (int i = 0; i < playing.size(); i++) {
+                    if (playing.get(i).getIdentifier().equals(sound.id)) {
                         if (oldest < 0) {
                             oldest = i;
                         }
@@ -95,11 +101,11 @@ final class InspectAudio {
                     }
                 }
                 if (same >= MAX_SIMULTANEOUS_KEYS_PER_SOUND) {
-                    manager.stop(PLAYING_KEYS.remove(oldest));
+                    manager.stop(playing.remove(oldest));
                 }
                 SoundInstance played = sound.play(manager, player);
                 if (played != null) {
-                    PLAYING_KEYS.add(played);
+                    playing.add(played);
                 }
             }
         }
@@ -163,38 +169,65 @@ final class InspectAudio {
                 continue;
             }
             var clip = object(animations.get(name));
-            var effects = clip == null ? null : object(clip.get("sound_effects"));
-            if (effects == null || effects.size() > 64) {
-                continue;
-            }
-            var keys = new TreeMap<Long, Key>();
-            for (var effect : effects.entrySet()) {
-                var value = object(effect.getValue());
-                if (value == null) {
-                    continue;
-                }
-                try {
-                    double time = Double.parseDouble(effect.getKey());
-                    if (!Double.isFinite(time) || time < 0 || time > entry.getValue().duration()) {
-                        continue;
-                    }
-                    Sound sound = reader.read(value.get("effect"));
-                    if (sound != null) {
-                        long nanos = Math.round(time * NANOS_PER_SECOND);
-                        keys.put(nanos, new Key(nanos, sound));
-                    }
-                } catch (NumberFormatException malformedTime) {
-                    // One malformed cue does not disable the rest of the clip.
-                }
-            }
+            var keys = readKeys(reader, clip, entry.getValue().duration());
             if (!keys.isEmpty()) {
-                tracks.put(name, List.copyOf(keys.values()));
+                tracks.put(name, keys);
             }
         }
         boolean openBolt = definition != null && definition.get("bolt") != null
                 && definition.get("bolt").isJsonPrimitive() && "open_bolt".equals(definition.get("bolt").getAsString());
         Sound dry = ChargedTrigger.profile(id) == null ? null : reader.readDryFire(display);
-        return new Bank(openBolt, normal, empty, dry, Map.copyOf(tracks));
+        var minigun = GunType.MINIGUN_ID.equals(id) ? readMinigun(reader, display, definition, animations) : null;
+        return new Bank(openBolt, normal, empty, dry, Map.copyOf(tracks), minigun);
+    }
+
+    private static MinigunOverheat.Audio readMinigun(Sounds reader, JsonObject display,
+                                                     JsonObject definition, JsonObject animations) {
+        var machine = display.get("state_machine");
+        if (machine == null || !machine.isJsonPrimitive()
+                || !"tacz:minigun_state_machine".equals(machine.getAsString())) {
+            return null;
+        }
+        var spin = object(animations.get("spin"));
+        var overheat = object(animations.get("over_heat"));
+        float spinSeconds = Sounds.number(spin, "animation_length", 0f, 0f);
+        float overheatSeconds = Sounds.number(overheat, "animation_length", 0f, 0f);
+        int rpm = (int) Sounds.number(definition, "rpm", 0f, 0f);
+        if (spinSeconds <= 0f || overheatSeconds <= 0f || rpm <= 0) {
+            return null;
+        }
+        var heat = object(definition.get("heat"));
+        return new MinigunOverheat.Audio((long) (spinSeconds * 1e9), (long) (overheatSeconds * 1e9), rpm,
+                Sounds.number(heat, "min_rpm_mod", 1f, 0f), Sounds.number(heat, "max_rpm_mod", 1f, 0f),
+                readKeys(reader, overheat, overheatSeconds));
+    }
+
+    private static List<Key> readKeys(Sounds reader, JsonObject clip, float duration) {
+        var effects = clip == null ? null : object(clip.get("sound_effects"));
+        if (effects == null || effects.size() > 64) {
+            return List.of();
+        }
+        var keys = new TreeMap<Long, Key>();
+        for (var effect : effects.entrySet()) {
+            var value = object(effect.getValue());
+            if (value == null) {
+                continue;
+            }
+            try {
+                double time = Double.parseDouble(effect.getKey());
+                if (!Double.isFinite(time) || time < 0 || time > duration) {
+                    continue;
+                }
+                Sound sound = reader.read(value.get("effect"));
+                if (sound != null) {
+                    long nanos = Math.round(time * NANOS_PER_SECOND);
+                    keys.put(nanos, new Key(nanos, sound));
+                }
+            } catch (NumberFormatException malformedTime) {
+                // An invalid key time does not disable the rest of the track.
+            }
+        }
+        return List.copyOf(keys.values());
     }
 
     private static JsonObject object(JsonElement value) {

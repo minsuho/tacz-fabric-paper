@@ -82,6 +82,7 @@ import java.util.Optional;
 
 public final class GlockPackRender {
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
+    private static MinigunOverheat minigunOverheat;
     private static final String IDLE = "static_idle";
     private static final String SHOOT = "shoot";
     private static final String SHOOT_BURST = "shoot_burst";
@@ -225,6 +226,14 @@ public final class GlockPackRender {
 
     public static void endFrame() {
         PackDisplayAssets.endFrame();
+        if (minigunOverheat != null) {
+            var client = Minecraft.getInstance();
+            var loaded = PackDisplayAssets.cachedMinigun();
+            long now = System.nanoTime();
+            boolean inspecting = inspect != null && elapsed(now, inspect.started) < inspect.clip.duration();
+            minigunOverheat.frame(client, now, inspecting,
+                    loaded == null ? null : loaded.model().inspectAudio().minigun());
+        }
         var current = inspect;
         if (current != null && current.audio != null) {
             var client = Minecraft.getInstance();
@@ -652,6 +661,9 @@ public final class GlockPackRender {
             inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,
                     loaded.model().inspectAudio().track(name, now, clip.duration()), predecessor, stoppedFor, visualEnd,
                     fromTime, previousFrame);
+            if (minigunOverheat != null && GunType.MINIGUN_ID.equals(id)) {
+                minigunOverheat.inspectStarted();
+            }
             lastInspectPose = inspect;
             lastInspectPoseFrame = Long.MIN_VALUE;
             inspectStoppedByAim = false;
@@ -1034,7 +1046,15 @@ public final class GlockPackRender {
         }
     }
 
+    private static void clearMinigunOverheat() {
+        if (minigunOverheat != null) {
+            minigunOverheat.stop(Minecraft.getInstance().getSoundManager());
+            minigunOverheat = null;
+        }
+    }
+
     public static void clear() {
+        clearMinigunOverheat();
         inspect = null;
         lastInspectPose = null;
         lastInspectPoseFrame = Long.MIN_VALUE;
@@ -1141,6 +1161,10 @@ public final class GlockPackRender {
         Loaded loaded = PackDisplayAssets.model(id);
         accept(null, id, loaded, snapshot, true, cue, showMuzzle, now,
                 slot, clip, burstMode, tubeCapacity);
+        if (GunType.MINIGUN_ID.equals(id)) {
+            minigunOverheat = MinigunOverheat.accept(minigunOverheat, player, snapshot,
+                    loaded == null ? null : loaded.model().inspectAudio().minigun(), now);
+        }
         if (usesOpticAim(id) || hasInstalledAimTiming(player.getMainHandItem())) {
             var view = firstPersonView(player);
             if (view != null && loaded != null) {
@@ -1154,6 +1178,9 @@ public final class GlockPackRender {
     private static void accept(GunType gunType, String packId, Loaded loaded, Snapshot snapshot,
                                boolean own, AudioCue cue, boolean showMuzzle, long now, int slot, String eventClip,
                                boolean burstMode, int tubeCapacity) {
+        if (own && !GunType.MINIGUN_ID.equals(packId)) {
+            clearMinigunOverheat();
+        }
         View previous = VIEWS.get(snapshot.entityId());
         boolean changed = previous == null || previous.gunType != gunType || !Objects.equals(previous.packId, packId)
                 || previous.snapshot.equipment() != snapshot.equipment() || previous.slot != slot;

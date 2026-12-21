@@ -172,6 +172,17 @@ final class PackDisplayAssets {
         return catalog.getNow(Catalog.EMPTY).drySounds.get(id);
     }
 
+    private static final Asset MINIGUN_MODEL = new Asset(new Entry(GunType.MINIGUN_ID, Kind.GUN), true, null);
+
+    static Loaded cachedMinigun() {
+        var slot = LOADED.get(MINIGUN_MODEL);
+        if (slot == null) {
+            return null;
+        }
+        slot.usedFrame = frame;
+        return slot.loaded;
+    }
+
     static Loaded model(String id) {
         return find(new Asset(new Entry(id, Kind.GUN), true, null), null);
     }

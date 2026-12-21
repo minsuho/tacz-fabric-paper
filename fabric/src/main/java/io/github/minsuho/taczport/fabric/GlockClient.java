@@ -297,6 +297,10 @@ public final class GlockClient {
         nextAim = ticks;
     }
 
+    public static MinigunHeat minigunHeat(ItemStack item) {
+        return MinigunHeat.decode(GlockSingleplayerItems.minigunHeatValue(item));
+    }
+
     void tick(Minecraft client) {
         ticks++;
         GlockPackRender.expire();
@@ -306,7 +310,7 @@ public final class GlockClient {
                 && ClientPlayNetworking.canSend(PortPayloads.GlockActionPayload.TYPE);
         aiming = controlsActive && own.aiming() && client.gui.screen() == null;
         hudHeat = controlsActive && GunType.inventoryFed(ownPackGun)
-                ? MinigunHeat.decode(GlockSingleplayerItems.minigunHeatValue(client.player.getMainHandItem())) : null;
+                ? minigunHeat(client.player.getMainHandItem()) : null;
         boolean reloadPressed = false;
         while (reload.consumeClick()) {
             reloadPressed = true;
