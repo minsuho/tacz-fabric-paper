@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -24,10 +25,16 @@ final class M4A1WalkPose {
     private long started, previousFrame = Long.MIN_VALUE;
     private float anchor;
     private boolean hasWalked;
+    private boolean sprintBlend;
+    private long clipStarted;
+    private final Quaternionf cameraBefore = new Quaternionf();
+    private final Quaternionf cameraSample = new Quaternionf();
+    private final Quaternionf cameraFrom = new Quaternionf();
     private Motion from = Motion.rest(), sampled = Motion.rest(), standing = Motion.rest();
 
     record Tracks(PackAnimation idle, PackAnimation aiming, PackAnimation forward,
-                  PackAnimation backward, PackAnimation sideways, int shotMillis) {
+                  PackAnimation backward, PackAnimation sideways,
+                  PackAnimation runStart, PackAnimation run, PackAnimation runEnd, int shotMillis) {
         static Tracks read(Path root, JsonObject definition) throws IOException {
             int rpm = definition.get("rpm").getAsInt();
             if (rpm <= 0 || rpm > 60_000) {
@@ -37,12 +44,17 @@ final class M4A1WalkPose {
                     "animations/", ".animation.json")).getAsJsonObject("animations");
             return new Tracks(readTrack(animations, "idle"), readTrack(animations, "walk_aiming"),
                     readTrack(animations, "walk_forward"), optionalTrack(animations, "walk_backward"),
-                    optionalTrack(animations, "walk_sideway"), 60_000 / rpm);
+                    optionalTrack(animations, "walk_sideway"), optionalTrack(animations, "run_start"),
+                    optionalTrack(animations, "run"), optionalTrack(animations, "run_end"), 60_000 / rpm);
         }
 
         private static PackAnimation readTrack(JsonObject animations, String id) {
             var clip = PackAnimation.read(animations.getAsJsonObject(id), false);
-            if (!clip.bones().keySet().equals(Set.of("root")) || clip.bones().get("root").scale() != null) {
+            var camera = clip.bones().get("camera");
+            boolean knownChannels = clip.bones().keySet().equals(Set.of("root"))
+                    || id.equals("run_end") && clip.bones().keySet().equals(Set.of("root", "camera"))
+                    && camera.position() == null && camera.rotation() != null && camera.scale() == null;
+            if (!knownChannels || clip.bones().get("root").scale() != null) {
                 throw new IllegalArgumentException("Unsupported M4A1 movement channels: " + id);
             }
             return clip;
@@ -53,9 +65,13 @@ final class M4A1WalkPose {
             try {
                 return readTrack(animations, id);
             } catch (RuntimeException unavailable) {
-                com.mojang.logging.LogUtils.getLogger().debug("M4A1 walk track unavailable: {}", id, unavailable);
+                com.mojang.logging.LogUtils.getLogger().debug("M4A1 movement track unavailable: {}", id, unavailable);
                 return null;
             }
+        }
+
+        boolean supportsSprint() {
+            return runStart != null && run != null && runEnd != null;
         }
 
         boolean supports(Move direction) {
@@ -85,7 +101,18 @@ final class M4A1WalkPose {
         return hasWalked;
     }
 
-    boolean tick(long now, float distance, float rawAim, Move direction, long shotAt) {
+    boolean sprintBlend() {
+        return movement.sprint || sprintBlend;
+    }
+
+    void applyHandCamera(PoseStack poses, float aim, float zoom) {
+        if (cameraBefore.x != 0f || cameraBefore.y != 0f || cameraBefore.z != 0f) {
+            poses.mulPose(new Matrix4f().rotation(new Quaternionf().slerp(cameraBefore,
+                    1f - aim + aim / (float) Math.sqrt(zoom))));
+        }
+    }
+
+    boolean tick(long now, float distance, float rawAim, Move direction, long shotAt, boolean sprinting) {
         if (now != previousFrame) {
             hasWalked |= direction != Move.STILL;
             long delta = previousFrame == Long.MIN_VALUE ? 0 : Math.max(0, now - previousFrame);
@@ -94,21 +121,42 @@ final class M4A1WalkPose {
             boolean cooling = shotAt != Long.MIN_VALUE
                     && Math.floorDiv(now, 1_000_000L) - Math.floorDiv(shotAt, 1_000_000L) < tracks.shotMillis();
             var next = direction == Move.STILL ? Move.STILL : cooling ? Move.COOLING : rawAim > .5f ? Move.AIMING : direction;
+            if (sprinting) {
+                if (movement == Move.RUN || movement == Move.RUN_START
+                        && pastClipEnd(previousFrame, tracks.runStart())) {
+                    next = Move.RUN;
+                } else {
+                    next = Move.RUN_START;
+                }
+            } else if (next == Move.STILL && (movement == Move.RUN || movement == Move.RUN_START
+                    || movement == Move.RUN_END && !pastClipEnd(previousFrame, tracks.runEnd()))) {
+                next = Move.RUN_END;
+            }
+            cameraBefore.set(cameraSample);
             if (next != movement) {
                 from = previousFrame == Long.MIN_VALUE ? standing : sampled;
+                sprintBlend = movement.sprint || next.sprint;
+
                 movement = next;
+                clipStarted = now;
+                cameraFrom.set(cameraSample);
                 // Forge's runner advances the new blend on the frame that selects it.
                 started = now - delta;
-                if (next == Move.FORWARD || next == Move.BACKWARD || next == Move.SIDEWAYS) {
+                if (next == Move.FORWARD || next == Move.BACKWARD || next == Move.SIDEWAYS || next == Move.RUN) {
                     anchor = distance;
                 }
             }
             float phase = ((distance - anchor) % 2f + 2f) % 2f * .5f;
             long blendAge = now - started;
             // Forge samples the incoming distance phase before advancing its runner during a blend.
+            if (movement == Move.RUN) {
+                phase *= tracks.run().duration();
+            }
             if (blendAge >= movement.blend) {
                 phase += delta / 1e9f;
+                sprintBlend = false;
             }
+            float clipSeconds = (now - clipStarted) / 1e9f;
             var target = switch (movement) {
                 case STILL -> standing;
                 case FORWARD -> sample(tracks.forward(), phase);
@@ -116,13 +164,26 @@ final class M4A1WalkPose {
                 case SIDEWAYS -> sample(tracks.sideways(), phase);
                 case AIMING -> sample(tracks.aiming(), phase);
                 case COOLING -> sample(tracks.idle(), (now - started) / 1e9f);
+                case RUN_START -> sampleOnce(tracks.runStart(), clipSeconds);
+                case RUN -> sample(tracks.run(), phase);
+                case RUN_END -> sampleOnce(tracks.runEnd(), clipSeconds);
             };
             float remain = 1f - Math.clamp((float)blendAge / movement.blend, 0f, 1f);
             // Forge's runner uses a fourth power even though it names the easing method easeOutCubic.
-            sampled = from.blend(target, 1f - remain * remain * remain * remain);
+            float weight = 1f - remain * remain * remain * remain;
+            sampled = from.blend(target, weight);
+            cameraSample.identity();
+            if (movement == Move.RUN_END) {
+                InspectPose.camera(tracks.runEnd(), clipSeconds, null, cameraSample);
+            }
+            cameraSample.slerp(cameraFrom, 1f - weight);
             previousFrame = now;
         }
         return movement != Move.STILL || now - started < Move.STILL.blend;
+    }
+
+    private boolean pastClipEnd(long lastFrame, PackAnimation clip) {
+        return (lastFrame - clipStarted) / 1e9d > clip.duration();
     }
 
     Matrix4f offset(GlockPackRender.Pose frame, Matrix4f placement, float aim) {
@@ -181,15 +242,26 @@ final class M4A1WalkPose {
         return motion(clip.sample("root", phase % clip.duration(), EMPTY));
     }
 
+    private static Motion sampleOnce(PackAnimation clip, float seconds) {
+        return motion(clip.sample("root", Math.min(seconds, clip.duration()), EMPTY));
+    }
+
     private static Motion motion(PackAnimation.Transform sample) {
         return new Motion(toBedrock(sample.position()), euler(sample.rotation()));
     }
 
     enum Move {
         STILL(.4f), FORWARD(.4f), BACKWARD(.4f), SIDEWAYS(.4f),
-        AIMING(.3f), COOLING(.3f);
+        AIMING(.3f), COOLING(.3f),
+        RUN_START(.2f, true), RUN(.2f, true), RUN_END(.3f, true);
+
+        final boolean sprint;
         final long blend;
         Move(float seconds) {
+            this(seconds, false);
+        }
+        Move(float seconds, boolean sprint) {
+            this.sprint = sprint;
             // The Forge controller widens the duration from Lua's float before converting to nanos.
             blend = (long) ((double) seconds * 1_000_000_000d);
         }

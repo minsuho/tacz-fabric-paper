@@ -1586,11 +1586,11 @@ public final class GlockPackRender {
     }
 
     private static boolean usesM4A1Walk(LocalPlayer player, View view, Pose frame, PoseStack poses,
-                                        float partialTick, long now) {
+                                        float partialTick, long now, Inspect inspecting) {
         if (view == null || view.gunType != GunType.M4A1 || frame.optic != null || frame.model.m4a1Walk() == null
                 || !usesLocalHandAimPath(view, frame, player.getMainHandItem()) || handCamera == null
                 || !Float.isFinite(partialTick) || (handCameraMotion && m4a1Bob == null)
-                || player.input == null || player.isSpectator() || !player.onGround() || player.isSprinting()) {
+                || player.input == null || player.isSpectator() || !player.onGround()) {
             m4a1Walk = null;
             return false;
         }
@@ -1602,7 +1602,8 @@ public final class GlockPackRender {
             else if (input.backward()) direction = M4A1WalkPose.Move.BACKWARD;
             else if (input.left() || input.right()) direction = M4A1WalkPose.Move.SIDEWAYS;
         }
-        if (!frame.model.m4a1Walk().supports(direction)) {
+        var tracks = frame.model.m4a1Walk();
+        if (!tracks.supports(direction) || player.isSprinting() && !tracks.supportsSprint()) {
             m4a1Walk = null;
             return false;
         }
@@ -1613,14 +1614,21 @@ public final class GlockPackRender {
         var stack = player.getMainHandItem();
         float rawAim = LOCAL_AIM_TICKS.active(player, view, stack)
                 ? LOCAL_AIM_TICKS.progress.sample(partialTick) : frame.aim;
-        boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim, direction, view.lastShot);
-        if (frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT)) {
+        // The movement track runs alongside draw and reload. Inspect blocks entering sprint
+        // and takes the movement track back through the ordinary walking/standing state.
+        boolean sprinting = player.isSprinting() && inspecting == null;
+        boolean active = m4a1Walk.tick(now, -handCamera.backwardsInterpolatedWalkDistance, rawAim,
+                direction, view.lastShot, sprinting);
+        if (frame.clip != frame.idle && frame.clip != frame.model.clips().get(SHOOT) && !m4a1Walk.sprintBlend()) {
             return false;
         }
         if (m4a1Bob != null && (active || (m4a1Walk.hasWalked() && handCamera.bob != 0f))) {
             // Vanilla bob can still be decaying after the pack's stop blend has finished.
             // Keep the captured bob out of the stopped pose without extending the pack blend.
             poses.mulPose(new Matrix4f(m4a1Bob).invert());
+        }
+        if (handCameraMotion) {
+            m4a1Walk.applyHandCamera(poses, rawAim, frame.model.ironZoom());
         }
         return active;
     }
@@ -1755,7 +1763,7 @@ public final class GlockPackRender {
         }
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
             var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);
-            boolean m4WalkActive = usesM4A1Walk(player, loaded == null ? null : view, frame, poses, partialTick, now);
+            boolean m4WalkActive = usesM4A1Walk(player, loaded == null ? null : view, frame, poses, partialTick, now, localInspect);
             if (loaded != null) {
                 float strength = firstPersonKickStrength(view, frame, now);
                 float pitchWeight = 1f;
