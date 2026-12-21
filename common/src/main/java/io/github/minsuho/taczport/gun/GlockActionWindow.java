@@ -21,6 +21,7 @@ public final class GlockActionWindow {
     private long aimChangedAt;
     private long aimedMillis;
     private long lastInventoryFireRequest;
+    private boolean inspectDrawPending;
 
     public GlockActionWindow(long equippedAt) {
         this(equippedAt, GunType.GLOCK_17);
@@ -31,6 +32,9 @@ public final class GlockActionWindow {
         this.lastInventoryFireRequest = equippedAt;
         this.gunType = gunType;
         this.kar98 = gunType.manualAction() ? new Kar98Action(gunType.kar98, gunType.cycle) : null;
+        // These profiles have a verified server draw duration. Generic pack profiles can use a fallback.
+        this.inspectDrawPending = gunType == GunType.GLOCK_17 || gunType == GunType.M4A1
+                || Kar98Action.GUN_ID.equals(gunType.packId) || GunType.M249_ID.equals(gunType.packId);
     }
 
     public boolean accept(long sequence) {
@@ -43,6 +47,14 @@ public final class GlockActionWindow {
 
     public boolean ready(long tick) {
         return drawnAndNotReloading(tick) && tick * TICK_UNITS >= nextShot;
+    }
+
+    public boolean takeInspectDrawReady(long tick) {
+        if (!inspectDrawPending || aiming || !ready(tick)) {
+            return false;
+        }
+        inspectDrawPending = false;
+        return true;
     }
 
     private boolean drawnAndNotReloading(long tick) {

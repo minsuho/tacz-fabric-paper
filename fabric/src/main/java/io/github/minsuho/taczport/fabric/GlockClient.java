@@ -20,6 +20,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.ModeState;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import io.github.minsuho.taczport.protocol.HitFeedback;
+import io.github.minsuho.taczport.protocol.InspectDrawReady;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.gun.M1014Reload;
@@ -74,6 +75,7 @@ public final class GlockClient {
     private KeyMapping inspect;
     private UUID session;
     private Snapshot own;
+    private InspectDrawReady inspectDrawReady;
     private long sequence;
     private int ticks;
     private int nextAim;
@@ -90,6 +92,8 @@ public final class GlockClient {
     void register() {
         GlockPackRender.register();
         RefitClient.register();
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.InspectDrawReadyPayload.TYPE,
+                (payload, context) -> onInspectDrawReady(context.client().player, payload.ready()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.HitFeedbackPayload.TYPE, (payload, context) -> onHit(payload, false));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.HitFeedbackPayload.HEADSHOT, (payload, context) -> onHit(payload, true));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.PackGunStatePayload.TYPE,
@@ -227,6 +231,7 @@ public final class GlockClient {
         GlockPackRender.clear();
         GlockPackAudio.clear(Minecraft.getInstance());
         own = null;
+        inspectDrawReady = null;
         ownGunType = null;
         ownPackGun = null;
         sequence = 0;
@@ -276,8 +281,12 @@ public final class GlockClient {
             inspectPressed = true;
         }
         boolean inGame = controlsActive && client.gui.screen() == null && client.isWindowActive();
+        if (inspectDrawReady != null && (client.player == null
+                || !inspectDrawReady.matches(own, client.player.getInventory().getSelectedSlot()))) {
+            inspectDrawReady = null;
+        }
         GlockPackRender.tickInspect(client, inspectPressed && inGame && !reloadPressed && !refitPressed,
-                !controlsActive || chargedTrigger.charging(), hudHeat != null && hudHeat.locked());
+                !controlsActive || chargedTrigger.charging(), hudHeat != null && hudHeat.locked(), inspectDrawReady);
         if (!controlsActive) {
             desiredAim = false;
             triggerEquipment = 0;
@@ -477,9 +486,17 @@ public final class GlockClient {
         updateOwn(snapshot, null, state.id());
     }
 
+    private void onInspectDrawReady(LocalPlayer player, InspectDrawReady ready) {
+        if (player != null && !player.isSpectator() && ready != null && ready.session().equals(session)
+                && ready.entityId() == player.getId() && ready.matches(own, player.getInventory().getSelectedSlot())) {
+            inspectDrawReady = ready;
+        }
+    }
+
     private void updateOwn(Snapshot value, GunType gunType, String packGun) {
         var chargeProfile = ChargedTrigger.profile(packGun);
         if (own == null || own.equipment() != value.equipment() || !java.util.Objects.equals(ownPackGun, packGun)) {
+            inspectDrawReady = null;
             sequence = 0;
             desiredAim = false;
             fireMode = null;

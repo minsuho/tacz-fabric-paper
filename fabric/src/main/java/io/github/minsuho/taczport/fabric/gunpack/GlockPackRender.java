@@ -24,6 +24,7 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Effect;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import io.github.minsuho.taczport.protocol.HitFeedback;
+import io.github.minsuho.taczport.protocol.InspectDrawReady;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -557,7 +558,7 @@ public final class GlockPackRender {
         return GunModels.hasM4A1Optic(gun) ? optic : null;
     }
 
-    public static void tickInspect(Minecraft client, boolean pressed, boolean busy, boolean overheated) {
+    public static void tickInspect(Minecraft client, boolean pressed, boolean busy, boolean overheated, InspectDrawReady drawReady) {
         var player = client.player;
         if (inspect == null && !pressed && !InspectAudio.hasStandalone()) {
             return;
@@ -603,10 +604,14 @@ public final class GlockPackRender {
             return;
         }
         var action = loaded.model().clips().get(view.clip);
-        if (action != null && !IDLE.equals(view.clip) && elapsed(now, view.started) < action.duration()) {
+        var stack = player.getMainHandItem();
+        float actionAge = elapsed(now, view.started);
+        boolean drawing = "draw".equals(view.clip);
+        boolean actionRunning = action != null && !IDLE.equals(view.clip) && actionAge < action.duration();
+        if (actionRunning && (!drawing || drawReady == null || !drawReady.matches(view.snapshot, view.slot)
+                || !GunPackIcons.matchesInspectItem(stack, drawReady.item()))) {
             return;
         }
-        var stack = player.getMainHandItem();
         String id = view.packId == null ? view.gunType.packId : view.packId;
         int ammo = GunType.inventoryFed(id) ? view.snapshot.reserve() : view.snapshot.magazine();
         String name = InspectAnimation.clip(id, ammo, view.snapshot.chambered(),
@@ -616,7 +621,7 @@ public final class GlockPackRender {
         if (clip != null) {
             var last = lastInspectPose;
             boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
-            var predecessor = followsInspect ? last.clip : "draw".equals(view.clip) ? action : null;
+            var predecessor = followsInspect ? last.clip : drawing ? action : null;
             String previousName = followsInspect ? last.name : "draw";
             long previousStarted = followsInspect ? last.started : view.started;
             float stoppedFor = predecessor == null ? 0f
@@ -637,7 +642,8 @@ public final class GlockPackRender {
             }
             var trackEnds = loaded.model().inspectPredecessorEnds();
             float fromTime = predecessor == null ? 0f : aimRestart ? trackEnds.getOrDefault(last.name, predecessor.duration())
-                    : observedHandoff ? observed.progress : predecessor.duration();
+                    : observedHandoff ? observed.progress
+                    : !followsInspect && drawing && actionRunning ? actionAge : predecessor.duration();
             float visualEnd = Kar98Action.GUN_ID.equals(id) && "inspect_empty".equals(name)
                     ? Math.min(clip.duration(), trackEnds.getOrDefault(name, clip.duration())) : clip.duration();
             inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,

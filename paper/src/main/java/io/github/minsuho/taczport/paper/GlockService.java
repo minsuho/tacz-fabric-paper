@@ -14,6 +14,7 @@ import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
+import io.github.minsuho.taczport.protocol.InspectDrawReady;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.M1014Reload;
@@ -102,6 +103,7 @@ final class GlockService implements Listener {
         messenger.registerIncomingPluginChannel(plugin, ScoutZoomRequest.CHANNEL,
                 (channel, player, data) -> handleScoutZoom(player, ScoutZoomRequest.decode(data)));
         messenger.registerOutgoingPluginChannel(plugin, GlockProtocol.STATE_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, InspectDrawReady.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.SCAR_CANCEL_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PackGunState.BOLT_CHANNEL);
@@ -160,6 +162,11 @@ final class GlockService implements Listener {
             GlockState gun = refresh(player, state);
             if (gun == null) {
                 continue;
+            }
+            if (state.window.takeInspectDrawReady(tick)
+                    && player.getListeningPluginChannels().contains(InspectDrawReady.CHANNEL)) {
+                var ready = new InspectDrawReady(serverSession, state.equipment, player.getEntityId(), state.slot, state.itemId);
+                player.sendPluginMessage(plugin, InspectDrawReady.CHANNEL, ready.encode());
             }
             if (gun.heat() != null) {
                 var cooled = state.window.coolHeld(tick, gun);

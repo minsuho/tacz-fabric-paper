@@ -29,6 +29,7 @@ import io.github.minsuho.taczport.protocol.M1014ReloadState;
 import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
+import io.github.minsuho.taczport.protocol.InspectDrawReady;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.RefitSession;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Action;
@@ -235,6 +236,7 @@ public final class GlockSingleplayer {
         if (gun == null) {
             return;
         }
+        publishInspectDrawReady(player);
         if (gun.heat() != null) {
             var window = equipped.window();
             var cooled = window.coolHeld(tick, gun);
@@ -312,6 +314,14 @@ public final class GlockSingleplayer {
         // Periodic snapshots refresh the client's expiring view and reflect reserve changes.
         if (reloading != equipped.window().reloading(tick) || tick % 10 == 0) {
             publish(player, gun, Effect.NONE, null);
+        }
+    }
+
+    private void publishInspectDrawReady(ServerPlayer player) {
+        if (equipped.window().takeInspectDrawReady(tick)
+                && ServerPlayNetworking.canSend(player, PortPayloads.InspectDrawReadyPayload.TYPE)) {
+            var ready = new InspectDrawReady(session, equipped.number(), player.getId(), equipped.slot(), equipped.item());
+            ServerPlayNetworking.send(player, new PortPayloads.InspectDrawReadyPayload(ready));
         }
     }
 

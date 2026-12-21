@@ -33,9 +33,31 @@ import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
+import java.nio.ByteBuffer;
 
 public final class GunPackIcons {
     private static final int PAPER_GUN_STATE_BYTES = 19;
+
+    static boolean matchesInspectItem(ItemStack stack, UUID item) {
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null || !stack.is(Items.PAPER) || stack.getCount() != 1) {
+            return false;
+        }
+        var data = ((CustomDataAccessor) (Object) custom).taczport$tag();
+        var saved = data.getCompoundOrEmpty("taczport_glock");
+        if (data.contains("taczport_glock")) {
+            var most = saved.getLong("id_most");
+            var least = saved.getLong("id_least");
+            return most.isPresent() && least.isPresent()
+                    && most.get() == item.getMostSignificantBits() && least.get() == item.getLeastSignificantBits();
+        }
+        var encoded = data.getCompoundOrEmpty("PublicBukkitValues").getByteArray("taczport:glock_state").orElse(null);
+        if (encoded == null || encoded.length != PAPER_GUN_STATE_BYTES) {
+            return false;
+        }
+        var buffer = ByteBuffer.wrap(encoded, 1, 2 * Long.BYTES);
+        return buffer.getLong() == item.getMostSignificantBits() && buffer.getLong() == item.getLeastSignificantBits();
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger("taczport");
     private static final Map<Icon, TextureResources> TEXTURES = new EnumMap<>(Icon.class);
 

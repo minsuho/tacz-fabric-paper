@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.HitFeedback;
+import io.github.minsuho.taczport.protocol.InspectDrawReady;
 import io.github.minsuho.taczport.protocol.GlockProtocol;
 import io.github.minsuho.taczport.protocol.M4A1Impact;
 import io.github.minsuho.taczport.protocol.M1014ReloadState;
@@ -27,6 +28,18 @@ import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
+    }
+
+    record InspectDrawReadyPayload(InspectDrawReady ready) implements CustomPacketPayload {
+        static final Type<InspectDrawReadyPayload> TYPE = new Type<>(Identifier.parse(InspectDrawReady.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, InspectDrawReadyPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.ready().encode()),
+                buffer -> new InspectDrawReadyPayload(InspectDrawReady.decode(readBytes(buffer, InspectDrawReady.BYTES))));
+
+        @Override
+        public Type<InspectDrawReadyPayload> type() {
+            return TYPE;
+        }
     }
 
     record HitFeedbackPayload(Type<HitFeedbackPayload> type, HitFeedback feedback) implements CustomPacketPayload {
