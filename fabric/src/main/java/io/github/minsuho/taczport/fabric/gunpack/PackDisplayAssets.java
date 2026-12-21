@@ -172,6 +172,11 @@ final class PackDisplayAssets {
         return catalog.getNow(Catalog.EMPTY).drySounds.get(id);
     }
 
+    static ViewRecoilTrack.Profile viewRecoil(String id) {
+        var gun = catalog.getNow(Catalog.EMPTY).hudGuns.get(id);
+        return gun == null ? null : gun.recoil;
+    }
+
     private static final Asset MINIGUN_MODEL = new Asset(new Entry(GunType.MINIGUN_ID, Kind.GUN), true, null);
 
     static Loaded cachedMinigun() {
@@ -503,10 +508,12 @@ final class PackDisplayAssets {
         Asset ammo = null;
         boolean percent = false;
         boolean showCrosshair = false;
+        JsonObject display = null;
+        ViewRecoilTrack.Profile recoil = null;
         try {
             var index = GunPackModel.json(GunPackModel.resource(root, "data", id, "index/guns/", ".json"));
             try {
-                var display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
+                display = GunPackModel.json(GunPackModel.resource(root, "assets", index.get("display").getAsString(),
                         "display/guns/", ".json"));
                 normal = indexHudTexture(id, Kind.HUD_GUN, display.get("hud"), source, entries);
                 empty = indexHudTexture(id, Kind.HUD_EMPTY, display.get("hud_empty"), source, entries);
@@ -529,10 +536,15 @@ final class PackDisplayAssets {
                     && GunPackCatalog.validId(value.getAsString())) {
                 ammo = new Asset(new Entry(value.getAsString(), Kind.AMMO), false, null);
             }
+            try {
+                recoil = ViewRecoilTrack.Profile.read(data, display);
+            } catch (RuntimeException failure) {
+                LOGGER.debug("Could not read local TaCZ recoil for {}: {}", id, failure.toString());
+            }
         } catch (IOException | RuntimeException failure) {
             LOGGER.debug("Could not read local TaCZ HUD gun index or ammo for {}: {}", id, failure.toString());
         }
-        return new HudGun(normal, empty, ammo, percent, showCrosshair);
+        return new HudGun(normal, empty, ammo, percent, showCrosshair, recoil);
     }
 
     private static Asset indexHudTexture(String id, Kind kind, com.google.gson.JsonElement value, Source source,
@@ -763,7 +775,8 @@ final class PackDisplayAssets {
         private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of(), Map.of(), DEFAULT_CROSSHAIR);
     }
 
-    private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent, boolean showCrosshair) {}
+    private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent, boolean showCrosshair,
+                          ViewRecoilTrack.Profile recoil) {}
 
     private record GunNames(Component factoryName, Map<String, String> translations) {
     }

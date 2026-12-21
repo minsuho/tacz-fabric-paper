@@ -502,6 +502,20 @@ public final class GlockPackRender {
         return (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(original) * .5) / zoom));
     }
 
+    public static ViewRecoilTrack startViewRecoil(LocalPlayer player, String id, long now, long millis) {
+        var profile = PackDisplayAssets.viewRecoil(id);
+        if (profile == null) {
+            return null;
+        }
+        var view = firstPersonView(player);
+        var stack = player.getMainHandItem();
+        var sight = view == null ? null : opticFor(stack, view.model());
+        float aim = view == null ? 0f : firstPersonAim(view, sight, now, false);
+        float zoom = sight == null ? profile.ironZoom() : sight.model().zoom(selectedOpticView(stack, view));
+        boolean crawling = player.getPose() == net.minecraft.world.entity.Pose.SWIMMING && !player.isSwimming();
+        return profile.start(millis, aim, zoom, crawling, Math::random);
+    }
+
     public static boolean hasMuzzle(GunType gunType) {
         Loaded rifle = MODELS.get(gunType);
         return rifle != null && rifle.model().muzzleFlash() >= 0;
@@ -1490,13 +1504,17 @@ public final class GlockPackRender {
     }
 
     private static float firstPersonAim(View view, LoadedOptic sight, long now) {
+        return firstPersonAim(view, sight, now, true);
+    }
+
+    private static float firstPersonAim(View view, LoadedOptic sight, long now, boolean update) {
         if (!usesOpticAim(view.packId) && (sight == null || !sight.model().usesInstalledAimTiming())) {
             return aimProgress(view, now);
         }
         // Forge does not put the SVD's displayed PSO-1 in the installed-attachment ADS cache.
         float addend = sight != null && (sight.model().usesInstalledAimTiming() || view.packId.equals(sight.model().handAimHost()))
                 ? sight.model().handAimAddend() : 0f;
-        return OPTIC_AIM.sample(view, addend, now);
+        return OPTIC_AIM.sample(view, addend, now, update);
     }
 
     private static boolean hasInstalledAimTiming(ItemStack stack) {
@@ -2238,24 +2256,28 @@ public final class GlockPackRender {
             transition = null;
         }
 
-        float sample(View view, float addend, long now) {
+        float sample(View view, float addend, long now, boolean update) {
             float duration = view.aimSeconds + addend;
             if (duration <= 0f) {
                 duration = view.aimSeconds;
             }
             boolean target = view.snapshot.aiming();
+            Aim next = transition;
             if (host == null || !matches(view)) {
+                next = view.aim;
+            } else if (aiming != target || seconds != duration) {
+                // Rebase at the current hand pose when the server acknowledges a reversal or the optic changes.
+                next = new Aim(aimProgress(transition, aiming, seconds, now), now);
+            }
+            if (update) {
                 host = hostId(view);
                 slot = view.slot;
                 equipment = view.snapshot.equipment();
-                transition = view.aim;
-            } else if (aiming != target || seconds != duration) {
-                // Rebase at the current hand pose when the server acknowledges a reversal or the optic changes.
-                transition = new Aim(aimProgress(transition, aiming, seconds, now), now);
+                transition = next;
+                aiming = target;
+                seconds = duration;
             }
-            aiming = target;
-            seconds = duration;
-            return aimProgress(transition, aiming, seconds, now);
+            return aimProgress(next, target, duration, now);
         }
     }
 

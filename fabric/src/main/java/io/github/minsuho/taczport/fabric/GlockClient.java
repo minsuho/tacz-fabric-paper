@@ -66,6 +66,8 @@ public final class GlockClient {
     private static final DecimalFormat AMMO_PERCENT = new DecimalFormat("000%", DecimalFormatSymbols.getInstance(Locale.ROOT));
     // GunType's version 1 pack rules end with ammo stack size, base capacity and shot ticks.
     private static final Pattern BASIC_PACK_RULES = Pattern.compile("1/[a-z0-9_.-]+:[a-z0-9_./-]+/[0-9]+/([0-9]{1,2})/[0-9]+");
+    private static final OwnerViewRecoil VIEW_RECOIL = new OwnerViewRecoil();
+    private static LocalPlayer viewRecoilPlayer;
     private static GunType ownGunType;
     private static String ownPackGun;
     private static boolean controlsActive;
@@ -274,6 +276,8 @@ public final class GlockClient {
         observers.clear();
         ownerHudLine.clearKillAmount();
         KillHudClock.reset();
+        VIEW_RECOIL.clear();
+        viewRecoilPlayer = null;
         GlockPackRender.clear();
         GlockPackAudio.clear(Minecraft.getInstance());
         own = null;
@@ -303,6 +307,11 @@ public final class GlockClient {
 
     void tick(Minecraft client) {
         ticks++;
+        checkViewRecoilPlayer(client.player);
+        if (client.player != null && VIEW_RECOIL.bound()) {
+            VIEW_RECOIL.matches(client.player.getInventory().getSelectedSlot(),
+                    GunPackIcons.gunItemId(client.player.getMainHandItem()));
+        }
         GlockPackRender.expire();
         GlockPackAudio.tick(client);
         observers.values().removeIf(value -> ticks - value.updated() > 24);
@@ -510,6 +519,7 @@ public final class GlockClient {
         GlockPackRender.accept(gunType, value, ownPlayer, cue, showMuzzle, now);
         GlockPackAudio.accept(client, gunType, value, ownPlayer, playSound ? cue : null, now);
         if (ownPlayer) {
+            acceptViewRecoil(client, value, gunType, null, now);
             updateOwn(value, gunType, null);
         } else if (value.equipped()) {
             Observed previous = observers.get(value.entityId());
@@ -569,18 +579,62 @@ public final class GlockClient {
                 && own != null && own.equipment() == snapshot.equipment() && fireMode == FireMode.BURST) {
             clip = "shoot_burst";
         }
+        long now = System.nanoTime();
         if (GlockPackRender.showsModePose(state.id())) {
             boolean burst = own != null && own.equipment() == snapshot.equipment() && fireMode == FireMode.BURST;
             if (GunType.HK_MK23_ID.equals(state.id()) && snapshot.effect() == Effect.RELOAD) {
                 clip = GlockPackRender.mk23Reload(burst, snapshot.magazine() == 0 && !snapshot.chambered());
             }
-            GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), clip, burst);
+            GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, now, clip, burst);
         } else if (clip == null) {
-            GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), motion);
+            GlockPackRender.acceptPack(state.id(), snapshot, player, cue, showMuzzle, now, motion);
         } else {
-            GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), clip);
+            GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, now, clip);
         }
+        acceptViewRecoil(client, snapshot, null, state.id(), now);
         updateOwn(snapshot, null, state.id());
+    }
+
+    private static void acceptViewRecoil(Minecraft client, Snapshot state, GunType gunType, String packGun, long now) {
+        var player = client.player;
+        if (!checkViewRecoilPlayer(player)) {
+            return;
+        }
+        var stack = player.getMainHandItem();
+        boolean matching = packGun == null ? GunModels.matches(stack, gunType) : GunModels.matchesPack(stack, packGun);
+        UUID item = matching ? GunPackIcons.gunItemId(stack) : null;
+        if (VIEW_RECOIL.accept(state, player.getInventory().getSelectedSlot(), item)) {
+            String id = packGun == null ? gunType.packId : packGun;
+            VIEW_RECOIL.track = GlockPackRender.startViewRecoil(player, id, now,
+                    KillHudClock.eventMillis(now, client.isPaused()));
+        }
+    }
+
+    private static boolean checkViewRecoilPlayer(LocalPlayer player) {
+        if (player != viewRecoilPlayer || player == null || !player.isAlive() || player.isSpectator()) {
+            VIEW_RECOIL.clear();
+            viewRecoilPlayer = player;
+        }
+        return player != null && player.isAlive() && !player.isSpectator();
+    }
+
+    public static void applyViewRecoil(Minecraft client) {
+        var player = client.player;
+        if (VIEW_RECOIL.track == null || !checkViewRecoilPlayer(player)) {
+            return;
+        }
+        if (client.getCameraEntity() != player || !VIEW_RECOIL.matches(player.getInventory().getSelectedSlot(),
+                GunPackIcons.gunItemId(player.getMainHandItem()))) {
+            VIEW_RECOIL.track = null;
+            return;
+        }
+        var track = VIEW_RECOIL.track;
+        if (!track.advance(KillHudClock.eventMillis(System.nanoTime(), client.isPaused()))) {
+            VIEW_RECOIL.track = null;
+            return;
+        }
+        player.setXRot(player.getXRot() + track.pitchDelta());
+        player.setYRot(player.getYRot() + track.yawDelta());
     }
 
     private boolean acceptDryConfirmation(Minecraft client, String id, Snapshot value) {

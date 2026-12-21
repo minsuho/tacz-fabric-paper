@@ -10,6 +10,12 @@ dependencies {
     implementation 'com.electronwill.night-config:toml:3.9.0'
     include 'com.electronwill.night-config:toml:3.9.0'
     include 'com.electronwill.night-config:core:3.9.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {

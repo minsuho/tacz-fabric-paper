@@ -1,6 +1,6 @@
 package io.github.minsuho.taczport.fabric;
 
-/** Frame time for the kill counter. An integrated-server pause freezes both counting and fade. */
+/** Client frame time. An integrated-server pause freezes the counter and recoil clocks. */
 public final class KillHudClock {
     private static long previousFrame;
     private static long elapsed;
@@ -19,6 +19,11 @@ public final class KillHudClock {
 
     static long nowMillis() {
         return elapsed / 1_000_000L;
+    }
+
+    static long eventMillis(long now, boolean paused) {
+        long sinceFrame = sampled && !paused ? Math.max(0L, now - previousFrame) : 0L;
+        return (elapsed + sinceFrame) / 1_000_000L;
     }
 
     static void reset() {

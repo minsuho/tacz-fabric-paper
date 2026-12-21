@@ -27,7 +27,9 @@ abstract class GlockCameraMixin {
 
     @Inject(method = "update", at = @At("HEAD"))
     private void taczport$inspectCameraFrame(DeltaTracker delta, CallbackInfo ci) {
-        GlockPackRender.beginInspectCameraFrame(Minecraft.getInstance());
+        var client = Minecraft.getInstance();
+        GlockClient.applyViewRecoil(client);
+        GlockPackRender.beginInspectCameraFrame(client);
     }
 
     @ModifyArg(method = "createCullFrustum", at = @At(value = "INVOKE",
