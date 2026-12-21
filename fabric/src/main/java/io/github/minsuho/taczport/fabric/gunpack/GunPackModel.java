@@ -36,7 +36,7 @@ import java.util.Set;
 
 record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path texture, int textureWidth,
                     int textureHeight, float aimSeconds, float ironZoom, float modelFov, float aimModelFov,
-                    CameraFovProfile cameraFov,
+                    CameraFovProfile cameraFov, HandAimPath handAimPath,
                     Locator idleView, Locator ironView, int leftArm, int rightArm,
                     Vector3f thirdHand, float thirdScale, int thirdGrip, int foregrip, int muzzleFlash,
                     Set<Integer> stockReplacementBones, Set<Integer> stockAdapterBones, Set<Integer> foldedSightBones,
@@ -323,9 +323,11 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 inspectPredecessorEnds.put(name, InspectPose.trackEnd(clip, animation));
             }
         });
+        var adsPreset = CameraFovProfile.preset(root, display);
         return new GunPackModel(bones, Map.copyOf(clips),
                 resource(root, "assets", display.get("texture").getAsString(), "textures/", ".png"),
-                width, height, aim, zoom, modelFov, aimFov, CameraFovProfile.read(root, display), idle,
+                width, height, aim, zoom, modelFov, aimFov, CameraFovProfile.read(display, adsPreset),
+                HandAimPath.read(display, adsPreset), idle,
                 iron < 0 ? idle : locator(bones, iron), boneIndex(bones, "lefthand_pos"),
                 boneIndex(bones, "righthand_pos"), thirdHandIndex < 0 ? null : bones.get(thirdHandIndex).pivot, scale, thirdGrip,
                 foregrip, muzzleFlash, stockReplacementBones(bones, packId, selectedStockBone),

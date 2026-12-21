@@ -20,7 +20,7 @@ abstract class GlockFirstPersonMixin {
                                           CallbackInfo ci) {
         if (player.avatarRenderState != null && !hands.isScoping
                 && GlockPackRender.submitFirstPerson(Minecraft.getInstance().player, hands.mainHandItem,
-                poses, collector, player.avatarRenderState.lightCoords)) {
+                poses, collector, player.avatarRenderState.lightCoords, partialTick)) {
             ci.cancel();
         }
     }

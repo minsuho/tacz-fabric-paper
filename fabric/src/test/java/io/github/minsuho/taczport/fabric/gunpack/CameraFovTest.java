@@ -56,7 +56,7 @@ class CameraFovTest {
 
     @Test
     void duplicateQueriesDoNotAdvanceTheWorkerAndNewTargetsRemainContinuous() {
-        var fov = new CameraFovSmoothing();
+        var fov = new AimSmoothing(.5f);
         assertEquals(70f, fov.sample(0, 70f, 20f, true));
         float first = fov.sample(6_000_000, 70f, 20f, true);
         assertEquals(65.28761f, first, .0001f);
@@ -70,6 +70,7 @@ class CameraFovTest {
     }
 
     private CameraFovProfile load(String json) {
-        return CameraFovProfile.read(root, JsonParser.parseString(json).getAsJsonObject());
+        var display = JsonParser.parseString(json).getAsJsonObject();
+        return CameraFovProfile.read(display, CameraFovProfile.preset(root, display));
     }
 }

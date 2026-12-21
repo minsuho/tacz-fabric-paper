@@ -1,18 +1,24 @@
 package io.github.minsuho.taczport.fabric.gunpack;
 
-/** The fixed Forge FOV integrator, advanced from render time using the last published target. */
-final class CameraFovSmoothing {
+/** The fixed Forge ADS integrator, advanced from render time using the last published target. */
+final class AimSmoothing {
     private static final long SAMPLE_NANOS = 6_000_000L;
     private static final float INTEGRATION_STEP = .05f;
-    private static final double OMEGA = 2 * Math.PI * .5f;
-    private static final float DAMPING = (float) (1.2f / (Math.PI * .5f));
-    private static final float INERTIA = (float) (1 / (OMEGA * OMEGA));
-    private static final float RESPONSE = (float) (.5f * 1.2f / OMEGA);
+    private final float damping;
+    private final float inertia;
+    private final float response;
     private long nextStep = Long.MIN_VALUE;
     private float value;
     private float velocity;
     private float previousTarget;
     private float target;
+
+    AimSmoothing(float frequency) {
+        double omega = 2 * Math.PI * frequency;
+        damping = (float) (1.2f / (Math.PI * frequency));
+        inertia = (float) (1 / (omega * omega));
+        response = (float) (.5f * 1.2f / omega);
+    }
 
     float sample(long nanos, float hip, float nextTarget, boolean smooth) {
         if (nextStep == Long.MIN_VALUE) {
@@ -28,7 +34,7 @@ final class CameraFovSmoothing {
                 float change = (target - previousTarget) / INTEGRATION_STEP;
                 float nextValue = value + INTEGRATION_STEP * velocity;
                 float nextVelocity = velocity + INTEGRATION_STEP
-                        * (previousTarget + RESPONSE * change - value - DAMPING * velocity) / INERTIA;
+                        * (previousTarget + response * change - value - damping * velocity) / inertia;
                 if (target == previousTarget && nextValue == value && nextVelocity == velocity) {
                     break;
                 }

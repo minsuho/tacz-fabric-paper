@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import io.github.minsuho.taczport.fabric.GunModels;
+import io.github.minsuho.taczport.fabric.KillHudClock;
 import io.github.minsuho.taczport.fabric.RefitClient;
 import io.github.minsuho.taczport.fabric.gunpack.PackDisplayAssets.Loaded;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
@@ -495,6 +496,7 @@ public final class GlockPackRender {
         if (player == null || !client.options.getCameraType().isFirstPerson() || client.getCameraEntity() != player
                 || player.isSpectator() || !player.isAlive()) {
             LOCAL_AIM_TICKS.clearCameraFov();
+            LOCAL_AIM_TICKS.hand.clear();
         }
     }
 
@@ -1660,6 +1662,11 @@ public final class GlockPackRender {
 
     public static boolean submitFirstPerson(LocalPlayer player, ItemStack renderedStack, PoseStack poses,
                                             SubmitNodeCollector collector, int light) {
+        return submitFirstPerson(player, renderedStack, poses, collector, light, Float.NaN);
+    }
+
+    public static boolean submitFirstPerson(LocalPlayer player, ItemStack renderedStack, PoseStack poses,
+                                            SubmitNodeCollector collector, int light, float partialTick) {
         if (player == null || !(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof AvatarRenderer<?> avatar)) {
             return false;
         }
@@ -1677,11 +1684,13 @@ public final class GlockPackRender {
         } else {
             String held = GunPackIcons.ownedPackGun(player.getMainHandItem());
             if (held == null || !held.equals(GunPackIcons.ownedPackGun(renderedStack))) {
+                LOCAL_AIM_TICKS.hand.clear();
                 return false;
             }
             frame = idlePackPose(PackDisplayAssets.model(held), left, player.getMainHandItem());
         }
         if (frame == null || (frame.gunType == null && player.isSpectator())) {
+            LOCAL_AIM_TICKS.hand.clear();
             return false;
         }
 
@@ -1706,7 +1715,7 @@ public final class GlockPackRender {
             if (walk != null) {
                 poses.mulPose(walk);
             }
-            placeFirstPerson(frame, poses);
+            placeLocalHand(player, loaded == null ? null : view, frame, poses, partialTick);
         }
         var uh1 = view != null && frame.optic != null && frame.optic.model().uh1() != null
                 && UH1_READOUT.matches(player.level(), view.snapshot.equipment(), frame.optic.model().uh1()) ? UH1_READOUT : null;
@@ -1875,10 +1884,42 @@ public final class GlockPackRender {
     }
 
     private static void placeFirstPerson(Pose frame, PoseStack poses) {
-        var idle = frame.model.idleView();
         poses.scale(frame.leftHanded ? MODEL_UNIT : -MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
-        poses.mulPose(frame.optic == null ? idle.firstPersonTransform(frame.model.ironView(), frame.aim, true)
-                : frame.optic.model().firstPersonTransform(idle, frame.aim));
+        poses.mulPose(firstPersonTransform(frame, frame.aim));
+    }
+
+    private static Matrix4f firstPersonTransform(Pose frame, float aim) {
+        var idle = frame.model.idleView();
+        return frame.optic == null ? idle.firstPersonTransform(frame.model.ironView(), aim, true)
+                : frame.optic.model().firstPersonTransform(idle, aim);
+    }
+
+    private static void placeLocalHand(LocalPlayer player, View view, Pose frame, PoseStack poses, float partialTick) {
+        var stack = player.getMainHandItem();
+        var path = frame.model.handAimPath();
+        if (!Float.isFinite(partialTick) || !LOCAL_AIM_TICKS.active(player, view, stack)
+                || (view.gunType != GunType.M4A1 && !"tacz:svd".equals(view.packId))) {
+            LOCAL_AIM_TICKS.hand.clear();
+            placeFirstPerson(frame, poses);
+            return;
+        }
+        float raw = LOCAL_AIM_TICKS.progress.sample(partialTick);
+        float progress = LOCAL_AIM_TICKS.hand.sample(KillHudClock.frameNanos(), raw, raw, true);
+        if (path == null || !usesLocalHandAimPath(view, frame, stack)) {
+            placeFirstPerson(frame, poses);
+            return;
+        }
+        poses.scale(frame.leftHanded ? MODEL_UNIT : -MODEL_UNIT, MODEL_UNIT, MODEL_UNIT);
+        poses.mulPose(path.interpolate(firstPersonTransform(frame, 0f), firstPersonTransform(frame, 1f), progress));
+    }
+
+    private static boolean usesLocalHandAimPath(View view, Pose frame, ItemStack stack) {
+        if (view.gunType == GunType.M4A1) {
+            String id = GunModels.m4a1PackSight(stack);
+            return frame.optic == null ? id == null && !GunModels.hasM4A1Optic(stack)
+                    : GunPackCatalog.REAP_IR_ID.equals(id);
+        }
+        return "tacz:svd".equals(view.packId) && frame.optic != null && frame.optic.model().psoAdsHorizontal();
     }
 
     private static void submitGun(Pose frame, Matrix4f[] transforms, PoseStack poses, SubmitNodeCollector collector,
@@ -2243,8 +2284,9 @@ public final class GlockPackRender {
     // Dot visibility and shot recoil use raw partial ticks. Hands and lenses have separate presentation rules.
     private static final class LocalAimTicks {
         private final TickAimProgress progress = new TickAimProgress();
-        private final CameraFovSmoothing worldFov = new CameraFovSmoothing();
-        private final CameraFovSmoothing modelFov = new CameraFovSmoothing();
+        private final AimSmoothing worldFov = new AimSmoothing(.5f);
+        private final AimSmoothing modelFov = new AimSmoothing(.5f);
+        private final AimSmoothing hand = new AimSmoothing(1.2f);
         private long fovFrame;
         private LocalPlayer owner;
         private View equipped;
@@ -2256,6 +2298,7 @@ public final class GlockPackRender {
             item = null;
             progress.reset();
             clearCameraFov();
+            hand.clear();
         }
 
         void observe(LocalPlayer player, View view) {
@@ -2268,6 +2311,7 @@ public final class GlockPackRender {
                 item = view == null ? null : GunPackIcons.gunItemId(player.getMainHandItem());
                 progress.clearProgress();
                 clearCameraFov();
+                hand.clear();
             }
         }
 
