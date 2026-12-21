@@ -2,6 +2,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import io.github.minsuho.taczport.fabric.ConfirmedDryFire;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;
@@ -165,6 +166,10 @@ final class PackDisplayAssets {
     private static Identifier hudTexture(Asset asset) {
         var loaded = asset == null ? null : find(asset, null);
         return loaded == null ? null : loaded.textureId;
+    }
+
+    static InspectAudio.Sound dryFire(String id) {
+        return catalog.getNow(Catalog.EMPTY).drySounds.get(id);
     }
 
     static Loaded model(String id) {
@@ -369,18 +374,19 @@ final class PackDisplayAssets {
         var duplicates = new HashSet<Entry>();
         var names = new HashMap<String, GunNames>();
         var hudGuns = new HashMap<String, HudGun>();
+        var drySounds = new HashMap<String, InspectAudio.Sound>();
         Path config = directory.resolve("../../tacz-client.toml").normalize(); // config/taczport/gunpack
         var crosshair = crosshairAsset(HudCrosshair.read(config));
         if (Files.isDirectory(directory)) {
             try {
-                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names, hudGuns, crosshair);
+                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names, hudGuns, drySounds, crosshair);
             } catch (IOException | UncheckedIOException failure) {
                 LOGGER.warn("Could not index TaCZ display directory: {}", failure.toString());
             }
         }
         Path archives = directory.resolveSibling("gunpack-zips");
         if (!Files.isDirectory(archives)) {
-            return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), crosshair);
+            return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), Map.copyOf(drySounds), crosshair);
         }
         try (var children = Files.list(archives)) {
             for (Path file : children.filter(Files::isRegularFile).sorted().toList()) {
@@ -389,7 +395,7 @@ final class PackDisplayAssets {
                 }
                 try (var archive = FileSystems.newFileSystem(file, Map.of())) {
                     for (String root : new String[]{"/", OFFICIAL}) {
-                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names, hudGuns, crosshair);
+                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names, hudGuns, drySounds, crosshair);
                     }
                 } catch (IOException | RuntimeException failure) {
                     LOGGER.warn("Could not index TaCZ display archive {}: {}", file.getFileName(), failure.toString());
@@ -398,11 +404,12 @@ final class PackDisplayAssets {
         } catch (IOException | UncheckedIOException failure) {
             LOGGER.warn("Could not index TaCZ display archive directory: {}", failure.toString());
         }
-        return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), crosshair);
+        return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), Map.copyOf(drySounds), crosshair);
     }
 
     private static void scan(Path root, Source source, Map<Entry, Source> entries, Set<Entry> duplicates,
-                             Map<String, GunNames> names, Map<String, HudGun> hudGuns, Asset crosshair) throws IOException {
+                             Map<String, GunNames> names, Map<String, HudGun> hudGuns,
+                             Map<String, InspectAudio.Sound> drySounds, Asset crosshair) throws IOException {
         if (crosshair != null) {
             indexSharedHud(root, source, entries, crosshair);
         }
@@ -414,6 +421,7 @@ final class PackDisplayAssets {
             return;
         }
         var languages = new HashMap<String, Map<String, JsonObject>>();
+        var sounds = new InspectAudio.Sounds(root);
         try (var files = Files.walk(data)) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
                 Path path = data.relativize(file);
@@ -453,6 +461,7 @@ final class PackDisplayAssets {
                     }
                     if (category == Kind.GUN || category == Kind.BUILTIN_GUN) {
                         hudGuns.remove(id);
+                        drySounds.remove(id);
                         entries.remove(new Entry(id, Kind.HUD_GUN));
                         entries.remove(new Entry(id, Kind.HUD_EMPTY));
                     }
@@ -461,7 +470,7 @@ final class PackDisplayAssets {
                     if (category == Kind.GUN) {
                         indexGunNames(root, id, path.getName(0).toString(), languages, names);
                     }
-                    hudGuns.put(id, indexHudGun(root, id, source, entries));
+                    hudGuns.put(id, indexHudGun(root, id, source, entries, sounds, drySounds));
                 }
             }
         }
@@ -476,7 +485,8 @@ final class PackDisplayAssets {
         }
     }
 
-    private static HudGun indexHudGun(Path root, String id, Source source, Map<Entry, Source> entries) {
+    private static HudGun indexHudGun(Path root, String id, Source source, Map<Entry, Source> entries,
+                                      InspectAudio.Sounds sounds, Map<String, InspectAudio.Sound> drySounds) {
         Asset normal = null;
         Asset empty = null;
         Asset ammo = null;
@@ -489,6 +499,12 @@ final class PackDisplayAssets {
                         "display/guns/", ".json"));
                 normal = indexHudTexture(id, Kind.HUD_GUN, display.get("hud"), source, entries);
                 empty = indexHudTexture(id, Kind.HUD_EMPTY, display.get("hud_empty"), source, entries);
+                if (ConfirmedDryFire.supports(id)) {
+                    var dry = sounds.readDryFire(display);
+                    if (dry != null) {
+                        drySounds.put(id, dry);
+                    }
+                }
                 percent = display.get("ammo_count_style") instanceof JsonPrimitive style
                         && style.isString() && style.getAsString().equals("percent");
                 showCrosshair = display.get("show_crosshair") instanceof JsonPrimitive force
@@ -732,8 +748,8 @@ final class PackDisplayAssets {
     }
 
     private record Catalog(Map<Entry, Source> sources, Map<String, GunNames> names, Map<String, HudGun> hudGuns,
-                           Asset crosshair) {
-        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of(), DEFAULT_CROSSHAIR);
+                           Map<String, InspectAudio.Sound> drySounds, Asset crosshair) {
+        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of(), Map.of(), DEFAULT_CROSSHAIR);
     }
 
     private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent, boolean showCrosshair) {}

@@ -91,6 +91,7 @@ public final class GlockClient {
     private long triggerEquipment;
     private int triggerSlot;
     private boolean dryFirePending;
+    private DryAttack confirmedDryPending;
     private int nextTriggerTick;
     private MinigunHeat hudHeat;
     private final OwnerHudLine ownerHudLine = new OwnerHudLine();
@@ -191,6 +192,8 @@ public final class GlockClient {
                 return false;
             }
             if (presses > 0 && client.gui.screen() == null && client.isWindowActive()) {
+                var gunId = ownPackGun != null ? ownPackGun : ownGunType.packId;
+                boolean supportedEmpty = ConfirmedDryFire.supports(gunId) && ConfirmedDryFire.empty(gunId, own);
                 if (ChargedTrigger.profile(ownPackGun) != null) {
                     if (!own.reloading()) {
                         dryFirePending = own.magazine() == 0;
@@ -205,9 +208,18 @@ public final class GlockClient {
                         send(Action.CANCEL);
                     }
                 } else {
+                    confirmedDryPending = null;
+                    if (supportedEmpty) {
+                        triggerEquipment = 0;
+                        triggerSlot = player.getInventory().getSelectedSlot();
+                        var item = GunPackIcons.gunItemId(player.getMainHandItem());
+                        if (item != null && !own.reloading()) {
+                            confirmedDryPending = new DryAttack(own.equipment(), triggerSlot, item);
+                        }
+                    }
                     send(Action.FIRE);
                 }
-                if (repeatsWhileHeld() && !own.reloading()) {
+                if (repeatsWhileHeld() && !own.reloading() && !supportedEmpty) {
                     triggerEquipment = own.equipment();
                     triggerSlot = player.getInventory().getSelectedSlot();
                     nextTriggerTick = ticks + (GunType.inventoryFed(ownPackGun) ? 1 : 2);
@@ -258,6 +270,7 @@ public final class GlockClient {
         fixedHudMode = null;
         triggerEquipment = 0;
         dryFirePending = false;
+        confirmedDryPending = null;
         chargedTrigger.reset(ticks, null);
         nextAim = ticks;
     }
@@ -335,6 +348,9 @@ public final class GlockClient {
             cancelCharge(client.player);
         } else if (!client.options.keyAttack.isDown()) {
             triggerEquipment = 0;
+            confirmedDryPending = null;
+        } else if (confirmedDryPending != null && !confirmedDryPending.matches(client.player, own)) {
+            confirmedDryPending = null;
         }
         if (inGame) {
             if (modePressed && fireMode != null && (ownGunType != null
@@ -387,6 +403,7 @@ public final class GlockClient {
 
     private void cancelCharge(LocalPlayer player) {
         dryFirePending = false;
+        confirmedDryPending = null;
         if (chargedTrigger.charging() && own != null && ChargedTrigger.profile(ownPackGun) != null) {
             GlockPackRender.chargePose(player, own.equipment(), false, true, System.nanoTime());
         }
@@ -446,6 +463,9 @@ public final class GlockClient {
         }
         boolean ownPlayer = client.player.getId() == value.entityId();
         boolean emptyReload = cue == AudioCue.EMPTY_RELOAD;
+        if (ownPlayer && !acceptDryConfirmation(client, gunType.packId, value)) {
+            return;
+        }
         if (gunType == GunType.GLOCK_17 && ownPlayer && emptyReload && !playSound) {
             return;
         }
@@ -500,7 +520,7 @@ public final class GlockClient {
                 || snapshot.reloading() || snapshot.effect() != Effect.NONE)) {
             return;
         }
-        if (muzzleRoute && snapshot.effect() != Effect.SHOT) {
+        if ((muzzleRoute && snapshot.effect() != Effect.SHOT) || !acceptDryConfirmation(client, state.id(), snapshot)) {
             return;
         }
         boolean showMuzzle = muzzleRoute && GlockPackRender.canRenderPackMuzzle(client, player, state.id());
@@ -524,6 +544,26 @@ public final class GlockClient {
             GlockPackRender.acceptPackClip(state.id(), snapshot, player, cue, showMuzzle, System.nanoTime(), clip);
         }
         updateOwn(snapshot, null, state.id());
+    }
+
+    private boolean acceptDryConfirmation(Minecraft client, String id, Snapshot value) {
+        if (value.effect() != Effect.DRY || !ConfirmedDryFire.supports(id)) {
+            return true;
+        }
+        String currentId = ownPackGun != null ? ownPackGun : ownGunType != null ? ownGunType.packId : null;
+        if (!id.equals(currentId) || own == null || !own.equipped() || own.equipment() != value.equipment()
+                || own.reloading() || value.reloading() || !ConfirmedDryFire.empty(id, own)
+                || !ConfirmedDryFire.empty(id, value) || !hasModel(client)) {
+            return false;
+        }
+        var attack = confirmedDryPending;
+        confirmedDryPending = null;
+        if (attack != null && attack.matches(client.player, own) && client.options.keyAttack.isDown()
+                && client.player.isAlive() && !client.player.isSpectator()
+                && client.gui.screen() == null && client.isWindowActive()) {
+            GlockPackRender.confirmedDryFire(client, id);
+        }
+        return true;
     }
 
     private void onInspectDrawReady(LocalPlayer player, InspectDrawReady ready) {
@@ -561,6 +601,7 @@ public final class GlockClient {
 
     private void updateOwn(Snapshot value, GunType gunType, String packGun) {
         var chargeProfile = ChargedTrigger.profile(packGun);
+        String id = packGun != null ? packGun : gunType != null ? gunType.packId : null;
         if (own == null || own.equipment() != value.equipment() || !java.util.Objects.equals(ownPackGun, packGun)) {
             inspectDrawReady = null;
             inspectDrawHeld = null;
@@ -580,11 +621,19 @@ public final class GlockClient {
             }
             triggerEquipment = 0;
             dryFirePending = false;
+            confirmedDryPending = null;
             chargedTrigger.reset(ticks, chargeProfile);
         } else if (chargeProfile != null && (value.magazine() == 0) != (own.magazine() == 0)) {
             // A press made while empty may not fire a round delivered by a later snapshot.
             triggerEquipment = 0;
             cancelCharge(Minecraft.getInstance().player);
+        }
+        if (ConfirmedDryFire.supports(id) && ConfirmedDryFire.empty(id, value)) {
+            triggerEquipment = 0;
+        }
+        if (value.reloading() || value.effect() == Effect.RELOAD || value.effect() == Effect.FED
+                || value.effect() == Effect.SHOT || (ConfirmedDryFire.supports(id) && !ConfirmedDryFire.empty(id, value))) {
+            confirmedDryPending = null;
         }
         if (value.reloading()) {
             triggerEquipment = 0;
@@ -622,6 +671,7 @@ public final class GlockClient {
             GlockPackRender.updateModePose(own.entityId(), own.equipment(), fireMode == FireMode.BURST);
         }
         triggerEquipment = 0;
+        confirmedDryPending = null;
         LOGGER.info("{} fire mode {} equipment={}", ownGunType == null ? ownPackGun : ownGunType.displayName,
                 fireMode, value.equipment());
     }
@@ -812,6 +862,13 @@ public final class GlockClient {
 
     private static boolean legacyModel(Minecraft client) {
         return GunModels.matches(client.player.getMainHandItem(), ownGunType);
+    }
+
+    private record DryAttack(long equipment, int slot, UUID item) {
+        boolean matches(LocalPlayer player, Snapshot state) {
+            return state.equipment() == equipment && player.getInventory().getSelectedSlot() == slot
+                    && GunPackIcons.matchesInspectItem(player.getMainHandItem(), item);
+        }
     }
 
     private record Observed(GunType gunType, Snapshot state, int updated, int shotUntil) {

@@ -1266,6 +1266,13 @@ public final class GlockPackRender {
         return showsChargePose(view.packId) && "charge_out".equals(view.clip);
     }
 
+    public static void confirmedDryFire(Minecraft client, String id) {
+        var sound = PackDisplayAssets.dryFire(id);
+        if (sound != null) {
+            sound.playDryFire(client.getSoundManager(), client.player);
+        }
+    }
+
     public static boolean chargedDryFire(Minecraft client, long equipment, long now) {
         var player = client.player;
         var view = firstPersonView(player);
@@ -1281,7 +1288,7 @@ public final class GlockPackRender {
         var loaded = view.model();
         var sound = loaded == null ? null : loaded.model().inspectAudio().dryFire();
         if (sound != null) {
-            sound.play(client.getSoundManager(), player, .9f + player.getRandom().nextFloat() * .125f);
+            sound.playDryFire(client.getSoundManager(), player);
         }
         return true;
     }

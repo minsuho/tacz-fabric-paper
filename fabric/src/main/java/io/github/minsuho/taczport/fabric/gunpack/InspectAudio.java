@@ -49,7 +49,11 @@ final class InspectAudio {
             return play(manager, player, 1f);
         }
 
-        SoundInstance play(SoundManager manager, LivingEntity player, float pitchScale) {
+        void playDryFire(SoundManager manager, LivingEntity player) {
+            play(manager, player, .9f + player.getRandom().nextFloat() * .125f);
+        }
+
+        private SoundInstance play(SoundManager manager, LivingEntity player, float pitchScale) {
             var random = player.getRandom();
             float gain = volumeRange > 0 ? Math.max(0, volume + (random.nextFloat() * 2 - 1) * volumeRange) : volume;
             float tone = pitchRange > 0 ? Math.max(.0001f, pitch + (random.nextFloat() * 2 - 1) * pitchRange) : pitch;
@@ -189,11 +193,7 @@ final class InspectAudio {
         }
         boolean openBolt = definition != null && definition.get("bolt") != null
                 && definition.get("bolt").isJsonPrimitive() && "open_bolt".equals(definition.get("bolt").getAsString());
-        Sound dry = null;
-        if (ChargedTrigger.profile(id) != null) {
-            var configured = standalone == null ? null : standalone.get("dry_fire");
-            dry = reader.read(configured == null ? new JsonPrimitive("tacz:dry_fire") : configured);
-        }
+        Sound dry = ChargedTrigger.profile(id) == null ? null : reader.readDryFire(display);
         return new Bank(openBolt, normal, empty, dry, Map.copyOf(tracks));
     }
 
@@ -201,13 +201,19 @@ final class InspectAudio {
         return value instanceof JsonObject object ? object : null;
     }
 
-    private static final class Sounds {
+    static final class Sounds {
         private final Path root;
         private final Map<Identifier, byte[]> cached = new HashMap<>();
         private int budget = MAX_BANK_BYTES;
 
-        private Sounds(Path root) {
+        Sounds(Path root) {
             this.root = root;
+        }
+
+        Sound readDryFire(JsonObject display) {
+            var sounds = object(display.get("sounds"));
+            var configured = sounds == null ? null : sounds.get("dry_fire");
+            return read(configured == null ? new JsonPrimitive("tacz:dry_fire") : configured);
         }
 
         private Sound read(JsonElement value) {
