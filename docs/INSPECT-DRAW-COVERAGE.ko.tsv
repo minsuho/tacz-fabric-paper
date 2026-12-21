@@ -49,7 +49,7 @@ tacz:pkm	1.23	0.83	25	25	검증 프로필	신규 지원	pkm	1.5667	1.5667	inspec
 tacz:qbz_191	0.73	0.5	15	15	검증 프로필	신규 지원	qbz_191	0.9333	0.9333	inspect,inspect_empty	tacz:qbz_191_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
 tacz:qbz_95	0.77	0.7	16	16	검증 프로필	신규 지원	qbz_95	0.7667	0.7667	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	알림 확인만	20,30,40	지원 소유자 장착당 1회	없음	대상 외	대상 외	대상 외	대상 외	대상 외
 tacz:qr_24	0.6	0.47	12	12	검증 프로필	신규 지원	qr_24	0.8333	0.8333	inspect,inspect_empty	tacz:qr_24_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
-tacz:rhino357	0.53	0.43	11	11	검증 충전 프로필	별도 충전 잠금	rhino357	0.7667	0.7667	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	충전 틱 중단 및 해제 후 H, 기존 빈 총 충전 판정·충전 자세 범위 유지
+tacz:rhino357	0.53	0.43	11	11	검증 충전 프로필	별도 충전 잠금	rhino357	0.7667	0.7667	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	빈 총은 예비탄과 관계없이 충전 없이 H 허용·유지 입력당 로컬 공발음 1회, 장탄 3틱·재사용 6틱·공식 복귀 자세에서 H, 알림 제외 유지
 tacz:rpg7	0.75	0.73	15	15	검증 한 발 프로필	신규 지원	rpg7	1.4	1.4000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
 tacz:rpk	0.67	0.6	14	14	검증 프로필	신규 지원	rpk	1.1333	1.1333	inspect,inspect_empty,inspect_xmag	tacz:rpk_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
 tacz:scar_h	0.43	0.43	9	9	검증 프로필	신규 지원	scar_h	0.7333	0.7333	inspect,inspect_empty,inspect_empty_xmag_12,inspect_empty_xmag_3,inspect_xmag	tacz:scar_h_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외

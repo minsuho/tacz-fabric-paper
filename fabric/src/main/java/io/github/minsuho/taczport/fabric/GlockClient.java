@@ -90,6 +90,7 @@ public final class GlockClient {
     private FireMode fixedHudMode;
     private long triggerEquipment;
     private int triggerSlot;
+    private boolean rhinoDryPending;
     private int nextTriggerTick;
     private MinigunHeat hudHeat;
     private final OwnerHudLine ownerHudLine = new OwnerHudLine();
@@ -192,7 +193,12 @@ public final class GlockClient {
             if (presses > 0 && client.gui.screen() == null && client.isWindowActive()) {
                 if (ChargedTrigger.profile(ownPackGun) != null) {
                     if (!own.reloading()) {
-                        chargedTrigger.press();
+                        rhinoDryPending = GunType.RHINO_357_ID.equals(ownPackGun) && own.magazine() == 0;
+                        if (rhinoDryPending) {
+                            chargedTrigger.cancel();
+                        } else {
+                            chargedTrigger.press();
+                        }
                         triggerEquipment = own.equipment();
                         triggerSlot = player.getInventory().getSelectedSlot();
                     } else if (GunType.TAURUS_943_ID.equals(ownPackGun)) {
@@ -251,6 +257,7 @@ public final class GlockClient {
         fireMode = null;
         fixedHudMode = null;
         triggerEquipment = 0;
+        rhinoDryPending = false;
         chargedTrigger.reset(ticks, null);
         nextAim = ticks;
     }
@@ -357,11 +364,19 @@ public final class GlockClient {
     }
 
     private boolean tickCharge(Minecraft client, ChargedTrigger.Profile profile) {
+        if (profile == ChargedTrigger.Profile.RHINO_357 && rhinoDryPending) {
+            if (triggerEquipment != own.equipment() || own.magazine() != 0
+                    || (chargedTrigger.ready(ticks) && GlockPackRender.rhinoDryFire(client, own.equipment(), System.nanoTime()))) {
+                rhinoDryPending = false;
+                triggerEquipment = 0;
+            }
+            return false;
+        }
         boolean wasCharging = chargedTrigger.charging();
         boolean shot = chargedTrigger.tick(ticks, profile, client.options.keyAttack.isDown(),
-                triggerEquipment == own.equipment() && (profile == ChargedTrigger.Profile.RHINO_357 || own.magazine() > 0));
-        if (wasCharging != chargedTrigger.charging() && profile != ChargedTrigger.Profile.RHINO_357) {
-            GlockPackRender.taurusCharge(client.player, own.equipment(), chargedTrigger.charging(), shot, System.nanoTime());
+                triggerEquipment == own.equipment() && own.magazine() > 0);
+        if (wasCharging != chargedTrigger.charging()) {
+            GlockPackRender.chargePose(client.player, own.equipment(), chargedTrigger.charging(), shot, System.nanoTime());
         }
         if (shot) {
             triggerEquipment = 0;
@@ -371,9 +386,9 @@ public final class GlockClient {
     }
 
     private void cancelCharge(LocalPlayer player) {
-        if (chargedTrigger.charging() && own != null && (GunType.TAURUS_500_ID.equals(ownPackGun)
-                || GunType.TAURUS_943_ID.equals(ownPackGun))) {
-            GlockPackRender.taurusCharge(player, own.equipment(), false, true, System.nanoTime());
+        rhinoDryPending = false;
+        if (chargedTrigger.charging() && own != null && ChargedTrigger.profile(ownPackGun) != null) {
+            GlockPackRender.chargePose(player, own.equipment(), false, true, System.nanoTime());
         }
         chargedTrigger.cancel();
     }
@@ -564,10 +579,17 @@ public final class GlockClient {
                 fixedHudMode = modes.size() == 1 ? modes.getFirst() : null;
             }
             triggerEquipment = 0;
+            rhinoDryPending = false;
             chargedTrigger.reset(ticks, chargeProfile);
+        } else if (chargeProfile == ChargedTrigger.Profile.RHINO_357
+                && (value.magazine() == 0) != (own.magazine() == 0)) {
+            // A press made while empty may not fire a round delivered by a later snapshot.
+            triggerEquipment = 0;
+            cancelCharge(Minecraft.getInstance().player);
         }
         if (value.reloading()) {
             triggerEquipment = 0;
+            rhinoDryPending = false;
             chargedTrigger.cancel();
         }
         if (chargeProfile != null && value.effect() == Effect.SHOT) {

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.ChargedTrigger;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.gun.Foregrip;
@@ -162,7 +163,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
         if (GunType.DB_SHORT_ID.equals(packId) && animations.get("shoot_burst") instanceof JsonObject burst) {
             clips.put("shoot_burst", PackAnimation.read(burst, false));
         }
-        if (GunType.TAURUS_500_ID.equals(packId) || GunType.TAURUS_943_ID.equals(packId)) {
+        if (ChargedTrigger.profile(packId) != null) {
             addOptionalClip(animations, clips, "charge_in");
             addOptionalClip(animations, clips, "charge_out");
         }

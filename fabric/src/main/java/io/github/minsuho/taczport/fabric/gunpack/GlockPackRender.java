@@ -18,6 +18,7 @@ import io.github.minsuho.taczport.protocol.ScoutZoomRequest.Marker;
 import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.gun.Kar98Action;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
+import io.github.minsuho.taczport.gun.ChargedTrigger;
 import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.gun.RifleStock;
 import io.github.minsuho.taczport.protocol.GlockProtocol.AudioCue;
@@ -608,8 +609,8 @@ public final class GlockPackRender {
         float actionAge = elapsed(now, view.started);
         boolean drawing = "draw".equals(view.clip);
         boolean actionRunning = action != null && !IDLE.equals(view.clip) && actionAge < action.duration();
-        // Both Taurus state machines return to idle as soon as charge_out starts.
-        boolean chargeRetreat = actionRunning && isTaurusChargeRetreat(view);
+        // The shared Taurus state machine returns to idle as soon as charge_out starts.
+        boolean chargeRetreat = actionRunning && isChargeRetreat(view);
         if (actionRunning && !chargeRetreat && (!drawing || drawReady == null || !drawReady.matches(view.snapshot, view.slot)
                 || !GunPackIcons.matchesInspectItem(stack, drawReady.item()))) {
             return;
@@ -709,7 +710,7 @@ public final class GlockPackRender {
     private static void captureInspectPredecessor(View view, Loaded loaded, Pose frame, long now) {
         var last = lastInspectPose;
         boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
-        if (!followsInspect && !"draw".equals(view.clip) && !isTaurusChargeRetreat(view)) {
+        if (!followsInspect && !"draw".equals(view.clip) && !isChargeRetreat(view)) {
             return;
         }
         String name = followsInspect ? last.name : view.clip;
@@ -1257,19 +1258,49 @@ public final class GlockPackRender {
         }
     }
 
-    private static boolean showsTaurusCharge(String id) {
-        return GunType.TAURUS_500_ID.equals(id) || GunType.TAURUS_943_ID.equals(id);
+    private static boolean showsChargePose(String id) {
+        return ChargedTrigger.profile(id) != null;
     }
 
-    private static boolean isTaurusChargeRetreat(View view) {
-        return showsTaurusCharge(view.packId) && "charge_out".equals(view.clip);
+    private static boolean isChargeRetreat(View view) {
+        return showsChargePose(view.packId) && "charge_out".equals(view.clip);
     }
 
-    public static void taurusCharge(LocalPlayer player, long equipment, boolean charging, boolean interrupted, long now) {
+    public static boolean rhinoDryFire(Minecraft client, long equipment, long now) {
+        var player = client.player;
+        var view = firstPersonView(player);
+        if (view == null || !GunType.RHINO_357_ID.equals(view.packId) || view.snapshot.equipment() != equipment) {
+            return true;
+        }
+        if (!player.isAlive() || player.isSpectator() || view.snapshot.reloading() || view.snapshot.magazine() != 0) {
+            return true;
+        }
+        if (drawClipRunning(view, now)) {
+            return false;
+        }
+        var loaded = view.model();
+        var sound = loaded == null ? null : loaded.model().inspectAudio().dryFire();
+        if (sound != null) {
+            sound.play(client.getSoundManager(), player, .9f + player.getRandom().nextFloat() * .125f);
+        }
+        return true;
+    }
+
+    private static boolean drawClipRunning(View view, long now) {
+        if (!"draw".equals(view.clip)) {
+            return false;
+        }
+        var loaded = view.model();
+        var draw = loaded == null ? null : loaded.model().clips().get("draw");
+        return draw != null && elapsed(now, view.started) < draw.duration();
+    }
+
+    public static void chargePose(LocalPlayer player, long equipment, boolean charging, boolean interrupted, long now) {
         View view = player == null ? null : VIEWS.get(player.getId());
-        if (view == null || !showsTaurusCharge(view.packId) || view.snapshot.equipment() != equipment
+        if (view == null || !showsChargePose(view.packId) || view.snapshot.equipment() != equipment
                 || view.snapshot.reloading() || view.slot != player.getInventory().getSelectedSlot()
-                || (!charging && !"charge_in".equals(view.clip))) {
+                || (!charging && !"charge_in".equals(view.clip))
+                || (charging && GunType.RHINO_357_ID.equals(view.packId) && drawClipRunning(view, now))) {
             return;
         }
         String clip = charging ? "charge_in" : interrupted ? IDLE : "charge_out";
@@ -1288,7 +1319,7 @@ public final class GlockPackRender {
             idle = active.clips().getOrDefault("static_ammo_" + view.snapshot.magazine(), idle);
         }
         String name = view.clip;
-        if (!firstPerson && showsTaurusCharge(view.packId) && name.startsWith("charge_")) {
+        if (!firstPerson && showsChargePose(view.packId) && name.startsWith("charge_")) {
             name = IDLE;
         }
         if (GunType.M1866_ID.equals(view.packId) && !view.snapshot.chambered()) {

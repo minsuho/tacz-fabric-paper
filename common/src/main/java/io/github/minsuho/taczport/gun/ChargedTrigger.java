@@ -60,11 +60,15 @@ public final class ChargedTrigger {
         return progress;
     }
 
+    public boolean ready(int tick) {
+        return tick - readyAt >= 0;
+    }
+
     public boolean tick(int tick, Profile profile, boolean held, boolean canCharge) {
         if (!held) {
             armed = false;
         }
-        charging = armed && canCharge && tick - readyAt >= 0;
+        charging = armed && canCharge && ready(tick);
         if (!charging) {
             progress = Math.max(0, progress - 1);
             return false;

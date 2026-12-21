@@ -2,6 +2,8 @@ package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import io.github.minsuho.taczport.gun.GunType;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
@@ -29,8 +31,8 @@ final class InspectAudio {
     private InspectAudio() {
     }
 
-    record Bank(boolean openBolt, Sound normal, Sound empty, Map<String, List<Key>> keys) {
-        private static final Bank EMPTY = new Bank(false, null, null, Map.of());
+    record Bank(boolean openBolt, Sound normal, Sound empty, Sound dryFire, Map<String, List<Key>> keys) {
+        private static final Bank EMPTY = new Bank(false, null, null, null, Map.of());
 
         Sound standalone(int ammo, boolean chambered) {
             return (openBolt ? ammo <= 0 : !chambered) ? empty : normal;
@@ -44,10 +46,14 @@ final class InspectAudio {
 
     record Sound(Identifier id, byte[] encoded, float volume, float pitch, float volumeRange, float pitchRange) {
         SoundInstance play(SoundManager manager, LivingEntity player) {
+            return play(manager, player, 1f);
+        }
+
+        SoundInstance play(SoundManager manager, LivingEntity player, float pitchScale) {
             var random = player.getRandom();
             float gain = volumeRange > 0 ? Math.max(0, volume + (random.nextFloat() * 2 - 1) * volumeRange) : volume;
             float tone = pitchRange > 0 ? Math.max(.0001f, pitch + (random.nextFloat() * 2 - 1) * pitchRange) : pitch;
-            return GlockPackAudio.playInspect(manager, player, id, encoded, gain, tone);
+            return GlockPackAudio.playInspect(manager, player, id, encoded, gain, tone * pitchScale);
         }
     }
 
@@ -183,7 +189,12 @@ final class InspectAudio {
         }
         boolean openBolt = definition != null && definition.get("bolt") != null
                 && definition.get("bolt").isJsonPrimitive() && "open_bolt".equals(definition.get("bolt").getAsString());
-        return new Bank(openBolt, normal, empty, Map.copyOf(tracks));
+        Sound dry = null;
+        if (GunType.RHINO_357_ID.equals(id)) {
+            var configured = standalone == null ? null : standalone.get("dry_fire");
+            dry = reader.read(configured == null ? new JsonPrimitive("tacz:dry_fire") : configured);
+        }
+        return new Bank(openBolt, normal, empty, dry, Map.copyOf(tracks));
     }
 
     private static JsonObject object(JsonElement value) {
