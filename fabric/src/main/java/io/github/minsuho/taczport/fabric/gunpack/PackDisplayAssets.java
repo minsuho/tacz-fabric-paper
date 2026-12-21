@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -175,6 +176,12 @@ final class PackDisplayAssets {
     static ViewRecoilTrack.Profile viewRecoil(String id) {
         var gun = catalog.getNow(Catalog.EMPTY).hudGuns.get(id);
         return gun == null ? null : gun.recoil;
+    }
+
+    static RecoilAttachments.Scale recoilAttachments(String id, ItemStack stack) {
+        var current = catalog.getNow(Catalog.EMPTY);
+        var gun = current.hudGuns.get(id);
+        return gun == null ? RecoilAttachments.Scale.NEUTRAL : gun.recoilRules.apply(id, stack, current.recoilParts);
     }
 
     private static final Asset MINIGUN_MODEL = new Asset(new Entry(GunType.MINIGUN_ID, Kind.GUN), true, null);
@@ -391,18 +398,20 @@ final class PackDisplayAssets {
         var names = new HashMap<String, GunNames>();
         var hudGuns = new HashMap<String, HudGun>();
         var drySounds = new HashMap<String, InspectAudio.Sound>();
+        var recoilParts = new HashMap<String, RecoilAttachments.Definition>();
         Path config = directory.resolve("../../tacz-client.toml").normalize(); // config/taczport/gunpack
         var crosshair = crosshairAsset(HudCrosshair.read(config));
         if (Files.isDirectory(directory)) {
             try {
-                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names, hudGuns, drySounds, crosshair);
+                scan(directory.toRealPath(), new Source(directory, null), entries, duplicates, names, hudGuns, drySounds, recoilParts, crosshair);
             } catch (IOException | UncheckedIOException failure) {
                 LOGGER.warn("Could not index TaCZ display directory: {}", failure.toString());
             }
         }
         Path archives = directory.resolveSibling("gunpack-zips");
         if (!Files.isDirectory(archives)) {
-            return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), Map.copyOf(drySounds), crosshair);
+            return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), Map.copyOf(drySounds),
+                    Map.copyOf(recoilParts), crosshair);
         }
         try (var children = Files.list(archives)) {
             for (Path file : children.filter(Files::isRegularFile).sorted().toList()) {
@@ -411,7 +420,7 @@ final class PackDisplayAssets {
                 }
                 try (var archive = FileSystems.newFileSystem(file, Map.of())) {
                     for (String root : new String[]{"/", OFFICIAL}) {
-                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names, hudGuns, drySounds, crosshair);
+                        scan(archive.getPath(root), new Source(file, root), entries, duplicates, names, hudGuns, drySounds, recoilParts, crosshair);
                     }
                 } catch (IOException | RuntimeException failure) {
                     LOGGER.warn("Could not index TaCZ display archive {}: {}", file.getFileName(), failure.toString());
@@ -420,12 +429,14 @@ final class PackDisplayAssets {
         } catch (IOException | UncheckedIOException failure) {
             LOGGER.warn("Could not index TaCZ display archive directory: {}", failure.toString());
         }
-        return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), Map.copyOf(drySounds), crosshair);
+        return new Catalog(Map.copyOf(entries), Map.copyOf(names), Map.copyOf(hudGuns), Map.copyOf(drySounds),
+                Map.copyOf(recoilParts), crosshair);
     }
 
     private static void scan(Path root, Source source, Map<Entry, Source> entries, Set<Entry> duplicates,
                              Map<String, GunNames> names, Map<String, HudGun> hudGuns,
-                             Map<String, InspectAudio.Sound> drySounds, Asset crosshair) throws IOException {
+                             Map<String, InspectAudio.Sound> drySounds, Map<String, RecoilAttachments.Definition> recoilParts,
+                             Asset crosshair) throws IOException {
         if (crosshair != null) {
             indexSharedHud(root, source, entries, crosshair);
         }
@@ -456,6 +467,7 @@ final class PackDisplayAssets {
                     case "attachments" -> GunPackCatalog.supportedScope(id) || OpticPackModel.AUG_DEFAULT_SCOPE.equals(id)
                             || OpticPackModel.P90_DEFAULT_SIGHT.equals(id) || OpticPackModel.SVD_DEFAULT_SCOPE.equals(id)
                             || RifleStock.isPhysicalId(id)
+                            || RifleStock.OEM.id.equals(id)
                             || RefitPartSlot.fromId(id) != null || AmmoModifier.fromId(id) != null
                             || GunPackModel.HM50B_DEFAULT_STOCK.equals(id)
                             || ExtendedMagazine.Part.fromId(id) != null
@@ -472,6 +484,9 @@ final class PackDisplayAssets {
                 if (entries.putIfAbsent(key, source) != null) {
                     entries.remove(key);
                     duplicates.add(key);
+                    if (category == Kind.ATTACHMENT) {
+                        recoilParts.remove(id);
+                    }
                     if (category == Kind.GUN) {
                         names.remove(id);
                     }
@@ -487,8 +502,24 @@ final class PackDisplayAssets {
                         indexGunNames(root, id, path.getName(0).toString(), languages, names);
                     }
                     hudGuns.put(id, indexHudGun(root, id, source, entries, sounds, drySounds));
+                } else if (category == Kind.ATTACHMENT) {
+                    indexRecoilPart(root, id, recoilParts);
                 }
             }
+        }
+    }
+
+    private static void indexRecoilPart(Path root, String id, Map<String, RecoilAttachments.Definition> parts) {
+        try {
+            var index = GunPackModel.json(GunPackModel.resource(root, "data", id, "index/attachments/", ".json"));
+            var slot = RecoilAttachments.Slot.read(index.get("type").getAsString());
+            if (slot != null) {
+                var data = GunPackModel.json(GunPackModel.resource(root, "data", index.get("data").getAsString(),
+                        "data/attachments/", ".json"));
+                parts.put(id, new RecoilAttachments.Definition(slot, RecoilAttachments.Modifier.read(data, id)));
+            }
+        } catch (IOException | RuntimeException failure) {
+            LOGGER.debug("Could not read local TaCZ attachment recoil for {}: {}", id, failure.toString());
         }
     }
 
@@ -510,6 +541,7 @@ final class PackDisplayAssets {
         boolean showCrosshair = false;
         JsonObject display = null;
         ViewRecoilTrack.Profile recoil = null;
+        var recoilRules = RecoilAttachments.Rules.EMPTY;
         try {
             var index = GunPackModel.json(GunPackModel.resource(root, "data", id, "index/guns/", ".json"));
             try {
@@ -541,10 +573,11 @@ final class PackDisplayAssets {
             } catch (RuntimeException failure) {
                 LOGGER.debug("Could not read local TaCZ recoil for {}: {}", id, failure.toString());
             }
+            recoilRules = RecoilAttachments.Rules.read(data, id);
         } catch (IOException | RuntimeException failure) {
             LOGGER.debug("Could not read local TaCZ HUD gun index or ammo for {}: {}", id, failure.toString());
         }
-        return new HudGun(normal, empty, ammo, percent, showCrosshair, recoil);
+        return new HudGun(normal, empty, ammo, percent, showCrosshair, recoil, recoilRules);
     }
 
     private static Asset indexHudTexture(String id, Kind kind, com.google.gson.JsonElement value, Source source,
@@ -771,12 +804,13 @@ final class PackDisplayAssets {
     }
 
     private record Catalog(Map<Entry, Source> sources, Map<String, GunNames> names, Map<String, HudGun> hudGuns,
-                           Map<String, InspectAudio.Sound> drySounds, Asset crosshair) {
-        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of(), Map.of(), DEFAULT_CROSSHAIR);
+                           Map<String, InspectAudio.Sound> drySounds, Map<String, RecoilAttachments.Definition> recoilParts,
+                           Asset crosshair) {
+        private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), DEFAULT_CROSSHAIR);
     }
 
     private record HudGun(Asset normal, Asset empty, Asset ammo, boolean percent, boolean showCrosshair,
-                          ViewRecoilTrack.Profile recoil) {}
+                          ViewRecoilTrack.Profile recoil, RecoilAttachments.Rules recoilRules) {}
 
     private record GunNames(Component factoryName, Map<String, String> translations) {
     }

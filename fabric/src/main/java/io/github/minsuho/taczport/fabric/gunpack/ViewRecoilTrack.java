@@ -38,6 +38,12 @@ public final class ViewRecoilTrack {
             yawDelta = (float) (previousYaw - value);
             previousYaw = value;
         }
+        if (!Float.isFinite(pitchDelta)) {
+            pitchDelta = 0f;
+        }
+        if (!Float.isFinite(yawDelta)) {
+            yawDelta = 0f;
+        }
         return pitchActive || yawActive;
     }
 
@@ -73,12 +79,17 @@ public final class ViewRecoilTrack {
         }
 
         ViewRecoilTrack start(long millis, float aim, float zoom, boolean crawling, DoubleSupplier random) {
+            return start(millis, aim, zoom, crawling, RecoilAttachments.Scale.NEUTRAL, random);
+        }
+
+        ViewRecoilTrack start(long millis, float aim, float zoom, boolean crawling, RecoilAttachments.Scale parts,
+                              DoubleSupplier random) {
             float multiplier = 1f - aim + aim / (float) Math.min(Math.sqrt(zoom), 1.5);
             if (crawling) {
                 multiplier *= crawlMultiplier;
             }
-            return new ViewRecoilTrack(millis, pitch == null ? null : pitch.sample(multiplier, random),
-                    yaw == null ? null : yaw.sample(multiplier, random));
+            return new ViewRecoilTrack(millis, pitch == null ? null : pitch.sample(parts.pitch().apply(multiplier), random),
+                    yaw == null ? null : yaw.sample(parts.yaw().apply(multiplier), random));
         }
     }
 

@@ -513,7 +513,7 @@ public final class GlockPackRender {
         float aim = view == null ? 0f : firstPersonAim(view, sight, now, false);
         float zoom = sight == null ? profile.ironZoom() : sight.model().zoom(selectedOpticView(stack, view));
         boolean crawling = player.getPose() == net.minecraft.world.entity.Pose.SWIMMING && !player.isSwimming();
-        return profile.start(millis, aim, zoom, crawling, Math::random);
+        return profile.start(millis, aim, zoom, crawling, PackDisplayAssets.recoilAttachments(id, stack), Math::random);
     }
 
     public static boolean hasMuzzle(GunType gunType) {
