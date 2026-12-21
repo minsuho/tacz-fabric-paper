@@ -1266,10 +1266,10 @@ public final class GlockPackRender {
         return showsChargePose(view.packId) && "charge_out".equals(view.clip);
     }
 
-    public static boolean rhinoDryFire(Minecraft client, long equipment, long now) {
+    public static boolean chargedDryFire(Minecraft client, long equipment, long now) {
         var player = client.player;
         var view = firstPersonView(player);
-        if (view == null || !GunType.RHINO_357_ID.equals(view.packId) || view.snapshot.equipment() != equipment) {
+        if (view == null || !showsChargePose(view.packId) || view.snapshot.equipment() != equipment) {
             return true;
         }
         if (!player.isAlive() || player.isSpectator() || view.snapshot.reloading() || view.snapshot.magazine() != 0) {

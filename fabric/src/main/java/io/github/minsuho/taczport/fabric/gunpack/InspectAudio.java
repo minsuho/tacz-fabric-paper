@@ -3,7 +3,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.gun.ChargedTrigger;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
@@ -190,7 +190,7 @@ final class InspectAudio {
         boolean openBolt = definition != null && definition.get("bolt") != null
                 && definition.get("bolt").isJsonPrimitive() && "open_bolt".equals(definition.get("bolt").getAsString());
         Sound dry = null;
-        if (GunType.RHINO_357_ID.equals(id)) {
+        if (ChargedTrigger.profile(id) != null) {
             var configured = standalone == null ? null : standalone.get("dry_fire");
             dry = reader.read(configured == null ? new JsonPrimitive("tacz:dry_fire") : configured);
         }

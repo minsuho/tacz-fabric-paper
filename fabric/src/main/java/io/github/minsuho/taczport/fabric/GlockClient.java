@@ -90,7 +90,7 @@ public final class GlockClient {
     private FireMode fixedHudMode;
     private long triggerEquipment;
     private int triggerSlot;
-    private boolean rhinoDryPending;
+    private boolean dryFirePending;
     private int nextTriggerTick;
     private MinigunHeat hudHeat;
     private final OwnerHudLine ownerHudLine = new OwnerHudLine();
@@ -193,8 +193,8 @@ public final class GlockClient {
             if (presses > 0 && client.gui.screen() == null && client.isWindowActive()) {
                 if (ChargedTrigger.profile(ownPackGun) != null) {
                     if (!own.reloading()) {
-                        rhinoDryPending = GunType.RHINO_357_ID.equals(ownPackGun) && own.magazine() == 0;
-                        if (rhinoDryPending) {
+                        dryFirePending = own.magazine() == 0;
+                        if (dryFirePending) {
                             chargedTrigger.cancel();
                         } else {
                             chargedTrigger.press();
@@ -257,7 +257,7 @@ public final class GlockClient {
         fireMode = null;
         fixedHudMode = null;
         triggerEquipment = 0;
-        rhinoDryPending = false;
+        dryFirePending = false;
         chargedTrigger.reset(ticks, null);
         nextAim = ticks;
     }
@@ -364,10 +364,10 @@ public final class GlockClient {
     }
 
     private boolean tickCharge(Minecraft client, ChargedTrigger.Profile profile) {
-        if (profile == ChargedTrigger.Profile.RHINO_357 && rhinoDryPending) {
+        if (dryFirePending) {
             if (triggerEquipment != own.equipment() || own.magazine() != 0
-                    || (chargedTrigger.ready(ticks) && GlockPackRender.rhinoDryFire(client, own.equipment(), System.nanoTime()))) {
-                rhinoDryPending = false;
+                    || (chargedTrigger.ready(ticks) && GlockPackRender.chargedDryFire(client, own.equipment(), System.nanoTime()))) {
+                dryFirePending = false;
                 triggerEquipment = 0;
             }
             return false;
@@ -386,7 +386,7 @@ public final class GlockClient {
     }
 
     private void cancelCharge(LocalPlayer player) {
-        rhinoDryPending = false;
+        dryFirePending = false;
         if (chargedTrigger.charging() && own != null && ChargedTrigger.profile(ownPackGun) != null) {
             GlockPackRender.chargePose(player, own.equipment(), false, true, System.nanoTime());
         }
@@ -579,17 +579,16 @@ public final class GlockClient {
                 fixedHudMode = modes.size() == 1 ? modes.getFirst() : null;
             }
             triggerEquipment = 0;
-            rhinoDryPending = false;
+            dryFirePending = false;
             chargedTrigger.reset(ticks, chargeProfile);
-        } else if (chargeProfile == ChargedTrigger.Profile.RHINO_357
-                && (value.magazine() == 0) != (own.magazine() == 0)) {
+        } else if (chargeProfile != null && (value.magazine() == 0) != (own.magazine() == 0)) {
             // A press made while empty may not fire a round delivered by a later snapshot.
             triggerEquipment = 0;
             cancelCharge(Minecraft.getInstance().player);
         }
         if (value.reloading()) {
             triggerEquipment = 0;
-            rhinoDryPending = false;
+            dryFirePending = false;
             chargedTrigger.cancel();
         }
         if (chargeProfile != null && value.effect() == Effect.SHOT) {

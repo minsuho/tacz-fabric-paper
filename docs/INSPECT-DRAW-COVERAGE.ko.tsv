@@ -60,8 +60,8 @@ tacz:spas_12	0.25	0.45	5	5	검증 순환 프로필	신규 지원	spas_12	0.9583	
 tacz:spr15hb	0.43	0.42	9	9	검증 프로필	신규 지원	spr15hb	0.8333	0.8333	inspect,inspect_empty	tacz:spr15hb_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
 tacz:springfield1873	0.45	0.4	9	9	검증 한 발 프로필	신규 지원	springfield1873	0.8	0.8000	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
 tacz:svd	0.63	0.75	13	7	공용 7틱	공용 기본값	svd	0.8833	0.8833	inspect,inspect_empty	tacz:default_state_machine_v2	없음	차단	미지원 유지	없음	해당 없음	없음	650,660,670,680,690	900,910,920,930,890	250,250,250,250,200	1400,1410,1420,1430,1440	대상 외
-tacz:taurus500	0.47	0.4	10	10	검증 충전 프로필	별도 충전 잠금	taurus500	공용 pistol 0.7000	0.7000	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	충전 틱 중단, 복귀 자세에서 H, 공용 권총 draw 700ms
-tacz:taurus943	0.33	0.23	7	7	검증 충전 프로필	별도 충전 잠금	taurus943	0.6333	0.6333	inspect,inspect_empty	tacz:taurus943_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	충전 틱 중단 및 복귀 자세에서 H, 장전 중 대기 유지
+tacz:taurus500	0.47	0.4	10	10	검증 충전 프로필	별도 충전 잠금	taurus500	공용 pistol 0.7000	0.7000	inspect,inspect_empty	tacz:taurus500_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	빈 탄창에서 공발음 1회 및 H, 대기 중 해제·급탄 후 이전 입력 폐기, 장탄 5틱·재사용 10틱, 공용 권총 draw 700ms
+tacz:taurus943	0.33	0.23	7	7	검증 충전 프로필	별도 충전 잠금	taurus943	0.6333	0.6333	inspect,inspect_empty	tacz:taurus943_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	빈 탄창에서 공발음 1회 및 H, 대기 중 해제·급탄 후 이전 입력 폐기, 장탄 2틱·재사용 6틱, 반환 전/후·삽입 후 장전 중 공격 취소 유지
 tacz:tec_9	0.4	0.37	8	8	검증 프로필	신규 지원	tec_9	0.7	0.7000	inspect,inspect_empty	tacz:tec_9_state_machine	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
 tacz:timeless50	0.46	0.28	10	7	공용 7틱	공용 기본값	timeless50	0.875	0.8750	inspect,inspect_empty	tacz:timeless50_state_machine	없음	차단	미지원 유지	없음	해당 없음	없음	500,510,520,530,540	900,910,920,880,890	400,400,400,350,350	750,760,770,780,790	대상 외
 tacz:type_81	0.71	0.43	15	15	검증 프로필	신규 지원	type_81	0.9833	0.9833	inspect,inspect_empty	tacz:default_state_machine_v2	1회	허용	입력 틱에서 앞당김	없음	해당 없음	없음	대상 외	대상 외	대상 외	대상 외	대상 외
