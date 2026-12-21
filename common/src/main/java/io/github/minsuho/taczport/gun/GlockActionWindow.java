@@ -32,9 +32,7 @@ public final class GlockActionWindow {
         this.lastInventoryFireRequest = equippedAt;
         this.gunType = gunType;
         this.kar98 = gunType.manualAction() ? new Kar98Action(gunType.kar98, gunType.cycle) : null;
-        // These profiles have a verified server draw duration. Generic pack profiles can use a fallback.
-        this.inspectDrawPending = gunType == GunType.GLOCK_17 || gunType == GunType.M4A1
-                || Kar98Action.GUN_ID.equals(gunType.packId) || GunType.M249_ID.equals(gunType.packId);
+        this.inspectDrawPending = gunType.inspectDrawTiming;
     }
 
     public boolean accept(long sequence) {

@@ -108,6 +108,7 @@ public final class GunType {
     public final String modelId;
     public final int capacity;
     final int drawTicks;
+    final boolean inspectDrawTiming;
     final int shotTicks;
     final int tacticalFeed;
     final int tacticalReady;
@@ -166,6 +167,15 @@ public final class GunType {
            int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm,
            M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98, CycleTiming cycle, BurstProfile burst,
            ExtendedMagazine.Timing burstReload) {
+        this(kind, storageTag, name, packId, displayName, ammoType, capacity, drawTicks, shotTicks,
+                tacticalFeed, tacticalReady, emptyFeed, emptyReady, repeatRpm, m1014Reload, kar98, cycle, burst,
+                burstReload, true);
+    }
+
+    private GunType(Kind kind, int storageTag, String name, String packId, String displayName, AmmoType ammoType, int capacity, int drawTicks,
+           int shotTicks, int tacticalFeed, int tacticalReady, int emptyFeed, int emptyReady, int repeatRpm,
+           M1014Reload.Timing m1014Reload, Kar98Action.Timing kar98, CycleTiming cycle, BurstProfile burst,
+           ExtendedMagazine.Timing burstReload, boolean authoredDrawTime) {
         this.kind = kind;
         this.storageTag = storageTag;
         this.modes = kind == null ? packModes(packId) : kind == Kind.B93R
@@ -202,6 +212,8 @@ public final class GunType {
         this.modelId = kind == null ? PACK_MODEL_PREFIX + packId : "taczport:" + name + "_preview";
         this.capacity = capacity;
         this.drawTicks = drawTicks;
+        // Charged and inventory-fed profiles have additional inspect locks outside the shared action window.
+        this.inspectDrawTiming = authoredDrawTime && charged == null && !inventoryFed(packId);
         this.shotTicks = shotTicks;
         this.tacticalFeed = tacticalFeed;
         this.tacticalReady = tacticalReady;
@@ -226,7 +238,7 @@ public final class GunType {
         int shotTicks = (1200 + rpm - 1) / rpm;
         return new GunType(null, 0, id, id, id, ammo, capacity, 7, shotTicks,
                 timing.tacticalFeed(), timing.tacticalReady(), timing.emptyFeed(), timing.emptyReady(), 0,
-                m1014Reload, null, null, null);
+                m1014Reload, null, null, null, null, false);
     }
 
     static GunType kar98(AmmoType ammo, int rpm, Kar98Action.Timing timing) {
