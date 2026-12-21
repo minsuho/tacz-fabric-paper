@@ -48,4 +48,14 @@ class OwnerViewRecoilTest {
         recoil.clear();
         assertFalse(recoil.accept(state(3, Effect.SHOT), 8, OTHER));
     }
+
+    @Test
+    void confirmedEquipmentBindsWithoutANeutralSnapshotOrReplayingAnEffect() {
+        var recoil = new OwnerViewRecoil();
+        recoil.bindConfirmed(state(3, Effect.RELOAD), 8, ITEM);
+        assertNull(recoil.track);
+        recoil.bindConfirmed(state(2, Effect.NONE), 7, OTHER);
+        assertTrue(recoil.accept(state(3, Effect.SHOT), 8, ITEM));
+        assertFalse(recoil.accept(state(2, Effect.SHOT), 8, ITEM));
+    }
 }

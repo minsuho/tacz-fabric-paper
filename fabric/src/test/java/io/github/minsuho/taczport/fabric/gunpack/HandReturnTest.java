@@ -34,4 +34,17 @@ class HandReturnTest {
         assertFalse(returning.accepts(SESSION, 1, ITEM, 3, true));
         assertFalse(returning.accepts(SESSION, 0, new UUID(3, 5), 3, true));
     }
+
+    @Test
+    void onlyASettledSubmissionForAnotherSlotAndItemSupersedesThePendingReturn() {
+        var returning = new HandReturn(SESSION, 0, ITEM, 1, 1);
+        var other = new UUID(3, 5);
+        assertTrue(returning.replacedBySettledHand(SESSION, 1, other, other, 3, 2));
+        assertFalse(returning.replacedBySettledHand(SESSION, 1, other, other, 2, 2));
+        assertFalse(returning.replacedBySettledHand(SESSION, 1, other, ITEM, 3, 2));
+        assertFalse(returning.replacedBySettledHand(SESSION, 1, ITEM, ITEM, 3, 2));
+        assertFalse(returning.replacedBySettledHand(SESSION, 0, other, other, 3, 2));
+        assertFalse(returning.replacedBySettledHand(SESSION, 1, null, null, 3, 2));
+        assertFalse(returning.replacedBySettledHand(new UUID(1, 3), 1, other, other, 3, 2));
+    }
 }

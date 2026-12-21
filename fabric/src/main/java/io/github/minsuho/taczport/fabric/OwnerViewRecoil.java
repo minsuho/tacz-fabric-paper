@@ -14,6 +14,26 @@ final class OwnerViewRecoil {
     ViewRecoilTrack track;
 
     boolean accept(Snapshot state, int currentSlot, UUID currentItem) {
+        if (!observeEquipment(state)) {
+            return false;
+        }
+        if (item == null && state.effect() == Effect.NONE && currentItem != null) {
+            slot = currentSlot;
+            item = currentItem;
+        }
+        return matches(currentSlot, currentItem) && state.effect() == Effect.SHOT;
+    }
+
+    void bindConfirmed(Snapshot state, int currentSlot, UUID currentItem) {
+        if (observeEquipment(state)) {
+            matches(currentSlot, currentItem);
+            slot = currentSlot;
+            item = currentItem;
+            invalidated = false;
+        }
+    }
+
+    private boolean observeEquipment(Snapshot state) {
         if (equipment != null && (!state.session().equals(equipment.session()) || state.entityId() != equipment.entityId())) {
             return false;
         }
@@ -28,11 +48,7 @@ final class OwnerViewRecoil {
             clear();
             equipment = state;
         }
-        if (item == null && state.effect() == Effect.NONE && currentItem != null) {
-            slot = currentSlot;
-            item = currentItem;
-        }
-        return matches(currentSlot, currentItem) && state.effect() == Effect.SHOT;
+        return true;
     }
 
     boolean matches(int currentSlot, UUID currentItem) {

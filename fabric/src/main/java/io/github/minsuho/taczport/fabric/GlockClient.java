@@ -708,7 +708,9 @@ public final class GlockClient {
             inspectDrawAnswered = true;
         }
         inspectDrawReady = ready;
-        GlockPackRender.identifyHandReceipt(player, ready);
+        if (GlockPackRender.identifyHandReceipt(player, ready) && checkViewRecoilPlayer(player)) {
+            VIEW_RECOIL.bindConfirmed(own, ready.slot(), ready.item());
+        }
     }
 
     private void onInspectDrawHold(LocalPlayer player, InspectDrawHold hold) {

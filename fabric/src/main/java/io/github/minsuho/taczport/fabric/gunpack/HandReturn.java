@@ -14,4 +14,11 @@ record HandReturn(UUID session, int slot, UUID item, long originalEquipment, lon
         // Without a received intermediate state, a new number could be for either slot.
         return equipment > intermediateEquipment && (intermediateEquipment != originalEquipment || identified);
     }
+
+    boolean replacedBySettledHand(UUID session, int slot, UUID item, UUID renderedItem,
+                                  long equipment, long unconfirmedEquipment) {
+        // A delayed snapshot already seen during this return cannot establish another equip.
+        return this.session.equals(session) && this.slot != slot && item != null && !this.item.equals(item)
+                && item.equals(renderedItem) && equipment > unconfirmedEquipment;
+    }
 }
