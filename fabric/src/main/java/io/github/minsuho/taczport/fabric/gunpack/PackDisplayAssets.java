@@ -2,7 +2,7 @@ package io.github.minsuho.taczport.fabric.gunpack;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import io.github.minsuho.taczport.fabric.ConfirmedDryFire;
+import io.github.minsuho.taczport.gun.ConfirmedDryFire;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.minsuho.taczport.gun.ExtendedMagazine;
 import io.github.minsuho.taczport.gun.FireMode;

@@ -1,71 +1,71 @@
 장비 ID	지급 방식	Forge 노리쇠	급탄 위치	Forge 발사 모드	Forge 공발 음원	Fabric 재생 경로	확인 범위와 제약
-tacz:aa12	팩	OPEN_BOLT	탄창	semi, auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:ai_awp	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
-tacz:ak12	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:ak47	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:ak74m	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:aug	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:b93r	내장	CLOSED_BOLT	탄창·약실	burst, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:cz75	팩	CLOSED_BOLT	탄창·약실	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:db_long	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
-tacz:db_short	팩	OPEN_BOLT	탄창	burst, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:deagle	내장	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:deagle_golden	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:fn_evolys	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:fn_fal	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:g36k	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:glock_17	내장	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 동일 장비 DRY 본문의 요청 구분 불가
-tacz:hcar	팩	CLOSED_BOLT	탄창·약실	auto, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:hk416d	내장	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:hk_g3	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:hk_mk23	팩	CLOSED_BOLT	탄창·약실	semi, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:hk_mp5a5	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:hk_mp7a1	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:hm50b	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
-tacz:kar98	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
-tacz:lonetrail	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
-tacz:m1014	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:m107	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:m16a1	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:m16a4	팩	CLOSED_BOLT	탄창·약실	burst, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:m1866	팩	MANUAL_ACTION	탄창·약실	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:m1897	팩	MANUAL_ACTION	탄창·약실	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:m1911	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:m249	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:m320	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
-tacz:m4a1	내장	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 동일 장비 DRY 본문의 요청 구분 불가
-tacz:m700	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
-tacz:m870	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
-tacz:m95	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
-tacz:m9a4	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:mcx_spear_lt	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:minigun	팩	OPEN_BOLT	인벤토리	auto, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 직접 급탄 재고 0만 / 과열음은 범위 밖 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 동일 장비 DRY 본문의 요청 구분 불가
-tacz:mk14	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:mk18	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:mrad	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
-tacz:p320	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:p90	팩	CLOSED_BOLT	탄창·약실	auto, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:pkm	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:qbz_191	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:qbz_95	팩	CLOSED_BOLT	탄창·약실	auto, semi, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:qr_24	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:aa12	팩	OPEN_BOLT	탄창	semi, auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:ai_awp	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
+tacz:ak12	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:ak47	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:ak74m	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:aug	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:b93r	내장	CLOSED_BOLT	탄창·약실	burst, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:cz75	팩	CLOSED_BOLT	탄창·약실	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:db_long	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
+tacz:db_short	팩	OPEN_BOLT	탄창	burst, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:deagle	내장	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:deagle_golden	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:fn_evolys	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:fn_fal	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:g36k	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:glock_17	내장	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 구형 DRY는 동일 장비 내 요청 구분 불가 / 지원 연결은 늦은 확인 무음·현재 대기 보존
+tacz:hcar	팩	CLOSED_BOLT	탄창·약실	auto, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:hk416d	내장	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:hk_g3	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:hk_mk23	팩	CLOSED_BOLT	탄창·약실	semi, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:hk_mp5a5	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:hk_mp7a1	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:hm50b	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
+tacz:kar98	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
+tacz:lonetrail	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
+tacz:m1014	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:m107	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:m16a1	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:m16a4	팩	CLOSED_BOLT	탄창·약실	burst, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:m1866	팩	MANUAL_ACTION	탄창·약실	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:m1897	팩	MANUAL_ACTION	탄창·약실	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:m1911	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:m249	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:m320	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
+tacz:m4a1	내장	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 구형 DRY는 동일 장비 내 요청 구분 불가 / 지원 연결은 늦은 확인 무음·현재 대기 보존
+tacz:m700	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
+tacz:m870	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
+tacz:m95	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
+tacz:m9a4	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:mcx_spear_lt	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:minigun	팩	OPEN_BOLT	인벤토리	auto, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 직접 급탄 재고 0만 / 과열음은 범위 밖 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 구형 DRY는 동일 장비 내 요청 구분 불가 / 지원 연결은 늦은 확인 무음·현재 대기 보존
+tacz:mk14	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:mk18	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:mrad	팩	MANUAL_ACTION	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님
+tacz:p320	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:p90	팩	CLOSED_BOLT	탄창·약실	auto, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:pkm	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:qbz_191	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:qbz_95	팩	CLOSED_BOLT	탄창·약실	auto, semi, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:qr_24	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
 tacz:rhino357	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	공식 입력 로컬 재생 (D-261·262)	기존 폴더·ZIP 입력·충전/공발 회귀
-tacz:rpg7	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
-tacz:rpk	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:scar_h	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:scar_l	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:scar_mk20	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:sks_tactical	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:spas_12	팩	MANUAL_ACTION	탄창·약실	semi, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:spr15hb	팩	CLOSED_BOLT	탄창·약실	semi, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:springfield1873	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
-tacz:svd	팩	CLOSED_BOLT	탄창·약실	semi	tacz:svd/svd_dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 동일 장비 DRY 본문의 요청 구분 불가
+tacz:rpg7	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
+tacz:rpk	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:scar_h	팩	CLOSED_BOLT	탄창·약실	semi, auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:scar_l	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:scar_mk20	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:sks_tactical	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:spas_12	팩	MANUAL_ACTION	탄창·약실	semi, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 탄창에 탄이 남은 순환은 공발 아님 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:spr15hb	팩	CLOSED_BOLT	탄창·약실	semi, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:springfield1873	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠
+tacz:svd	팩	CLOSED_BOLT	탄창·약실	semi	tacz:svd/svd_dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 짧은 해제·같은 칸 재입력 0/1/2/5틱 격리 대조 / 해제 뒤 무음 / 구형 DRY는 동일 장비 내 요청 구분 불가 / 지원 연결은 늦은 확인 무음·현재 대기 보존
 tacz:taurus500	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	공식 입력 로컬 재생 (D-261·262)	기존 폴더·ZIP 입력·충전/공발 회귀
 tacz:taurus943	팩	OPEN_BOLT	탄창	semi	tacz:dry_fire	공식 입력 로컬 재생 (D-261·262)	기존 폴더·ZIP 입력·충전/공발 회귀
-tacz:tec_9	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:timeless50	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
-tacz:type_81	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:ump45	팩	CLOSED_BOLT	탄창·약실	auto, burst	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:urgi	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:uzi	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
-tacz:vector45	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	새 빈 입력에 대한 기존 사수 DRY 확인	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:tec_9	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:timeless50	팩	CLOSED_BOLT	탄창·약실	semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함
+tacz:type_81	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:ump45	팩	CLOSED_BOLT	탄창·약실	auto, burst	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:urgi	팩	CLOSED_BOLT	탄창·약실	auto, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:uzi	팩	OPEN_BOLT	탄창	auto	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 열린 노리쇠 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음
+tacz:vector45	팩	CLOSED_BOLT	탄창·약실	auto, burst, semi	tacz:dry_fire	사수 FIRE 요청 번호 확인(D-264 지원 연결) / 기존 DRY(구형 연결)	공식 폴더·ZIP / Paper 26.4 사수 DRY / Fabric 격리 재생 핫바 0~8번·1/2/5틱 / 약실 탄 포함 / 마지막 탄 뒤 유지 입력은 새 확인 없이 재생하지 않음

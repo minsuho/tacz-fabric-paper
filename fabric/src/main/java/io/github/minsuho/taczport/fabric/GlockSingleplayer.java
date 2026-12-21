@@ -30,6 +30,8 @@ import io.github.minsuho.taczport.protocol.M1014ReloadState.Motion;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.InspectDrawReady;
+import io.github.minsuho.taczport.gun.ConfirmedDryFire;
+import io.github.minsuho.taczport.protocol.DryFireConfirmation;
 import io.github.minsuho.taczport.protocol.InspectDrawHold;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
 import io.github.minsuho.taczport.gun.RefitSession;
@@ -125,6 +127,9 @@ public final class GlockSingleplayer {
                 ServerPlayNetworking.registerReceiver(handler, HelloPayload.TYPE,
                         (payload, context) -> world.hello(context.player(), payload.hello()));
                 if (server.isSingleplayerOwner(handler.player.nameAndId())) {
+                    // Advertise support to the owner. The existing FIRE channel carries the request.
+                    ServerPlayNetworking.registerReceiver(handler, PortPayloads.DryFireConfirmationPayload.TYPE,
+                            (payload, context) -> {});
                     ServerPlayNetworking.registerReceiver(handler, PortPayloads.ScoutZoomPayload.TYPE,
                             (payload, context) -> world.handleScoutZoom(context.player(), payload.request()));
                     ServerPlayNetworking.registerReceiver(handler, GlockActionPayload.TYPE,
@@ -443,7 +448,7 @@ public final class GlockSingleplayer {
                         && window.tryShot(tick, gun, repeat,
                                 gun.heat() != null && GlockSingleplayerItems.reserve(player.getInventory(), gun.gunType().ammoType) > 0)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
-                    GlockState next = fire(player, gun, localMuzzle);
+                    GlockState next = fire(player, gun, localMuzzle, repeat ? 0 : request.sequence());
                     if (gun.immediateShots() > 1) {
                         fire(player, next, localMuzzle);
                     }
@@ -589,6 +594,10 @@ public final class GlockSingleplayer {
     }
 
     private GlockState fire(ServerPlayer player, GlockState gun, boolean packMuzzle) {
+        return fire(player, gun, packMuzzle, 0);
+    }
+
+    private GlockState fire(ServerPlayer player, GlockState gun, boolean packMuzzle, long drySequence) {
         GlockState next = null;
         if (gun.heat() != null) {
             if (GlockSingleplayerItems.consume(player.getInventory(), gun.gunType().ammoType, 1) == 1) {
@@ -601,6 +610,12 @@ public final class GlockSingleplayer {
         }
         if (next == null) {
             publish(player, gun, Effect.DRY, null);
+            if (drySequence > 0 && ConfirmedDryFire.supports(gun.gunType().packId)
+                    && ServerPlayNetworking.canSend(player, PortPayloads.DryFireConfirmationPayload.TYPE)) {
+                var confirmation = new DryFireConfirmation(session, equipped.number(), drySequence,
+                        player.getId(), equipped.slot(), equipped.item());
+                ServerPlayNetworking.send(player, new PortPayloads.DryFireConfirmationPayload(confirmation));
+            }
             return gun;
         }
         if (next.heat() != null) {

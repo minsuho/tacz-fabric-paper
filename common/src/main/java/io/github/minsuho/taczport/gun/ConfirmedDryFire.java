@@ -1,6 +1,5 @@
-package io.github.minsuho.taczport.fabric;
+package io.github.minsuho.taczport.gun;
 
-import io.github.minsuho.taczport.gun.GunType;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 
 import java.util.Set;
@@ -30,7 +29,7 @@ public final class ConfirmedDryFire {
         return id != null && GUNS.contains(id);
     }
 
-    static boolean empty(String id, Snapshot state) {
+    public static boolean empty(String id, Snapshot state) {
         return GunType.inventoryFed(id) ? state.reserve() == 0 : state.magazine() == 0 && !state.chambered();
     }
 }

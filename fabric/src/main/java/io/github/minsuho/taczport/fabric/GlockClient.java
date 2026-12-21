@@ -21,6 +21,8 @@ import io.github.minsuho.taczport.protocol.GlockProtocol.Request;
 import io.github.minsuho.taczport.protocol.GlockProtocol.Snapshot;
 import io.github.minsuho.taczport.protocol.HitFeedback;
 import io.github.minsuho.taczport.protocol.InspectDrawReady;
+import io.github.minsuho.taczport.gun.ConfirmedDryFire;
+import io.github.minsuho.taczport.protocol.DryFireConfirmation;
 import io.github.minsuho.taczport.protocol.InspectDrawHold;
 import io.github.minsuho.taczport.gun.GlockActionWindow;
 import io.github.minsuho.taczport.protocol.PackGunState;
@@ -102,6 +104,8 @@ public final class GlockClient {
         RefitClient.register();
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.InspectDrawReadyPayload.TYPE,
                 (payload, context) -> onInspectDrawReady(context.client().player, payload.ready()));
+        ClientPlayNetworking.registerGlobalReceiver(PortPayloads.DryFireConfirmationPayload.TYPE,
+                (payload, context) -> onDryFireConfirmation(context.client(), payload.confirmation()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.InspectDrawHoldPayload.TYPE,
                 (payload, context) -> onInspectDrawHold(context.client().player, payload.hold()));
         ClientPlayNetworking.registerGlobalReceiver(PortPayloads.HitFeedbackPayload.TYPE, (payload, context) -> onHit(payload, false));
@@ -208,16 +212,19 @@ public final class GlockClient {
                         send(Action.CANCEL);
                     }
                 } else {
+                    var request = new Request(session, own.equipment(), ++sequence, Action.FIRE);
                     confirmedDryPending = null;
                     if (supportedEmpty) {
                         triggerEquipment = 0;
                         triggerSlot = player.getInventory().getSelectedSlot();
                         var item = GunPackIcons.gunItemId(player.getMainHandItem());
                         if (item != null && !own.reloading()) {
-                            confirmedDryPending = new DryAttack(own.equipment(), triggerSlot, item);
+                            long confirmationSequence = ClientPlayNetworking.canSend(PortPayloads.DryFireConfirmationPayload.TYPE)
+                                    ? request.sequence() : 0;
+                            confirmedDryPending = new DryAttack(own.equipment(), triggerSlot, item, confirmationSequence);
                         }
                     }
-                    send(Action.FIRE);
+                    sendRequest(request);
                 }
                 if (repeatsWhileHeld() && !own.reloading() && !supportedEmpty) {
                     triggerEquipment = own.equipment();
@@ -557,13 +564,35 @@ public final class GlockClient {
             return false;
         }
         var attack = confirmedDryPending;
+        if (attack != null && attack.sequence() == 0
+                && !ClientPlayNetworking.canSend(PortPayloads.DryFireConfirmationPayload.TYPE)) {
+            finishDryAttack(client, id, attack);
+        }
+        return true;
+    }
+
+    private void onDryFireConfirmation(Minecraft client, DryFireConfirmation confirmation) {
+        var attack = confirmedDryPending;
+        var player = client.player;
+        if (confirmation == null || attack == null || attack.sequence() == 0 || player == null
+                || player.getId() != confirmation.entityId()
+                || !confirmation.matches(own, attack.sequence(), attack.slot(), attack.item())
+                || !attack.matches(player, own) || own.reloading() || !hasModel(client)) {
+            return;
+        }
+        String id = ownPackGun != null ? ownPackGun : ownGunType.packId;
+        if (ConfirmedDryFire.supports(id) && ConfirmedDryFire.empty(id, own)) {
+            finishDryAttack(client, id, attack);
+        }
+    }
+
+    private void finishDryAttack(Minecraft client, String id, DryAttack attack) {
         confirmedDryPending = null;
-        if (attack != null && attack.matches(client.player, own) && client.options.keyAttack.isDown()
+        if (attack.matches(client.player, own) && client.options.keyAttack.isDown()
                 && client.player.isAlive() && !client.player.isSpectator()
                 && client.gui.screen() == null && client.isWindowActive()) {
             GlockPackRender.confirmedDryFire(client, id);
         }
-        return true;
     }
 
     private void onInspectDrawReady(LocalPlayer player, InspectDrawReady ready) {
@@ -864,7 +893,7 @@ public final class GlockClient {
         return GunModels.matches(client.player.getMainHandItem(), ownGunType);
     }
 
-    private record DryAttack(long equipment, int slot, UUID item) {
+    private record DryAttack(long equipment, int slot, UUID item, long sequence) {
         boolean matches(LocalPlayer player, Snapshot state) {
             return state.equipment() == equipment && player.getInventory().getSelectedSlot() == slot
                     && GunPackIcons.matchesInspectItem(player.getMainHandItem(), item);

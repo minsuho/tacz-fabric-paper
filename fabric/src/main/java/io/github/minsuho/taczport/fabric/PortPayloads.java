@@ -1,6 +1,7 @@
 package io.github.minsuho.taczport.fabric;
 
 import io.github.minsuho.taczport.gun.GunType;
+import io.github.minsuho.taczport.protocol.DryFireConfirmation;
 import io.github.minsuho.taczport.protocol.HitFeedback;
 import io.github.minsuho.taczport.protocol.InspectDrawReady;
 import io.github.minsuho.taczport.protocol.InspectDrawHold;
@@ -29,6 +30,18 @@ import java.util.Map;
 
 final class PortPayloads {
     private PortPayloads() {
+    }
+
+    record DryFireConfirmationPayload(DryFireConfirmation confirmation) implements CustomPacketPayload {
+        static final Type<DryFireConfirmationPayload> TYPE = new Type<>(Identifier.parse(DryFireConfirmation.CHANNEL));
+        static final StreamCodec<RegistryFriendlyByteBuf, DryFireConfirmationPayload> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeBytes(payload.confirmation().encode()),
+                buffer -> new DryFireConfirmationPayload(DryFireConfirmation.decode(readBytes(buffer, DryFireConfirmation.BYTES))));
+
+        @Override
+        public Type<DryFireConfirmationPayload> type() {
+            return TYPE;
+        }
     }
 
     record InspectDrawReadyPayload(InspectDrawReady ready) implements CustomPacketPayload {

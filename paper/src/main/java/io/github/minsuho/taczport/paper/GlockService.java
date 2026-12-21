@@ -15,6 +15,8 @@ import io.github.minsuho.taczport.gun.GunPackCatalog;
 import io.github.minsuho.taczport.protocol.PackGunState;
 import io.github.minsuho.taczport.protocol.ScoutZoomRequest;
 import io.github.minsuho.taczport.protocol.InspectDrawReady;
+import io.github.minsuho.taczport.gun.ConfirmedDryFire;
+import io.github.minsuho.taczport.protocol.DryFireConfirmation;
 import io.github.minsuho.taczport.protocol.InspectDrawHold;
 import io.github.minsuho.taczport.protocol.PackMuzzleRequest;
 import io.github.minsuho.taczport.protocol.PackObserverShot;
@@ -89,6 +91,9 @@ final class GlockService implements Listener {
         var messenger = plugin.getServer().getMessenger();
         messenger.registerIncomingPluginChannel(plugin, GlockProtocol.ACTION_CHANNEL,
                 (channel, player, data) -> handle(player, GlockProtocol.request(data), null));
+        // This registration advertises support. The existing FIRE channel carries the request.
+        messenger.registerIncomingPluginChannel(plugin, DryFireConfirmation.CHANNEL, (channel, player, data) -> {});
+        messenger.registerOutgoingPluginChannel(plugin, DryFireConfirmation.CHANNEL);
         messenger.registerIncomingPluginChannel(plugin, PackMuzzleRequest.CHANNEL, (channel, player, data) -> {
             var request = PackMuzzleRequest.decode(data);
             if (request != null) {
@@ -326,7 +331,7 @@ final class GlockService implements Listener {
                         && window.tryShot(tick, gun, repeat,
                                 gun.heat() != null && items.reserve(player.getInventory(), gun.gunType().ammoType) > 0)) {
                     boolean localMuzzle = muzzleId != null && gun.gunType().external() && muzzleId.equals(gun.gunType().packId);
-                    GlockState next = fire(player, state, gun, localMuzzle);
+                    GlockState next = fire(player, state, gun, localMuzzle, repeat ? 0 : request.sequence());
                     if (gun.immediateShots() > 1) {
                         fire(player, state, next, localMuzzle);
                     }
@@ -437,6 +442,10 @@ final class GlockService implements Listener {
     }
 
     private GlockState fire(Player player, PlayerState state, GlockState gun, boolean packMuzzle) {
+        return fire(player, state, gun, packMuzzle, 0);
+    }
+
+    private GlockState fire(Player player, PlayerState state, GlockState gun, boolean packMuzzle, long drySequence) {
         GlockState next = null;
         if (gun.heat() != null) {
             PlayerInventory inventory = player.getInventory();
@@ -455,6 +464,12 @@ final class GlockService implements Listener {
         }
         if (next == null) {
             publish(player, state, gun, Effect.DRY);
+            if (drySequence > 0 && ConfirmedDryFire.supports(gun.gunType().packId)
+                    && player.getListeningPluginChannels().contains(DryFireConfirmation.CHANNEL)) {
+                var confirmation = new DryFireConfirmation(serverSession, state.equipment, drySequence,
+                        player.getEntityId(), state.slot, state.itemId);
+                player.sendPluginMessage(plugin, DryFireConfirmation.CHANNEL, confirmation.encode());
+            }
             return gun;
         }
 
