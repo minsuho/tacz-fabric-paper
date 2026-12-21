@@ -46,7 +46,7 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     Kar98HandPose.RifleTracks kar98Rifle, P90WalkPose.Tracks p90Walk, M4A1WalkPose.Tracks m4a1Walk,
                     Set<Integer> gripReplacementBones, Set<Integer> unequippedGripHiddenBones,
                     Set<Integer> laserReplacementBones, Set<Integer> laserAdapterBones, InspectAudio.Bank inspectAudio,
-                    Map<String, Float> inspectPredecessorEnds) {
+                    Map<String, Float> inspectPredecessorEnds, float putAwaySeconds) {
     private static final long MAX_RESOURCE_BYTES = 8L * 1024 * 1024;
     private static final Set<String> HIDDEN = Set.of("mag_extended_1", "mag_extended_2", "mag_extended_3",
             "bullet", "bullet_in_barrel", "bullet_in_mag");
@@ -148,6 +148,8 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     ? clips.getOrDefault("static_idle", new PackAnimation(1f, Map.of()))
                     : PackAnimation.read(clip, id.equals("static_idle")));
         }
+        float putAwaySeconds = gunType == GunType.M4A1 || gunType == GunType.GLOCK_17
+                ? readPutAway(definition, animations, clips) : 0f;
         if (packId.startsWith("tacz:")) {
             InspectAnimation.load(animations, clips);
         }
@@ -352,7 +354,26 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                 GunType.MCX_SPEAR_LT_ID.equals(packId) && hasOemDefault(definition, "muzzle", MCX_DEFAULT_MUZZLE)
                         ? MCX_DEFAULT_MUZZLE : null, kar98Rifle, p90Walk, m4a1Walk, gripReplacement, unequippedGripHidden, laserReplacement,
                 supportsLaser ? branch(bones, "laser_adapter") : Set.of(),
-                InspectAudio.read(root, packId, definition, display, animations, clips), Map.copyOf(inspectPredecessorEnds));
+                InspectAudio.read(root, packId, definition, display, animations, clips), Map.copyOf(inspectPredecessorEnds), putAwaySeconds);
+    }
+
+    private static float readPutAway(JsonObject definition, JsonObject animations, Map<String, PackAnimation> clips) {
+        if (definition.get("put_away_time") instanceof JsonPrimitive time && time.isNumber()
+                && animations.get("put_away") instanceof JsonObject animation) {
+            try {
+                float seconds = time.getAsFloat();
+                if (Float.isFinite(seconds) && seconds > 0f) {
+                    var clip = PackAnimation.read(animation, false);
+                    if (Float.isFinite(clip.duration()) && clip.duration() > 0f && clip.bones().containsKey("root")) {
+                        clips.put("put_away", clip);
+                        return seconds;
+                    }
+                }
+            } catch (RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().debug("Optional put-away animation unavailable: {}", unavailable.toString());
+            }
+        }
+        return 0f;
     }
 
     private static void loadSharedDraw(Path root, JsonObject animations, Map<String, PackAnimation> clips, String animation) {

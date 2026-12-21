@@ -517,9 +517,12 @@ public final class GlockClient {
         }
         long now = System.nanoTime();
         GlockPackRender.accept(gunType, value, ownPlayer, cue, showMuzzle, now);
-        GlockPackAudio.accept(client, gunType, value, ownPlayer, playSound ? cue : null, now);
+        boolean present = !ownPlayer || GlockPackRender.hasReturnedHandAuthority(client.player, gunType, value);
+        GlockPackAudio.accept(client, gunType, value, ownPlayer, playSound && present ? cue : null, now);
         if (ownPlayer) {
-            acceptViewRecoil(client, value, gunType, null, now);
+            if (present) {
+                acceptViewRecoil(client, value, gunType, null, now);
+            }
             updateOwn(value, gunType, null);
         } else if (value.equipped()) {
             Observed previous = observers.get(value.entityId());
@@ -705,6 +708,7 @@ public final class GlockClient {
             inspectDrawAnswered = true;
         }
         inspectDrawReady = ready;
+        GlockPackRender.identifyHandReceipt(player, ready);
     }
 
     private void onInspectDrawHold(LocalPlayer player, InspectDrawHold hold) {
