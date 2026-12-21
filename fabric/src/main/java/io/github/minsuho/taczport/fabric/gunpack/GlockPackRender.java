@@ -1704,13 +1704,19 @@ public final class GlockPackRender {
             var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);
             if (loaded != null) {
                 float strength = firstPersonKickStrength(view, frame, now);
+                float pitchWeight = 1f;
                 if (GunType.AUG_ID.equals(view.packId) && frame.optic != null && frame.optic.model().augBuiltIn()
                         && frame.clip == frame.model.clips().get(SHOOT)) {
                     // The AUG's shot clip supplies pitch. Forge's extra sway does not add another pitch.
-                    applyFirstPersonKick(poses, strength, false);
-                } else {
-                    applyFirstPersonKick(poses, strength);
+                    pitchWeight = 0f;
+                } else if (strength != 0f && frame.aim > 0f && frame.optic == null
+                        && frame.model.handAimPath() != null
+                        && usesLocalHandAimPath(view, frame, player.getMainHandItem())) {
+                    // The M4A1's authored shot moves the iron sights during ADS.
+                    // Fade the port's extra hand pitch with the same aim value as the pose.
+                    pitchWeight = 1f - frame.aim;
                 }
+                applyFirstPersonKick(poses, strength, pitchWeight);
             }
             if (walk != null) {
                 poses.mulPose(walk);
@@ -1784,19 +1790,15 @@ public final class GlockPackRender {
         return strength;
     }
 
-    private static void applyFirstPersonKick(PoseStack poses, float strength) {
-        applyFirstPersonKick(poses, strength, true);
-    }
-
-    private static void applyFirstPersonKick(PoseStack poses, float strength, boolean pitch) {
+    private static void applyFirstPersonKick(PoseStack poses, float strength, float pitchWeight) {
         if (strength == 0f) {
             return;
         }
         // Recoil pivots near the grip in camera space. Both arms and all gun bones inherit it.
-        float pivot = pitch ? .70f : 0f;
+        float pivot = pitchWeight != 0f ? .70f : 0f;
         poses.translate(0, .01f * strength, -pivot + .042f * strength);
-        if (pitch) {
-            poses.rotateDegrees(Axis.XP, 4.6f * strength);
+        if (pitchWeight != 0f) {
+            poses.rotateDegrees(Axis.XP, 4.6f * strength * pitchWeight);
             poses.translate(0, 0, pivot);
         }
     }
