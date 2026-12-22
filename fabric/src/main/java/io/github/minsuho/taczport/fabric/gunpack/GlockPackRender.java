@@ -168,6 +168,7 @@ public final class GlockPackRender {
     private static final Quaternionf INSPECT_CAMERA_SAMPLE = new Quaternionf();
     private static final Quaternionf INSPECT_CAMERA_FRAME = new Quaternionf();
     private static final Matrix4f INSPECT_HAND_ROTATION = new Matrix4f();
+    private static final Quaternionf SPAS_WORLD_CAMERA = new Quaternionf();
 
     private GlockPackRender() {
     }
@@ -771,14 +772,20 @@ public final class GlockPackRender {
         var previous = pendingInspectCamera;
         pendingInspectCamera = null;
         inspectCameraThisFrame = false;
+        SPAS_WORLD_CAMERA.identity();
         var player = client.player;
-        if (previous == null || player == null || !client.options.bobView().get()
-                || !client.options.getCameraType().isFirstPerson() || client.getCameraEntity() != player
+        if ((previous == null && spasSelector == null) || player == null || !client.options.bobView().get()
+                || client.getCameraEntity() != player
                 || player.isSpectator() || !player.isAlive()) {
             return;
         }
         var view = firstPersonView(player);
-        if (view == null || !previous.matches(view) || previous.model != view.model()) {
+        if (view == null) {
+            return;
+        }
+        if (previous == null || !client.options.getCameraType().isFirstPerson()
+                || !previous.matches(view) || previous.model != view.model()) {
+            captureSpasWorldCamera(client, player, view);
             return;
         }
         INSPECT_CAMERA_FRAME.set(INSPECT_CAMERA_SAMPLE);
@@ -794,11 +801,38 @@ public final class GlockPackRender {
         inspectCameraThisFrame = true;
     }
 
+    private static void captureSpasWorldCamera(Minecraft client, LocalPlayer player, View view) {
+        if (spasSelector == null || !matchesSpasSelector(client, view) || spasSelector.priorCamera.w >= 1f) {
+            return;
+        }
+        var stack = player.getMainHandItem();
+        float aim = LOCAL_AIM_TICKS.sample(client, player, view, stack);
+        float weight = 1f;
+        if (aim > 0f) {
+            var model = view.model();
+            var sight = opticFor(stack, model);
+            float zoom = sight == null ? model.model().ironZoom() : sight.model().zoom(selectedOpticView(stack, view));
+            weight = 1f - aim + aim / (float) Math.sqrt(zoom);
+        }
+        spasSelector.copyWorldCamera(weight, SPAS_WORLD_CAMERA);
+    }
+
     public static boolean inspectWorldRotation(float pitch, float yaw, Quaternionf target) {
         if (inspectCameraThisFrame) {
             InspectPose.worldRotation(INSPECT_CAMERA_FRAME, pitch, yaw, target);
         }
         return inspectCameraThisFrame;
+    }
+
+    public static boolean worldAnimationRotation(float pitch, float yaw, Quaternionf target) {
+        if (inspectWorldRotation(pitch, yaw, target)) {
+            return true;
+        }
+        if (SPAS_WORLD_CAMERA.equals(0f, 0f, 0f, 1f)) {
+            return false;
+        }
+        InspectPose.worldRotation(SPAS_WORLD_CAMERA, pitch, yaw, target);
+        return true;
     }
 
     private static void captureInspectCamera(Inspect current, float seconds, long now) {
@@ -1189,6 +1223,7 @@ public final class GlockPackRender {
         observedInspectPredecessor = null;
         pendingInspectCamera = null;
         inspectCameraThisFrame = false;
+        SPAS_WORLD_CAMERA.identity();
         kar98Hand = null;
         handCamera = null;
         kar98Bob = null;

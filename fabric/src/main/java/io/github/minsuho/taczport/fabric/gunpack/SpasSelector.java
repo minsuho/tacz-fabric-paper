@@ -74,6 +74,15 @@ final class SpasSelector {
         targetBurst = burst;
     }
 
+    void copyWorldCamera(float weight, Quaternionf target) {
+        // Forge scales the angle of the last authored sample. The hand submitter owns its reset.
+        double halfAngle = Math.acos(Math.clamp(priorCamera.w, -1f, 1f));
+        double adjusted = (float) halfAngle * weight;
+        float axisScale = (float) (Math.sin(adjusted) / Math.sin(halfAngle));
+        target.set(priorCamera.x * axisScale, priorCamera.y * axisScale, priorCamera.z * axisScale,
+                (float) Math.cos(adjusted));
+    }
+
     void frame(long now, boolean empty, SoundManager manager, LocalPlayer player) {
         if (frame == now) {
             return;

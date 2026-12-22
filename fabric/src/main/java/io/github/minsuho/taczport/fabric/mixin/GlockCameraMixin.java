@@ -39,7 +39,7 @@ abstract class GlockCameraMixin {
             target = "Lnet/minecraft/client/renderer/culling/Frustum;<init>(Lorg/joml/Matrix4fc;Lorg/joml/Matrix4f;)V"),
             index = 0)
     private Matrix4fc taczport$inspectCullRotation(Matrix4fc vanilla) {
-        return GlockPackRender.inspectWorldRotation(xRot, yRot, taczport$inspectRotation)
+        return GlockPackRender.worldAnimationRotation(xRot, yRot, taczport$inspectRotation)
                 ? taczport$inspectView.rotation(taczport$inspectRotation.conjugate()) : vanilla;
     }
 
@@ -47,7 +47,7 @@ abstract class GlockCameraMixin {
     private void taczport$inspectRenderRotation(CameraRenderState state, DeltaTracker delta, CallbackInfo ci) {
         // The hand pass cancels this view matrix and applies the authored hand rotation separately.
         // Leave the live camera angles alone so visual motion never changes input or targeting.
-        if (state.isFirstPerson && GlockPackRender.inspectWorldRotation(state.xRot, state.yRot, state.orientation)) {
+        if (GlockPackRender.worldAnimationRotation(state.xRot, state.yRot, state.orientation)) {
             state.viewRotationMatrix.rotation(state.orientation.conjugate(taczport$inspectRotation));
         }
     }
