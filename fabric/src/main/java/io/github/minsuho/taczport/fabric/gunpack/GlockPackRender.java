@@ -250,8 +250,7 @@ public final class GlockPackRender {
                 spasSelector = null;
             } else if (!client.options.getCameraType().isFirstPerson()) {
                 // Forge updates the same local runner in its third-person render tick.
-                spasSelector.frame(System.nanoTime(), emptySpas(view), client.getSoundManager(), client.player);
-                spasSelector.priorCamera.identity();
+                spasSelector.thirdPersonFrame(System.nanoTime(), emptySpas(view), client.getSoundManager(), client.player);
             }
         }
         if (minigunOverheat != null) {

@@ -103,6 +103,15 @@ final class SpasSelector {
         }
     }
 
+    void thirdPersonFrame(long now, boolean empty, SoundManager manager, LocalPlayer player) {
+        var previous = clip;
+        frame(now, empty, manager, player);
+        // Forge's audio-only update leaves the last hand camera sample available on return.
+        if (clip != previous || holding) {
+            priorCamera.identity();
+        }
+    }
+
     Layer layer(boolean empty) {
         if (clip != null) {
             return new Layer(clip, Math.min((frame - started) / 1e9f, clip.duration()));
