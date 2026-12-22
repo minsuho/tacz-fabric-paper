@@ -802,7 +802,7 @@ public final class GlockPackRender {
     }
 
     private static void captureSpasWorldCamera(Minecraft client, LocalPlayer player, View view) {
-        if (spasSelector == null || !matchesSpasSelector(client, view) || spasSelector.priorCamera.w >= 1f) {
+        if (spasSelector == null || !spasSelector.hasWorldCamera() || !matchesSpasSelector(client, view)) {
             return;
         }
         var stack = player.getMainHandItem();
@@ -2058,6 +2058,7 @@ public final class GlockPackRender {
             if (selectorLayer != null && (frame.clip == frame.idle || camera == null || camera.rotation() == null)) {
                 InspectPose.camera(selectorLayer.clip(), selectorLayer.seconds(), null, selector.priorCamera);
             }
+            selector.sampleActionCamera(view.clip, frame.clip, frame.idle, frame.seconds, selectorLayer, localInspect != null);
         }
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
             var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);

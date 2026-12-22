@@ -3,7 +3,9 @@ package io.github.minsuho.taczport.fabric.gunpack;
 import com.google.gson.JsonObject;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +26,7 @@ final class SpasSelector {
     private PackAnimation clip;
     private InspectAudio.Track audio;
     final Quaternionf priorCamera = new Quaternionf();
+    private final Quaternionf actionCamera = new Quaternionf();
 
     static PackAnimation read(JsonObject source) {
         var animation = PackAnimation.read(source, false);
@@ -67,6 +70,7 @@ final class SpasSelector {
         clip = null;
         audio = null;
         priorCamera.identity();
+        actionCamera.identity();
         targetBurst = displayedBurst = burst;
     }
 
@@ -76,11 +80,58 @@ final class SpasSelector {
 
     void copyWorldCamera(float weight, Quaternionf target) {
         // Forge scales the angle of the last authored sample. The hand submitter owns its reset.
-        double halfAngle = Math.acos(Math.clamp(priorCamera.w, -1f, 1f));
+        var sample = worldCameraSample();
+        double halfAngle = Math.acos(Math.clamp(sample.w, -1f, 1f));
         double adjusted = (float) halfAngle * weight;
         float axisScale = (float) (Math.sin(adjusted) / Math.sin(halfAngle));
-        target.set(priorCamera.x * axisScale, priorCamera.y * axisScale, priorCamera.z * axisScale,
+        target.set(sample.x * axisScale, sample.y * axisScale, sample.z * axisScale,
                 (float) Math.cos(adjusted));
+    }
+
+    boolean hasWorldCamera() {
+        return worldCameraSample().w < 1f;
+    }
+
+    private Quaternionf worldCameraSample() {
+        return actionCamera.equals(0f, 0f, 0f, 1f) ? priorCamera : actionCamera;
+    }
+
+    void sampleActionCamera(String action, PackAnimation clip, PackAnimation idle, float seconds, Layer base, boolean inspecting) {
+        actionCamera.identity();
+        if (inspecting || clip == idle) {
+            return;
+        }
+        if ("shoot".equals(action)) {
+            if (!InspectPose.camera(clip, seconds, null, actionCamera)) {
+                return;
+            }
+            var rotation = rotationLog(actionCamera);
+            actionCamera.identity();
+            if (base != null && InspectPose.camera(base.clip, base.seconds, null, actionCamera)) {
+                rotation.add(rotationLog(actionCamera));
+            }
+            // The Forge gun-kick track adds quaternion logarithms to the base sample.
+            float angle = rotation.length();
+            float factor = angle == 0f ? 0f : (float) Math.sin(angle) / angle;
+            actionCamera.set(rotation.x * factor, rotation.y * factor, rotation.z * factor, (float) Math.cos(angle));
+            float norm = (float) Mth.fastInvSqrt(actionCamera.lengthSquared());
+            actionCamera.set(actionCamera.x * norm, actionCamera.y * norm, actionCamera.z * norm, actionCamera.w * norm);
+        } else if ("reload_intro".equals(action) || "reload_intro_empty".equals(action)
+                || "reload_tactical".equals(action) || "reload_empty".equals(action)) {
+            InspectPose.camera(clip, seconds, null, actionCamera);
+        }
+    }
+
+    private static Vector3f rotationLog(Quaternionf q) {
+        float invNorm = (float) Mth.fastInvSqrt(q.lengthSquared());
+        float x = q.x * invNorm;
+        float y = q.y * invNorm;
+        float z = q.z * invNorm;
+        float w = q.w * invNorm;
+        float axisSquared = x * x + y * y + z * z;
+        double norm = Math.sqrt(axisSquared + w * w);
+        double scale = axisSquared == 0f ? 0d : Math.acos(Math.clamp(w / norm, -1d, 1d)) / Math.sqrt(axisSquared);
+        return new Vector3f((float) (x * scale), (float) (y * scale), (float) (z * scale));
     }
 
     void frame(long now, boolean empty, SoundManager manager, LocalPlayer player) {
