@@ -117,7 +117,8 @@ final class SpasSelector {
             float norm = (float) Mth.fastInvSqrt(actionCamera.lengthSquared());
             actionCamera.set(actionCamera.x * norm, actionCamera.y * norm, actionCamera.z * norm, actionCamera.w * norm);
         } else if ("reload_intro".equals(action) || "reload_intro_empty".equals(action)
-                || "reload_tactical".equals(action) || "reload_empty".equals(action)) {
+                || "reload_tactical".equals(action) || "reload_empty".equals(action)
+                || "reload_loop".equals(action) || "reload_end".equals(action)) {
             InspectPose.camera(clip, seconds, null, actionCamera);
         }
     }
