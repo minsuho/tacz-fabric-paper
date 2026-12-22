@@ -156,6 +156,7 @@ public final class GlockPackRender {
     private static VisibleHand visibleHand;
     private static HandSwap handSwap;
     private static HandSwap pendingHandReturn;
+    private static LocalDraw localDraw;
     private static HandReceipt handReceipt;
     private static Inspect lastInspectPose;
     private static long lastInspectPoseFrame;
@@ -704,7 +705,18 @@ public final class GlockPackRender {
             boolean aimRestart = followsInspect && inspectStoppedByAim && lastInspectPoseFrame >= last.started;
             var observed = observedInspectPredecessor;
             boolean observedHandoff = predecessor != null && observed != null
-                    && observed.matches(view, loaded, previousName, previousStarted) && (!followsInspect || observed.stopped);
+                    && observed.matches(view, loaded, previousName, previousStarted) && (!followsInspect || observed.stopped)
+                    && (observed.drawOrigin == null || localDraw != null && observed.drawOrigin == localDraw.origin
+                            && localDraw.matches(view) && GunPackIcons.matchesInspectItem(stack, observed.drawOrigin.item));
+            if (!followsInspect && drawing && handSwap == null && localDraw != null
+                    && localDraw.matches(view) && !usesAlternateDraw(view)
+                    && GunPackIcons.matchesInspectItem(stack, localDraw.selection.item)
+                    && (!observedHandoff || observed.drawOrigin != localDraw.origin || localDraw.started == Long.MIN_VALUE
+                            || localDraw.interrupted || view.drawOrigin.interrupted)) {
+                // The outgoing pose must have been submitted by this draw and the current model.
+                predecessor = null;
+                observedHandoff = false;
+            }
             long previousFrame = aimRestart ? lastInspectPoseFrame
                     : observedHandoff ? observed.frame : Long.MIN_VALUE;
             if (previousFrame != Long.MIN_VALUE) {
@@ -784,7 +796,8 @@ public final class GlockPackRender {
         }
     }
 
-    private static void captureInspectPredecessor(View view, Loaded loaded, Pose frame, long now, long visualDrawAt) {
+    private static void captureInspectPredecessor(View view, Loaded loaded, Pose frame, long now,
+                                                   long visualDrawAt, LocalDraw local) {
         var last = lastInspectPose;
         boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
         if (!followsInspect && !"draw".equals(view.clip) && !isChargeRetreat(view)) {
@@ -797,11 +810,18 @@ public final class GlockPackRender {
             return;
         }
         var observed = observedInspectPredecessor;
-        if (observed == null || !observed.matches(view, loaded, name, started)) {
+        var drawOrigin = !followsInspect && local != null ? local.origin : null;
+        if (drawOrigin != null && local.interrupted) {
+            if (observed != null && observed.drawOrigin == drawOrigin) {
+                observedInspectPredecessor = null;
+            }
+            return;
+        }
+        if (observed == null || !observed.matches(view, loaded, name, started) || observed.drawOrigin != drawOrigin) {
             if (frame.clip != clip || (followsInspect && inspect != last)) {
                 return;
             }
-            observed = new InspectPredecessor(view, loaded, name, started);
+            observed = new InspectPredecessor(view, loaded, name, started, drawOrigin);
             observedInspectPredecessor = observed;
         }
         if (!observed.stopped) {
@@ -809,7 +829,8 @@ public final class GlockPackRender {
             float end = loaded.model().inspectPredecessorEnds().getOrDefault(name, clip.duration());
             long displayedStart = !followsInspect && "draw".equals(name) && visualDrawAt != Long.MIN_VALUE ? visualDrawAt : started;
             observed.frame = now;
-            observed.progress = Math.min(elapsed(now, displayedStart), end);
+            observed.progress = Math.min(drawOrigin != null && frame.clip == clip
+                    ? frame.seconds : elapsed(now, displayedStart), end);
             observed.stopped = (now - displayedStart) / 1e9 > end;
         }
     }
@@ -1125,6 +1146,7 @@ public final class GlockPackRender {
         visibleHand = null;
         handSwap = null;
         pendingHandReturn = null;
+        localDraw = null;
     }
 
     public static void clear() {
@@ -1255,13 +1277,13 @@ public final class GlockPackRender {
 
     public static void tickLocalAim(LocalPlayer player, long millis) {
         LOCAL_AIM_TICKS.tick(player, firstPersonView(player), millis);
+        long now = System.nanoTime();
         if (handSelection != null) {
-            observeHandSelection(player, player.getMainHandItem());
+            observeHandSelection(player, player.getMainHandItem(), now);
         }
         var swap = handSwap;
         if (swap != null && !swap.action) {
             if (swap.outgoing != null) {
-                long now = System.nanoTime();
                 if (swap.stowAt == Long.MIN_VALUE) {
                     swap.stowAt = now;
                 }
@@ -1323,8 +1345,14 @@ public final class GlockPackRender {
         }
         float aimSeconds = loaded == null ? .16f : loaded.model().aimSeconds();
         if (changed) {
+            var player = own ? Minecraft.getInstance().player : null;
+            var stack = player == null ? ItemStack.EMPTY : player.getMainHandItem();
+            boolean matches = own && (packId != null ? packId.equals(GunPackIcons.ownedPackGun(stack))
+                    : gunType != null && gunType == GunPackIcons.ownedGunType(stack));
+            UUID item = matches ? GunPackIcons.gunItemId(stack) : null;
             previous = new View(gunType, packId, aimSeconds, snapshot, "draw", now, Kar98HandPose.NO_ACTION,
-                    new Aim(0f, now), false, false, null, now, slot, null, burstMode);
+                    new Aim(0f, now), false, false, null, now, slot, null, burstMode,
+                    item == null ? null : new DrawOrigin(item, now));
         }
         String clip = previous.clip;
         long started = previous.started;
@@ -1356,8 +1384,12 @@ public final class GlockPackRender {
         boolean muzzle = snapshot.effect() == Effect.SHOT ? showMuzzle : previous.muzzle;
         long lastShot = own && shot && (gunType == GunType.M4A1 || Kar98HandPose.HOST.equals(packId) || GunType.P90_ID.equals(packId))
                 ? now : previous.lastShot;
+        var drawOrigin = previous.drawOrigin;
+        if (drawOrigin != null && (snapshot.aiming() || snapshot.reloading() || !"draw".equals(clip))) {
+            drawOrigin.interrupted = true;
+        }
         VIEWS.put(snapshot.entityId(), new View(gunType, packId, aimSeconds, snapshot, clip, started, lastShot, aim, fed,
-                muzzle, smoke, now, slot, packFlash, burstMode));
+                muzzle, smoke, now, slot, packFlash, burstMode, drawOrigin));
         if (own && gunType == GunType.M4A1) {
             if (changed) {
                 var player = Minecraft.getInstance().player;
@@ -1404,7 +1436,8 @@ public final class GlockPackRender {
         if (view != null && showsModePose(view.packId)
                 && view.snapshot.equipment() == equipment && view.burstMode != burst) {
             VIEWS.put(entity, new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, view.clip,
-                    view.started, view.lastShot, view.aim, view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, burst));
+                    view.started, view.lastShot, view.aim, view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash,
+                    burst, view.drawOrigin));
         }
     }
 
@@ -1461,8 +1494,11 @@ public final class GlockPackRender {
             return;
         }
         String clip = charging ? "charge_in" : interrupted ? IDLE : "charge_out";
+        if (view.drawOrigin != null) {
+            view.drawOrigin.interrupted = true;
+        }
         VIEWS.put(player.getId(), new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, clip, now, view.lastShot, view.aim,
-                view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, view.burstMode));
+                view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash, view.burstMode, view.drawOrigin));
     }
 
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack, boolean firstPerson) {
@@ -1823,7 +1859,7 @@ public final class GlockPackRender {
         View view = firstPersonView(player);
         long now = System.nanoTime();
         var stack = player.getMainHandItem();
-        var selection = observeHandSelection(player, stack);
+        var selection = observeHandSelection(player, stack, now);
         var swap = handSwap;
         var pending = selection != null && pendingReturn(player, selection.slot, selection.item)
                 && pendingHandReturn.destination == MODELS.get(GunType.M4A1) && ironSightM4A1(stack)
@@ -1863,15 +1899,23 @@ public final class GlockPackRender {
         }
         var loaded = view != null && (swap != null || view.matches(renderedStack)) ? view.model() : null;
         boolean left = player.getMainArm() == HumanoidArm.LEFT;
+        LocalDraw draw = null;
+        long visualDrawAt = Long.MIN_VALUE;
         Pose frame;
         if (loaded != null) {
             var current = inspect;
             if (current != null && current.audio != null) {
                 advanceInspectFrameAudio(current, Minecraft.getInstance(), view, loaded, now);
             }
-            frame = swap == null ? sample(view, loaded, now, left, stack, true)
-                    : sample(view, loaded, now, left, stack, true, swap.drawAt, swap.action
-                            && (swap.returning == null || view.snapshot.equipment() != swap.returning.originalEquipment()));
+            if (swap == null) {
+                draw = prepareLocalDraw(view, loaded, now, renderedStack);
+                visualDrawAt = draw == null ? Long.MIN_VALUE : draw.started;
+                frame = sample(view, loaded, now, left, stack, true, visualDrawAt, draw != null && draw.interrupted);
+            } else {
+                visualDrawAt = swap.drawAt;
+                frame = sample(view, loaded, now, left, stack, true, visualDrawAt, swap.action
+                        && (swap.returning == null || view.snapshot.equipment() != swap.returning.originalEquipment()));
+            }
         } else {
             String held = GunPackIcons.ownedPackGun(player.getMainHandItem());
             if (held == null || !held.equals(GunPackIcons.ownedPackGun(renderedStack))) {
@@ -1887,7 +1931,8 @@ public final class GlockPackRender {
 
         var localInspect = loaded == null ? null : visualInspect(view, loaded, now);
         Matrix4f[] transforms = inspectTransforms(frame, localInspect, now);
-        boolean remember = loaded != null && selection != null && selection.item != null;
+        boolean remember = loaded != null && selection != null && selection.item != null
+                && (view.gunType == GunType.M4A1 || view.gunType == GunType.GLOCK_17);
         var handBase = remember ? new Matrix4f(poses.last().pose()) : null;
         poses.pushPose();
         if (handCameraMotion && inspectCameraThisFrame && loaded != null) {
@@ -1958,7 +2003,7 @@ public final class GlockPackRender {
         }
         poses.popPose();
         if (loaded != null) {
-            captureInspectPredecessor(view, loaded, frame, now, swap == null ? Long.MIN_VALUE : swap.drawAt);
+            captureInspectPredecessor(view, loaded, frame, now, visualDrawAt, draw);
         }
         if (localInspect != null) {
             captureInspectCamera(localInspect, frame.seconds, now);
@@ -1980,7 +2025,35 @@ public final class GlockPackRender {
         }
     }
 
-    private static HandSelection observeHandSelection(LocalPlayer player, ItemStack stack) {
+    private static LocalDraw prepareLocalDraw(View view, Loaded loaded, long now, ItemStack renderedStack) {
+        var draw = localDraw;
+        var origin = view.drawOrigin;
+        if (draw == null || !draw.matches(view) || !GunPackIcons.matchesInspectItem(renderedStack, origin.item)) {
+            return null;
+        }
+        if (usesAlternateDraw(view) || (draw.origin != null && draw.origin != origin)) {
+            localDraw = null;
+            return null;
+        }
+        draw.origin = origin;
+        draw.interrupted |= origin.interrupted || visualInspect(view, loaded, now) != null;
+        if (draw.started == Long.MIN_VALUE && !draw.interrupted) {
+            var clip = loaded.model().clips().get("draw");
+            if (clip == null || elapsed(now, origin.received) >= clip.duration()) {
+                localDraw = null;
+                return null;
+            }
+            // This clock belongs to the hand-render pose. The received view still times input and sound.
+            draw.started = now;
+        }
+        return draw;
+    }
+
+    private static boolean usesAlternateDraw(View view) {
+        return GunType.SPAS_12_ID.equals(view.packId) && view.burstMode;
+    }
+
+    private static HandSelection observeHandSelection(LocalPlayer player, ItemStack stack, long now) {
         var client = Minecraft.getInstance();
         if (player.isSpectator() || !client.options.getCameraType().isFirstPerson() || client.getCameraEntity() != player) {
             clearHandSwap();
@@ -1988,9 +2061,9 @@ public final class GlockPackRender {
         }
         var previous = handSelection;
         var type = GunPackIcons.ownedGunType(stack);
-        UUID item = type == GunType.M4A1 || type == GunType.GLOCK_17 ? GunPackIcons.gunItemId(stack) : null;
         HandItem kind = stack.isEmpty() ? HandItem.EMPTY
                 : type != null || GunPackIcons.hasGunMarker(stack) ? HandItem.GUN : HandItem.ORDINARY;
+        UUID item = kind == HandItem.GUN ? GunPackIcons.gunItemId(stack) : null;
         int slot = player.getInventory().getSelectedSlot();
         if (previous != null && previous.player == player && previous.level == player.level()
                 && previous.slot == slot && Objects.equals(previous.item, item) && previous.kind == kind) {
@@ -2000,7 +2073,10 @@ public final class GlockPackRender {
             return previous;
         }
 
-        handSelection = new HandSelection(player, player.level(), slot, item, kind);
+        handSelection = new HandSelection(player, player.level(), slot, item, kind, now);
+        localDraw = previous != null && previous.kind != HandItem.GUN && item != null
+                && previous.player == player && previous.level == player.level() && previous.slot != slot
+                ? new LocalDraw(handSelection, previous.observed) : null;
         var outgoing = visibleHand;
         var previousSwap = handSwap;
         visibleHand = null;
@@ -2166,7 +2242,39 @@ public final class GlockPackRender {
 
     private enum HandItem { EMPTY, ORDINARY, GUN }
 
-    private record HandSelection(LocalPlayer player, net.minecraft.world.level.Level level, int slot, UUID item, HandItem kind) {}
+    private record HandSelection(LocalPlayer player, net.minecraft.world.level.Level level, int slot, UUID item,
+                                 HandItem kind, long observed) {}
+
+    private static final class DrawOrigin {
+        final UUID item;
+        final long received;
+        boolean interrupted;
+
+        DrawOrigin(UUID item, long received) {
+            this.item = item;
+            this.received = received;
+        }
+    }
+
+    private static final class LocalDraw {
+        final HandSelection selection;
+        final long previousSelection;
+        DrawOrigin origin;
+        long started = Long.MIN_VALUE;
+        boolean interrupted;
+
+        LocalDraw(HandSelection selection, long previousSelection) {
+            this.selection = selection;
+            this.previousSelection = previousSelection;
+        }
+
+        boolean matches(View view) {
+            var drawOrigin = view.drawOrigin;
+            String id = view.packId == null ? view.gunType.packId : view.packId;
+            return drawOrigin != null && view.slot == selection.slot && drawOrigin.received > previousSelection
+                    && drawOrigin.item.equals(selection.item) && id.startsWith("tacz:");
+        }
+    }
 
     private record VisibleHand(HandSelection selection, UUID session, long equipment, Pose pose, Matrix4f base, Matrix4f placement) {}
 
@@ -2883,17 +2991,19 @@ public final class GlockPackRender {
         private final Loaded model;
         private final String name;
         private final long started;
+        private final DrawOrigin drawOrigin;
         private long frame;
         private float progress;
         private boolean stopped;
 
-        private InspectPredecessor(View view, Loaded model, String name, long started) {
+        private InspectPredecessor(View view, Loaded model, String name, long started, DrawOrigin drawOrigin) {
             this.entity = view.snapshot.entityId();
             this.equipment = view.snapshot.equipment();
             this.slot = view.slot;
             this.model = model;
             this.name = name;
             this.started = started;
+            this.drawOrigin = drawOrigin;
         }
 
         private boolean matches(View view, Loaded model, String name, long started) {
@@ -2923,7 +3033,7 @@ public final class GlockPackRender {
     private record View(GunType gunType, String packId, float aimSeconds, Snapshot snapshot, String clip, long started,
                         long lastShot, Aim aim,
                         boolean fed, boolean muzzle, ObserverSmoke smoke, long received, int slot, PackFlash packFlash,
-                        boolean burstMode) {
+                        boolean burstMode, DrawOrigin drawOrigin) {
         Loaded model() {
             return packId != null ? PackDisplayAssets.model(packId) : MODELS.get(gunType);
         }
