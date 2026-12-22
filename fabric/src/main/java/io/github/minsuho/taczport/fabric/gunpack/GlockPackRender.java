@@ -654,7 +654,7 @@ public final class GlockPackRender {
         var current = inspect;
         if (current != null && current.matches(view) && current.model == loaded) {
             // Re-entry stops the old main track in Forge and leaves it idle at the next update.
-            if (elapsed(now, current.started) < current.clip.duration()) {
+            if (elapsed(now, current.started) < current.clip.duration() && (!pressed || !current.modeExited)) {
                 if (pressed) {
                     playInspectStandalone(client, player, view, loaded);
                     discardInspect();
@@ -691,13 +691,17 @@ public final class GlockPackRender {
         if (clip != null) {
             var last = lastInspectPose;
             boolean followsInspect = last != null && last.matches(view) && last.model == loaded && last.started >= view.started;
-            var predecessor = followsInspect ? last.clip : drawing || chargeRetreat ? action : null;
+            var draw = drawing && handSwap == null && localDraw != null && localDraw.matches(view)
+                    && GunPackIcons.matchesInspectItem(stack, localDraw.selection.item) ? localDraw : null;
+            String drawClip = draw == null ? view.clip : draw.clip;
+            var predecessor = followsInspect ? last.clip
+                    : drawing ? loaded.model().clips().get(drawClip) : chargeRetreat ? action : null;
             if (!followsInspect && drawing && handSwap != null && handSwap.drawAt == Long.MIN_VALUE
                     && handReceipt != null && handReceipt.matches(view, handSelection, handSwap.previousEquipment)) {
                 // The server can allow inspect before this swap ever submits the new draw.
                 predecessor = null;
             }
-            String previousName = followsInspect ? last.name : view.clip;
+            String previousName = followsInspect ? last.name : drawClip;
             long previousStarted = followsInspect ? last.started : view.started;
             float stoppedFor = predecessor == null ? 0f
                     : Math.max(0f, elapsed(now, previousStarted)
@@ -708,11 +712,9 @@ public final class GlockPackRender {
                     && observed.matches(view, loaded, previousName, previousStarted) && (!followsInspect || observed.stopped)
                     && (observed.drawOrigin == null || localDraw != null && observed.drawOrigin == localDraw.origin
                             && localDraw.matches(view) && GunPackIcons.matchesInspectItem(stack, observed.drawOrigin.item));
-            if (!followsInspect && drawing && handSwap == null && localDraw != null
-                    && localDraw.matches(view) && !usesAlternateDraw(view)
-                    && GunPackIcons.matchesInspectItem(stack, localDraw.selection.item)
-                    && (!observedHandoff || observed.drawOrigin != localDraw.origin || localDraw.started == Long.MIN_VALUE
-                            || localDraw.interrupted || view.drawOrigin.interrupted)) {
+            if (!followsInspect && draw != null
+                    && (!observedHandoff || observed.drawOrigin != draw.origin || draw.started == Long.MIN_VALUE
+                            || draw.interrupted || view.drawOrigin.interrupted)) {
                 // The outgoing pose must have been submitted by this draw and the current model.
                 predecessor = null;
                 observedHandoff = false;
@@ -734,7 +736,7 @@ public final class GlockPackRender {
                     ? Math.min(clip.duration(), trackEnds.getOrDefault(name, clip.duration())) : clip.duration();
             inspect = new Inspect(view.snapshot.entityId(), view.snapshot.equipment(), view.slot, loaded, name, clip, now,
                     loaded.model().inspectAudio().track(name, now, clip.duration()), predecessor, stoppedFor, visualEnd,
-                    fromTime, previousFrame);
+                    fromTime, previousFrame, false);
             if (view.gunType == GunType.M4A1 && handReceipt != null && handReceipt.equipment == view.snapshot.equipment()) {
                 handReceipt.action = true;
             }
@@ -803,7 +805,8 @@ public final class GlockPackRender {
         if (!followsInspect && !"draw".equals(view.clip) && !isChargeRetreat(view)) {
             return;
         }
-        String name = followsInspect ? last.name : view.clip;
+        boolean drawing = !followsInspect && "draw".equals(view.clip);
+        String name = followsInspect ? last.name : drawing && local != null ? local.clip : view.clip;
         long started = followsInspect ? last.started : view.started;
         var clip = followsInspect ? last.clip : loaded.model().clips().get(name);
         if (clip == null) {
@@ -827,7 +830,7 @@ public final class GlockPackRender {
         if (!observed.stopped) {
             // The outgoing runner keeps the frame that sampled its endpoint, even after it stops.
             float end = loaded.model().inspectPredecessorEnds().getOrDefault(name, clip.duration());
-            long displayedStart = !followsInspect && "draw".equals(name) && visualDrawAt != Long.MIN_VALUE ? visualDrawAt : started;
+            long displayedStart = drawing && visualDrawAt != Long.MIN_VALUE ? visualDrawAt : started;
             observed.frame = now;
             observed.progress = Math.min(drawOrigin != null && frame.clip == clip
                     ? frame.seconds : elapsed(now, displayedStart), end);
@@ -895,10 +898,24 @@ public final class GlockPackRender {
 
     public static void inspectModeChanged(int entity, long equipment) {
         View view = VIEWS.get(entity);
-        if (inspect != null && view != null && inspect.matches(view) && view.snapshot.equipment() == equipment
-                && InspectAnimation.interruptsOnMode(view.packId == null ? view.gunType.packId : view.packId)) {
-            discardInspect();
+        var current = inspect;
+        if (current == null || view == null || !current.matches(view) || view.snapshot.equipment() != equipment
+                || !InspectAnimation.interruptsOnMode(view.packId == null ? view.gunType.packId : view.packId)) {
+            return;
         }
+        if (GunType.SPAS_12_ID.equals(view.packId) && current.model == view.model()) {
+            if (current.modeExited) {
+                return;
+            }
+            // Forge leaves the incoming runner attached when stopping an outgoing runner during a mix.
+            long lastFrame = Math.max(current.started, lastInspectPoseFrame);
+            if (inspectMix(current, elapsed(lastFrame, current.started), lastFrame) != null) {
+                inspect = current.withModeExit();
+                lastInspectPose = inspect;
+                return;
+            }
+        }
+        discardInspect();
     }
 
     public static boolean drawHudCrosshair(Minecraft client, GuiGraphicsExtractor graphics) {
@@ -921,7 +938,7 @@ public final class GlockPackRender {
             return false;
         }
         if (view.snapshot.reloading() || RefitClient.isRefitScreen(client.gui.screen())
-                || (inspect != null && activeInspect(view, view.model(), now) != null)) {
+                || (inspect != null && !inspect.modeExited && activeInspect(view, view.model(), now) != null)) {
             return true;
         }
         String id = view.packId != null ? view.packId : view.gunType.packId;
@@ -1502,11 +1519,11 @@ public final class GlockPackRender {
     }
 
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack, boolean firstPerson) {
-        return sample(view, loaded, now, leftHanded, stack, firstPerson, Long.MIN_VALUE, false);
+        return sample(view, loaded, now, leftHanded, stack, firstPerson, Long.MIN_VALUE, false, null);
     }
 
     private static Pose sample(View view, Loaded loaded, long now, boolean leftHanded, ItemStack stack,
-                               boolean firstPerson, long visualDrawAt, boolean skipDraw) {
+                               boolean firstPerson, long visualDrawAt, boolean skipDraw, String visualDrawClip) {
         GunPackModel active = loaded.model();
         boolean draw = "draw".equals(view.clip);
         float progress = elapsed(now, draw && visualDrawAt != Long.MIN_VALUE ? visualDrawAt : view.started);
@@ -1530,7 +1547,8 @@ public final class GlockPackRender {
                         ? "static_idle_semi_caught" : "static_idle_semi";
                 idle = active.clips().getOrDefault(idleName, idle);
             }
-            String variant = spasClip(name, view.burstMode, view.snapshot.magazine() == 0, view.snapshot.chambered());
+            String variant = draw && !skipDraw && visualDrawClip != null ? visualDrawClip
+                    : spasClip(name, view.burstMode, view.snapshot.magazine() == 0, view.snapshot.chambered());
             if (active.clips().containsKey(variant)) {
                 name = variant;
             }
@@ -1910,11 +1928,12 @@ public final class GlockPackRender {
             if (swap == null) {
                 draw = prepareLocalDraw(view, loaded, now, renderedStack);
                 visualDrawAt = draw == null ? Long.MIN_VALUE : draw.started;
-                frame = sample(view, loaded, now, left, stack, true, visualDrawAt, draw != null && draw.interrupted);
+                frame = sample(view, loaded, now, left, stack, true, visualDrawAt, draw != null && draw.interrupted,
+                        draw == null ? null : draw.clip);
             } else {
                 visualDrawAt = swap.drawAt;
                 frame = sample(view, loaded, now, left, stack, true, visualDrawAt, swap.action
-                        && (swap.returning == null || view.snapshot.equipment() != swap.returning.originalEquipment()));
+                        && (swap.returning == null || view.snapshot.equipment() != swap.returning.originalEquipment()), null);
             }
         } else {
             String held = GunPackIcons.ownedPackGun(player.getMainHandItem());
@@ -2031,14 +2050,21 @@ public final class GlockPackRender {
         if (draw == null || !draw.matches(view) || !GunPackIcons.matchesInspectItem(renderedStack, origin.item)) {
             return null;
         }
-        if (usesAlternateDraw(view) || (draw.origin != null && draw.origin != origin)) {
+        if (draw.origin != null && draw.origin != origin) {
             localDraw = null;
             return null;
         }
         draw.origin = origin;
         draw.interrupted |= origin.interrupted || visualInspect(view, loaded, now) != null;
         if (draw.started == Long.MIN_VALUE && !draw.interrupted) {
-            var clip = loaded.model().clips().get("draw");
+            var clips = loaded.model().clips();
+            if (GunType.SPAS_12_ID.equals(view.packId)) {
+                String variant = spasClip("draw", view.burstMode, view.snapshot.magazine() == 0, view.snapshot.chambered());
+                if (clips.containsKey(variant)) {
+                    draw.clip = variant;
+                }
+            }
+            var clip = clips.get(draw.clip);
             if (clip == null || elapsed(now, origin.received) >= clip.duration()) {
                 localDraw = null;
                 return null;
@@ -2047,10 +2073,6 @@ public final class GlockPackRender {
             draw.started = now;
         }
         return draw;
-    }
-
-    private static boolean usesAlternateDraw(View view) {
-        return GunType.SPAS_12_ID.equals(view.packId) && view.burstMode;
     }
 
     private static HandSelection observeHandSelection(LocalPlayer player, ItemStack stack, long now) {
@@ -2260,6 +2282,8 @@ public final class GlockPackRender {
         final HandSelection selection;
         final long previousSelection;
         DrawOrigin origin;
+        // The SPAS-12 runner selects its draw variant once. Later mode updates still affect idle and inspect.
+        String clip = "draw";
         long started = Long.MIN_VALUE;
         boolean interrupted;
 
@@ -3014,7 +3038,12 @@ public final class GlockPackRender {
 
     private record Inspect(int entity, long equipment, int slot, Loaded model, String name, PackAnimation clip, long started,
                            InspectAudio.Track audio, PackAnimation predecessor, float stoppedFor, float visualEnd,
-                           float fromTime, long predecessorFrame) {
+                           float fromTime, long predecessorFrame, boolean modeExited) {
+        Inspect withModeExit() {
+            return new Inspect(entity, equipment, slot, model, name, clip, started, audio, predecessor, stoppedFor,
+                    visualEnd, predecessor.duration(), predecessorFrame, true);
+        }
+
         boolean matches(View view) {
             return view.snapshot.entityId() == entity && view.snapshot.equipment() == equipment && view.slot == slot;
         }
