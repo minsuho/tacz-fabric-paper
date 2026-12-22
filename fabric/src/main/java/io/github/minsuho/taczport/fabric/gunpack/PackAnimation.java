@@ -38,6 +38,14 @@ record PackAnimation(float duration, Map<String, Channels> bones) {
                 sample(animated == null ? null : animated.scale, base == null ? null : base.scale, time, ONE));
     }
 
+    Transform sampleOver(String name, float time, Transform base) {
+        var animated = bones.get(name);
+        return animated == null ? base : new Transform(
+                animated.position == null ? base.position : animated.position.sample(time),
+                animated.rotation == null ? base.rotation : animated.rotation.sample(time),
+                animated.scale == null ? base.scale : animated.scale.sample(time));
+    }
+
     PackAnimation withStaticOverlay(PackAnimation overlay) {
         var combined = new HashMap<>(bones);
         overlay.bones.forEach((name, tracks) -> combined.merge(name, tracks, (base, top) -> new Channels(

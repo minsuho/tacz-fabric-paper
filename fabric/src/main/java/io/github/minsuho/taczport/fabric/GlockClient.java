@@ -802,12 +802,13 @@ public final class GlockClient {
         if (!supportsMode) {
             return;
         }
-        if (fireMode != null && fireMode != value.mode()) {
+        boolean changed = fireMode != null && fireMode != value.mode();
+        if (changed) {
             GlockPackRender.inspectModeChanged(own.entityId(), own.equipment());
         }
         fireMode = value.mode();
         if (GlockPackRender.showsModePose(ownPackGun)) {
-            GlockPackRender.updateModePose(own.entityId(), own.equipment(), fireMode == FireMode.BURST);
+            GlockPackRender.updateModePose(own.entityId(), own.equipment(), fireMode == FireMode.BURST, changed);
         }
         triggerEquipment = 0;
         confirmedDryPending = null;

@@ -165,7 +165,8 @@ final class InspectAudio {
         var tracks = new HashMap<String, List<Key>>();
         for (var entry : clips.entrySet()) {
             String name = entry.getKey();
-            if (!name.equals("inspect") && !name.startsWith("inspect_")) {
+            if (!name.equals("inspect") && !name.startsWith("inspect_")
+                    && !(GunType.SPAS_12_ID.equals(id) && SpasSelector.CLIPS.contains(name))) {
                 continue;
             }
             var clip = object(animations.get(name));

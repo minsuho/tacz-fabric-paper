@@ -222,6 +222,15 @@ record GunPackModel(List<Bone> bones, Map<String, PackAnimation> clips, Path tex
                     "reload_loop_semi", "reload_end_semi", "shoot_semi", "shoot_semi_last", "draw_semi", "draw_semi_caught")) {
                 addOptionalClip(animations, clips, name);
             }
+            for (String name : SpasSelector.CLIPS) {
+                if (animations.get(name) instanceof JsonObject clip) {
+                    try {
+                        clips.put(name, SpasSelector.read(clip));
+                    } catch (IllegalArgumentException | IllegalStateException | ClassCastException | NullPointerException malformed) {
+                        // Keep the SPAS-12 usable with a partial local pack.
+                    }
+                }
+            }
             for (var name : List.of("static_idle_semi", "static_idle_semi_caught")) {
                 if (animations.get(name) instanceof JsonObject pose) {
                     clips.put(name, clips.get("static_idle").withStaticOverlay(PackAnimation.read(pose, true)));

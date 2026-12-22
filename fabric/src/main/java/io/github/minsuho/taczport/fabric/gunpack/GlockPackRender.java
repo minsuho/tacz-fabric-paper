@@ -157,6 +157,7 @@ public final class GlockPackRender {
     private static HandSwap handSwap;
     private static HandSwap pendingHandReturn;
     private static LocalDraw localDraw;
+    private static SpasSelector spasSelector;
     private static HandReceipt handReceipt;
     private static Inspect lastInspectPose;
     private static long lastInspectPoseFrame;
@@ -240,6 +241,17 @@ public final class GlockPackRender {
             if (!client.options.getCameraType().isFirstPerson() || client.player != handSelection.player
                     || client.getCameraEntity() != handSelection.player || handSelection.player.isScoping()) {
                 clearHandSwap();
+            }
+        }
+        if (spasSelector != null) {
+            var client = Minecraft.getInstance();
+            var view = firstPersonView(client.player);
+            if (!matchesSpasSelector(client, view)) {
+                spasSelector = null;
+            } else if (!client.options.getCameraType().isFirstPerson()) {
+                // Forge updates the same local runner in its third-person render tick.
+                spasSelector.frame(System.nanoTime(), emptySpas(view), client.getSoundManager(), client.player);
+                spasSelector.priorCamera.identity();
             }
         }
         if (minigunOverheat != null) {
@@ -1169,6 +1181,7 @@ public final class GlockPackRender {
     public static void clear() {
         clearHandSwap();
         handReceipt = null;
+        spasSelector = null;
         clearMinigunOverheat();
         inspect = null;
         lastInspectPose = null;
@@ -1448,14 +1461,50 @@ public final class GlockPackRender {
         return empty ? (burst ? "reload_empty" : "reload_empty_pump") : "reload_tactical";
     }
 
-    public static void updateModePose(int entity, long equipment, boolean burst) {
+    public static void updateModePose(int entity, long equipment, boolean burst, boolean approvedChange) {
         View view = VIEWS.get(entity);
         if (view != null && showsModePose(view.packId)
                 && view.snapshot.equipment() == equipment && view.burstMode != burst) {
+            if (GunType.SPAS_12_ID.equals(view.packId)) {
+                var client = Minecraft.getInstance();
+                var selector = view == firstPersonView(client.player) ? spasSelectorFor(client, view, view.model()) : null;
+                if (selector != null) {
+                    if (approvedChange) {
+                        selector.approve(burst);
+                    } else {
+                        selector.synchronize(burst);
+                    }
+                }
+            }
             VIEWS.put(entity, new View(view.gunType, view.packId, view.aimSeconds, view.snapshot, view.clip,
                     view.started, view.lastShot, view.aim, view.fed, view.muzzle, view.smoke, view.received, view.slot, view.packFlash,
                     burst, view.drawOrigin));
         }
+    }
+
+    private static boolean emptySpas(View view) {
+        return view.snapshot.magazine() == 0 && !view.snapshot.chambered();
+    }
+
+    private static boolean matchesSpasSelector(Minecraft client, View view) {
+        return view != null && view.drawOrigin != null && client.player.isAlive() && !client.player.isSpectator()
+                && client.player == client.getCameraEntity() && GunType.SPAS_12_ID.equals(view.packId)
+                && spasSelector.matches(view.snapshot.session(), view.snapshot.equipment(), view.slot,
+                        GunPackIcons.gunItemId(client.player.getMainHandItem()), view.model());
+    }
+
+    private static SpasSelector spasSelectorFor(Minecraft client, View view, Loaded model) {
+        if (view == null || model == null || view.drawOrigin == null || !GunType.SPAS_12_ID.equals(view.packId)
+                || client.player == null || !client.player.isAlive() || client.player.isSpectator()
+                || client.player != client.getCameraEntity()
+                || !GunPackIcons.matchesInspectItem(client.player.getMainHandItem(), view.drawOrigin.item)) {
+            return null;
+        }
+        var state = view.snapshot;
+        if (spasSelector == null || !spasSelector.matches(state.session(), state.equipment(), view.slot, view.drawOrigin.item, model)) {
+            spasSelector = new SpasSelector(state.session(), state.equipment(), view.slot, view.drawOrigin.item, model, view.burstMode);
+        }
+        return spasSelector;
     }
 
     private static boolean showsChargePose(String id) {
@@ -1949,13 +1998,32 @@ public final class GlockPackRender {
         }
 
         var localInspect = loaded == null ? null : visualInspect(view, loaded, now);
-        Matrix4f[] transforms = inspectTransforms(frame, localInspect, now);
+        var client = Minecraft.getInstance();
+        var selector = view != null && view.drawOrigin != null
+                && GunPackIcons.matchesInspectItem(renderedStack, view.drawOrigin.item)
+                ? spasSelectorFor(client, view, loaded) : null;
+        SpasSelector.Layer selectorLayer = null;
+        if (selector != null) {
+            boolean empty = emptySpas(view);
+            selector.frame(now, empty, client.getSoundManager(), player);
+            selectorLayer = selector.layer(empty);
+        }
+        Matrix4f[] transforms = transforms(frame, inspectMix(localInspect, frame.seconds, now), selectorLayer);
         boolean remember = loaded != null && selection != null && selection.item != null
                 && (view.gunType == GunType.M4A1 || view.gunType == GunType.GLOCK_17);
         var handBase = remember ? new Matrix4f(poses.last().pose()) : null;
         poses.pushPose();
         if (handCameraMotion && inspectCameraThisFrame && loaded != null) {
             poses.mulPose(INSPECT_HAND_ROTATION);
+        } else if (handCameraMotion && selector != null && !selector.priorCamera.equals(0f, 0f, 0f, 1f)) {
+            poses.mulPose(new Matrix4f().rotation(selector.priorCamera));
+        }
+        if (selector != null) {
+            selector.priorCamera.identity();
+            var camera = frame.clip.bones().get("camera");
+            if (selectorLayer != null && (frame.clip == frame.idle || camera == null || camera.rotation() == null)) {
+                InspectPose.camera(selectorLayer.clip(), selectorLayer.seconds(), null, selector.priorCamera);
+            }
         }
         if (!placeKar98Hand(player, view, frame, transforms, poses, now)) {
             var walk = p90WalkOffset(player, loaded == null ? null : view, frame, poses, now);
@@ -2691,28 +2759,34 @@ public final class GlockPackRender {
         return transforms(frame, null);
     }
 
-    private static Matrix4f[] inspectTransforms(Pose frame, Inspect current, long now) {
-        return transforms(frame, inspectMix(current, frame.seconds, now));
+    private static Matrix4f[] transforms(Pose frame, InspectPose.Mix mix) {
+        return transforms(frame, mix, null);
     }
 
-    private static Matrix4f[] transforms(Pose frame, InspectPose.Mix mix) {
+    private static Matrix4f[] transforms(Pose frame, InspectPose.Mix mix, SpasSelector.Layer selector) {
         var bones = frame.model.bones();
         Matrix4f[] result = new Matrix4f[bones.size()];
         for (int i = 0; i < bones.size(); i++) {
             var bone = bones.get(i);
             Matrix4f matrix = bone.parent() < 0 ? new Matrix4f() : new Matrix4f(result[bone.parent()]);
-            result[i] = applyBone(frame, bone, matrix, mix);
+            result[i] = applyBone(frame, bone, matrix, mix, selector);
         }
         return result;
     }
 
     private static Matrix4f applyBone(Pose frame, GunPackModel.Bone bone, Matrix4f matrix) {
-        return applyBone(frame, bone, matrix, null);
+        return applyBone(frame, bone, matrix, null, null);
     }
 
     private static Matrix4f applyBone(Pose frame, GunPackModel.Bone bone, Matrix4f matrix,
-                                      InspectPose.Mix mix) {
-        var sample = frame.clip.sample(bone.name(), frame.seconds, frame.idle);
+                                      InspectPose.Mix mix, SpasSelector.Layer selector) {
+        PackAnimation.Transform sample;
+        if (selector == null) {
+            sample = frame.clip.sample(bone.name(), frame.seconds, frame.idle);
+        } else {
+            var base = selector.clip().sample(bone.name(), selector.seconds(), frame.model.clips().get(IDLE));
+            sample = frame.clip == frame.idle ? base : frame.clip.sampleOver(bone.name(), frame.seconds, base);
+        }
         var old = mix == null ? null : mix.from().bones().get(bone.name());
         var target = old == null ? null : frame.clip.bones().get(bone.name());
         Vector3f position = sample.position();
